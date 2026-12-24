@@ -1,49 +1,57 @@
-// tools/turntime.js -- TIME moves on while he climbs (Evgeni 2026-12-24: "it would be nice that it would be like time moving forward ... add, I
-// guess, time, like years, somewhere on the screen. Moving on, and maybe in the transitions something cool happens"). For any level whose parts
-// are times: every part (SKINS) has a year.
-//   clock({ Q, c, K, FX, trg, out, xB, vis, on, cam0, sky, ZOOMS, SKINS, FACE, xEnd, END })
-//   - a small counter in the corner behind him, where nothing he has yet to do can be: it ticks on every second beat, and in the two beats before a
-//     change it races to the next time. Its digits are seven bars each, so a change of the year is a few alpha triggers and no new objects
-//   - behind the play the hands of a big clock spin round while it races, and the new year stands large in the sky for three beats
-//   between the two mirror portals (FACE) the picture is the wrong way round: the digits are lit in the mirrored order there, so they still read right
-//   yearAt(SKINS, b, END) = the year on the counter at beat b
+// tools/turntime.js -- the YEAR on the screen while he climbs through time (Evgeni 2026-12-24: "like years, somewhere on the screen", then "I want it to be
+// clear somewhere that that's the year ... the flashing of the year is not that amazing"). For any level whose parts are times.
+//   clock({ Q, c, K, trg, xB, cam0, sky, ZOOMS, SKINS, YEARS, FACE, xEnd, END })
+//   one plate in the corner behind him, where nothing he has yet to do can be: a picture of the time (SKINS[i].icon), words that say what is counted
+//   ("MILLION YEARS AGO", "YEARS BC", "THE YEAR") and four digits that run with the music. No flash, no big numbers: what changes is what happens on the
+//   screen (tools/turnplaces.js). A digit is seven bars, so a new number is a few alpha triggers and no objects.
+//   between the two mirror portals (FACE) the picture is the wrong way round: digits are lit in the mirrored order there and the words are a mirrored copy
+//   countAt(YEARS, b) = { n, unit } on the plate at beat b;  readCounter(YEARS, b, FACE) = the digits somebody in front of the screen reads
 "use strict";
-const SEG = ["abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcdfg"], MIRROR = { a: "a", b: "f", c: "e", d: "d", e: "c", f: "b", g: "g" }, LAST = 2100, RACE = 2;
-const HW = 284.5, HH = 160, W = 21, H = 36, PITCH = 30, PW = 67, PH = 28;   // half the view at zoom 1; a digit, the step to the next one, half the plate
+const GLYPH = require("./glyphs.js");
+const SEG = ["abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcdfg"], MIRROR = { a: "a", b: "f", c: "e", d: "d", e: "c", f: "b", g: "g" };
+const HW = 284.5, HH = 160, W = 20, H = 33, PITCH = 28, PW = 92, PH = 33, DX = 24, DY = -8;   // half the view at zoom 1; a digit, the step to the next, half the plate, the digits' place on it
 // one bar of a digit w wide and h high: [x, y from its middle, width, height]
-const barOf = (k, w, h, t) => { const lie = [0, { a: 1, g: 0, d: -1 }[k] * h / 2, w - t * 0.8, t], side = "ef".includes(k) ? -1 : 1, up = "bf".includes(k) ? 1 : -1; return "agd".includes(k) ? lie : [side * w / 2, up * h / 4, t, h / 2 - t * 0.8]; };
-function yearAt(SK, b, END) {
-  let i = 0; while (i + 1 < SK.length && b >= SK[i + 1].b) i++; const S = SK[i], n = SK[i + 1], b1 = n ? n.b - RACE : END - 4, y1 = n ? n.year : LAST, slow = n ? S.year + (y1 - S.year) * 0.4 : LAST;
-  if (b <= b1) return Math.round(S.year + (slow - S.year) * Math.floor((b - S.b) / 2) * 2 / Math.max(2, b1 - S.b)); if (!n) return LAST; const u = Math.min(1, (b - b1) / (RACE - 0.25)); return Math.round(slow + (y1 - slow) * u * u * (3 - 2 * u));
+const barOf = (k, w, h, t) => { const side = "ef".includes(k) ? -1 : 1, up = "bf".includes(k) ? 1 : -1; return "agd".includes(k) ? [0, { a: 1, g: 0, d: -1 }[k] * h / 2, w - t * 0.8, t] : [side * w / 2, up * h / 4, t, h / 2 - t * 0.8]; };
+function countAt(Y, b) {
+  let i = 0, unit = Y[0][2]; while (i + 1 < Y.length && b >= Y[i + 1][0]) i++; for (let j = 0; j <= i; j++) if (Y[j][2]) unit = Y[j][2];
+  const p = Y[i], q = Y[i + 1]; if (!q || q[2] && q[2] !== unit) return { n: p[1], unit }; const u = (b - p[0]) / Math.max(1e-6, q[0] - p[0]); return { n: Math.round(p[1] + (q[1] - p[1]) * u), unit };
 }
+const turned = (b, F) => b >= F[0] && b < F[1];
 // the bars that are lit at beat b: a place 0..3 on the plate and a bar's letter each
-const lit = (SK, b, END, FACE) => { const t = String(yearAt(SK, b, END)).padStart(4, "0"), on = new Set(), m = b >= FACE[0] && b < FACE[1]; for (let i = 0; i < 4; i++) for (const k of SEG[+t[i]]) on.add(m ? (3 - i) + MIRROR[k] : i + k); return on; };
-// what somebody in front of the screen reads there
-const readCounter = (SK, b, END, FACE) => { const on = lit(SK, b, END, FACE), m = b >= FACE[0] && b < FACE[1]; return [0, 1, 2, 3].map(i => { const at = m ? 3 - i : i, seen = "abcdefg".split("").filter(k => on.has(at + (m ? { a: "a", b: "f", c: "e", d: "d", e: "c", f: "b", g: "g" }[k] : k))).join(""); return SEG.findIndex(q => q.split("").sort().join("") === seen); }).join(""); };
+const lit = (Y, b, F) => { const t = String(countAt(Y, b).n).padStart(4, " "), on = new Set(), m = turned(b, F); for (let i = 0; i < 4; i++) if (t[i] !== " ") for (const k of SEG[+t[i]]) on.add(m ? (3 - i) + MIRROR[k] : i + k); return on; };
+const readCounter = (Y, b, F) => { const on = lit(Y, b, F), m = turned(b, F); return [0, 1, 2, 3].map(i => { const at = m ? 3 - i : i, seen = "abcdefg".split("").filter(k => on.has(at + (m ? MIRROR[k] : k))).join(""), n = SEG.findIndex(q => q.split("").sort().join("") === seen); return seen ? n : ""; }).join(""); };
+
+// ---- the picture of each time, about (0, 0), 38 wide: D = { rect, disk, bar, poly }
+const CREAM = "#fff0cc", GOLD = "#ffcf70";
+const ICON = {
+  cell: D => { D.disk(0, 0, 34, 30, "#7fd8b8"); D.disk(5, -2, 12, 12, "#2f7f78", 1); D.disk(-8, 6, 5, 5, "#eafff2", 1); }, dino: D => { D.poly([[-16, -14], [-6, -14], [-2, 0], [18, 2], [18, 10], [4, 16], [-8, 12]], "#9cc488"); D.rect(4, -3, 17, 0, "#9cc488"); D.disk(3, 10, 4, 4, "#2a2430", 1); },
+  fire: D => { D.poly([[-11, -14], [11, -14], [15, -2], [6, 8], [2, 18], [-7, 6], [-14, 0]], "#ff9a48"); D.poly([[-6, -14], [6, -14], [6, -4], [0, 6], [-6, -4]], "#ffe28a", 1); }, flake: D => { for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; D.bar(-16 * Math.cos(a), -16 * Math.sin(a), 16 * Math.cos(a), 16 * Math.sin(a), 4, "#cfeeff"); } },
+  pyramid: D => { D.poly([[-19, -13], [19, -13], [0, 16]], "#f4cf8c"); D.poly([[4, -13], [19, -13], [0, 16]], "#c88f58", 1); }, castle: D => { D.rect(-15, -14, 15, 4, "#c8a8c0"); for (const u of [-15, -4, 7]) D.rect(u, 4, u + 8, 11, "#c8a8c0"); D.rect(-4, -14, 4, -3, "#4c3450", 1); },
+  sail: D => { D.poly([[-17, -6], [17, -6], [11, -15], [-11, -15]], "#c88a60"); D.poly([[-2, -4], [-2, 17], [-15, -4]], CREAM); D.poly([[1, -4], [1, 14], [14, -4]], CREAM); }, train: D => { D.rect(-16, -8, 12, 3, "#c8a0b8"); D.rect(-16, 3, -5, 13, "#c8a0b8"); D.rect(4, 3, 9, 14, "#c8a0b8"); D.poly([[12, -8], [18, -8], [12, 0]], GOLD); for (const u of [-10, 0, 9]) D.disk(u, -10, 9, 9, GOLD, 1); },
+  tower: D => { D.rect(-11, -15, 11, 2, "#b0a0d8"); D.rect(-7, 2, 7, 10, "#b0a0d8"); D.poly([[-4, 10], [4, 10], [0, 19]], GOLD); for (const u of [-6, 3]) for (const v of [-11, -4]) D.rect(u, v, u + 3, v + 4, GOLD, 1); }, screen: D => { D.rect(-17, -9, 17, 14, "#6adcb4"); D.rect(-14, -6, 14, 11, "#0c2a2c", 1); D.rect(-9, -15, 9, -11, "#6adcb4"); D.bar(-9, 5, -3, 1, 3, "#c8ffe6", 2); D.bar(-3, 1, -9, -3, 3, "#c8ffe6", 2); },
+  spark: D => { for (let i = 0; i < 4; i++) { const a = i * Math.PI / 4, r = i % 2 ? 11 : 17; D.bar(-r * Math.cos(a), -r * Math.sin(a), r * Math.cos(a), r * Math.sin(a), 3.4, i % 2 ? "#ff9ad0" : "#ffe27a"); } }, rocket: D => { D.poly([[-6, -9], [6, -9], [6, 6], [0, 18], [-6, 6]], "#e8e4f8"); D.poly([[-6, -4], [-13, -13], [-6, -9]], "#8a90d8"); D.poly([[6, -4], [13, -13], [6, -9]], "#8a90d8"); D.poly([[-4, -10], [4, -10], [0, -18]], "#ffb050"); },
+  robot: D => { D.rect(-15, -12, 15, 11, "#a8a4d8"); D.rect(-10, -4, -3, 5, "#2c2a50", 1); D.rect(3, -4, 10, 5, "#2c2a50", 1); D.rect(-1.5, 11, 1.5, 17, "#a8a4d8"); D.rect(-3, 15, 3, 19, GOLD, 1); }, planet: D => { D.disk(0, 0, 25, 25, "#ffb878"); D.bar(-19, -7, 19, 7, 4, CREAM, 1); }, dome: D => { D.poly(Array.from({ length: 9 }, (_, i) => [16 * Math.cos(i / 8 * Math.PI), -8 + 19 * Math.sin(i / 8 * Math.PI)]), "#8fb4f0"); D.rect(-19, -13, 19, -8, "#d8e0ff"); for (const [u, h] of [[-8, 7], [-1, 12], [6, 5]]) D.rect(u, -8, u + 5, -8 + h, GOLD, 1); },
+};
 function clock(A) {
-  const { Q, c, K, FX, trg, xB, SKINS: SK, FACE, END } = A, { rect, bar, mix } = Q, al = (x, g, v, d) => trg.push(K.alpha(x, g, v, d)), z0 = A.ZOOMS[0][1], home = z => [-HW / z + 14 + PW, HH / z - 12 - PH], hud = c.hideAtStart(c.group()), G = [A.sky, hud], [hx, hy0] = home(z0), hy = A.cam0 + hy0, flipped = b => b >= FACE[0] && b < FACE[1];
-  // the plate, the bars that are out, the bars that are lit
-  rect(hx - PW, hy - PH + 5, hx + PW, hy + PH - 5, "#0c0b1c", "T4", 80, G); rect(hx - PW + 5, hy - PH, hx + PW - 5, hy + PH, "#0c0b1c", "T4", 80, G); rect(hx - PW + 3, hy - PH + 6, hx + PW - 3, hy + PH - 6, "#8a7fb0", "T4", 81, G); rect(hx - PW + 6, hy - PH + 3, hx + PW - 6, hy + PH - 3, "#8a7fb0", "T4", 81, G); rect(hx - PW + 5.5, hy - PH + 5.5, hx + PW - 5.5, hy + PH - 5.5, "#17152c", "T4", 82, G);
-  const lamp = c.channel([255, 216, 120], { own: true }), seg = [0, 1, 2, 3].map(i => { const x = hx + (i - 1.5) * PITCH, m = {};
-    for (const k of "abcdefg") { const g = m[k] = c.group(), [p, q, w, h] = barOf(k, W, H, 5), o = { z: "T4", sx: w / 30, sy: h / 30 }; Q.put(211, x + p, hy + q, { ...o, ch: Q.C("#2b2748"), zo: 83, groups: G }); Q.put(211, x + p, hy + q, { ...o, ch: lamp, zo: 84, groups: [...G, g] }); } return m; });
-  const show = b => lit(SK, b, END, FACE);
-  let now = show(0); seg.forEach((m, i) => { for (const k in m) al(-15, m[k], now.has(i + k) ? 1 : 0, 0); });
-  for (let q = 1; q < END * 4; q++) { const b = q / 4, nx = show(b), x = Math.max(4, xB(b)); if (x >= A.xEnd - 5) break; for (const k of new Set([...now, ...nx])) if (now.has(k) !== nx.has(k)) al(x, seg[+k[0]][k[1]], nx.has(k) ? 1 : 0, 0); now = nx; }
+  const { Q, c, K, trg, xB, SKINS: SK, YEARS: Y, FACE, END } = A, { rect } = Q, al = (x, g, v, d) => trg.push(K.alpha(x, g, v, d)), z0 = A.ZOOMS[0][1], home = z => [-HW / z + 14 + PW, HH / z - 12 - PH], hud = c.hideAtStart(c.group()), G = [A.sky, hud], [hx, hy0] = home(z0), hy = A.cam0 + hy0;
+  for (const [e, col, zo] of [[0, "#0c0b1c", 80], [2.5, "#a89cc8", 81], [5, "#17152c", 82]]) { rect(hx - PW + e, hy - PH + 6, hx + PW - e, hy + PH - 6, col, "T4", zo, G); rect(hx - PW + 6, hy - PH + e, hx + PW - 6, hy + PH - e, col, "T4", zo, G); }
+  // four digits. The picture, the words: a copy for each way round
+  const lamp = c.channel([255, 216, 120], { own: true }), at = m => hx + (m ? -DX : DX), sets = [0, 1].map(m => { const g = c.group(); if (m) al(-16, g, 0, 0); else { al(xB(FACE[0]), g, 0, 0); al(xB(FACE[1]), g, 1, 0); } if (m) { al(xB(FACE[0]), g, 1, 0); al(xB(FACE[1]), g, 0, 0); }
+    return { g, seg: [0, 1, 2, 3].map(i => { const x = at(m) + (i - 1.5) * PITCH, q = {}; for (const k of "abcdefg") { const s = q[k] = c.group(), [p, r, w, h] = barOf(k, W, H, 4.8), o = { z: "T4", sx: w / 30, sy: h / 30 }; Q.put(211, x + p, hy + DY + r, { ...o, ch: Q.C("#2b2748"), zo: 83, groups: [...G, g] }); Q.put(211, x + p, hy + DY + r, { ...o, ch: lamp, zo: 84, groups: [...G, g, s] }); } return q; }) }; });
+  let now = lit(Y, 0, FACE); sets.forEach(S => S.seg.forEach((m, i) => { for (const k in m) al(-15, m[k], now.has(i + k) ? 1 : 0, 0); }));
+  for (let q = 1; q < END * 4; q++) { const b = q / 4, nx = lit(Y, b, FACE), x = Math.max(4, xB(b)), m = turned(b, FACE), flip = b === FACE[0] || b === FACE[1]; if (x >= A.xEnd - 5) break; for (const k of flip ? [0, 1, 2, 3].flatMap(i => "abcdefg".split("").map(l => i + l)) : new Set([...now, ...nx])) if (flip || now.has(k) !== nx.has(k)) al(x, sets[m ? 1 : 0].seg[+k[0]][k[1]], nx.has(k) ? 1 : 0, 0); now = nx; }
+  const flat = (o, m) => { if (!m) return; o.x = 2 * hx - o.x; if (o.rot) o.rot = -o.rot; }, swap = (g, a, b) => { if (a > 0) { al(-16, g, 0, 0); al(xB(a), g, 1, 0.12); } if (b < END) al(xB(b), g, 0, 0.12); };
+  // the words
+  const U = []; for (let b = 0; b < END; b += 0.25) { const u = countAt(Y, b).unit, m = turned(b, FACE), l = U[U.length - 1]; if (l && l.u === u && l.m === m) l.b1 = b + 0.25; else U.push({ u, m, b0: b, b1: b + 0.25 }); }
+  for (const u of U) { const g = c.group(); for (const o of GLYPH.text(hx + DX, hy + PH - 14, u.u, { h: 6.9, style: "clean", ch: Q.C("#e4dcf8"), layer: 11, z: 84, g: A.sky })) { o.props["57"] += "." + hud + "." + g; flat(o, u.m); A.out.push(o); } swap(g, u.b0, u.b1); }
+  // the pictures
+  SK.forEach((S, i) => { const f = ICON[S.icon]; if (!f) return; const b1 = SK[i + 1] ? SK[i + 1].b : 999, m = turned(S.b, FACE), g = c.group(), x = hx + (m ? 1 : -1) * (PW - 28), y = hy, s = m ? -1 : 1, P = [...G, g];
+    f({ rect: (a, b, d, e, col, z = 0) => rect(Math.min(x + s * a, x + s * d), y + b, Math.max(x + s * a, x + s * d), y + e, col, "T4", 84 + z, P), disk: (a, b, w, h, col, z = 0) => Q.disk(x + s * a, y + b, w, h, col, "T4", 84 + z, P), bar: (a, b, d, e, w, col, z = 0) => Q.bar(x + s * a, y + b, x + s * d, y + e, w, col, "T4", 84 + z, P), poly: (p, col, z = 0) => { const q = p.map(v => [x + s * v[0], y + v[1]]); Q.poly(s < 0 ? q.reverse() : q, col, "T4", 84 + z, P); } }); swap(g, S.b, b1); });
   al(xB(2.5), hud, 1, 0.5);
   // it keeps its corner when the camera goes further out or closer in
   for (let i = 1; i < A.ZOOMS.length; i++) { const [b, z] = A.ZOOMS[i], p = home(A.ZOOMS[i - 1][1]), q = home(z), quick = b === 271.6; trg.push(K.move(xB(b), hud, +(q[0] - p[0]).toFixed(2), +(q[1] - p[1]).toFixed(2), quick ? 0.25 : 1.1, quick ? 3 : 1)); }
   // its light: a lamp, a green screen, cold blue
-  for (const [b, col] of [[184, [255, 200, 90]], [231, [120, 255, 190]], [271, [140, 226, 255]]]) trg.push(K.colour(xB(b), lamp, col, 0.6));
-
-  // ---- the change: hands race round a great clock behind him, then the new year stands in the sky
-  const face = c.hideAtStart(c.group()), hub = c.group(), h1 = c.group(), h2 = c.group(), y = A.cam0, g = [A.sky, face], pale = "#fff4d8", R = 118; Q.put(211, 0, y, { groups: [A.sky, hub], props: { 135: "1" } });
-  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, l = i % 3 ? 12 : 24; bar((R - l) * Math.sin(a), y + (R - l) * Math.cos(a), R * Math.sin(a), y + R * Math.cos(a), i % 3 ? 4 : 7, pale, "B4", 60, g); } bar(0, y - 14, 0, y + R - 14, 6, pale, "B4", 61, [...g, h1]); bar(0, y - 10, 0, y + R * 0.55, 9, pale, "B4", 61, [...g, h2]);
-  SK.forEach((S, i) => { if (!i || !A.vis(S.b - 4, S.b + 5)) return; const a = xB(S.b - RACE - 0.25), t = +(c.tAt(xB(S.b)) - c.tAt(a)).toFixed(2); al(a, face, 0.6, 0.25); trg.push(K.rotate(a, h1, 1080, t, { centre: hub, ease: 1 }), K.rotate(a, h2, 90, t, { centre: hub, ease: 1 })); al(xB(S.b), face, 0, 0.3);
-    // (ahead of him and a moment late, or the gate stands in the middle of it)
-    if (S.quiet) return;   // something else is written there already (the count down to 2000)
-    // (seven bars a digit here too, none over another: see-through letters show every overlap. No outline: outlined it read as something to stand on)
-    const big = c.hideAtStart(c.group()), t4 = String(S.year); for (let j = 0; j < 4; j++) for (const k of SEG[+t4[j]]) { const m = flipped(S.b), [p, q, w, h] = barOf(m ? MIRROR[k] : k, 62, 112, 17); Q.put(211, 80 + ((m ? 3 - j : j) - 1.5) * 90 + p, y + 22 + q, { ch: Q.C(S.b < 128 ? "#2a2a5c" : pale), z: "B4", zo: 62, sx: w / 30, sy: h / 30, groups: [A.sky, big] }); }
-    al(xB(S.b + 0.7), big, S.b < 128 ? 0.72 : 0.8, 0.12); al(xB(S.b + 2.6), big, 0, 0.7); });
+  for (const [b, col] of [[231, [120, 255, 190]], [271, [140, 226, 255]]]) trg.push(K.colour(xB(b), lamp, col, 0.6));
 }
-module.exports = { clock, yearAt, readCounter };
-if (require.main === module) { const { SKINS } = require("./turnskins.js"); for (let b = 0; b <= 400; b += 4) process.stdout.write(b + ":" + yearAt(SKINS, b, 400) + (b % 40 === 36 ? "\n" : "  ")); console.log(); }
+module.exports = { clock, countAt, readCounter, ICON };
+if (require.main === module) { const { YEARS } = require("./turnskins.js"); for (let b = 0; b <= 400; b += 4) { const q = countAt(YEARS, b); process.stdout.write(`${b}: ${q.n} ${q.unit}${b % 20 === 16 ? "\n" : " | "}`); } console.log(); }

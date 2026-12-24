@@ -59,6 +59,20 @@ left through the forest and the clock tower) and a second one turns it back.
   - *No saw floats:* each guard saw hangs on a rod from the wall, each post is red-thorned all the way (nothing in the way is undrawn: `tools/airhaz.js`).
 - **Round three in GD** (PC, 2026-12-24, commit a08a4ae5, `knowledge/labs/gdlm123_round3_runs.txt`): cleared on the first attempt, 60 fps, loaded in 0.76 s. Drawing fixes after it
   (large years ahead of the gate, the count down hidden until the picture is turned back), not shot in GD again. In the viewer, session tower-concepts. Not installed.
+- **Round four: things HAPPEN in every time** (2026-12-24; on round three: "I want it to be clear somewhere that that's the year ... the flashing of the year is not that
+  amazing ... I want something more thematic things happening along the whole timeline ... dinosaurs, bacteria, fire, pyramids ... if you have a rocket ship, it's not 5 times
+  in a row the same rocket ship ... thematic points in the tower sections as well"; "the gameplay is fine"). The play is unchanged; the drawing is new from end to end.
+  - *The counter* says what it counts: a picture of the time, the words ("MILLION YEARS AGO", "THOUSAND YEARS AGO", "YEARS BC", "THE YEAR") and four digits. It starts 3500 million
+    years ago (`turnskins.js` YEARS). The flash and the large year are gone.
+  - *Fifteen times, one story each* (`turnplaces.js` has the list at its top), none used twice: a cell divides on the beat; round the first tower dinosaurs look in, flying ones lap
+    it and an asteroid comes down over 18 beats and hits on the change; camp fires light up; a mammoth herd and a glacier that breaks; a pyramid that grows course by course; a castle
+    and a dragon; a caravel, a whale and a sea monster; a steam engine beside him; round the second tower a great ape climbs and biplanes circle; invaders and a loading bar;
+    2000 with fireworks; ONE rocket that drops its boosters, its first stage and its nose; a robot that puts itself together and is the one that makes him small and big; a
+    station wheel, an astronaut, a saucer; domes, a shuttle and the Earth.
+  - *Every change has its own event* instead of one repeated effect: the sea's surface, the blow, a blizzard, a sandstorm, banners, a breaking wave, steam, searchlights, a screen
+    that shuts to a line, the count down, hangar doors.
+  - *Kits for any level:* **`tools/rig.js`** (a flat drawing with parts that turn, walk on, act and leave; `stream` = smoke, snow, bubbles), **`tools/actors.js`** (nineteen drawn
+    actors; `node tools/actors.js <out>` = a sheet of them), `kit.stage` in turntower.js (a layer that stays in the view, so an actor goes where it is told to).
 - **Not done:** no random floors (three rooms per floor would triple the objects), no lives.
 
 ## B. The doll house tower (GDLM 124, `tools/dollhouse.js`, rooms in `tools/dollrooms.js`)
