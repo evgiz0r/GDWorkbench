@@ -2363,11 +2363,19 @@ behaviour) in lib/physics.js:
 | portals, pads and orbs are walked by 100-unit section, then object order (a pad then a gravity portal: -16 halved to -8) | Deadlocked 7273 | `GDLM_RESTORDER=0` |
 | the round force block (3645) pushes inside a circle, weaker off its middle; FITTED on one pass | Dash 2133-2152 | `GDLM_FORCECIRCLE=0` |
 | a jump off a rising slope takes a quarter of the slope's launch on top at EVERY speed (2x: 12.341) | Hexagon Force 6345 | `GDLM_SLOPEJUMPRIDE=0` |
+| no slope launch on the tick after a jump off the slope's top | Hexagon Force 6384 (round two) | `GDLM_JUMPEDGE=0` |
+| a MINI upside-down rider hangs under a ceiling slope by its own half size (9), as the big one does by 15 | ToE 2 3006 | `GDLM_MINICEIL=0` |
+| a UFO is caught by a slope with its feet more than 10 under the slope's foot (a cube is not) | Geometrical Dominator 14916 | `GDLM_UFOFOOT=0` |
+| on GD's own ground a pad or gravity portal starts from the ground's height; on a block the tick's gravity step (0.049) is kept | all 32 yellow pads and 24 gravity changes taken standing | `GDLM_FLOORSTEP=0` |
+| the ball by the cube's pad rules, and blue pads too: taken before the landing, the gravity step kept | Cycles 9129, xStep 6853, Clubstep 7055 | `GDLM_BALLPAD=0` |
+| an orb is touched when the boxes only share an edge | Base After Base 5568 | `GDLM_ORBEDGE=0` |
 
 Open, from the same runs:
 - Deadlocked 8991: a flipped MINI BALL takes a 1x portal turned 53 degrees 6 ticks later in GD. That needs the ball's box turned to within ~7 degrees of
   the portal; our ball's drawn spin gives one tick. GD's ball spin is not known, so a 1.5 unit x offset stays until the end.
-- One-tick differences that heal by themselves: Dry Out 6830, Base After Base 5569 (GD takes a yellow orb a tick earlier), Cycles 9129, xStep 6853, ToE 4787,
-  Electroman 6330 (a mini cube and a pink pad), Clubstep 7055.
+- Geometrical Dominator 13901: a UFO takes a UFO portal turned 15 degrees a tick later in GD (0.8 units): most likely the UFO's own tilt, as above.
+- Dash 2036: a spider's teleport a tick later than GD's, on the tick it enters the ball portal (0.25 units after).
+- Everything else, 19 of 21 runs, agrees at every tick to under 0.02 units (round two, 2026-12-24: 2, 11, 13, 17 cleared in GD; 16, 18 and 19 died
+  on the slope rules above, and the sim now dies on the same tick).
 - Whether the slope jump's extra grows with a long ride (the ball's does) was not seen: every jump off a slope came on its first ticks.
 - The logs have no rotation, and player 2 of a dual is not logged.

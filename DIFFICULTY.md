@@ -1058,7 +1058,8 @@ Standing rule (the user, 2026-11-24): RobTop's 22 main levels always have a curr
 whose route fails is the **highest priority** heavy job ("If we have it failed then its highest priority").
 - `node tools/mains.js status` (~10 s, no solving): each level's raw solve and human route replayed on today's sim, and
   the cheapest job that makes it current: `ok` (the human route clears, every portal taken), `mend` (it dies, but its own
-  presses are mended where they die: tools/seedsolve.js, seconds; tests/mains_mend.js), `replan` (the raw solve
+  presses are mended where they die, then the route goes back to its old presses wherever the level still clears with them -- `comeBack`,
+  2026-12-24: one broken ball spot in Theory of Everything 2 had become 32 repairs and five quirks --: tools/seedsolve.js, seconds; tests/mains_mend.js), `replan` (the raw solve
   still clears: `difficulty_solve.js N --replan`, seconds to ~11 min -- Hexagon Force's is the long one), `resume`
   (the raw solve dies: `--resume` from a bit before the trouble, checkpointed every 30 s).
 - `node tools/mains.js run [n ...]`: does them one after another, replans first, at heavy priority `urgent` (above

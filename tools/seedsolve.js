@@ -250,6 +250,28 @@ function solveSeeded(w, seeds, opts = {}) {
   }
 }
 
+// BACK TO THE OLD WAY (2026-12-24, Theory of Everything 2: one tight ball spot broken by a physics change became 32 repairs, because
+// every repair left the run a little off its own presses, which then died too; the human route's good stretches were gone):
+// a mended route `now` goes back to the route it came from, `old`, wherever the level still clears with it -- first as early as
+// possible to the end, then stretch by stretch, whole, then in halves. ticks: how far apart the tried switches lie.
+// -> {events, back: share of the changed ticks given back}
+function comeBack(w, now, old, o = {}) {
+  const step = o.step || 16, plain = ev => ev.map(e => ({ tick: e.tick, type: e.type })).sort((a, b) => a.tick - b.tick);
+  const P = plain(now), O = plain(old), down = ev => ev.length > 0 && ev[ev.length - 1].type === "press";
+  // `a` until tick T, `b` from there on (null: the button is not the same in both at T)
+  const join = (a, b, T) => { const p = a.filter(e => e.tick < T), q = b.filter(e => e.tick >= T); return down(p) === (q.length > 0 && q[0].type === "release") ? p.concat(q) : null; };
+  const clears = ev => { const r = GD.run(w, ev), e = r.path[r.path.length - 1]; return !!e.done && !e.dead && !(GD.skipCheck && GD.skipCheck(w, r.path, ev)); };
+  const key = e => e.tick + e.type, off = (a, b) => { const A = new Set(a.map(key)), B = new Set(b.map(key)); return a.filter(e => !B.has(key(e))).concat(b.filter(e => !A.has(key(e)))).map(e => e.tick).sort((x, y) => x - y); };
+  const first = off(P, O); if (!first.length || !clears(P)) return { events: P, back: 0 };
+  let cur = P;
+  for (let T = first[0]; T <= first[first.length - 1]; T += step) { const c = join(cur, O, T); if (c && clears(c)) { cur = c; break; } }
+  const swap = (a, b) => { const c = join(cur, O, a), d = c && join(c, cur, b); if (d && clears(d)) { cur = d; return; }
+    const m = Math.round((a + b) / 2); if (b - a > 8 * step) { swap(a, m); swap(m, b); } };
+  const left = off(cur, O), runs = []; for (const t of left) { const g = runs[runs.length - 1]; if (g && t - g[1] < 120) g[1] = t; else runs.push([t, t]); }
+  for (const [a, b] of runs) swap(a, b + 1);
+  return { events: cur, back: 1 - off(cur, O).length / first.length };
+}
+
 if (require.main === module) {
   const [f, sf] = process.argv.slice(2);
   if (!sf) { console.log(require("fs").readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
@@ -259,4 +281,4 @@ if (require.main === module) {
   const oi = process.argv.indexOf("--out"); if (oi > 0 && r.events) require("fs").writeFileSync(process.argv[oi + 1], JSON.stringify({ ok: r.ok, events: r.events }));
   for (const l of r.log) console.log("  " + l);
 }
-module.exports = { solveSeeded, nudged, seedEvents, despam, timed };
+module.exports = { solveSeeded, comeBack, nudged, seedEvents, despam, timed };

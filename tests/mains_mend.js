@@ -18,6 +18,15 @@ const presses = ev => ev.filter(e => e.type === "press").length;
   const m = solveSeeded(w, seedsOf(broken)), kept = m.ok ? m.events.filter(e => e.type === "press" && P.some(t => Math.abs(t - e.tick) <= 2)).length : 0;
   ok(m.ok && kept >= P.length - 1, `mended: ${m.repairs} repair(s), ${kept} of ${P.length} presses where they were`); }
 
+// a route changed over a long stretch when one press had to move goes back to its own presses, all but that one
+{ const { comeBack } = require("../tools/seedsolve.js"), objs = [{ id: 1, x: 6000, y: 15 }]; for (const x of [600, 1300, 2000, 2700, 3400, 4100, 4800]) objs.push({ id: 8, x, y: 15 });
+  const w = GD.makeWorld(objs, {}), good = solveSeeded(w, []).events, P = good.filter(e => e.type === "press").map(e => e.tick), near = (t, a) => t >= a && t < a + 60;
+  const old = good.map(e => near(e.tick, P[2]) ? { ...e, tick: e.tick + 60 } : e);           // its third press is broken
+  const now = good.map(e => e.tick > P[2] + 60 ? { ...e, tick: e.tick - 4 } : e);             // the repair moved every later one too
+  const b = comeBack(w, now, old), q = GD.run(w, b.events), later = b.events.filter(e => e.type === "press" && e.tick > P[2] + 60).map(e => e.tick);
+  ok(GD.run(w, now).done && !GD.run(w, old).done, "the changed route clears, the old one does not");
+  ok(q.done && later.join() === P.slice(3).join(), `back on the old presses after the broken one (${Math.round(100 * b.back)}% given back)`); }
+
 // an orb past a pit's edge that nothing needs, and leads nowhere better: tried, kept as bait, the route unchanged
 { const objs = [{ id: 1, x: 2400, y: 15 }, { id: 8, x: 900, y: 15 }, { id: 36, x: 900, y: 130 }];
   const w = GD.makeWorld(objs, {}), r = solveSeeded(w, []), acts = GD.measureWindows(w, r.events);

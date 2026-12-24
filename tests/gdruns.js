@@ -5,7 +5,7 @@
 "use strict";
 const assert = require("assert"), G = require("../tools/gdruns.js");
 // partings of more than 0.3 units that last, still open: PHYSICS.md, the list under the table
-const OPEN = { 4: 1, 5: 2, 9: 2, 10: 2, 12: 1, 13: 5, 14: 2, 20: 29 };
+const OPEN = { 19: 1, 20: 29 };
 let seen = 0, bad = 0;
 for (const n of G.list()) {
   let run, sim;

@@ -61,9 +61,12 @@ function mend(n, o = {}) {
   const L = GD.parseLevel(ds.levelText(n)), w = GD.playWorld(GD.makeWorld(L.objects, L.header)), before = view.solution.events;
   const s = SS.solveSeeded(w, RF.seedsOf(before), { maxRepairs: o.maxRepairs || 150, repairMs: o.repairMs || 60000 });
   if (!s.ok) return { ok: false, repairs: s.repairs };
+  s.events = SS.comeBack(w, s.events, before).events;   // (no more of the human route replaced than has to be)
   const q = GD.run(w, s.events), sk = q.done ? GD.skipCheck(w, q.path, s.events) : null;
   if (!q.done || q.dead || sk) return { ok: false, repairs: s.repairs };
-  const physics = ds.physicsCommit(), at = new Date().toISOString();
+  const physics = ds.physicsCommit(), at = new Date().toISOString(), T = require("./tight.js"), was = T.routeKey(before);
+  // (what is known of the route's bait orbs and of the level's own tight spots stays with it)
+  for (const k of ["decoyOrbs", "ownTight"]) { const q = view.solution[k]; if (q && q.key === was) q.key = T.routeKey(s.events); }
   Object.assign(view.solution, { ok: true, events: s.events, mended: { at, repairs: s.repairs } }); delete view.solution.dieX; delete view.solution.why;
   view.physics = physics; fs.writeFileSync(vf, JSON.stringify(view));
   const raw = readJ(rf), rr = raw && raw.events && GD.run(w, raw.events);
