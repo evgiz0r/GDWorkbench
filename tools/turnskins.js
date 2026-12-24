@@ -31,7 +31,7 @@ const SKINS = [
     tex(w, k, s, y0, y1) { band(w, y0, y1, 280, [[0, 26, "#6a6493"], [22, 26, "#a29cc8", 21]]); band(w, y0, y1, 40, [[0, 2, "#716b99", 21]]); stones(w, s, y0, y1, 40, 0.07, ["#867fb0", "#746e9c"], 4); },
     marks(w) { w.lattice(32, 280, 0, (X, y, q, i) => w.dial(X, y + 152, 62, i, { rim: "#e2b45a", face: "#fbeecb", hand: "#2f2a54" }), 4); w.lattice(32, 280, 0, (X, y, q) => w.window(X, y + 122, q, { frame: "#aaa5d0", glass: "#2b2650", lit: "#ffcf5e" }), 20); } },
   { b: 232, year: 1984, name: "inside the computer", tie: "chip", wall: "chip", ink: "#07181d", rail: "#2f6a5a", ledge: L("chip", "#0f3a35", "#d8ffe8", "#4fc79a") },
-  { b: 264, year: 1999, name: "midnight", tie: "chip", ink: "#120f22", rail: "#4a3a66", ledge: L("chip", "#15112c", "#fff2c4", "#6a5fa0") },
+  { b: 264, year: 1999, name: "midnight", quiet: true, tie: "chip", ink: "#120f22", rail: "#4a3a66", ledge: L("chip", "#15112c", "#fff2c4", "#6a5fa0") },
   { b: 272, year: 2030, name: "launch", tie: "neon", ink: "#1b2148", rail: "#3f3a66", ledge: L("hull", "#26305e", "#ffe9a8", "#5b76c0") },
   { b: 304, year: 2046, name: "robots", tie: "neon", ink: "#141833", rail: "#3f3a66", ledge: L("robot", "#2a3358", "#ffffff", "#7fa0d8") },
   { b: 336, year: 2062, name: "station", tie: "neon", wall: "hull", ink: "#141833", rail: "#3f3a66", ledge: L("hull", "#2a3a70", "#fff2c4", "#6d92dc") },

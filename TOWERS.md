@@ -57,6 +57,8 @@ left through the forest and the clock tower) and a second one turns it back.
   - *Slides* ("it looks like somebody patched just the slider over it"): `BP.edges(P, { decks: true })`: the wall itself runs level there and its edge is lit.
   - *Variety:* half the robot part upside down, a mini stretch of 5 s in the ball, the city at 2x, four orbs in the spider, a third dash in the city.
   - *No saw floats:* each guard saw hangs on a rod from the wall, each post is red-thorned all the way (nothing in the way is undrawn: `tools/airhaz.js`).
+- **Round three in GD** (PC, 2026-12-24, commit a08a4ae5, `knowledge/labs/gdlm123_round3_runs.txt`): cleared on the first attempt, 60 fps, loaded in 0.76 s. Drawing fixes after it
+  (large years ahead of the gate, the count down hidden until the picture is turned back), not shot in GD again. In the viewer, session tower-concepts. Not installed.
 - **Not done:** no random floors (three rooms per floor would triple the objects), no lives.
 
 ## B. The doll house tower (GDLM 124, `tools/dollhouse.js`, rooms in `tools/dollrooms.js`)
