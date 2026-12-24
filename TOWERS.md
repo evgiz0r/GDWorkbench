@@ -106,6 +106,9 @@ Cube, ship, ball, swing, cube, spider, cube.
   80 pictures showed drawing flaws only GD has, fixed after it: GD's own orb sat UNDER our plate and read as a plain disc (now plate, ring and core on B2 and
   the orb on layer 3 over them; `tools/playtop.js`), used gates stood in front of ledges and saws (now B2 240, behind both), a ledge made of two pieces tore
   when it dipped, loose lava stubs beside the shaft's wall, a flash at the hidden teleports (key 116).
+- GD run 5 (knowledge/labs/gdlm125_runs5.txt), after those fixes: house A cleared at the first attempt, 60 fps, 48 pictures looked at. Left as they are: a
+  climb's first yellow orb looks a little different until the turn (GD's own orb is off until then), a dull ring end behind the spring step at 74-76 s.
+- Nothing invisible kills (`tools/airhaz.js`, 2026-12-24): 0 on the version in the viewer and on three houses that between them have every room of every floor.
 - Known: GD's progress bar goes up and down, as he runs back and forth. tools/sceneview.js (and with it ~40 picture checks) reads levels with
   reverse turns right since this level.
 
