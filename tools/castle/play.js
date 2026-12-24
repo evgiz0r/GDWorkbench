@@ -3,7 +3,7 @@
 // tools/castle/play.js -- the play of the castle: one castle of four rooms, one above the other, gone through five times. Up as a cube at sunset,
 // down as a ball at night, up as a mini cube through the crawlways, down as a ship, and up once more upside down as a robot, falling through the
 // trapdoors. The same tables, shelves and lamps every time; the way between them is another one. Evgeni 2026-12-24: "reuse our own paths, with
-// different modes"; "let's go with both of them". Rooms: specs/castle/rooms.json (found by tools/castle/rooms.js). CASTLE.md; lib/reuse.js.
+// different modes"; "let's go with both of them". Rooms: specs/castle/rooms.json (found by tools/castle/rooms.js). REUSED.md; lib/reuse.js.
 //   node tools/castle/play.js [crossings] [--quiet]      find the presses, print every crossing as text and the checks
 if (require.main === module) require("../heavy.js").claim();
 const { GD } = require("../io.js"), BP = require("../../lib/beatplan.js"), RU = require("../../lib/reuse.js"), EC = require("../edgecentre.js"), { O, HIDE } = BP;

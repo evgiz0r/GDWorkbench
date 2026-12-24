@@ -2,7 +2,7 @@
 "use strict";
 // tools/castle/build.js -- the castle's whole run, from the rooms (specs/castle/rooms.json) to a plan that is kept (specs/castle/plan.json): the
 // presses of all 21 crossings found together, the ways round the play closed by guards that stand there for one crossing only (lib/reuse.js seal),
-// clicks that do nothing taken out, every press moved to the middle of its window. Then tools/castle/look.js draws it. CASTLE.md
+// clicks that do nothing taken out, every press moved to the middle of its window. Then tools/castle/look.js draws it. REUSED.md
 //   node tools/castle/build.js [--rooms f.json] [--keep 200]        [--check]: only the checks on the kept plan
 if (require.main === module) require("../heavy.js").claim();
 const fs = require("fs"), path = require("path"), P = require("./play.js"), { GD, RU, EC, WAY, TK, startOf, endOf, XL, XR, floorY, H } = P;
