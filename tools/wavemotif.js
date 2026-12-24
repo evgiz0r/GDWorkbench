@@ -40,6 +40,7 @@ const LEGS = {
 // letter that comes back is flown again exactly, from the same height. Three times at most
 const FORMS = ["ABAB", "AABB", "AABA", "ABAC", "ABCAB", "AABCC", "ABBA"], KEEP = ["open", "gates"];   // KEEP: rooms with a flat floor and roof, once in a long piece at most
 const FILL = [[2, 1, 1, 2], [2, 2], [1, 1, 1, 1], [1, 1]];
+const TAP = 1.5;   // rows: the shortest climb a tap makes at the way out
 const most = Z => Math.max(0, ...Object.values(Z.reduce((m, z) => (m[z.nm] = (m[z.nm] || 0) + 1, m), {})));   // phrases of its commonest kind
 const row1 = (V, q) => { let n = 0, b = 0; for (let i = 1; i < V.length; i++) { n = Math.abs(V[i][1] - V[i - 1][1]) < 1.2 * q ? n + 1 : 0; b = Math.max(b, n); } return b; };   // the longest run of one-unit legs: a zigzag that never changes
 function make(o, X) {
@@ -61,7 +62,7 @@ function make(o, X) {
   // (each seed has a phrase of its own it would rather start with and one it would rather hold: the best of 90 tries was the same piece for
   // seeds 1 and 4, 2026-12-23)
   const kinds = Object.keys(LEGS).filter(k => k !== "slide" && !KEEP.includes(k)), first = kinds[Math.floor(R() * kinds.length)], fav = kinds[Math.floor(R() * kinds.length)];
-  let best = null; const all = [], z5 = q => q.z.slide < 5; let good = 0;   // (most tries do not fit the length: 90 of them left 1-5 pieces to choose from)
+  let best = null; const all = [], z5 = q => q.z.slide < 5 && q.span >= 4.9; let good = 0;   // (most tries do not fit the length: 90 of them left 1-5 pieces to choose from)
   const slideOk = R() < 0.3, roomOk = W >= 55 && R() < 0.4;   // for the whole piece, not per try: the best try would nearly always have one
   for (let tryN = 0; tryN < 600; tryN++) { const form = FORMS[Math.floor(R() * FORMS.length)], idea = {};
     const g = o.gapRows != null || o.byCost === false ? g0 : Math.max(0.95, g0 * [1, 0.85, 0.7, 1.15, 0.58][tryN % 5]);   // each try its own rows of air: the price below picks
@@ -78,7 +79,8 @@ function make(o, X) {
       for (const nm of (again ? [again.nm] : []).concat(pool, "fill")) { const back = again && nm === again.nm; if (!back && (nm === last || used.includes(nm)) && !names || nm === "slide" && (slid || !names && !slideOk)) continue;
         if (KEEP.includes(nm) && !names && (!roomOk || !mi || zones.some(z => KEEP.includes(z.nm)))) continue;
         for (const row of nm === "fill" ? FILL : back ? [again.row] : LEGS[nm].slice().sort(() => R() - 0.5).flatMap(r => !mi && r[0] > 1 && hi - y < r[0] * q ? [r, [1, ...r.slice(1)]] : [r])) { let yy = y, u = up, cc = c, fit = true; const pts = [];
-          for (const k of row) { const st = Number.isInteger(k) ? 1 : 0.5; let len = k * q; if (u && yy + len > hi) len = Math.floor((hi - yy) / q / st + 1e-6) * st * q; if (!u && yy - len < low) len = Math.floor((yy - low) / q / st + 1e-6) * st * q; if (!u) { const odd = Math.abs((cc + len - c) / q % 1 - 0.5) < 0.1; if (odd) len += yy - len - 0.5 * q >= low && len < 1.6 * q ? 0.5 * q : -0.5 * q; }   // a cut climb: the dive takes the rest of the beat
+          // (a climb the roof cuts keeps its half beats, not whole ones only: else three rows over most flights were never used, 2026-12-24)
+          for (const k of row) { const st = Number.isInteger(k) && !u ? 1 : 0.5; let len = k * q; if (u && yy + len > hi) len = Math.floor((hi - yy) / q / st + 1e-6) * st * q; if (!u && yy - len < low) len = Math.floor((yy - low) / q / st + 1e-6) * st * q; if (!u) { const odd = Math.abs((cc + len - c) / q % 1 - 0.5) < 0.1; if (odd) len += yy - len - 0.5 * q >= low && len < 1.6 * q ? 0.5 * q : -0.5 * q; }   // a cut climb: the dive takes the rest of the beat
             if (len < Math.max(0.95 * q, 0.6 * k * q)) { fit = false; break; }
             yy += u ? len : -len; cc += len; pts.push([cc, yy]); u = !u; }
           if (!fit) continue; if (nm === "slide") { if (pts[pts.length - 1][1] > lo + 0.02) { const p = pts[pts.length - 1]; p[0] += p[1] - lo; p[1] = lo; } cc = pts[pts.length - 1][0]; const x1 = (Math.ceil((cc + 1.7 * sp) / q0 * 2 - 1e-6) / 2) * q0;   // off it on the next half beat (or the one between)
@@ -92,13 +94,19 @@ function make(o, X) {
     // the way out: down to the floor and along it to the end
     // (its last climb as long as it takes to land right before the end: no floor left to slide along)
     if (fast && fast.a != null && !fast.b) fast.b = c;
-    if (up) { let len = Math.min((W - 1.2 - c - (y - lo)) / 2, hi - y); len = Math.floor(len / q0 * 2 + 1e-6) / 2 * q0; 
+    // (one last tap, let go as late as it can: the floor it lands on may lie on any row, not only the lowest, and a flight on its way down turns
+    // once more first. Without it 12 pieces of 12 ended on 0.7 s of floor with nothing to do, 2026-12-24)
+    let end = lo, tapped = false;
+    { const drop = up ? 0 : Math.floor((y - low) / q0 * 2 + 1e-6) / 2 * q0; if (up || drop >= 0.95 * q0) { const c1 = c + drop, y1 = y - drop; let b = null;
+      for (let e = lo; e <= y1 + 2.01; e++) { const len = (e - y1 + W - 1.2 - c1) / 2, D = W - 1.2 - c1 - len; if (len >= TAP && len <= 2 * q0 && y1 + len <= hi && D >= 1.5) b = { len, e }; }   // (the highest row that fits: the shortest way down)
+      if (b) { if (drop) V.push([c1, y1]); V.push([c1 + b.len, y1 + b.len]); c = c1 + b.len; y = y1 + b.len; end = b.e; tapped = true; } } }
+    if (up && !tapped) { let len = Math.min((W - 1.2 - c - (y - lo)) / 2, hi - y); len = Math.floor(len / q0 * 2 + 1e-6) / 2 * q0; 
       if (len >= 0.95 * q0) { V.push([c + len, y + len]); c += len; y += len; }
       else { const z = zones[zones.length - 1]; if (!z || z.flat || V.length < 5) continue; V.pop(); const p = V[V.length - 1], up1 = Math.max(0, Math.min(len, hi - p[1])); p[0] += up1; p[1] += up1; [c, y] = p; z.b = c; } }   // no room for a climb of its own: the last valley goes, one dive from the peak to the way out (no try fitted 50 columns from row 8 otherwise)
-    if (c + (y - lo) > W - 0.8) continue; if (y > lo + 0.01) V.push([c + y - lo, lo]); V.push([W, lo]);
+    if (c + (y - end) > W - 0.8) continue; if (y > end + 0.01) V.push([c + y - end, end]); V.push([W, end]); const landed = V[V.length - 2][0];
     if (zones.length < 1) continue;
     if (!names && zones[zones.length - 1].nm === "slide" && tryN < 400) continue;   // (a slide and then the way out's own floor: half a second along the ground)
-    const Y = x => { for (let i = 1; i < V.length; i++) if (x <= V[i][0]) { const [a, ya] = V[i - 1], [b, yb] = V[i]; return b === a ? yb : ya + (yb - ya) * (x - a) / (b - a); } return lo; };
+    const Y = x => { for (let i = 1; i < V.length; i++) if (x <= V[i][0]) { const [a, ya] = V[i - 1], [b, yb] = V[i]; return b === a ? yb : ya + (yb - ya) * (x - a) / (b - a); } return end; };
     const zoneAt = x => (zones.find(z => x >= z.a && x < z.b) || {}).nm || null;
     // ---- the walls at whole columns (rows of the floor's top / the roof's under side), one row a column at most
     const F = [], T = [], rest = bandLo;
@@ -109,6 +117,7 @@ function make(o, X) {
     const calm = (A, s) => { for (let k = 0; k < 2; k++) { for (let n = 1; n <= W; n++) A[n] = s > 0 ? Math.min(A[n], A[n - 1] + 1) : Math.max(A[n], A[n - 1] - 1); for (let n = W - 1; n >= 0; n--) A[n] = s > 0 ? Math.min(A[n], A[n + 1] + 1) : Math.max(A[n], A[n + 1] - 1); } };
     calm(F, 1); calm(T, -1); F[0] = F[1] = b0;
     for (let n = 2; n <= room; n++) F[n] = b0; for (let n = room + 1; n <= W; n++) if (F[n] < F[n - 1] - 1) F[n] = F[n - 1] - 1;
+    if (end > lo + 0.01) { const r = Math.round(end - 0.34); for (let n = W; n > room && (n >= landed - 1 || F[n] < F[n + 1] - 1); n--) F[n] = n >= landed - 1 ? r : F[n + 1] - 1; }
     // a slide's floor, and the block that forces it: two rows over the floor from where the flight touches down to where it leaves
     for (const z of zones) if (z.flat) { for (let n = Math.max(room + 1, Math.ceil(z.flat[0] - 1)); n <= Math.min(W, Math.floor(z.flat[1] + 1)); n++) F[n] = rest;
       for (let n = Math.ceil(z.flat[0] - 0.8); n <= Math.floor(z.flat[1] + 0.8); n++) T[n] = F[n] + 2; }
@@ -171,12 +180,17 @@ function make(o, X) {
     // (and half of the piece close walls: the rows open round the flight, median, over what the tier wants -- Evgeni 2026-12-01 "the space
     // is too big", 12-02 "too open", 12-23 "very close corridor" beside "more open spaces": both kinds of phrase in one piece)
     const rm = []; for (let n = room + 1; n < W - 3; n++) { const r0 = Math.floor(Y(n + 0.5)); let u = 0, v = 0; while (r0 + u < H && at(n, r0 + u) === ".") u++; while (r0 - v - 1 >= 0 && at(n, r0 - v - 1) === ".") v++; rm.push(u + v); } rm.sort((x, y) => x - y); const med = rm[rm.length >> 1] || 0;
-    const lows = V.slice(1, -1).map(v => Math.round(v[1] / 0.8)), score = slide - 0.35 * presses.length - (names ? 0 : 1.2 * Math.min(3, new Set(zones.map(z => z.nm)).size) + 1.6 * Math.min(2, zones.filter(z => z.same).length)) - 0.25 * new Set(lows).size - (fast ? 0.8 : 0) + 3 * Math.max(0, W - V[V.length - 3][0] - 0.6 * CPS) + 0.8 * Math.max(0, most(zones) - 3) + (row1(V, q0) > 5 ? 0.7 * (row1(V, q0) - 5) : 0) + 3 * offBeat(presses) + 0.9 * Math.max(0, med - mix(5.5, 4)) - (names ? 0 : (zones[0].nm === first ? 1 : 0) + (zones.some(z => z.nm === fav) ? 0.8 : 0));
-    const cand = { score, z: { map: G.map(l => l.join("")), mode: "wave", presses, path, roomIn: room, slide, medRoom: med, motifs: zones.map(z => z.nm), phrases: zones.map(z => ({ k: z.nm, a: Math.round(z.a), b: Math.round(z.b), same: !!z.same })), isles: [] } }; all.push(cand); if (!best || score < best.score) best = cand; if (z5(cand)) good++; if (good >= 12 || tryN > 120 && good >= 4) break; }
+    // (and it uses the height: the rows between its low and high parts. The long dive every piece once ended on gave it that by itself; with a
+    // way out that taps, half the pieces kept to 4 rows, 2026-12-24)
+    const hs = path.map(q => q[1]).sort((x, y) => x - y), span = hs[Math.floor(0.98 * (hs.length - 1))] - hs[Math.floor(0.02 * (hs.length - 1))];
+    const lows = V.slice(1, -1).map(v => Math.round(v[1] / 0.8)), score = slide + 4 * Math.max(0, 5.2 - span) - 0.35 * presses.length - (names ? 0 : 1.2 * Math.min(3, new Set(zones.map(z => z.nm)).size) + 1.6 * Math.min(2, zones.filter(z => z.same).length)) - 0.25 * new Set(lows).size - (fast ? 0.8 : 0) + 3 * Math.max(0, W - V[V.length - 3][0] - 0.6 * CPS) + 0.8 * Math.max(0, most(zones) - 3) + (row1(V, q0) > 5 ? 0.7 * (row1(V, q0) - 5) : 0) + 3 * offBeat(presses) + 0.9 * Math.max(0, med - mix(5.5, 4)) - (names ? 0 : (zones[0].nm === first ? 1 : 0) + (zones.some(z => z.nm === fav) ? 0.8 : 0));
+    const cand = { score, span, z: { map: G.map(l => l.join("")), mode: "wave", presses, path, roomIn: room, slide, medRoom: med, motifs: zones.map(z => z.nm), phrases: zones.map(z => ({ k: z.nm, a: Math.round(z.a), b: Math.round(z.b), same: !!z.same })), isles: [] } }; all.push(cand); if (!best || score < best.score) best = cand; if (z5(cand)) good++; if (good >= 12 || tryN > 120 && good >= 4 || all.length >= 60) break; }
   // one of the good tries, not always the very best: the best was the same piece for many seeds (cols 75, seeds 3 and
   // 4, 2026-12-23)
   if (!best) return null;
-  const near = all.filter(q => q.score <= best.score + 2 && q.z.slide <= Math.max(5, best.z.slide));
+  // (six at least, when there are: one try left to price is no choice)
+  const cut = Math.max(best.score + 2, Math.min(best.score + 6, all.map(q => q.score).sort((x, y) => x - y)[Math.min(5, all.length - 1)]));
+  const near = all.filter(q => q.score <= cut && q.z.slide <= Math.max(5, best.z.slide));
   // THE ONE AS HARD AS IT WAS ASKED (2026-12-24, tools/flyphrases.js `priced`): a random one of the good tries came out at 0.3 to 3 times the tier's
   // difficulty. Each is flown in the real physics and priced, and an imperfect hand has to get through it (lib/flyhand.js)
   const any = near[Math.floor(R() * near.length)].z; if (o.byCost === false) return any;

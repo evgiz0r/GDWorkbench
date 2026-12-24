@@ -26,7 +26,7 @@ function specOf(z) {
   // z.runFloor (tools/typebuild.js runOn, g158): the run-up on the floor the section before leaves on (as lib/planreplay.js level)
   const RF = z.runFloor | 0, RR = z.runRoof != null && z.runRoof > RF + 2 && z.runRoof < h ? z.runRoof : null, rfT = []; for (let r = 0; r < RF; r++) rfT.push({ t: "#", c: 0, r });
   if (RR != null) for (let r = RR; r < h; r++) rfT.push({ t: "#", c: 0, r });   // (z.runRoof: and under the roof it leaves under -- the level's join reads both edges)
-  const RM = z.runMode && PORTAL[z.runMode] ? z.runMode : "cube", a = SJ.join(Object.assign({ mode: RM }, flat, RF ? { T: rfT } : {}, RF || z.runMode ? { lowRise: true } : {}), { T, w, h, mode: z.mode }), b = SJ.join({ T, w, h }, flat), x0 = RUN + a.n;
+  const RM = z.runMode && PORTAL[z.runMode] ? z.runMode : "cube", a = SJ.join(Object.assign({ mode: RM }, flat, RF ? { T: rfT } : {}, RF || z.runMode ? { lowRise: true } : {}), { T, w, h, mode: z.mode }), b = SJ.join({ T, w, h, armed: z.mode === "wave" }, flat), x0 = RUN + a.n;
   const objects = [];
   const put = (map, dc, offs) => { for (const [kind, c, r, ex] of withOffsets(sampleOf(map), offs)) objects.push(ex ? [kind, c + dc, r, ex] : [kind, c + dc, r]); };
   // the joins as text maps too, so sampleOf turns their tiles into the same objects

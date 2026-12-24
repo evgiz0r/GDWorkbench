@@ -850,8 +850,9 @@ function stepcube(o) {
   const phraseKeep = (a, at, pl) => { if (!phNow || phNow.back) return; const e = { a, at: +((tau(at) - phNow.a) / CPS0).toFixed(3) }; for (const k of REPSHAPE) if (pl[k] != null) e[k] = pl[k]; (MINE[phNow.id] = MINE[phNow.id] || []).push(e); if (!BANK[phNow.id] || !fullBar(phNow) || BANK[phNow.id] === MINE[phNow.id]) BANK[phNow.id] = MINE[phNow.id]; };
   // the next click of a bar that came back: where it was in the bar, when that is still ahead (at most 1.2 s off)
   const phraseX = x0 => { if (!PH.length) return x0; phraseAt(x0); while (phQ.length) { const c = untau(phNow.a + phQ[0].at * CPS0); if (c < land + 0.7 || c < x0 - 1.2 * CPS) { phQ.shift(); continue; } if (c > x0 + 1.2 * CPS || c >= W - ENDC) return x0; return beatCol(c, land + 0.7); } return x0; };
+  let backX = null, endN = 0;   // a spider piece's last click, planned up to its end (A SPIDER THAT CLICKS TO ITS END below)
   let restAt = null;   // the landing whose click was moved up already (a click that can't be placed there goes on a column at a time)
-  while (x < W - ENDC - (chOn && !chOn.stay ? 0.75 * CPS : 0)) {   // (changed: room for the way back)
+  while (x < W - (backX != null && ud ? 3.6 : ENDC) - (chOn && !chOn.stay ? 0.75 * CPS : 0)) {   // (changed: room for the way back)
     x = phraseX(x); setAt(x); segAt.push(seg);
     const grav = () => DS.grav != null ? DS.grav : GRAV(KD()), wOf = a => (DS.menu && DS.menu[a] != null ? DS.menu[a] : a === "gap" ? 0 : 1) * (a === "spike" && SPIKE_UP() ? 2.5 : 1) * (dashy(a) ? DASHDOWN : 1);
     // UNDER TARGET, THE FITTED SPIKE JUMP WEIGHS MORE (2026-12-10): from harder up a cube / robot piece below its v2 target draws the
@@ -879,7 +880,8 @@ function stepcube(o) {
     if (UDMIN && !S0scripted()) { if (!ROLLS) { if (ud && presses.length - udClicks < UDMIN && x < W - 24) names = names.filter(a => !GRAV_ACTS.has(a) && a !== "swipe");
       if (!ud && (x < udBack + UDGAP * CPS || x > W - ENDC - (UDMIN * gapS() + 1.8) * CPS)) names = names.filter(a => !GRAV_ACTS.has(a)); }
       else if (x < portAt + UDGAP * CPS) names = names.filter(a => a !== "portal"); }
-    if (!ud && x > W - 24) names = names.filter(a => !GRAV_ACTS.has(a) && !(a === "swipe" && x > W - UPC));   // no flip with no room to come back
+    if (!ud && x > W - 24) names = names.filter(a => !GRAV_ACTS.has(a) && !(a === "swipe" && x > W - (endN === 2 ? 3.7 + 0.25 * CPS : UPC)));   // no flip with no room to come back
+    if (endN && names.includes("swipe")) names = ["swipe"];   // a spider's last two clicks: there and back, on their places
     // the order to try them: a repeat of the last first (a motif), else drawn by weight (the last one weighted down)
     const S = stOf(), cnt = DS.counts || {}, mot = DS.motif, runMax = mot ? mot[1] : 3;
     let phRep = null;
@@ -938,6 +940,13 @@ function stepcube(o) {
     // last click comes as late as it can instead, when that is still a pause after the one before
     const lastX = W - ENDC - 0.5 - (chOn && !chOn.stay ? 0.75 * CPS : 0); if (done && x > lastX && lastX - Math.max(prev, land) > 0.7 * CPS) { x = lastX;
       for (let k = 0; k <= 3; k += 0.5) { const b = beatCol(lastX - k); if (b <= lastX + 0.05 && b - Math.max(prev, land) > 0.6 * CPS) { x = b; break; } } }   // (on the half beat before it, when there is one)
+    // A SPIDER THAT CLICKS TO ITS END (2026-12-24, g274: a spider rolled its last 0.6-1.5 s with nothing to click): it leaves
+    // upright, so its last click is a flip BACK -- upside down there are 1, 3, 5 clicks left, upright 2, 4, 6 or none. Its last few
+    // clicks are spread so that the way back falls at the last place for one, not wherever the pace put it. (The ball keeps its own pace: spread this way its
+    // ends came out worse.) design.endPace: false = off
+    if (done && M === "spider" && DS.endPace !== false && !S.q.length) { const lastB = W - 3.7, R0 = lastB - prev, g = Math.max(1, x - prev); let n = 0; backX = null; endN = 0; const minG = Math.min(0.4 * CPS, Math.max(0.27 * CPS, g));
+      for (let k = ud ? 1 : 2; k <= 6; k += 2) if ((R0 / k >= minG || k === 1) && (!n || Math.abs(Math.log(R0 / k / g)) < Math.abs(Math.log(R0 / n / g)))) n = k;
+      if (n && (R0 / g <= 4.5 || R0 < 1.6 * CPS)) { endN = n < 3 && R0 < 2.2 * CPS ? n : 0; if (endN) restAt = land; x = Math.max(prev + R0 / n, land + 0.7); if (n === 1) { backX = x; const b = beatCol(lastB - 1); if (b <= lastB + 0.05 && b > land + 0.7 && lastB - b < 2) x = b; } else { const b = beatCol(x - 1.3, land + 0.7); x = b <= x && b >= prev + minG - 0.3 ? b : onBeat(x, land + 0.7); } } }
   }
   // the way out of a ball / spider piece: drops with no click instead of a long level roll (4.5 columns level before the portal)
   if (ROLLS && (!chOn || chOn.stay) && !ud && DS.fall !== 0) for (let k = 0; k < 3 && land < W - 9; k++) { const f = fall(Math.ceil(land + 0.6 + R() * 0.8)); if (!f || f.land > W - 4.5 || !commitSafe(f, "fall")) break; }

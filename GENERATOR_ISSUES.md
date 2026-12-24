@@ -31,7 +31,7 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 
 <!-- RANK -->
 ```
- 1. [play-test] empty space -- 24: 9 report(s) (g062-1np, g067-25u, g070-rz8, g071-m3t, g073-u0r, g149-jq3, g158-lsh, g253-t69, g274-4p7), 5 not fixed at the source; all generated, layout lab 10 (strairpath + spider), layout lab 2, layout lab 4, GDLM 111 v3, GDLM 110 hellgate 90 v11, GDLM 130 three flyers, generator study 2026-12-24
+ 1. [play-test] empty space -- 21: 9 report(s) (g062-1np, g067-25u, g070-rz8, g071-m3t, g073-u0r, g149-jq3, g158-lsh, g253-t69, g274-4p7), 4 not fixed at the source; all generated, layout lab 10 (strairpath + spider), layout lab 2, layout lab 4, GDLM 111 v3, GDLM 110 hellgate 90 v11, GDLM 130 three flyers, generator study 2026-12-24
  2. [play-test] lazy slide -- 20: 8 report(s) (g094-ph1, g099-55b, g116-k7n, g122-j63, g124-a6o, g135-nv9, g211-3nh, g273-nx1), 4 not fixed at the source; GDLM 110 hellgate 90, GDLM 110 hellgate 90 v2, GDLM 110 hellgate 90 v3, GDLM T4 join test (110 v4 sections), GDLM 110 hellgate 90 v6, GDLM 111, GDLM 110 v25 build w, smoothswing / shipmoves / wave pieces
  3. [play-test] transition grace -- 17: 8 report(s) (g121-7qy, g123-v9k, g160-tr4, g199-ph9, g213-qm4, g237-lxq, g255-rpl, g259-ew7), 4 not fixed at the source; GDLM 110 hellgate 90 v4, GDLM 110 hellgate 90 v6 (test rebuild), gdlm_113_rainbow_road, gdlm_110_hellgate_90, GDLM 110 v25, GDLM 121 hellgate full, GDLM 130 three flyers
  4. [play-test] tier miss -- 17: 5 report(s) (g156-7zp, g158-yk6, g159-c3v, g181-78u, g198-21u), 4 not fixed at the source; click-by-click default (thread Speed up generators), GDLM 111 tower 5 (timing run), GDLM 110 hellgate 90 v12, GDLM 110 hellgate 90 v14, gdlm_110_hellgate_90
@@ -314,7 +314,7 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 281. [thrown] needs orbskip -- 0: 0% of 53242 seeds; stepball 3%, stepcube 3%, stepspider 1%
 282. [thrown] wave too open -- 0: 0% of 53242 seeds; motifwave 8%
 ```
-(2026-12-24 04:12 UTC, `node tools/genissues.js write`)
+(2026-12-24 04:50 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
 ## Short joins (2026-12-05, g110 with g100 / g102 / g105 / g108; tools/joinparts.js)
@@ -847,7 +847,26 @@ One whole level with it (GDLM 130's brief from nothing, 7.1 min): it clears, and
 asked at normal, costs .006 a second, before .014. An easy wave's candidates still read 2.4-3.2 x their target in the quick check, on that level's own
 measure they are level with the other parts.
 
-Open: the wave's and the spider's empty ends, the robot's click rate, easy ball / spider still ~2.5 x a very low target. Test: `node tests/tierfit.js`.
+Open: the wave's and the spider's empty ends (closed the same day, next section), the robot's click rate, easy ball / spider still ~2.5 x a very low target. Test: `node tests/tierfit.js`.
+
+### Waves and spiders busy to their end (2026-12-24, g274)
+
+Seconds from the last input to the end of a piece, 64 columns:
+
+| | before | now |
+|---|---|---|
+| motifwave (3 tiers x 6 seeds) | 0.66-0.79 in all 18 | 0.26-0.31 in all 18 |
+| stepspider (4 tiers x 6 seeds) | 0.42-1.59, median ~0.9 | 0.25-0.53 in 21 of 24, else 1.0-1.1 |
+
+- **Wave**: the flight always dived to the band's lowest row and slid out along it. It now taps once more and lands on whatever row is nearest
+  (`wavemotif.js TAP`). That long dive had been hiding something: most flights kept to 4 of their 10 rows, and only the dive used the rest. A climb the
+  roof cuts now keeps its half beats, and a try that uses under 5 rows is marked down: 4.1-4.2 rows in 5 of 8 seeds, now 5-7.4 in 7 of 8.
+- **A piece checked alone** (`layoutcheck.js`, `planreplay.js`) runs out over the same D tiles as in the level (`scenejoin.js flat, armed`): a wave
+  leaving on a raised floor died there in the check and nowhere else.
+- **Spider**: it has to leave upright, so its last click is a flip back, and the pace seldom put one there. Its last clicks are now counted from the end
+  (`stepgen.js endPace`; the last two are always a sweep there and back). The ball came out worse with the same rule and keeps its own pace.
+
+Open: three hard / insane spiders where no sweep fits near the end; balls still end on 0.5-1.2 s in about 8 of 24.
 
 ## Robot free clicks: what was measured (2026-12-03, handoff)
 
