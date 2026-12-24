@@ -7,7 +7,7 @@ both in full, 2026-12-23: "Build both towers, and always let's try to reuse all 
 What was weak in the old one (GDLM 120, RANDOM_LAYOUTS.md): it never looks like a tower. He runs to the right through one corridor after
 another and a teleport says "floor 2". You never see how high you are, never see the floor you left or the one that is coming.
 
-## A. The turning tower (GDLM 123, `tools/turntower.js`), BUILT IN FULL 2026-12-23, round two the same evening
+## A. The turning tower (GDLM 123, `tools/turntower.js`), BUILT IN FULL 2026-12-23, round three (a climb through time) 2026-12-24
 
 161 s on Time Shaper (NG 743197): a run through twelve places, 243 clicks, seven modes. **Only two stretches turn, one each way round** (lighthouse
 and clock tower: 16% of the run); between them he runs past places that stand still (harbour, windmills, viaduct, great tree, lantern forest,
@@ -41,6 +41,22 @@ left through the forest and the clock tower) and a second one turns it back.
   most 1.5 units in height. Its pictures showed thorn tips through the wave's floor and ledges that fell apart into steps behind him: drawing
   only, fixed after it (no thorns under a ledge, a ledge he has left fades with its arrow), not shot in GD again. Left as it is: for the half
   second of a mirror turn GD draws only what its normal view holds, so the rails end 15-30 pixels before the sides of the squeezed picture.
+- **Round three: a climb through TIME** (2026-12-24; he had cleared round two: "probably the best so far by like a tier", then "it would be nice that it
+  would be like time moving forward ... add years somewhere on the screen ... the whole deco will be thematic part of some climb up in time").
+  - *The year* (`tools/turntime.js`, for any level whose parts are times): a counter in the corner behind him ticks every second beat and races through
+    the two beats before a change, while the hands of a great clock spin behind him; then the new year stands large in the sky and the new place
+    grows up as the old one sinks. A digit is seven bars, so a change costs a few alpha triggers; between the mirror portals the bars are lit in
+    mirrored order, so it still reads right.
+  - *The times* (`turnskins.js`): harbour 1500, lighthouse 1620 (turns), windmills 1720, steam viaduct 1840, iron tower 1889, rooftops with an airship
+    and biplanes 1908 (the odd forest houses are gone), city 1931, clock tower 1955 (turns), inside a computer 1984, midnight 1999 -> 2000,
+    launch 2030, robots 2046, space station 2062, moon colony 2085 -> 2100. What he runs on is built of its time too: planks and rope, iron, girders,
+    brick, circuit board, hull plates, robot joints with warning stripes, glass.
+  - *The flying parts* ("a bit boring ... obstacles that block some parts, some splitting path, landing somewhere at times where you must land"): in
+    lib/beatplan.js `P.fly(.., { hall, lands })` and `P.fork`: walls stand flat and wide with posts hanging into the pockets, a deck under a low lid he
+    has to land on (four of them), three islands with a way round each side, both checked (`BP.ways`), arrows into both.
+  - *Slides* ("it looks like somebody patched just the slider over it"): `BP.edges(P, { decks: true })`: the wall itself runs level there and its edge is lit.
+  - *Variety:* half the robot part upside down, a mini stretch of 5 s in the ball, the city at 2x, four orbs in the spider, a third dash in the city.
+  - *No saw floats:* each guard saw hangs on a rod from the wall, each post is red-thorned all the way (nothing in the way is undrawn: `tools/airhaz.js`).
 - **Not done:** no random floors (three rooms per floor would triple the objects), no lives.
 
 ## B. The doll house tower (GDLM 124, `tools/dollhouse.js`, rooms in `tools/dollrooms.js`)

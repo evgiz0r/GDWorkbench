@@ -68,6 +68,7 @@ without a burst in a numbered level (the depth lab has one).
 | Reverse (upside-down) wave only on Extreme (Evgeni 2026-11-30) | sectiongen make("wave") tier gate; rules.js "reverse wave" |
 | Sections of one level are balanced in difficulty: a bit easier is fine, never a tier ladder apart (Evgeni 2026-11-30) | tools/secbalance.js (rules.js "section balance") |
 | Portals normal size and static; a follower only out of a flying mode into open space (Evgeni 2026-11-30) | rules.js "moving portal", "stretched portal"; sectiongen gateFill, typebuild joins |
+| Slides and landing decks are part of the wall, flown parts have posts, decks he must land on and ways that split (Evgeni 2026-12-24) | lib/beatplan.js `edges` decks, `P.fly` hall / lands, `P.fork`; `BP.ways` = both ways open (tests/beatplan.js) |
 | No saw inside a structure: on top of the block, or scaled to fit (Evgeni 2026-11-30) | tools/sawblock.js (rules.js "saw in block"); designthemes sawsClear |
 | No saw merged into a spike or another saw: lifted on top, or scaled to fit (Evgeni 2026-12-02) | tools/hazoverlap.js (rules.js "hazard overlap"); designthemes hazardsClear |
 | No press far harder or freer than the rest of its section: a jump aimed INTO a tight spot gets a wider window (Evgeni 2026-12-05) | `tools/winspread.js` (generators); judge.js `tight press` / `free press`; sectiongen tuneWindows (whole window, player-checked) |

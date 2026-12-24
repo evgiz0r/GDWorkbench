@@ -105,4 +105,6 @@
 {"level":"gdlm_rgb_dream/20261221T220734__rgb.json.gz","t":27,"words":"the dream levels: completely not clear what the gameplay is supposed to be","gaps":["lost"],"place":"he named the kind of moment, not the second","first":true},
 {"level":"gdlm_123_turning_tower/20261223T195145__tower-concepts.json.gz","t":51.6,"words":"I died with the swing ... in 32%; the swing doesn't exactly fit","gaps":["spike"],"first":false},
 {"level":"gdlm_123_turning_tower/20261223T195145__tower-concepts.json.gz","t":66,"words":"The UFO is a bit too tight","gaps":["spike"],"first":false},
-{"level":"gdlm_123_turning_tower/20261223T195145__tower-concepts.json.gz","t":56,"words":"it looks like the spike is on the air instead of being rotated to the correct place","gaps":["broken"],"first":false}]
+{"level":"gdlm_123_turning_tower/20261223T195145__tower-concepts.json.gz","t":56,"words":"it looks like the spike is on the air instead of being rotated to the correct place","gaps":["broken"],"first":false},
+{"level":"gdlm_123_turning_tower/20261223T212906__tower-concepts.json.gz","t":94,"words":"the sliding parts are a bit awkward in the structure ... it looks like somebody patched just the slider over it","gaps":["broken"],"first":false},
+{"level":"gdlm_123_turning_tower/20261223T212906__tower-concepts.json.gz","t":30,"words":"the flyings are a bit boring ... a bit more obstacles that block some parts of the path, some splitting path","gaps":["same"],"first":false}]
