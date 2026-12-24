@@ -6,7 +6,7 @@ const fs = require("fs"), path = require("path"), { GD, readGdlvl } = require(".
 let bad = 0; const ok = (c, s) => { console.log((c ? "ok: " : "FAIL: ") + s); if (!c) bad++; }, LAB = path.join(__dirname, "..", "levels", "lab");
 const str = objs => GD.parseLevel("kA4,0;" + objs.map(o => GD.objToString(o)).join(";") + ";");
 
-for (const name of ["waterline", "echo_room", "skydive", "rewind", "chess", "giant", "pinball", "desktop", "desktop chaos"]) {
+for (const name of ["waterline", "echo_room", "skydive", "rewind", "chess", "giant", "pinball", "desktop", "wrap", "keep", "desktop chaos"]) {
   const f = name === "desktop chaos" ? path.join(LAB, "..", "gdlm_126_desktop_chaos.gdlvl") : path.join(LAB, `gdlm_${name}_lab.gdlvl`), lvl = GD.parseLevel(readGdlvl(f).levelStr), ev = JSON.parse(fs.readFileSync(f.replace(".gdlvl", ".planned.json"), "utf8")).events;
   const w = GD.playWorld(GD.makeWorld(lvl.objects, lvl.header)), r = GD.run(w, ev), N = r.path.length, taps = ev.filter(e => e.type === "press").map(e => e.tick);
   ok(r.done && !r.dead, `${name}: the planned route clears (${(N / 240).toFixed(1)} s, ${taps.length} presses)`);
@@ -30,6 +30,9 @@ const far = K.obj(211, 3000, 45);   // the level is long enough; he runs on GD's
 // the first echo room died in GD on tick 2270, its second echo 2.4 s behind being played as 1.99 s: the sim's copy of that rule in lib/physics.js
 { const l = str([far, K.trig(1814, 0, { 51: "5", 90: "10", 91: "2.4", 92: "0", 10: "-1", 105: "0" }), { id: 8, x: 900, y: -900, props: { 57: "5" } }]), w = GD.makeWorld(l.objects, l.header), p = GD.run(w, []).path; ok(p[p.length - 1].yh && p[p.length - 1].yh.length === Math.ceil(1.99 * 240) + 1, "the sim keeps 1.99 s of his height, no more"); }
 // no committed concept lab asks for more
+// a place played several times over: no click of any pass can be left out (lib/reuse.js)
+for (const name of ["wrap", "keep"]) { const f = path.join(LAB, `gdlm_${name}_lab.gdlvl`), w = GD.playWorld(GD.buildWorld(GD.parseLevel(readGdlvl(f).levelStr))), ev = JSON.parse(fs.readFileSync(f.replace(".gdlvl", ".planned.json"), "utf8")).events, idle = [];
+  ev.forEach((e, i) => { if (e.type === "press" && GD.run(w, ev.filter((q, k) => k !== i && k !== i + 1)).cleared) idle.push((e.tick / 240).toFixed(2)); }); ok(!idle.length, `${name}: every click is needed${idle.length ? ", not the ones at " + idle.join(", ") + " s" : ""}`); }
 { const l = GD.parseLevel(readGdlvl(path.join(LAB, "gdlm_echo_room_lab.gdlvl")).levelStr).objects.filter(o => o.id === 1814).map(o => +o.props[91]); ok(l.length && Math.max(...l) < 1.99, `the echo room's longest delay is ${Math.max(...l)} s`); }
 // a scale that rounds to 0 is drawn at full size by GD: scenekit never writes one
 ok(K.obj(693, 0, 0, { sx: 1, sy: 0.0003 }).props[129] === "0.001", "a scale that would round to 0 stays a hair");
