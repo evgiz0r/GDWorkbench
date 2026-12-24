@@ -44,7 +44,8 @@ function actorView(level, path, o = {}) {
   // the objects that could be in front of an actor: everything else that is drawn, bucketed by 60-unit columns
   const front = new Map();
   objs.forEach((q, i) => { if (actorIdx.has(i) || (V.trigIdx && V.trigIdx.has(i))) return; const info = GD.objInfo(q.id) || {}; if (info.kind === "trigger") return;
-    const c = Math.floor(q.x / 60); if (!front.has(c)) front.set(c, []); front.get(c).push([q, i]); });
+    const c = Math.floor(q.x / 60); if (!front.has(c)) front.set(c, []); front.get(c).push([q, i, zOf(q)]); });
+  const zMin = Math.min(...actors.map(A => Math.min(...A.ms.map(([q]) => zOf(q)))));
   const base = { col: {}, alpha: {}, zoom: 1 }, step = TPS / 10, from = (o.from || 0) * TPS, to = Math.min(path.length - 1, (o.to != null ? o.to : 1e9) * TPS);
   const acc = actors.map(() => ({ n: 0, view: 0, cov: 0, con: 0, t0: null, t1: null }));
   let cam = null;
@@ -53,6 +54,11 @@ function actorView(level, path, o = {}) {
     const want = CAM.want(s); cam = cam == null ? want : CAM.ease(cam, want, 1 / TPS, s);
     if (k % step || k < from || k > to) continue;
     const t = k / TPS, st = GD.VFX.stateAt(V, t, base), px = GD.progressX ? GD.progressX(s) : s.x, bot = cam - CAM.BELOW, top = bot + CAM.VIEW_H;
+    // the objects of a column that could cover a creature, as they are at this moment: posed once per moment, not once per piece of
+    // every creature (80% of a judge's time on Three Flyers, 2026-12-24)
+    const now = new Map(), frontAt = c => { let l = now.get(c); if (l) return l; l = []; now.set(c, l);
+      for (const [f, fi, z] of front.get(c) || []) { if (z <= zMin) continue; const pf = GD.VFX.pose(V, st, f, fi); if (pf) { const [w, h] = sizeOf(pf); l.push({ x: pf.x, y: pf.y, w, h, z }); } }
+      return l; };
     const bg = st.col[1000] || (V.look && V.look.start && V.look.start[1000]) || [40, 40, 60];
     actors.forEach((A, ai) => {
       if (st.off[A.g] || (st.alpha[A.g] ?? 1) < 0.1) return;
@@ -65,9 +71,8 @@ function actorView(level, path, o = {}) {
         if (q.x > px - BACK && q.x < px + AHEAD && q.y > bot && q.y < top) inV++;
         const z = zOf(q), c = Math.floor(q.x / 60);
         let hid = false;
-        for (let cc = c - 1; cc <= c + 1 && !hid; cc++) for (const [f, fi] of front.get(cc) || []) {
-          if (zOf(f) <= z) continue; const pf = GD.VFX.pose(V, st, f, fi); if (!pf) continue; const [w, h] = sizeOf(pf);
-          if (Math.abs(pf.x - q.x) < w && Math.abs(pf.y - q.y) < h) { hid = true; break; } }
+        for (let cc = c - 1; cc <= c + 1 && !hid; cc++) for (const f of frontAt(cc))
+          if (f.z > z && Math.abs(f.x - q.x) < f.w && Math.abs(f.y - q.y) < f.h) { hid = true; break; }
         if (hid) cov++;
         const ch = +((q.props || {})[21] || 0), rgb = ch ? st.col[ch] || (V.look && V.look.start && V.look.start[ch]) : null;
         if (rgb) { colSum = colSum.map((v, j) => v + rgb[j]); colN++; }

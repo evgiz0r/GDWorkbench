@@ -120,11 +120,14 @@ Report only what you can see:
 Max 15 lines, each exactly: <time s> | <category> | <one short sentence>
 category one of: plain, same, contrast, mixed, floating, clash, other. Then "OVERALL: <one sentence>".`;
 
+// the spec a level was built from: by its name, else by its "title" (the name it carries in GD: a level called "Three Flyers"
+// is specs/gdlm_130_three_flyers.json, whose name is "GDLM 130 three flyers"; its deco sheet stopped with "no spec")
 function specOf(L) {
-  const dir = path.join(ROOT, "specs");
+  const dir = path.join(ROOT, "specs"), clean = require("./gdname.js").clean, want = clean(L.name); let byTitle = null;
   for (const f of fs.readdirSync(dir)) { if (!f.endsWith(".json")) continue;
-    try { const s = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); if (s.name === L.name && s.sectionsInfo) return s; } catch (e) {} }
-  return null;
+    try { const s = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); if (!s.sectionsInfo) continue;
+      if (clean(s.name) === want) return s; if (s.title && clean(s.title) === want) byTitle = byTitle || s; } catch (e) {} }
+  return byTitle;
 }
 // two times per section, at 30% and 70% of it (blocks -> x units -> level time through the speed portals; no route
 // needed, so a level whose saved route is stale still gets its deco sheet: shoot.js then runs a ghost camera)
@@ -181,7 +184,7 @@ async function review(file, opt = {}) {
   rec.usage = j.usage; return rec;
 }
 
-module.exports = { PROMPT_DECO, sectionTimes, shots, parse, put, stored, review, moments, PROMPT, PROMPT_3D };
+module.exports = { PROMPT_DECO, sectionTimes, specOf, shots, parse, put, stored, review, moments, PROMPT, PROMPT_3D };
 
 if (require.main === module) (async () => {
   const a = process.argv.slice(2), oi = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
