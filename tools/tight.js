@@ -86,7 +86,9 @@ function check(n, opts) {
       if (!passed.length && !tight) return;
       const res = GD.easierRoute(w, events, acts, { below: round ? 1 : below, lenient: true, orbs: passed, spotMs: SPOT_MS, totalMs: TOTAL_MS, debug: opts.debug ? m => console.log("   " + m) : null });
       stuck.push(...(res.log || []).filter(x => x.stuck));
-      for (const o of passed) tried.add(o.i);
+      // an orb the time ran out before is still to be looked at, not a decoy (Dash's item 5169, 2026-12-24)
+      const unseen = new Set((res.untried || []).map(o => o.i));
+      for (const o of passed) if (!unseen.has(o.i)) tried.add(o.i);
       for (const o of res.decoys || []) decoys.add(o.i);
       if (!res.changed) return;
       const r2 = GD.run(w, res.events);

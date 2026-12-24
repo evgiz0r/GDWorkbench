@@ -155,6 +155,8 @@ route; Dash has none) and the GDLM levels in the save with a saved route, one GD
   on turned hazards (PHYSICS.md "Jump snap, foot margin, 32-bit x"). Replaying each attempt's own presses
   (`probe.js diff`), the sim now dies on the game's death step on 14 of the 21 mains and on GDLM 44 / 64 (before: none);
   the "snap sim" column below is the PROTOTYPE's. Saved main routes are re-solved by `tools/mains.js run`.
+- **The main levels played again (2026-12-24)**: `tools/probeparts.js <attempt.jsonl>` lists every stretch where a run and the sim part, with its ticks (`probe.js diff`
+  gives only the first); `tools/gdruns.js` keeps whole runs of the mains and replays them against today's sim (PHYSICS.md "What the main levels played in GD showed").
 - **Mod v0.5.0 / v0.5.1** (`mods/gdlm-probe`): a play.json entry may be `{"official": N}`: the mod opens main level N
   (GameLevelManager::getMainLevel) and plays it in **practice mode only** (togglePracticeMode before the level's first
   reset, which GD runs inside PlayLayer::init: v0.5.0 toggled after it, so attempt 1 ran unplayed in normal mode and the

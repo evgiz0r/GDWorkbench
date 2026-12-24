@@ -1,4 +1,4 @@
-// node tests/flip_head.js  -- two things real GD plays of the main levels showed on 2026-12-24 (PHYSICS.md "What 17 main levels
+// node tests/flip_head.js  -- two things real GD plays of the main levels showed on 2026-12-24 (PHYSICS.md "What the main levels
 // played in GD showed"): an upside-down ship flown head first down into a floor slope dies on the first tick its centre is within
 // 15 / cos(angle) of the slope's line (Theory of Everything 2, attempt 1798148304617, tick 9353), and an upside-down ball sliding down
 // ceiling slopes is not caught by a plank hidden behind the slope's own face (Blast Processing, attempt 1798148175345, tick 18565).

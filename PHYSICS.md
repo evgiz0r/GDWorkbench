@@ -2179,7 +2179,8 @@ all 4 die, 3 of them further on, each a new rule (the sim then ends where GD did
 - The wave meets a portal turned off the grid with its square TURNED along its flight (45 degrees; half 4.75, mini 2.85 and
   63.4 degrees UNMEASURED): Deadlocked's 2x portal at 41 degrees and Fingerdash's 1x portals at 44 and 30 degrees and a mini
   portal at 38 were each taken a tick early or late by the upright square; a turned half of 4.65-4.85 fits all four (upright:
-  none); one more (Deadlocked's mini portal at 4283) fits neither (`GDLM_WAVEPORTAL=old`). Deadlocked 8 / 8 logs.
+  none; `GDLM_WAVEPORTAL=old`). Half 4.88 since 2026-12-24: the ship portal beside that 2x portal needs 4.87, and then
+  Deadlocked's mini portal at 4283, which fitted neither, is met by the ship's box. Deadlocked 8 / 8 logs.
 - A size portal taken this tick does not grow the box the tick's other portals meet (Fingerdash 18531: a 1x portal beside a
   normal-size portal, taken a tick after the sim; `GDLM_PORTALSIZE=old`).
 - GD teleports a spider the moment the button goes down, a tick before the sim on the same press tick (18 teleports in one
@@ -2340,3 +2341,33 @@ further back than 1.99 s. A longer delay is played as 1.99 s, so the picture com
 (tick 2272). lib/physics.js `pfollow`, `GDLM_PFCAP=0` = the old rule; lib/vfx.js the same. Only the echo room uses 1814 with a delay.
 Also from these runs: turned gameplay (2900 back and straight down), portals lying in the turned frame, a flat sheet of gravity gates at 2x and orbs
 switched on for the way back all play in GD as in the sim, rewind and waterline on every tick. Runs: knowledge/labs/gdlm_concepts_runs.md.
+
+## What the main levels played in GD showed (2026-12-24, measured)
+
+21 of the 22 main levels (not Fingerdash) were played in GD by the probe mod on their saved human routes, start to end where the route held, and laid
+beside the sim tick by tick with **`node tools/gdruns.js [n] [--at a-b] [--jump]`** (~3 s for all; logs in local/mains/gdruns/). Before: 16, 18, 19, 20 and 22
+died in GD where the sim cleared. Now the sim dies where GD does, within two ticks, on every one, and the other 16 clear in both (`node tests/gdruns.js` keeps it so). Each rule has its switch (the old
+behaviour) in lib/physics.js:
+
+| rule | seen in | switch |
+|---|---|---|
+| an upside-down player flying into a floor slope dies within 15 / cos(angle) of its line, head first (mirror of the ceiling rule) | ToE 2, tick 9353 | `GDLM_FLIPHEAD=0` |
+| an upside-down wave meets a floor slope by the upright wave's rules, instead of passing through (NOT yet seen in GD: by symmetry) | the sim's own Geometrical Dominator route | `GDLM_FLIPWAVE=0` |
+| a block hidden behind a ceiling slope's own face does not catch an upside-down ball, cube or spider sliding down it | Blast Processing, tick 18565 | `GDLM_BEHINDSLOPE=0` |
+| a solid a trigger turns keeps an upright box | Dash's swinging platform | `GDLM_TURNEDSOLID=old` |
+| the jump snap compares with where the last block is NOW, not where it was at the landing | Dash 484 | `GDLM_SNAPNOW=0` |
+| a player standing on a block a trigger moves goes with it, down too | Geometrical Dominator 5832 | `GDLM_CARRY=0` |
+| a landed cube eases into square, 0.12 of the rest a tick, and its box turns with it for turned portals | Dash 773 | `GDLM_LANDEASE=0` |
+| a cube in the air meets a turned portal with its turned box | Deadlocked's 747 at -46 degrees | `GDLM_PORTALSPIN=0` |
+| the wave's turned square against a turned portal is 4.88, not 4.75 | Deadlocked 4282 | `GDLM_WAVEPK` |
+| portals, pads and orbs are walked by 100-unit section, then object order (a pad then a gravity portal: -16 halved to -8) | Deadlocked 7273 | `GDLM_RESTORDER=0` |
+| the round force block (3645) pushes inside a circle, weaker off its middle; FITTED on one pass | Dash 2133-2152 | `GDLM_FORCECIRCLE=0` |
+| a jump off a rising slope takes a quarter of the slope's launch on top at EVERY speed (2x: 12.341) | Hexagon Force 6345 | `GDLM_SLOPEJUMPRIDE=0` |
+
+Open, from the same runs:
+- Deadlocked 8991: a flipped MINI BALL takes a 1x portal turned 53 degrees 6 ticks later in GD. That needs the ball's box turned to within ~7 degrees of
+  the portal; our ball's drawn spin gives one tick. GD's ball spin is not known, so a 1.5 unit x offset stays until the end.
+- One-tick differences that heal by themselves: Dry Out 6830, Base After Base 5569 (GD takes a yellow orb a tick earlier), Cycles 9129, xStep 6853, ToE 4787,
+  Electroman 6330 (a mini cube and a pink pad), Clubstep 7055.
+- Whether the slope jump's extra grows with a long ride (the ball's does) was not seen: every jump off a slope came on its first ticks.
+- The logs have no rotation, and player 2 of a dual is not logged.
