@@ -169,7 +169,7 @@ function make(o = {}) {
       const ev = events.concat([{ tick: t, type: "press" }, { tick: t + HOLD, type: "release" }]).sort((p, q) => p.tick - q.tick);
       const rr = GD.run(GD.makeWorld(L.objects, L.header), ev); if (!rr.done || rr.dead) unsafe.push({ floor: k, what, tick: t, why: rr.why }); }
     console.log(`  transitions: ${spans.length} run-ins / run-outs, an extra press every 0.1 s: ${unsafe.length ? unsafe.length + " DIE (" + unsafe.slice(0, 4).map(u => "floor " + (u.floor + 1) + " " + u.what).join(", ") + ")" : "never dies"}`); }
-  const fired = r.end.fired || {};
+  const fired = GD.firedAll(r.end.fired) || {};
   return { z, L, events, r, stations, unsafe, marker: Object.keys(fired).length };
 }
 

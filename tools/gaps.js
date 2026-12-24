@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // node tools/gaps.js                                 the ranked list of where we are weak (from the last round), also written into GAPS.md
-// node tools/gaps.js round <level.gdlvl> [--note ".."] [--dry]   ONE ROUND: every measure on the level at once (~1.5 min), against the last round
+// node tools/gaps.js round <level.gdlvl> [--note ".."] [--dry]   ONE ROUND: every measure on the level at once (~20 s for a one-minute level, ~1.5 min for a four-minute one), against the last round
 // node tools/gaps.js spots <level.gdlvl | row.json.gz> [--only gap,gap] [--from s --to s]   the ten worst moments, worst first (--top n; --all = every spot by time), nothing written
 // node tools/gaps.js cases [--only id]               our checks against Evgeni's own complaints: how many of them do they find (--moments: is one of them near a worst moment? ~5 min)
 //

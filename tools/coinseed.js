@@ -18,7 +18,7 @@ const ds = require("./difficulty_solve.js");
 const args = process.argv.slice(2), has = k => args.includes(k), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const BAND = { ship: 300, ufo: 300, wave: 300, swing: 300, ball: 240, spider: 270 };
 const bandOf = (mode, py) => BAND[mode] ? [Math.max(0, Math.floor((py - BAND[mode] / 2) / 30) * 30), Math.max(0, Math.floor((py - BAND[mode] / 2) / 30) * 30) + BAND[mode]] : [0, Infinity];
-const copy = s => { try { return structuredClone(s); } catch (e) { return JSON.parse(JSON.stringify(s)); } };
+const copy = s => GD.cloneState(s);
 
 function routeEvents(n) {
   const tag = String(n).padStart(2, "0");
