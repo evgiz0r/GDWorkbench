@@ -88,6 +88,9 @@ left through the forest and the clock tower) and a second one turns it back.
   - *After 2000* (**`tools/turnfuture.js`**): 2028 a robot, then a crew that builds towers floor by floor; 2045 gardens, a heartbeat over the sky, and at the size gate he goes INTO a body where small machines clean sick
     cells, one a beat; 2065 the rocket and the station; 2100 teleportation: each jump of the spider opens a ring on both floors, three times the whole world is another; 2150 a galaxy, a black hole, rings round it;
     at beat 389 the clock turns backwards and rocket, tower, engine, ship, pyramid, ice and dinosaur go past the wrong way, until the count is 3500 million again and he lands by the first cell, his name on it.
+  - *In GD* (2026-12-24, commit d74d8e0f, PC): cleared twice, first try each time, 60 fps in all 15 stretches (1% low 55-58), loads in 0.9 s, 57 pictures looked at: nothing missing, white or over the player;
+    game vs sim 1.6 units at most. Fixed after it, drawing only (not shot again): two labels of the counter over each other while they swap; the folds before and after the body did not reach the middle. Left:
+    GD's percentage touches the counter's corner while the picture is turned round. Not installed, not uploaded; his verdict is open.
   - Looked wrong and changed: sick cells with spikes read as saws; white towers glared round the player; round smoke puffs read as orbs. 170k objects (143k before).
 - **Not done:** no random floors (three rooms per floor would triple the objects), no lives.
 
