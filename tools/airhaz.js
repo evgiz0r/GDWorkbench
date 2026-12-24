@@ -31,6 +31,7 @@ function check(L, o = {}) {
     let best = null; const c = Math.floor(h.x / 100), [sx, sy] = scale(h), I = info(h), r = I.r ? I.r * Math.max(Math.abs(sx), Math.abs(sy)) : Math.max((I.hit || {}).w * Math.abs(sx), (I.hit || {}).h * Math.abs(sy)) / 2 || 6;
     for (let d = -3; d <= 3; d++) for (const k of cells.get(c + d) || []) { const D = Math.hypot(path[k].x - h.x, path[k].y - h.y); if (!best || D < best.D) best = { D, k }; }
     if (!best || best.D > reach + 60 + r) continue; const k = best.k, hp = h.props && (h.props[57] || h.props[33]) ? pose(h, k) : h; if (!hp || (num(h, 135) !== 1 && alpha(hp, k) > 0.3)) continue;
+    if (path[k].off && String((h.props || {})[57] || "").split(".").some(g => path[k].off[g])) continue;   // switched off just then (a door that is open for this pass: tools/concepts/wrap.js)
     const P = path[k], D = Math.hypot(P.x - hp.x, P.y - hp.y); if (D > reach + 60 + r || D < 1) continue;
     // on foot a jump ends about 70 units up, and what lies deep under the way only ends a fall that is lost already (kept until the rows are known)
     const flown = q => ["ship", "wave", "swing", "ufo"].includes(q.mode), fly = flown(P) && flown(path[Math.min(n - 1, k + 108)]) && flown(path[Math.max(0, k - 24)]), far = D > reach + r || !fly && D - r > ((hp.y - P.y) * (P.grav < 0 ? -1 : 1) < 0 ? 75 : 100);
