@@ -43,6 +43,8 @@ function report(file, opt = {}) {
   // difficulty
   // a saved human route with its windows is judged as it is (as tools/score.js does): no natural plan and no window
   // measure again (Two Moons v12: fairness re-planned the human route, 77% of a 13 min report, PERF.md)
+  // a human route kept without its windows (a build's own presses: GDLM 95) gets them measured once and saved
+  if (out.beaten && sol.kind === "human" && !(sol.windows || []).length) try { S.withWindows(L.level, L.levelStr, sol); } catch (e) {}
   const R = sol.kind === "human" ? S.routeOf(sol, w) : null;
   try { const DF = GD; const d = R ? DF.difficulty(w, R, { raw: true, route: false, actions: R.actions.map(a => Object.assign({}, a)) }) : DF.difficulty(w, sol, {}); out.difficulty = { attempts: Math.round(10 ** d.logAttempts), label: DF.difficultyLabel(d.logAttempts), tightestMs: Math.round(d.tightest) }; }
   catch (e) { out.difficulty = { error: e.message.slice(0, 80) }; }

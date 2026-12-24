@@ -395,6 +395,8 @@ list; the full Hellgate ends with 11,621 of them (nearly all deco), so one run o
 - `tools/actorview.js` (creatures the player can't see): pieces that share their groups move as one, so `GD.VFX.spanX` tells at once
   that a creature is nowhere near him; `GD.VFX.place` = `pose` without a copy of the object. 76 -> 21 s, same findings on three levels.
 - The judge's report on the full Hellgate 177 -> 94 s; score.js on GDLM 130 (48 s) 87 -> 16 s.
+- A route kept without its timing windows (a build's own presses: GDLM 95 the family) made the report plan a new human route and measure that,
+  over 3 minutes every time, and judge presses nobody saved. It measures the saved route's own windows once and keeps them now: 74 s, then 6 s.
 - **`node tools/tickhash.js --against <checkout of main>`** steps both checkouts' physics side by side and names the first tick and field that
   differ: 259 levels, 2.09M ticks, identical in 3.4 min. It found a mistake in the first `locksOf` (a lock's last tick) that a hash
   could only have called "differs".
