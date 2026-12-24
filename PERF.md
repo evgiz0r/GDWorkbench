@@ -401,6 +401,18 @@ list; the full Hellgate ends with 11,621 of them (nearly all deco), so one run o
   differ: 259 levels, 2.09M ticks, identical in 3.4 min. It found a mistake in the first `locksOf` (a lock's last tick) that a hash
   could only have called "differs".
 
+### Fights and levels the exact search loses (2026-12-24, tests/storyfight.js and tests/prisonv4.js never finished)
+
+- `GD.solveAny` on a level with listeners (presses and hits that switch things: a fight) goes to the coarse search at once. A boss with
+  5 lives: every frame searched took over 5 min, every tenth frame 0.5 s. tests/storyfight.js over 7 min -> 5 s.
+- When the every-frame search dies on any other flying / mixed level, the coarse one gets a second look (its first pass and its fine
+  zones, no ladder). The exact search keeps one run of many near twins and can lose the one that fits a tight gap: it died in a
+  UFO gap of GDLM 76 (block 136) that every tenth frame passes; solved in 3 s now, "not beatable" before.
+- The every-frame search still goes first where it works: on GDLM 99 / 130 / 131 (40-48 s) it takes 15-30 s against 1-2.5 s, but the
+  coarse route of GDLM 99 has 63 presses against 54. `{ coarse: true }` where any route will do.
+- What has fired is compared (lib/runcache.js) and written into the search's keys (`LISKEY`) once per list, not once per state; the
+  prison tools copy states with `GD.cloneState`. tests/prisonv4.js over 7 min -> 104 s.
+
 ## A deco-only change (2026-12-01, Evgeni: "no 14minutes" for a Hellgate re-deco)
 
 The deco pass alone (`decochunk.js build --spec specs/44_hellgate_short.json --only h` = make.js --look on the saved route)
