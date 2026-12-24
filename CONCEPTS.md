@@ -47,7 +47,12 @@ What it taught:
   he runs on out of the picture (tools/wbshots.js OFFVIEW at the end frame caught it).
 - A mode gate goes BEFORE a turn, not after it: 0.35 s from the turn to the first click was too little with a new mode on top (tools/transitions.js caught it).
 
-Open: neither was played in real GD; the field's first ship pass dies on a tap 0.24 s after the gate; no robot, spider or swing pass tried; his verdict.
+- **Round two (2026-12-24)**: every mode gate stands well before the teleport, so a tap, a hold or nothing lives 0.5 s after it (tools/transitions.js: 0 kills); the first click after a
+  re-entry comes 0.54 s or later (more than one beat of `quiet` finds no way on for the ship and the ball); `EC.easeAll` (tools/edgecentre.js) moves the clicks inside their
+  windows after the search, so none has under 2 ticks either way; hidden saws stand exactly behind the drawn teeth (same step), or tools/airhaz.js calls the gap between two teeth an undrawn killer.
+
+Open: neither was played in real GD; the ball in the field and the ship in the keep still let a careless player past a few clicks (25 of 1116 and 12 of 1164 tries); the keep's
+turns ask for a click 0.1 to 0.35 s after them; no robot, spider or swing pass tried; his verdict.
 
 ## Round 2: a known thing with its own rules (in the viewer, session `concepts`)
 

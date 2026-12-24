@@ -5,12 +5,12 @@
 // the walls. Evgeni 2026-12-24: "we can, in theory, also reuse our own paths, with different modes". CONCEPTS.md round 3; lib/reuse.js.
 //   node tools/concepts/keep.js [crossings] [--save]   find the presses, print every crossing as text and the checks; --save writes the lab level
 if (require.main === module) require("../heavy.js").claim();
-const { GD } = require("../io.js"), BP = require("../../lib/beatplan.js"), RU = require("../../lib/reuse.js"), CK = require("../conceptkit.js"), { O, HIDE } = BP, { mix } = CK;
+const { GD } = require("../io.js"), BP = require("../../lib/beatplan.js"), RU = require("../../lib/reuse.js"), CK = require("../conceptkit.js"), EC = require("../edgecentre.js"), { O, HIDE } = BP, { mix } = CK;
 const per = 60 / 118.3, V = 311.58, XL = 330, W = 4 * per * V, XR = XL + W, T0 = XL / V, Y0 = 600, H = 210, COLS = 21, TK = b => Math.round((T0 + b * per) * 240);
 // the three floors, top one first. Each: hanging from the roof (two rows), standing on the platforms, the platforms, the crawlway under them, the slab
 const FLOORS = [
   { hang: ["......##........##...", "......v.............."], on: ".....................", plat: "......####....#######", gap: "....A......^^........", slab: "....#################", dx: [15, 22, 30] },
-  { hang: [".....##.....##.......", "....................."], on: ".....................", plat: ".....##....####......", gap: "........^^...........", slab: "#################....", dx: [-28, -20, -13] },
+  { hang: [".....##.....##.......", "............v........"], on: ".....................", plat: ".....##....####......", gap: "........^^...........", slab: "#################....", dx: [-28, -20, -13] },
   { hang: [".......##.....##.....", "...............v....."], on: ".....................", plat: ".......###....##.....", gap: "....^......^^........", slab: "#####################", dx: [15, 22, 30] },
 ];
 const floorY = k => Y0 + k * H, CX = i => XL + i * 30 + 15, N = 9;
@@ -50,7 +50,7 @@ function show(Wd, ev, ticks) { const p = RU.play(GD, Wd.objs, Wd.header, ev, tic
     const cell = (x, y, c) => { const i = Math.floor((x - XL) / 30) + 1, j = Math.floor((y - Y0 + 30) / 15); const r = 27 - (j - w.floor * 14); if (g[r] && g[r][i] !== undefined) g[r][i] = c; };
     for (const q of Wd.cells) { cell(q.x, q.y - 7, q.c); cell(q.x, q.y + 7, q.c); } for (let t = a; t < b; t++) cell(p[t].x, p[t].y, "*"); for (const e of ev) if (e.type === "press" && e.tick >= a && e.tick < b) cell(p[e.tick].x, p[e.tick].y, "P");
     console.log(`crossing ${w.c} ${w.mode} ${w.dir > 0 ? "->" : "<-"}\n` + g.slice(6).map(l => l.join("")).join("\n")); } return p; }
-const run = W => { const legs = legsOf(N, W.objs), r = RU.search(GD, { objs: W.objs, header: W.header, legs, t0: T0, period: per, keep: 300 }), q = RU.prune(GD, W.objs, W.header, r.events, TK(4 * N) - 6); return { legs, events: q.events }; };
+const run = W => { const legs = legsOf(N, W.objs), r = RU.search(GD, { objs: W.objs, header: W.header, legs, t0: T0, period: per, keep: 300 }), q = RU.prune(GD, W.objs, W.header, r.events, TK(4 * N) - 6); return { legs, events: EC.easeAll(GD, GD.playWorld(GD.makeWorld(W.objs, W.header)), q.events, { room: 4 }).events }; };   // (and the tight clicks moved to where a hand has room)
 
 // ---- the look: a stone keep at dusk, at night and at dawn. Each way through has its colour; the next one's gate, arrows and marks are lit in
 // that colour before he gets there, and every floor keeps a lamp for each time he has crossed it.

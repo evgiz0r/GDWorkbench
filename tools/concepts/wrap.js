@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 if (require.main === module) require("../heavy.js").claim();
-const { GD } = require("../io.js"), BP = require("../../lib/beatplan.js"), RU = require("../../lib/reuse.js"), CK = require("../conceptkit.js"), { O, HIDE } = BP, { mix, rng } = CK;
+const { GD } = require("../io.js"), BP = require("../../lib/beatplan.js"), RU = require("../../lib/reuse.js"), CK = require("../conceptkit.js"), EC = require("../edgecentre.js"), { O, HIDE } = BP, { mix, rng } = CK;
 const per = 60 / 110, V = 311.58, X0 = 330, Y0 = 600, T0 = X0 / V, LEN = 4 * per * V, X1 = X0 + LEN, TK = b => Math.round((T0 + b * per) * 240), row = r => Y0 + r * 30, COLS = 22, ROWS = 13;
 const MAP = [
   "######################", // 12
@@ -10,9 +10,9 @@ const MAP = [
   "......................", // 9
   "..................####", // 8
   "........###...........", // 7
-  "#####...v.............", // 6
+  "######..v.............", // 6
   "...v..................", // 5
-  "....................^.", // 4
+  "......................", // 4
   "...................###", // 3
   ".............######...", // 2
   "######..#####.........", // 1
@@ -30,10 +30,11 @@ const LEGS = [
 ];
 const HOW = { cube: { grid: 4, tap: true, gap: 0.5, D: 6 }, ball: { grid: 4, tap: true, gap: 0.5, D: 7 }, ship: { grid: 4, D: 5, min: 0.5, max: 1 }, wave: { grid: 8, D: 5, min: 0.5, max: 1.25 } };
 const G = { pass: k => 100 + k, target: k => 130 + k, shut: k => 160 + k, on: k => 190 + k }, half = m => m === "wave" ? 5 : 15;
+const GATE = 62;   // how far in he changes: early, so a stray tap still leaves time to see the first spike
 const n8 = l => l.length === LEGS.length;
 function world(map = MAP, legs = LEGS) {
   const M = RU.parse(map, { x: X0, y: Y0 }), objs = [O(3801, 15, row(legs[0].in), { 57: "9990", 135: "1", 155: "1" }), ...BP.strip(-60, X0, row(legs[0].in) - 15, 1), ...M.objs];
-  for (let x = X0; x < X1 + 60; x += 26) objs.push(BP.saw(x, row(0) - 4, 13));                                        // the bottom of the picture
+  for (let x = X0 - 1; x < X1 + 60; x += 22) objs.push(BP.saw(x, row(0) - 4, 13));                                    // the bottom of the picture
   // the right edge: every pass has its own way out, a bit over two blocks high, and saws everywhere else
   const WIN = legs.map((L, k) => winOf(legs, k)), shutAt = new Map();
   for (let y = row(0); y < row(ROWS); y += 15) { const r = (y - Y0) / 30, no = WIN.map((d, k) => k).filter(k => r < WIN[k][0] - 0.35 || r > WIN[k][1] + 0.35), put = g => { const v = BP.saw(X1 + 2, y, 9); if (g) v.props = { ...v.props, 57: g }; objs.push(v); };
@@ -42,7 +43,7 @@ function world(map = MAP, legs = LEGS) {
   legs.forEach((L, k) => { const g = String(G.pass(k)), last = k === legs.length - 1, N = legs[k + 1], [a, b] = winOf(legs, k), cy = row((a + b) / 2);
     if (k) { objs.push(tog(G.pass(k), 0, 2, Y0 - 100), tog(G.shut(k), 0, 2, Y0 - 100)); for (const d of [-30, 0, 30]) objs.push(tog(G.shut(k), 1, X0 + 56, row(L.in) + d, { 11: "1", 57: g }), tog(G.shut(k - 1), 0, X0 + 56, row(L.in) + d, { 11: "1", 57: g }));  for (const d of [-30, 0, 30]) objs.push(tog(G.pass(k - 1), 0, X0 + 56, row(L.in) + d, { 11: "1", 57: g })); }
     // the gate just inside the left edge
-    if (!k || legs[k - 1].mode !== L.mode) if (k) for (const d of [-60, 0, 60]) objs.push(O(BP.ID[L.mode], X0 + 84, row(L.in) + d, { ...BP.FREE, ...BP.QUIET, 57: g }));
+    if (!k || legs[k - 1].mode !== L.mode) if (k) for (const d of [-60, 0, 60]) objs.push(O(BP.ID[L.mode], X0 + GATE, row(L.in) + d, { ...BP.FREE, ...BP.QUIET, 57: g }));
     for (const [id, b, r] of L.orbs || []) objs.push(O(id, X0 + b * per * V, row(r), { 57: g }));
     if (last) return;
     const hx = X1 + half(L.mode) - (k ? 14.7 : 14);   // his front meets the door's face as he reaches X1
@@ -50,15 +51,15 @@ function world(map = MAP, legs = LEGS) {
     objs.push(tog(G.pass(k + 1), 1, 6, Y0 - 160 - 30 * k, { 62: "1", 57: String(G.on(k + 1)) }));   // 0.1 s later, on the other side: his way out must not touch the next pass's switches
     objs.push(O(2064, X0, row(N.in), { ...HIDE, 57: String(G.target(k + 1)) })); });
   // a wave comes in over ground it can slide on, and under a roof it can slide on: nobody dies before he has seen what he is
-  for (const [c, r] of [[0, 6], [1, 6], [2, 6], [3, 6], [4, 6], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [2, 12], [3, 12], [4, 12], [5, 12], [6, 12], [7, 12]]) objs.push(O(1755, X0 + c * 30 + 15, row(r) + 15, HIDE));
-  for (const [c, r] of [[5, 6], [6, 1]]) objs.push(O(1755, X0 + c * 30 + 12, row(r) + 23, HIDE));   // and off the end of it
+  for (const [c, r] of [[0, 6], [1, 6], [2, 6], [3, 6], [4, 6], [5, 6], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [2, 12], [3, 12], [4, 12], [5, 12], [6, 12], [7, 12]]) objs.push(O(1755, X0 + c * 30 + 15, row(r) + 15, HIDE));
+  for (const [c, r] of [[6, 6], [6, 1]]) objs.push(O(1755, X0 + c * 30 + 12, row(r) + 23, HIDE));   // and off the end of it
   // out of the screen he is a cube again, on real ground
   if (n8(legs)) for (const d of [-60, 0, 60]) objs.push(O(BP.ID.cube, X1 + 74, row(10.4) + d, { ...BP.FREE, ...BP.QUIET }));
   if (n8(legs)) objs.push(...BP.strip(X1 + 34, X1 + 34 + 30 * 40, row(6) + 15, 1));
   if (n8(legs)) objs.push(O(1, X1 + OUT_B * per * V, Y0 - 1000, HIDE));   // the level ends out there
   return { M, objs, header: GD.DEFAULT_HEADER.replace(/(^|,)kA4,\d+/, "$1kA4,0").replace(/(^|,)kA36,\d+/, "$1kA36,9990") };
 }
-const legsOf = legs => legs.map((L, k) => ({ ...HOW[L.mode], name: L.name + " " + k, to: 4 * k + 4, quiet: 4 * k + (L.calmIn ? L.calmIn : L.mode === "cube" ? 0.5 : 0.75), calm: 0.25, end: row(legs[k + 1] ? legs[k + 1].in : 10.4), slack: legs[k + 1] ? 0.9 : 1, air: L.orbs && (s => true), rule: L.rule && (s => (s.tpd || 0) !== k || L.rule((s.x - X0) / 30, (s.y - Y0) / 30)) }));
+const legsOf = legs => legs.map((L, k) => ({ ...HOW[L.mode], name: L.name + " " + k, to: 4 * k + 4, quiet: 4 * k + (L.calmIn ? L.calmIn : L.mode === "cube" ? 1 : 1), calm: 0.25, end: row(legs[k + 1] ? legs[k + 1].in : 10.4), slack: legs[k + 1] ? 0.9 : 1, air: L.orbs && (s => true), rule: L.rule && (s => (s.tpd || 0) !== k || L.rule((s.x - X0) / 30, (s.y - Y0) / 30)) }));
 // ---- the look: an old arcade screen that wraps. Each way through has the colour of its mode; the door he leaves by and the gate he comes
 // back in by share the NEXT one's colour and its sign, so where to go and where he will be is on the screen a whole crossing ahead. Small
 // squares lie along the way and are eaten as he goes.
@@ -124,18 +125,24 @@ function outside(k, path, sec, n) { const { rect } = k, x0 = X1 + 34, x1 = x0 + 
   for (let x = x0 + 8, i = 0; x < x1 - 30; x += 46, i++) { const h = [9, 15, 6, 12, 18][i * 7 % 5]; rect(x, top - 9 - h, x + 24, top - 8, "#ffd98a", "B2", 3); }
   [[80, 150, 150], [420, 210, 190], [250, -230, 210], [640, -60, 170], [560, 120, 120]].forEach(([x, y, w]) => { rect(x0 + x, YM + y, x0 + x + w, YM + y + 18, "#ffe3cf", "B4", 1); rect(x0 + x + 30, YM + y + 18, x0 + x + w - 40, YM + y + 36, "#ffe3cf", "B4", 1); });
 }
+// the presses for these passes; for the whole run also moved to where a hand has room
+function found(W, legs) {
+  const r = RU.search(GD, { objs: W.objs, header: W.header, legs: legsOf(legs), t0: T0, period: per, keep: 300 });
+  if (legs.length === LEGS.length) r.events = EC.easeAll(GD, GD.playWorld(GD.makeWorld(W.objs, W.header)), RU.prune(GD, W.objs, W.header, r.events, TK(4 * legs.length) - 6).events, { room: 4 }).events;
+  return r;
+}
 function cellsOf(map) { const solid = new Set(); map.forEach((l, q) => [...l].forEach((c, i) => { if (c === "#") solid.add(i + "," + (map.length - 1 - q)); })); return { solid }; }
 module.exports = { winOf, draw, MAP, LEGS, world, legsOf, TK, row, per, T0, X0, X1, Y0 };
 if (require.main === module) {
   const n = +process.argv[2] || LEGS.length, legs = LEGS.slice(0, n), W = world(MAP, legs); const t = Date.now();
-  try { const r = RU.search(GD, { objs: W.objs, header: W.header, legs: legsOf(legs), t0: T0, period: per, keep: 300 }); console.log(r.log, Date.now() - t, r.events.filter(e => e.type === "press").map(e => +((e.tick / 240 - T0) / per).toFixed(2)).join(" ")); show(W, r.events, TK(4 * n) - 6); if (n === LEGS.length) console.log(RU.report(GD, { ...W, cells: W.M.cells, events: r.events, legs: legsOf(legs), t0: T0, period: per, probe: { min: 2 } }).text.join("\n")); if (n === LEGS.length) { const w = GD.makeWorld(W.objs, W.header), run = GD.run(w, r.events); console.log("a clumsy hand dies: " + legs.map((L, i) => L.mode === "ship" || L.mode === "wave" ? L.mode + i + " " + JSON.stringify(require("../../lib/flyhand.js").rate(GD, w, run, { mode: L.mode, events: r.events, a: TK(4 * i) + 20, b: TK(4 * i + 4) - 30, trials: 12, seed: 3 })).slice(0, 260) : "").filter(Boolean).join("\n")); } }
+  try { const r = found(W, legs); console.log(r.log, Date.now() - t, r.events.filter(e => e.type === "press").map(e => +((e.tick / 240 - T0) / per).toFixed(2)).join(" ")); show(W, r.events, TK(4 * n) - 6); if (n === LEGS.length) console.log(RU.report(GD, { ...W, cells: W.M.cells, events: r.events, legs: legsOf(legs), t0: T0, period: per, probe: { min: 2 } }).text.join("\n")); if (n === LEGS.length) { const w = GD.makeWorld(W.objs, W.header), run = GD.run(w, r.events); console.log("a clumsy hand dies: " + legs.map((L, i) => L.mode === "ship" || L.mode === "wave" ? L.mode + i + " " + JSON.stringify(require("../../lib/flyhand.js").rate(GD, w, run, { mode: L.mode, events: r.events, a: TK(4 * i) + 20, b: TK(4 * i + 4) - 30, trials: 12, seed: 3 })).slice(0, 260) : "").filter(Boolean).join("\n")); } }
   catch (e) { console.log(e.message, Date.now() - t, e.log); if (!e.beam) throw e; const n0 = e.beam[0], q = RU.play(GD, W.objs, W.header, n0.ev, n0.vs[0].tick + 120), z = q[q.length - 1]; console.log("goes on to", q.length, ((z.x - X0) / 30).toFixed(1), ((z.y - Y0) / 30).toFixed(1), q.dead); show(W, n0.ev, q.length); process.exit(1); }
 }
 function show(W, ev, ticks) { const p = RU.play(GD, W.objs, W.header, ev, ticks); for (let k = 0; k < 9; k++) { const q = p.filter(a => a.tp === k); if (!q.length) break; const g = [...MAP].map(l => [...l.replace(/ /g, ".")]);
   for (const a of q) { const i = Math.floor((a.x - X0) / 30), j = 12 - Math.floor((a.y - Y0) / 30); if (g[j] && g[j][i] !== undefined) g[j][i] = g[j][i] === "." ? "*" : g[j][i] === "*" ? "*" : "@"; }
   for (const e of ev.filter(e => e.type === "press")) { const a = p[e.tick]; if (a && a.tp === k) { const i = Math.floor((a.x - X0) / 30), j = 12 - Math.floor((a.y - Y0) / 30); if (g[j] && g[j][i]) g[j][i] = "P"; } } console.log("pass " + k + " " + q[Math.min(60, q.length - 1)].mode + " " + (p.dead || "") + "\n" + g.map((l, r) => String(12 - r).padStart(3) + " " + l.join("")).join("\n")); } }
 if (require.main === module && process.argv.includes("--save")) {
-  const W = world(), r = RU.search(GD, { objs: W.objs, header: W.header, legs: legsOf(LEGS), t0: T0, period: per, keep: 300 }), path = RU.play(GD, W.objs, W.header, r.events, TK(LEGS.length * 4 + OUT_B + 1)), beat = +(process.argv[process.argv.indexOf("--beat") + 1] || 0) || 66;
+  const W = world(), r = found(W, LEGS), path = RU.play(GD, W.objs, W.header, r.events, TK(LEGS.length * 4 + OUT_B + 1)), beat = +(process.argv[process.argv.indexOf("--beat") + 1] || 0) || 66;
   console.log("path", path.length, path.dead || "to the end"); const k = draw(W, r.events, path, CK.songAt(720737, beat, T0));
   for (const o of W.objs) if (+o.id === 36) o.show = true;
   k.save(W.objs, r.events, "levels/lab/gdlm_wrap_lab.gdlvl", { cover: true, tuck: true });
