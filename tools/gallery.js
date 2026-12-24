@@ -71,7 +71,7 @@ function layout() {
 function build() {
   const P = layout(), end = P.path[P.path.length - 1], E = BP.edges(P), H0 = E.hi, out = P.path[P.tickOf(112)].x;
   E.hi = x => H0(x) + 190 * Math.max(0, Math.min(1, (x - out + 40) / 60)); // the hall he comes out into is high: nothing is left to do there
-  const { objects, guards, thorns } = BP.solids(GD, P, E, { guards: { past: 1 } }); return { P, end, E, guards, thorns, objects, header: P.header, events: P.events };
+  const { objects, guards, thorns } = BP.solids(GD, P, E, { thorns: true, guards: { past: 1 } }); return { P, end, E, guards, thorns, objects, header: P.header, events: P.events };
 }
 module.exports = { build, layout, SCENES, END, SONG, BASE, NAME, PERIOD, T0, Y0 };
 if (require.main === module) {

@@ -77,6 +77,9 @@ function putRow(row, base, session, { ghost = false } = {}) {
   const text = engineText(), r = check(row, text);
   if (!r.ok && !(ghost && r.death.noRoute)) throw Object.assign(new Error(`REFUSED, not in the viewer: ${clean(base)} ${saysOf(r)}. `
     + (r.death.noRoute ? "Put it with its route (--ghost only for a layout he asked to see with no route)." : "Fix the route or the level and put it again: he is never shown a replay that dies.")), { code: "DIES", death: r.death });
+  // nothing invisible in the way of a flown part (Evgeni 2026-12-24: "completely invisible. That's like a showstopper"): tools/airhaz.js
+  if (r.ok && process.env.GDLM_AIR_OK !== "1") { const A = require("./airhaz.js"), bad = A.stops(require("../lib/scene.js").prepare(row.level, (row.solution || {}).events || []));
+    if (bad.length) throw Object.assign(new Error(`REFUSED, not in the viewer: ${clean(base)} has ${bad.length} invisible hazard(s) in a flown part, the first: ${A.say(bad[0])}. Draw it or take it out (node tools/airhaz.js <level>; GDLM_AIR_OK=1 only when the finding is wrong, and say why).`), { code: "DIES", death: { t: bad[0].t, x: bad[0].x, air: true } }); }
   row = Object.assign({}, row, { engine: saveEngine(text), checked: { dur: +r.dur.toFixed(2), at: new Date().toISOString() } });
   try { const g = gridOf(row.song && row.song.id); if (g) row.grid = g; } catch (e) {}
   const d = path.join(dir, "levels", clean(base)); fs.mkdirSync(d, { recursive: true });
