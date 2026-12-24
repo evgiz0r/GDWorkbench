@@ -36,6 +36,7 @@ const MARK_GROUP = "990";
 
 // Everything the thresholds need, measured once (slow part).
 function analyse(w, sol, opts = {}) {
+  w = GD.playWorld(w);   // everything below asks about play only, so triggers that only move deco never fire (PERF.md "The judge")
   // judged on the route a person plays (lib/natural.js: taps, no empty jumps, flying through the
   // middle) -- the solver's route has jumps nobody needs (the GDLM 46 v2 mark at 825 sits on one).
   // opts.natural: sol IS that route already (a saved human route, tools/score.js); opts.diff: its difficulty
@@ -119,10 +120,11 @@ function analyse(w, sol, opts = {}) {
     // physics session's "held within ~13 ticks or it slides off" is this.
     let deadline = Infinity;
     { const h = held[t - 1]; let lastOk = -1, failed = false;
+      const wait = GD.cloneState(P[t]);   // the player who changes nothing, k ticks on
       for (let k = 0; k <= 360; k += 4) {
-        const st = GD.cloneState(P[t]); let dead = false;
-        for (let i = 0; i < k; i++) { GD.step(w, st, { press: false, held: h }); if (st.dead) { dead = true; break; } if (st.done) break; }
-        const ok = !dead && (st.done || DF.survivesFrom(w, st, h, { type: h ? "release" : "press", tick: st.tick, dur: 0 }, st.tick + 16, st.tick + 240, null));
+        for (let i = 0; k && i < 4 && !wait.dead && !wait.done; i++) GD.step(w, wait, { press: false, held: h });
+        if (wait.dead) { failed = lastOk >= 0; break; }
+        const st = GD.cloneState(wait), ok = !!(st.done || DF.survivesFrom(w, st, h, { type: h ? "release" : "press", tick: st.tick, dur: 0 }, st.tick + 16, st.tick + 240, null));
         if (ok) lastOk = k; else if (lastOk >= 0) { failed = true; break; }
       }
       if (failed) deadline = lastOk / 240 * 1000;

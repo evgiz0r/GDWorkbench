@@ -2042,9 +2042,15 @@ module.exports = { MIN_PPS, polishSteps, polishSeed, polishMany, memoKey, waveAr
 
 // THE CHECKS AFTER MAKE (judge, secret ways, view, deco and joint sheets, deco geometry -> <level>.report.txt). A --section run
 // starts them in the background (Evgeni 2026-12-01: "i want the joining at least to be almost instant"): the swapped level is
-// ready after make, the report lands ~1.5 min later (log in local/logs/typebuild_checks/); --checks waits for them;
+// ready after make, the report lands ~35 s later (48 s level; log in local/logs/typebuild_checks/); --checks waits for them;
 // `typebuild <brief> --checks-only` runs them alone on the built level.
-function runChecks(brief, run, PB, PG, pg, lv) {
+// Two lanes side by side (tools/lanes.js): the judge alone, the small checks behind each other: 61 -> 35 s on GDLM 130 (PERF.md "The judge").
+function runChecks(brief, note, PB, PG, pg, lv) {
+  const small = [["skipped portals", "tools/skips.js", lv], ["flown around", "tools/outside.js", lv], ["in GD's view", "tools/inview.js", lv]]
+    .concat(brief.pure ? [] : [["deco sheet", "tools/visualjudge.js", "shots", lv, "--sections"], ["3D joints", "tools/joints.js", lv, "--3d"], ["deco geometry", "tools/decogeom.js", lv]]);
+  const res = require("./lanes.js").lanes([[["judge", "tools/report.js", lv]], small].map(l => l.map(([label, ...args]) => ({ label, args }))), { cwd: ROOT });
+  const run = (args, label) => { const r = res[label]; console.log(`\n== ${label}: node ${args.join(" ")}`); process.stderr.write(r.stderr); process.stdout.write(r.stdout);
+    console.log(`   (${label}: ${(r.ms / 1000).toFixed(0)} s, exit ${r.status})`); note({ label, ms: r.ms }); return r; };
   const rep = run(["tools/report.js", lv], "judge");
   // secret ways (Evgeni 2026-11-28: "be careful for secret ways and skipping the structures ( in wave for example )"):
   // a portal the route never takes (tools/skips.js), a stretch flown over or under a corridor (tools/outside.js)
@@ -2071,12 +2077,9 @@ if (require.main === module) {
   // the description with the signature line is checked before anything is built
   if (brief.desc != null && brief.signature !== false) require("./make.js").checkDesc(require("./signature.js").describe(brief.desc), brief.name);
   if (a.includes("--checks-only")) {   // the checks alone on the built level (a --section run starts this in the background)
-    const { spawnSync } = require("child_process"), steps0 = [], run = (args, label) => { console.log(`\n== ${label}: node ${args.join(" ")}`);
-      const t = Date.now(), r = spawnSync(process.execPath, args, { cwd: ROOT, stdio: ["ignore", "pipe", "inherit"], encoding: "utf8", windowsHide: true, maxBuffer: 1 << 28 });
-      process.stdout.write(r.stdout || ""); console.log(`   (${label}: ${((Date.now() - t) / 1000).toFixed(0)} s, exit ${r.status})`); steps0.push({ label, ms: Date.now() - t }); return r; };
     const PB = require("./make.js").slug(brief.name), PG = require("./progress.js"), pg = (...x) => { try { PG.step(PB, ...x); } catch (e) {} }, lv = "levels/" + PB + ".gdlvl";
     if (!fs.existsSync(path.join(ROOT, lv))) { console.log("!! no built level " + lv); process.exit(1); }
-    const t0 = Date.now(); runChecks(brief, run, PB, PG, pg, lv); console.log(`checks: ${((Date.now() - t0) / 1000).toFixed(0)} s`); process.exit(0); }
+    const t0 = Date.now(); runChecks(brief, () => {}, PB, PG, pg, lv); console.log(`checks: ${((Date.now() - t0) / 1000).toFixed(0)} s`); process.exit(0); }
   // THE LAST BUILD'S LEADS (Evgeni 2026-11-30, "yes, all three"): the align passes below cost most of a one-section change
   // (3 passes x every section after it re-checked: ~26 of 31 min). Each build writes the leads it ended on beside its spec
   // (<out>.leads.json) and the next build starts from them, so a rebuild with nothing changed lands on its last result in
@@ -2347,9 +2350,9 @@ if (require.main === module) {
       const logDir = path.join(ROOT, "local", "logs", "typebuild_checks"); fs.mkdirSync(logDir, { recursive: true });
       const lf = path.join(logDir, PB + ".log"), fd = fs.openSync(lf, "w");
       require("child_process").spawn(process.execPath, [path.join(ROOT, "tools", "typebuild.js"), a[0], "--checks-only"], { cwd: ROOT, detached: true, stdio: ["ignore", fd, fd], windowsHide: true }).unref();
-      console.log(`\n== checks (judge, secret ways, view, sheets): in the background, ~1.5 min -> ${lv.replace(/\.gdlvl$/, ".report.txt")} (log ${path.relative(ROOT, lf)}; --checks waits)`);
+      console.log(`\n== checks (judge, secret ways, view, sheets): in the background, ~35 s -> ${lv.replace(/\.gdlvl$/, ".report.txt")} (log ${path.relative(ROOT, lf)}; --checks waits)`);
       console.log("\n-> " + lv + "  (its page: node tools/levelpage.js " + PB + ")"); }
-    else runChecks(brief, run, PB, PG, pg, lv);
+    else runChecks(brief, x => steps.push(x), PB, PG, pg, lv);
   }
   if (!a.includes("--dry")) console.log("\n" + secTable(runs, steps, Date.now() - tRun).join("\n"));
   // THE BUILD'S ROW for tools/eta.js (Evgeni 2026-12-01: say how long a level takes before it is built): every --run's stage

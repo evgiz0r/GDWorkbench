@@ -1247,6 +1247,27 @@ another run on 12-23, cause not looked into.) A changed pool order picks other s
 
 Next: the pools themselves (10-26 s a section, 9 candidates re-aimed up to twice) and the 65 s outside the sections.
 
+## The judge after a build: 233 s -> 33 s (2026-12-24, GDLM 130 three flyers, 48 s of cube / ship / swing / wave)
+
+A second new level from nothing with everything above: `typebuild.js briefs/130_three_flyers.types.json --run --jobs 4` = **6.5 min** (sections
+208 s, first build 321 s), it clears. But its checks then ran for almost four more minutes, 201 s of them the judge (tools/report.js):
+- `fairness.js` replayed the full world, with every trigger that only moves deco: 142 s. It now asks `GD.playWorld`, like every other tool that
+  only wants to know about play, and its "how long may the player do nothing after a portal" loop goes on from the last state instead of starting
+  again 91 times: 18 s.
+- `actorview.js` posed every object in front of a creature once for every piece of that creature: 34 s. Now once per moment: 5 s.
+- The seven checks ran one after another. Now two lanes side by side (`tools/lanes.js`): the judge alone, the six small ones behind each other.
+
+| | before | after |
+|---|---|---|
+| judge, Three Flyers | 201 s | 29 s |
+| judge, GDLM 131 flow lab | 95 s | 26 s (three judges at once) |
+| judge, GDLM 122 Canvas Run | 91 s | 40 s (three judges at once) |
+| judge, short levels (GDLM 99, 80, 44 short) | 7-36 s | the same: few deco triggers |
+| all seven checks, Three Flyers | 233 s | 33 s |
+
+The report is the same text, word for word, on all six. The deco sheet also failed on every level whose spec has a `title` (the name in GD differs from
+the spec's name); visualjudge.js now finds the spec by either.
+
 ## Opening a level with 50,000 triggers (2026-12-23, the turning tower)
 
 `SCENE.prepare` (every picture tool and the viewer) took 70 s and 4.3 GB on GDLM 123 (186k objects, 54k triggers), so several judge tools at
