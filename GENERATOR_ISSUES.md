@@ -883,8 +883,14 @@ Open: three hard / insane spiders where no sweep fits near the end; balls still 
   tables are not comparable with the ones above. Asked bare, cubes and robots had looked four times too easy; on the build's own path
   (tools/stepasked.js, 5 seeds, got / asked): robot Normal 1.00, Hard 1.20, Insane .70; spider 1.33, 1.22, .93; ball 1.31, 1.22, 1.15;
   cube Hard .93, Insane .69.
+- **Balls busy to their end, and no freak orb (same day, g277).** Easy and Normal balls ended with .6-2.2 s of nothing, because a ball must
+  leave upright and the last flip there and back had no planned place. They now use the spider's plan (tools/stepgen.js `endPace`) with
+  room for the ball's own flight. Seconds after the last click, median of 6: Easy 1.4 -> .73, Normal 1.1 -> .52, Hard .83 -> .49.
+  2 of 6 Easy and Normal balls were 5-11 times too hard: one green orb in the middle of a sweep with a 71 ms window (an orb there
+  keeps half the tier's window). Below Hard that orb must now keep all of it, or another move is taken; yellow and blue orbs stay as they
+  were. Worst Easy ball 10.2 -> 3.8 times what was asked, worst Normal 4.9 -> 2.1. In tests/tierfit.js. Some Easy ends are still 1.2-1.4 s.
 - **Open (g277):** cubes at Easy and Normal .3-.4 (either .2-.3 or ~1.2: one tight press decides it, another tier value does not help;
-  too easy is the harmless side), easy balls 2.55, ball pieces still end with .5-1.4 s of nothing.
+  too easy is the harmless side), easy balls about twice what is asked (more clicks, no single bad one).
 
 ## Robot free clicks: what was measured (2026-12-03, handoff)
 

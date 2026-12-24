@@ -6,6 +6,19 @@ How to profile any tool: `NODE_OPTIONS="--cpu-prof --cpu-prof-dir=<dir>" node to
 `.cpuprofile` per node process (children too). Read them with `node tools/profsum.js <dir or files> [--by fn|file|incl]
 [--under <function>]`: self + total time per function by default, `--by file`, or `--under <fn>` for the time under each of its callees.
 
+## Where the solver and cleanup work stands (2026-12-24, end of the thread "Improve the solver and clean up code")
+
+Done, PRs 839-904, each in its own section below or in GENERATOR_ISSUES.md: one section of a built level swapped in ~1 min; a new 45-48 s
+level from nothing in 5.5-7.3 min; one simulation step 2-6x faster; the full Hellgate solved in 19 s and replayed in ~1 s; every test on
+all cores (tools/testall.js, 14 known failures with reasons in tests/known_failing.json); generated parts as hard as their tier and busy
+to their end in every mode. Open, by what it would give:
+1. A new level: ~65 s of a cold typebuild outside its sections, ~70 s of seeds and 22 s of join check in a section swap, ~10 s to write a big level.
+2. Cubes at Easy / Normal .3-.4 of the difficulty asked, easy balls about 2x (g277). Other open rows: g244, g245, g264, g253-rob.
+3. The 14 known failures, and the levels with no route that clears today (GDLM 102, 105, 44 auto, 44 auto hover, Snow Games sketch).
+4. PR 797's physics (saw 1705, UFO on a sinking block) is not merged.
+Before a change to the physics' speed: tools/tickhash.js --against <checkout of main> must say "all paths identical"; after a change to its
+rules: tools/routefix.js --all. Some tests rewrite viewer/routes.jsonl and knowledge/*.jsonl: `git checkout` those afterwards.
+
 ## Runs measured
 
 **Generator: `typebuild.js briefs/44_hellgate.types.json --run --jobs 4`, cloud, 48.6 min wall** (it stopped at make: the
