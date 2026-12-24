@@ -42,6 +42,9 @@ Build: `node tools/desktopchaos.js --draw` (~20 s) -> `levels/gdlm_126_desktop_c
 - Read past these in gaps.js / rules.js on a painted, folded level (looked at, false): "dull" (the drawing is flat shapes, not dressed blocks), "unseen" and
   portal skips between 52 and 64 s (the x of a folded strip runs back), "hole" at the very end, "spike top".
 - **A word in a corridor is placed where it fits**, not in the middle of one x: `sayFit` tries places and sizes against the floor and roof over its whole width.
+- **What kills is drawn, to the last column** (Evgeni 2026-12-24, "a showstopper in everything"; tools/airhaz.js): the last eleven bars of the music player's floor were
+  left out so they would not cover the loading wheel, while their hidden saws stayed. They stand there now and fade as he lands on the wheel. The eight "on foot"
+  lines airhaz still prints at 72-79 s are false: those saws and spikes are drawn on the turning wheel, which the check looks for where it was built.
 
 ## Real GD
 Cleared 2 of 2 on the first try, a steady 60 fps (2026-12-23; knowledge/labs/gdlm_concepts_runs.md "Round 5"). Not installed, not uploaded.
