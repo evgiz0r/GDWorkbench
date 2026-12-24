@@ -208,6 +208,7 @@ without a burst in a numbered level (the depth lab has one).
 - A path he draws in a sketch is THE route, and floating play is sealed top and bottom by (hidden) kill spikes so GD's ground and the sky can't be played (Evgeni 2026-12-14). Built: lib/sketchfit.js `pathLine` + strict mode (never moves or removes his pieces) and `sealPlay`; SKETCHBOARD.md "Your path is the route". Check: tests/sketchfit.js; no check on built levels yet.
 - No flying ride on a bare edge: a ship / wave / UFO slides along a floor or roof only where it is a structure, never GD's own ground or the band's invisible roof (Evgeni 2026-12-03, layout lab 1; g076). Built in every generator (sectiongen `coverRides`, after the plan: a bare ground ride raises the piece a row onto a block floor, a bare roof ride gets a block row over it, D tiles for the wave; kept when the plan still clears). A ride on a structure is fine (Evgeni: "if we gonna ride on the roof, or ground ... there is one"). Checked by `tools/rides.js` (BARE) and gencheck `bareride`. Open: the view shift to keep a new roof row in GD's view (gdframe on the built level).
 - One big idea (a turning tower, a mirror turn) at most twice in a level, each time another way; the rest gets related ideas or plain play (Evgeni 2026-12-23). Check: tests/towers.js for the tower, none for other levels yet.
+- No invisible hazard in reach of the way, in any part (Evgeni 2026-12-24: "a showstopper"). Check: tools/airhaz.js (rules.js "invisible hazards"; the viewer refuses such a level).
 
 ## 6. Deco and look
 

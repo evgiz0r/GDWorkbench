@@ -20,7 +20,7 @@ const FLASH = [[32, 0.22], [128, 0.2], [200, 0.22], [272, 0.6], [292, 0.2], [304
 const RED = "#e8232f", RIM = "#fff1dc", HOT = "#ff7a6e";
 
 function build() {
-  const P = PLAY.layout(), end = P.path[P.path.length - 1], E = BP.edges(P, PLAY.ROOM), { objects, guards } = BP.solids(GD, P, E);
+  const P = PLAY.layout(), end = P.path[P.path.length - 1], E = BP.edges(P, PLAY.ROOM), { objects: all, guards } = BP.solids(GD, P, E), roofless = P.path[Math.min(P.path.length - 1, P.tickOf(395.6))].x, objects = all.filter(q => !(q.id === BP.SAW && q.x > roofless && q.y > end.y + 60));   // the roof ends before the moon: no saws where none is drawn
   return { P, end, E, guards, objects: tuckEnd(objects.concat([].concat(P.FAR || []).map(q => ({ ...q, x: end.x + 1100 }))), end.x, 1200, 9980), header: P.header, events: P.events };
 }
 
