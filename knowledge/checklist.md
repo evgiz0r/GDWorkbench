@@ -1345,3 +1345,4 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - [ ] **A number on the screen says what it counts** (same note: "clear somewhere that that's the year"): a word beside it. A flash is not an event.
 - [ ] **A big disc or cloud never fades and is never see-through** (GD pictures of the turning tower, 2026-12-24: planets and space clouds showed the pieces they are made of): it glides in whole from outside the view, and a soft
   cloud is solid ribbons laid in one another, each a little brighter (tools/turntower.js `world`, `dust`). Not caught by a tool yet.
+- **Nothing to read under GD's progress bar** (GDLM wrap lab in GD, 2026-12-24): the bar and its % lie over the top middle of the picture, about the top 5%; signs and HUD rows stay below it. Not caught by a tool yet.

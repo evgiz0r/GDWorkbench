@@ -49,4 +49,9 @@ assert.strictEqual(say(6), "turn group 6 90° clockwise around group 7 in 0.5 s"
 assert.strictEqual(say(8), "fade group 8 to 30% in 0.5 s");
 assert.strictEqual(VFX.describe(V.events.find(v => v.kind === "toggle")), "switch group 8 off");
 assert(/rides with the player/.test(say(9)));
+// a run that goes back over the same x: a touch trigger fires when the player's box comes onto it, at each visit's own height
+{ const P = []; for (let k = 0; k < 480; k++) P.push({ x: (k % 240) * 2, y: k < 240 ? 15 : 315, mode: "cube", grav: 1 });
+  const obj = (id, x, y, props) => ({ id, x, y, props: { 11: "1", ...props } });
+  const W = VFX.build({ objects: [obj(1049, 200, 300, { 51: "3", 56: "0" }), obj(1049, 200, 0, { 51: "4", 56: "0" })] }, P, null);
+  assert(W.toggle[4][0].t < 1, "the low one on the first visit"); assert(W.toggle[3][0].t > 1, "the high one only on the second"); }
 console.log("motion: ok (" + V.events.length + " events)");

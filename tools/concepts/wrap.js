@@ -55,7 +55,7 @@ function world(map = MAP, legs = LEGS) {
   for (const [c, r] of [[6, 6], [6, 1]]) objs.push(O(1755, X0 + c * 30 + 12, row(r) + 23, HIDE));   // and off the end of it
   // out of the screen he is a cube again, on real ground
   if (n8(legs)) for (const d of [-60, 0, 60]) objs.push(O(BP.ID.cube, X1 + 74, row(10.4) + d, { ...BP.FREE, ...BP.QUIET }));
-  if (n8(legs)) objs.push(...BP.strip(X1 + 34, X1 + 34 + 30 * 40, row(6) + 15, 1));
+  if (n8(legs)) objs.push(...BP.strip(X1 + 48, X1 + 48 + 30 * 40, row(6) + 15, 1));
   if (n8(legs)) objs.push(O(1, X1 + OUT_B * per * V, Y0 - 1000, HIDE));   // the level ends out there
   return { M, objs, header: GD.DEFAULT_HEADER.replace(/(^|,)kA4,\d+/, "$1kA4,0").replace(/(^|,)kA36,\d+/, "$1kA36,9990") };
 }
@@ -78,7 +78,7 @@ function draw(W, events, path, song, legs = LEGS) {
   legs.forEach((L, i) => { if (i && legs[i - 1].mode !== L.mode) { tint(sec(4 * i), COL.cube, "trim", COL[L.mode], 0.25); tint(sec(4 * i), SKY.cube, "sky", SKY[L.mode], 0.25); } });
   // the walls: dark blue, one clean line round each in the colour of the moment
   const has = (i, j) => solid.has(i + "," + j);
-  for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) { if (!has(i, j) || has(i - 1, j)) continue; let e = i; while (has(e, j)) e++; const right = j === ROWS - 1 ? X1 + 60 : e >= COLS ? X1 - 8 : X(e), left = i ? X(i) : X0 - 60; rect(left, row(j) - (has(i, j - 1) ? 0.5 : 0), right, row(j + 1), WALL, "B2", 2);
+  for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) { if (!has(i, j) || has(i - 1, j)) continue; let e = i; while (has(e, j)) e++; const right = j === ROWS - 1 ? X1 + 60 : e >= COLS ? X1 - 8 : X(e), left = i ? X(i) : X0 - 60; rect(left, row(j) - (has(i, j - 1) ? 0.5 : 0), right, row(j + 1) + (j === ROWS - 1 ? 40 : 0), WALL, "B2", 2);
     if (j < ROWS - 1) rect(left + (i ? 7 : 0), row(j) + 7, right - 7, row(j + 1) - 7, WALL2, "B2", 3); }
   const line = (x0, y0, x1, y1) => rect(x0, y0, x1, y1, COL.cube, "B2", 6, null, own);
   for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) if (has(i, j)) { const x1 = i === COLS - 1 ? X1 - 8 : X(i + 1); if (!has(i, j + 1) && j < ROWS - 1) line(X(i), row(j + 1) - 3, x1, row(j + 1)); if (!has(i, j - 1)) line(X(i), row(j), x1, row(j) + 3); if (i && !has(i - 1, j)) line(X(i), row(j), X(i) + 3, row(j + 1)); if (i < COLS - 1 && !has(i + 1, j)) line(X(i + 1) - 3, row(j), X(i + 1), row(j + 1)); }
@@ -91,10 +91,10 @@ function draw(W, events, path, song, legs = LEGS) {
   for (let y = row(0); y < row(ROWS - 1); y += 15) { const s = legs.map((L, i) => shut(i)(y)), g = s.every(v => v) ? null : group(), h = 7.5; rect(X1 - 4, y - h, X1 + 6, y + h, RED, "B1", 5, g); k.poly([[X1 - 3.5, y - h], [X1 - 3.5, y + h], [X1 - 14, y]], RED, "B1", 5, g);
     if (g) { al(0, g, s[0] ? 1 : 0, 0); s.forEach((v, i) => { if (i && v !== s[i - 1]) al(sec(4 * i) - (v ? 0 : 0.02), g, v ? 1 : 0, 0.15); }); } }
   // doors: a way out on the right and the way in on the left, both in the next one's colour with its sign
-  rect(X0 - 60, Y0 - 60, X0 - 9, row(ROWS), "#0b1026", "B1", 8); rect(X1 + 6, Y0 - 90, X1 + 34, Y0 + 480, "#0b1026", "B1", 8);
+  rect(X0 - 60, Y0 - 60, X0 - 9, row(ROWS), "#0b1026", "B1", 8); rect(X1 + 6, Y0 - 90, X1 + 48, Y0 + 480, "#0b1026", "B1", 8);
   legs.forEach((L, i) => { const N = legs[i + 1], col = N ? COL[N.mode] : "#ffffff", [a, b] = winOf(legs, i), y0 = row(a), y1 = row(b), from = sec(4 * i), g = hidden();
     al(i ? from + 0.05 : 0, g, 1, i ? 0.2 : 0); al(from + 4 * per + 0.02, g, 0, 0.15);
-    rect(X1 + 6, y0, X1 + 34, y1, col, "B1", 9, g); for (const y of [y0, y1]) rect(X1 - 12, y - 2, X1 + 8, y + 2, col, "B1", 10, g);
+    rect(X1 + 6, y0, X1 + 48, y1, col, "B1", 9, g); for (const y of [y0, y1]) rect(X1 - 12, y - 2, X1 + 8, y + 2, col, "B1", 10, g);
     for (let m = 0; m < 3; m++) { const q = group(), x = X1 - 62 + m * 15, y = row((a + b) / 2); k.poly([[x, y - 10], [x + 9, y], [x, y + 10], [x + 4, y + 10], [x + 13, y], [x + 4, y - 10]], col, "B3", 5, [g, q]); al(0, q, 0.25, 0); for (let e = 0; e < 4; e++) { const t = from + (e + m * 0.16) * per; if (t > 0) { al(t, q, 1, 0.05); al(t + 0.12, q, 0.25, 0.22); } } }
     if (!N) return; const e = hidden(), y = row(N.in), lit = hidden();   // the way in, on the screen a whole crossing ahead, bright for the last beat
     al(i ? from + 0.05 : 0, e, 0.55, i ? 0.2 : 0); al(from + 3 * per, e, 1, 0.1); al(from + 5.4 * per, e, 0, 0.3); al(from + 3 * per, lit, 1, 0.1); al(from + 4.6 * per, lit, 0, 0.3);
@@ -106,17 +106,17 @@ function draw(W, events, path, song, legs = LEGS) {
   legs.forEach((L, i) => { const f = path.findIndex(p => p.tp === i), t0 = i ? f : TK(0), t1 = TK(4 * i + 4), col = mix(COL[L.mode], "#ffffff", 0.35), show = [0, 1, 2, 3].map(() => hidden()); show.forEach((g, m) => al(i ? sec(4 * i) - 0.12 + m * 0.07 : 0, g, 1, i ? 0.1 : 0));
     const dot = (t, big) => { const p = path[t], u = (p.x - X0) / LEN; if (u < 0.09 || u > 0.93) return; const e = group(), gs = [show[Math.min(3, Math.floor(u * 4))], e], y = p.y; if (big) { bar(p.x - 5.5, y, p.x + 5.5, y, 11, "#ffffff", "B3", 4, gs); k.out[k.out.length - 1].rot = 45; } else rect(p.x - 3, y - 3, p.x + 3, y + 3, col, "B3", 3, gs); al(t / 240 - 0.02, e, 0, 0.03); };
     const big = [...press].filter(t => t >= t0 && t < t1); big.forEach(t => dot(t, true)); for (let t = t0 + 12; t < t1; t += 26) if (!big.some(b => Math.abs(b - t) < 14)) dot(t); });
-  // the lamps on the top wall: one more for every crossing done
-  for (let i = 0; i < n; i++) { const x = XM + (i - (n - 1) / 2) * 42, y = row(ROWS - 1) + 14, g = hidden(), c = COL[legs[i].mode]; sign(k, legs[i].mode, x, y, 7.5, "#8fa2f0", "B2", 8); sign(k, legs[i].mode, x, y, 7.5, c, "B1", 2, g); al(sec(4 * i + 4), g, 1, 0.12); }
+  // the lamps on the top wall: one more for every crossing done; low in it, as GD's progress bar lies over the top 20 units or so
+  for (let i = 0; i < n; i++) { const x = XM + (i - (n - 1) / 2) * 42, y = row(ROWS - 1) + 11.5, g = hidden(), c = COL[legs[i].mode]; sign(k, legs[i].mode, x, y, 7.5, "#8fa2f0", "B2", 8); sign(k, legs[i].mode, x, y, 7.5, c, "B1", 2, g); al(sec(4 * i + 4), g, 1, 0.12); }
   // an orb is on the screen for its own crossing only
   for (const o of W.objs) if (+o.id === 36) { const i = +o.props[57] - 100, g = hidden(); o.props = { ...o.props, 57: o.props[57] + "." + g }; al(i ? sec(4 * i) + 0.05 : 0, g, 1, i ? 0.15 : 0); al(sec(4 * i + 4), g, 0, 0.1); }
   outside(k, path, sec, n);
   { const g = k.hidden(); for (const o of W.objs) if (+o.id === 2902 || +o.id === 2064) o.props = { ...o.props, 57: o.props[57] + "." + g }; al(0, g, 0, 0); }   // GD draws these even when they are set not to show
-  k.camera(t => { const b = (t - T0) / per - 4 * n, u = CK.smooth((b + 0.7) / 2.2), p = k.posAt(t); return { x: XM + u * (Math.min(p.x + 90, path[path.length - 1].x - 10) - XM), y: YM }; }, [[0, 0.8]]);
+  k.camera(t => { const b = (t - T0) / per - 4 * n, u = CK.smooth((b + 0.7) / 2.2), p = k.posAt(t); return { x: XM + u * (Math.min(p.x + 90, path[path.length - 1].x - 10) - XM), y: YM }; }, [[0, 0.76]]);
   return k;
 }
 // out of the machine at last: morning, a square sun, the side of the cabinet left behind
-function outside(k, path, sec, n) { const { rect } = k, x0 = X1 + 34, x1 = x0 + 1100, z = "B5";
+function outside(k, path, sec, n) { const { rect } = k, x0 = X1 + 48, x1 = x0 + 1100, z = "B5";
   const S = ["#ffb36b", "#ff9a76", "#f77f86", "#d96a94", "#a95c9f"]; for (let i = 0; i < 20; i++) { const u = i / 19 * 4, j = Math.min(3, Math.floor(u)); rect(x0, Y0 - 500 + i * 55, x1, Y0 - 430 + i * 55, mix(S[j], S[j + 1], u - j), z, i / 100); }
   const sx = x0 + 270, sy = YM + 75, u = 16; for (let i = -5; i <= 5; i++) for (let w = 0, j = -5; j <= 5; j++) if (i * i + j * j < 29) { if (j === -5 || (i * i + (j - 1) * (j - 1) >= 29)) { let e = j; while (e <= 5 && i * i + e * e < 29) e++; rect(sx + i * u, sy + j * u, sx + (i + 1) * u, sy + e * u, "#fff0b8", z, 2); } }
   const top = row(6) + 15;   // the ground out there: steps of grass over earth, and far hills

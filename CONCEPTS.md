@@ -51,7 +51,12 @@ What it taught:
   re-entry comes 0.54 s or later (more than one beat of `quiet` finds no way on for the ship and the ball); `EC.easeAll` (tools/edgecentre.js) moves the clicks inside their
   windows after the search, so none has under 2 ticks either way; hidden saws stand exactly behind the drawn teeth (same step), or tools/airhaz.js calls the gap between two teeth an undrawn killer.
 
-Open: neither was played in real GD; the ball in the field and the ship in the keep still let a careless player past a few clicks (25 of 1116 and 12 of 1164 tries); the keep's
+- **Played in real GD (2026-12-24)**: both cleared on the first try, twice each, 60 fps (1% low 58); every tick within 0.004 units of the simulator but the field's wave (1.3 at most, from
+  14.7 s). All 7 teleports land where planned with the camera still; no camera jump at the keep's turns. Found there: GD's progress bar lies over the top 20 units or so of the picture at
+  zoom 0.8, so nothing to read goes there (the field's row of mode signs moved lower, zoom 0.76; that version has not been in GD); GD's % goes up and down in a level that goes back
+  in x; the viewer left out the second orb, as it asked touch triggers once by x (fixed in lib/vfx.js: by the player's box, at every visit, when the run goes back).
+
+Open: the ball in the field and the ship in the keep still let a careless player past a few clicks (25 of 1116 and 12 of 1164 tries); the keep's
 turns ask for a click 0.1 to 0.35 s after them; no robot, spider or swing pass tried; his verdict.
 
 ## Round 2: a known thing with its own rules (in the viewer, session `concepts`)
