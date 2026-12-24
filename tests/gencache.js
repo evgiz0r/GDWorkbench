@@ -29,6 +29,10 @@ for (const [t, tier, cols, speed] of cases) {
 { const o = { cols: 60, seed: 3, tier: "easy", gateKinds: ["grav", "grav", "speed", "grav"] }, z = SG.make("smoothship", o);
   const ok = z && JSON.stringify(z.opts.gateKinds) === JSON.stringify(o.gateKinds) && GC.same(z, JSON.parse(JSON.stringify(z)));
   if (!ok) bad++; console.log(`${ok ? "ok  " : "BAD "} gateKinds reaches the ship and its piece can be kept`); }
+// a run-up's mode reached the ship as NaN (2026-12-23): it was planned as if a cube ran up, and no such piece could be kept
+{ const o = { cols: 60, seed: 3, tier: "easy", runMode: "ball", runPost: 2, runFloor: 2 }, z = SG.make("smoothship", o);
+  const ok = z && z.opts.runMode === "ball" && GC.same(z, JSON.parse(JSON.stringify(z)));
+  if (!ok) bad++; console.log(`${ok ? "ok  " : "BAD "} the run-up's mode reaches the ship and its piece can be kept`); }
 // the code key covers what the generators load (a piece made by older code is never handed out) and leaves the viewer's files out
 { const key = new Set(GC.codeFiles()), names = [...key].map(f => path.basename(f)), rel = Object.keys(require.cache).filter(f => path.dirname(f) === path.join(__dirname, "..", "lib")).filter(f => !key.has(f)).map(f => path.basename(f)).filter(f => !/^(look|paintfit)\.js$/.test(f));   // (those two: make.js's deco)
   const must = ["sectiongen.js", "stepgen.js", "smoothship.js", "smoothfly.js", "wavemotif.js", "shipmoves.js", "flyphrases.js", "sightread.js", "physics.js", "planreplay.js", "difficulty.js", "flyhand.js"].filter(f => !names.includes(f)), extra = ["scene.js", "vfx.js", "layoutplayer.js", "solutions.js", "heavy.js"].filter(f => names.includes(f));

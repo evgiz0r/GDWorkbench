@@ -16,11 +16,13 @@ if (process.argv[2] === "--child") {
   });
   process.send("ready");
 } else {
+  // (a bigger young generation: the simulation makes millions of short-lived states, ~5% less time, 2026-12-23)
+  const ROOMY = ["--max-semi-space-size=64", "--min-semi-space-size=64"];
   const a = process.argv.slice(2), items = JSON.parse(fs.readFileSync(a[0], "utf8"));
   const ji = a.indexOf("--jobs"), N = Math.max(1, Math.min(items.length, ji >= 0 ? +a[ji + 1] : os.cpus().length - 1));
   let next = 0;
   for (let j = 0; j < N; j++) {
-    const ch = fork(__filename, ["--child"], { windowsHide: true, env: Object.assign({}, process.env, { GDLM_HEAVY: "off", GDLM_WINPAR: "0" }) });
+    const ch = fork(__filename, ["--child"], { windowsHide: true, execArgv: ROOMY, env: Object.assign({}, process.env, { GDLM_HEAVY: "off", GDLM_WINPAR: "0" }) });
     const feed = () => { if (next < items.length) ch.send(items[next++]); else ch.send("bye"); };
     ch.on("message", m => { if (m === "ready" || m === "done") feed(); });
   }

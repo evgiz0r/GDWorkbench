@@ -77,9 +77,23 @@ function make(SG, type, opts, how) {
   // generation would have returned. A function in it (z.opts._check: the generator's own hook into the sim, read by nobody
   // after make) is left out, the same as every JSON copy typebuild already makes (lc_batch, the knob); a fresh piece is
   // returned as that copy too, so a hit and a miss give the caller the same thing
-  if (z) try { const j = JSON.stringify({ z }), back = JSON.parse(j).z; if (same(z, back)) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, j); return back; } } catch (e) {}
+  if (z) try { const j = JSON.stringify({ z }), back = JSON.parse(j).z; if (same(z, back)) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, j); return back; } unkept(type, z, back); } catch (e) {}
   if (z === null || z === undefined) try { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + ".none", ""); } catch (e) {}
   return z;
+}
+// A PIECE THAT CANNOT BE KEPT IS SAID OUT LOUD, once a type (2026-12-23: a run-up's mode read as a number, NaN, kept every smooth
+// ship behind a ball / robot / spider out of the cache; the parallel pool made each candidate up to seven times and the build a
+// last time one after another -- half of a level's generation, and nothing said so)
+const told = new Set();
+function unkept(type, z, back) {
+  stats.unkept = (stats.unkept || 0) + 1; if (told.has(type)) return; told.add(type);
+  const at = differ(z, back); console.error(`!! gencache: a ${type} piece is never kept, so it is made again every time: z${at.join(".").replace(/^(?=.)/, ".")} does not come back from JSON`);
+}
+// the path of the first value that differs, as same() sees it
+function differ(a, b, at = []) {
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return at;
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (typeof a[k] !== "function" && !same(a[k], b[k])) return differ(a[k], b[k], at.concat(k));
+  return at;
 }
 // deep equality as a program reading the value sees it (a missing key = undefined; a function-valued key ignored)
 function same(a, b) {

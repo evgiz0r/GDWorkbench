@@ -134,6 +134,7 @@ const NEED_PEN = 80;
 // join check no longer takes pieces out round a death point (that section is regenerated instead). brief.doors: false = the
 // old matched seams.
 const DOOR_RAISE = 6, DOOR_MISS = 1, GROUND_DOOR = /^(cube|cube-ud|robot|ball|spider)$/;
+const PRE_ROUNDS = 16;   // the parallel pre-pass asks again until no seed needs a new piece; this only stops a runaway
 const RUN_PLAN = new Set(["smoothship", "smoothswing"]);   // pieces whose flight is planned from the run-up in front (runUp, g184)
 let RUNX = null;   // that run-up while such a piece is made again
 const N_ = require("./needs.js");
@@ -868,10 +869,12 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       try {
       const nx = secs[si + 1], held = SEAMS && SEAMS.out.length === secs.length && nx && SEAMS.out[si] != null ? SEAMS.out[si] : null, nr = nx && nx.type !== "entrance" ? (held != null ? { lo: held + 1, hi: held - 1 } : entryRange(nx.type, nx.speed)) : null, miss = {};
       // the pool generated in parallel first (--jobs): a recording pass finds each seed's generator calls that are not on disk
-      // yet, tools/gen_batch.js makes them in child processes, and the loop below then reads them from the cache; up to 3 rounds,
-      // as a hit lets a seed get to its next call (re-aimed entry, the join's own width). What the loop learns on the way
+      // yet, tools/gen_batch.js makes them in child processes, and the loop below then reads them from the cache; round after round,
+      // as a hit lets a seed get to its next call (re-aimed entry, the join's own width, the faster stretch's columns), until no
+      // seed asks for anything new (it stopped after 3 rounds until 2026-12-24: a spider with a faster stretch needs 5 or more,
+      // and the rest of its pool was made one seed after another in the parent, about a minute of a 7 min build). What the loop learns on the way
       // (the entry offset, the join guess) is put back after each recording, so the choice is the one a serial run makes.
-      if (o.jobs > 1 && genBoth0 && GC.prefetch && process.env.GDLM_GENPAR !== "0") PROF.time("seed pool: parallel generation", () => { for (let round = 0; round < (RUN_PLAN.has(s.type) ? 7 : 3); round++) {   // (a flight planned from its real run-up is made twice: more rounds)
+      if (o.jobs > 1 && genBoth0 && GC.prefetch && process.env.GDLM_GENPAR !== "0") PROF.time("seed pool: parallel generation", () => { for (let round = 0; round < PRE_ROUNDS; round++) {
         const eo = new Map(ENTRY_OFF), jg = jnGuess, todo = GC.record(() => { for (const kk of ids) try { runTwice(rank0(kk), kk); } catch (e) { if (process.env.GENPAR_DEBUG) console.log("   prefetch record: " + e.stack.split("\n").slice(0, 3).join(" | ")); } });
         ENTRY_OFF.clear(); for (const [a, b] of eo) ENTRY_OFF.set(a, b); jnGuess = jg;
         if (!todo.length) break; GC.prefetch(todo, o.jobs); PROF.add("seed pool: generated in parallel", 0, todo.length); } });
@@ -898,6 +901,16 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     const isNew = cur => !!prev && ((s.mode === "cube-ud" ? "cube" : s.mode) !== prev.mode || s.speed !== prevSpeed || FLIPS.has(prev.raw) ||
       Math.abs(SJ.floorEdge(cur.T, 0, "L") - SJ.floorEdge(prev.cur.T, prev.cur.w - 1, "R")) >= 3);
     const settleOf = cur => brief.settle === false || !isNew(cur) ? 0 : Math.max(0, Math.round((typeof brief.settle === "number" ? brief.settle : SETTLE_S) * BPS[s.speed]) - (TAIL0 - 2));
+    // THE JOIN'S LENGTH GUESSED BEFORE THE FIRST SEED (2026-12-24): all seeds of a section leave the same join (7 to 14 columns), but each
+    // was first made for a join of 4, so a third of every pool was made at a width nobody wanted. The type's small trial pieces
+    // (entryRange) already show it: the one that comes in nearest the section before, put behind it.
+    const joinFirst = () => { if (!prev || CORR || pin || o.dry || brief.match === false || s.type === "entrance") return 4;
+      try { const tgt = entryTarget(0, 0); let at = null, z = null; entryRange(s.type, s.speed);
+        for (const q of entryAsks(s.type, s.speed)) { const e = q && q.map ? plannedEntry(q) : null; if (e != null && (at == null || Math.abs(e - (tgt ?? e)) < Math.abs(at - (tgt ?? at)))) { at = e; z = q; } }
+        if (!z) return 4; if (DOORS && tgt != null && at < tgt && GROUND_DOOR.test(s.mode)) z = require("../lib/combo.js").raise(z, Math.min(DOOR_RAISE, tgt - at));
+        const cur = { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length, mode: s.mode };
+        return joinPad(prev.cur, cur, settleOf(cur), null, 0, FLYM.test(prev.mode) ? prev.exitRow : null).n; } catch (e) { return 4; } };
+    let JN0 = null;
     let goodN = 0; const stopGood = o.stopGood ?? brief.stopGood ?? STOP_GOOD;
     for (let k = pin ? pin.kk : 0; k < (pin ? pin.kk + 1 : nSeeds); k++) {
       // dead time (Evgeni, GDLM 78: "way too much dead time"): after 3 seeds under the tier's clicks a second, a tier harder
@@ -990,9 +1003,9 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
           post = Math.max(0, jp.n - jp.lead - jj.n); shift = jp.portalAt - jp.lead - pc0; } catch (e) {}
         if (post) z.runPost = post; else delete z.runPost; if (shift) z.runShift = shift; else delete z.runShift;
         if (f) z.runFloor = f; else delete z.runFloor; if (m && m !== "cube") z.runMode = m; else delete z.runMode; if (rr != null) z.runRoof = rr; else delete z.runRoof; return z; };
-      // (each smooth ship / swing seed starts from the guesses the section began with, never from what the seed before it learned:
+      // (each seed, of every type since 2026-12-24, starts from the guesses the section began with, never from what the seed before it learned:
       // the seeds then do not depend on each other, so the parallel pre-pass finds every one of their calls)
-      const runTwice = (sd, kk = k) => { if (RUN_PLAN.has(s.type)) { ENTRY_OFF.clear(); for (const [q, b] of EO0) ENTRY_OFF.set(q, b); jnGuess = null; } return runUp(runOn(genBoth0(sd, kk)), sd, kk); },
+      const runTwice = (sd, kk = k) => { ENTRY_OFF.clear(); for (const [q, b] of EO0) ENTRY_OFF.set(q, b); jnGuess = null; return runUp(runOn(genBoth0(sd, kk)), sd, kk); },
         genBoth = (sd, kk = k) => { const gk = sd + "|" + gt + (DRAFT ? "|d" : ""); if (gz.has(gk)) return runOn(gz.get(gk)); const z = runTwice(sd, kk); gz.set(gk, z); return z; },
         // A FLIGHT PLANNED FROM THE REAL RUN-UP (g184, Hellgate v15 2026-12-20): a piece that flies its own plan (smoothship) is
         // made again with the run-up runOn found (the floor / mode / roof the section before leaves on), so its presses are the
@@ -1002,11 +1015,11 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
           RUNX = { runFloor: z.runFloor, runMode: z.runMode, runRoof: z.runRoof, runPost: z.runPost, runShift: z.runShift }; let z2 = null; try { z2 = runOn(genBoth0(sd, kk)); } catch (e) { z2 = null; } finally { RUNX = null; }
           return z2 && z2.map ? z2 : z; },
         // the piece's width is the room left after the join, and the join's length depends on the piece's first columns:
-        // generated once at the width the last seed's join left (JN_GUESS; the first seed: 4), again only when its own join
+        // generated once at the width the last seed's join left (JN_GUESS; the first seed: joinFirst), again only when its own join
         // comes out another length (2026-11-30: every seed was generated twice, half of all generation)
         genBoth0 = (sd, kk = k) => { if (pin && pin.gen) { let z = genRaw0(pin.gen.W, sd, pin.gen.kk ?? kk, pin.gen.ent); if (z && pin.gen.raise) { const ga = z.genArgs; z = require("../lib/combo.js").raise(z, pin.gen.raise); Object.defineProperty(z, "genArgs", { value: Object.assign({}, ga, { raise: pin.gen.raise }), enumerable: false, configurable: true, writable: true }); }
           if (z) { z.speedName = s.speed; if ((!RAW_PLAN || RAW_PLAN.has(s.mode)) && !o.dry && brief.rawCandidates !== false) z.noNatural = true; } return z; }
-          const g = prev && !CORR ? (jnGuess ?? 4) : 0; let z = gen(endCol - col - g, sd, kk); if (!z) return null;
+          const g = prev && !CORR ? (jnGuess ?? (JN0 ??= joinFirst())) : 0; let z = gen(endCol - col - g, sd, kk); if (!z) return null;
         const cur = { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length, mode: s.mode };
         const st = CORR && prev && prev.lane && z.corridors ? laneStep(prev.lane, z.corridors.start, prev.mode, s.mode === "cube-ud" ? "cube" : s.mode) : null;
         const jn = prev && !CORR ? joinPad(prev.cur, cur, settleOf(cur), null, 0, FLYM.test(prev.mode) ? prev.exitRow : null).n : st ? st.n : 0; if (prev && !CORR) jnGuess = jn;
@@ -1026,7 +1039,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
         const ks = []; for (let kk = k; kk < (pin ? k + 1 : Math.min(nSeeds, k + 3)); kk++) ks.push(kk);
         // (the batch in full, in parallel first, as the pool's drafts: a 13 s smooth ship is ~10 s a seed, one after another
         // 80% of its section; 2026-12-23)
-        if (GC.prefetch && process.env.GDLM_GENPAR !== "0" && RUN_PLAN.has(s.type)) PROF.time("batch: parallel generation", () => { for (let round = 0; round < 7; round++) {
+        if (GC.prefetch && process.env.GDLM_GENPAR !== "0") PROF.time("batch: parallel generation", () => { for (let round = 0; round < PRE_ROUNDS; round++) {
           const eo = new Map(ENTRY_OFF), jg = jnGuess, todo = GC.record(() => { for (const kk of ks) if (!gz.has(seedOf(kk) + "|" + gt)) try { runTwice(seedOf(kk), kk); } catch (e) {} });
           ENTRY_OFF.clear(); for (const [q, b] of eo) ENTRY_OFF.set(q, b); jnGuess = jg; if (!todo.length) break; GC.prefetch(todo, o.jobs); } });
         const zs = ks.map(kk => genBoth(seedOf(kk), kk)); ks.forEach((kk, i) => preZ.set(kk, zs[i]));
