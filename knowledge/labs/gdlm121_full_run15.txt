@@ -1,0 +1,4 @@
+GDLM 121 hellgate full, GD run 15 (probe mod, Evgeni's PC, 2026-12-24), main b68cb56e, level sha256 013089892e4a
+CLEARED on the first attempt: 349 presses, finish tick 55828 (232.6 s), median 60 fps, 1% low 58, 7 of 14001 frames over 33 ms (6 screenshots taken).
+Pictures at 6.5, 6.9, 44.9, 45.5, 202.9, 204.0 s: the spikes at blocks 73 and 515 sit flat and read well; the two on the spires (2333, 2347)
+balanced on the points with their corners in the air -> half a row lower since (tools/slidefix.js tip). Pictures stay on the PC.
