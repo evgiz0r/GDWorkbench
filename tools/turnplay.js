@@ -11,7 +11,10 @@ const ENDB = 400;
 
 // how early / late a press may come in the flown parts before a wall is there (lib/beatplan.js edges). The ufo has the ship's room, 9 rows and
 // more: at 5.5 it was "a bit too tight" (Evgeni 2026-12-23); its falls are as steep as they come, so it needs height, not only time
-const ROOM = { ms: { wave: 80, ship: 104, ufo: 190 }, slack: { ufo: { reach: 45, slack: 55 } } };
+const ROOM = { ms: { wave: 80, ship: 130, ufo: 190 }, slack: { ufo: { reach: 45, slack: 55 } }, decks: true };
+
+// posts into the pockets of the halls (drawn by tools/turntower.js: nothing in his way may be invisible)
+const SOLID = { thorns: { halls: true, stalk: 7, gap: 150, out: 34 } };
 
 function layout(o = {}) {
   // one section alone (o.only) starts four beats before its gate, so it can be changed in a second
@@ -20,7 +23,11 @@ function layout(o = {}) {
   const G = (script, end, q = {}) => { P.ground(script, end, Object.assign({ base: floor() }, q)); };
   // a ceiling to come to rest on for a button still held at the gate
   const roof = (rows, secs = 0.5) => { const x = S().x; P.pad(x - 40, x + secs * P.speedNow, floor() + S().grav * rows * B, -S().grav, { b: P.beatNow(), roof: true }); };
-  const fly = (kind, b1, way, q = {}) => { const y = S().y; P.fly(kind, b1, Object.assign({ way: way.map(([b, r]) => [b, y + r * B]), tol: 24, amp: 210, gap: 0.5 }, q)); };
+  // the same for a change of size in the middle of a script: whoever holds or taps there comes to rest on the other side
+  const across = (b, rows, secs = 0.55) => { const p = P.path[P.tickOf(b)], y = p.y - p.grav * (p.mini ? 9 : 15); P.pad(p.x - 50, p.x + secs * P.speedNow, y + p.grav * rows * B, -p.grav, { b, roof: true }); };
+  // (rows of the way, and of the decks in `lands`, are counted from where he is when it starts)
+  const line = (way, q = {}, y = S().y) => Object.assign({ way: way.map(([b, r]) => [b, y + r * B]), tol: 24, amp: 210, gap: 0.5 }, q, q.lands ? { lands: q.lands.map(([a, c, r, gap]) => [a, c, y + r * B - 15, gap]) } : {});
+  const fly = (kind, b1, way, q) => P.fly(kind, b1, line(way, q)), fork = (kind, b1, main, other, q) => P.fork(kind, b1, line(main, Object.assign({ endY: 3, endV: 1 }, q)), line(other, Object.assign({ endY: 3, endV: 1 }, q)));
   const SECTIONS = [
     [0, () => {
     // ---- THE LIGHTHOUSE, morning. A quiet start, up the first steps
@@ -33,13 +40,18 @@ function layout(o = {}) {
     // out on the wing of a gull
     }],
     [64, () => { P.gate("ship", 64);
-    fly("ship", 96, [[64, 0], [65.5, 2.5], [67, 0], [69, 4.5], [70.5, 2.5], [72, 5], [74, 0.5], [76, 4], [77.5, 2], [80, 6.5], [81.5, 4.5], [83, 7], [85, 3], [87, 7], [88.5, 5], [90, 8], [92, 4.5], [94, 7], [96, 6.5]], { endV: 2, quiet: 1.25 });
+    // round the masts of the mills, down onto a loft he has to land on, then over or under the big mill, and one more loft
+    fly("ship", 75.5, [[64, 0], [65.5, 2.5], [67, 0], [69, 4.5], [70.5, 1], [72, 4], [73.4, 1], [75.5, 1]], { hall: true, lands: [[73.75, 75, 1]] });
+    fork("ship", 84, [[75.5, 0], [77.2, 3.5], [78.7, 6], [81, 6], [82.5, 4.5], [84, 2]], [[75.5, 0], [77.2, -1.5], [78.7, -3], [81, -3], [82.5, -1], [84, 2]]);
+    fly("ship", 96, [[84, 0], [85.5, 1], [87, 4.5], [88.6, 2], [90, 2], [91.5, 4], [93, 1], [94.5, 3.5], [96, 3]], { hall: true, lands: [[88.75, 90, 2]], endV: 2, quiet: 1.25 });
     // robot: short hops and long ones, up to the lamp
     }],
     [96, () => { P.gate("robot", 96);
     G([[96.3, "fall", { y: -2 }], [97.5, "jump", { y: -1, hold: 0.25 }], [99.5, "jump", { y: 1, hold: 0.5 }], [101.5, "jump", { y: 1, hold: 0.25, spikes: 1 }], [103, "fall", { y: -1 }], [104, "jump", { y: 1, hold: 0.55 }], [106, "jump", { y: 1, hold: 0.25, spikes: 1 }], [107.5, "jump", { hold: 0.2 }], [108.25, "yellow", { y: 3 }],
-      [110, "jump", { y: 5, hold: 0.55 }], [111.5, "fall", { y: 3 }], [112.5, "jump", { y: 5, hold: 0.55 }], [114.5, "jump", { y: 5, hold: 0.25, spikes: 1 }], [116, "jump", { y: 7, hold: 0.55 }], [118, "fall", { y: 5 }], [119, "jump", { y: 6, hold: 0.3 }], [120.5, "jump", { hold: 0.2 }], [121.25, "pink", { y: 7 }],
-      [122.5, "jump", { y: 9, hold: 0.55 }], [124.5, "jump", { y: 9, hold: 0.25, spikes: 1 }], [126.25, "jump", { y: 11, hold: 0.55 }]], 128);
+      [110, "jump", { y: 5, hold: 0.55 }],
+      // under the bridge: the same hops upside down, for a whole phrase of the song
+      [111.75, "up", { y: 10 }], [114, "jump", { y: 10, hold: 0.25, spikes: 1 }], [115.5, "jump", { y: 8, hold: 0.55 }], [117.25, "fall", { y: 10 }], [118.5, "jump", { y: 9, hold: 0.3 }], [120, "jump", { y: 9, hold: 0.25, spikes: 1 }], [121.5, "jump", { hold: 0.2 }], [122.25, "yellow", { y: 7 }], [124, "jump", { y: 7, hold: 0.25, spikes: 1 }],
+      [125.75, "down", { y: 3 }]], 128);
     // ---- THE TREE, golden evening. The song goes quiet: up the great tree on foot, from bough to bough. The same three steps come back higher each
     // time (hop, hop, a mushroom throws him up), once he hangs under a bough and runs on its under side
     }],
@@ -49,17 +61,22 @@ function layout(o = {}) {
     // ufo: from lantern to lantern, wide open
     }],
     [160, () => { P.gate("ufo", 160);
-    fly("ufo", 184, [[160, 0], [162, 2], [164.5, -1], [167, 3], [169.5, 0], [172, 4], [174.5, 1], [177, 5], [179.5, 2], [182, 5], [184, 4]], { tol: 30, gap: 1, endV: 1, quiet: 1 });
+    // round the chimney pots, down onto a roof, over or under the balloon
+    fly("ufo", 170.5, [[160, 0], [162, 2], [164.5, -1], [166.5, 2.5], [168.4, 0], [170.5, 0]], { tol: 30, gap: 1, hall: true, lands: [[168.75, 170, 0, 76]] });
+    fork("ufo", 180, [[170.5, 0], [172, 3.5], [174, 7], [177, 8], [180, 2.5]], [[170.5, 0], [172, -1.5], [174, -3], [177, -3], [178.5, -0.5], [180, 2.5]], { tol: 26, gap: 1, amp: 260, endV: 0.3, endY: 2 });
+    fly("ufo", 184, [[180, 0], [181.5, 0.5], [184, -2]], { tol: 30, gap: 1, endV: 1, quiet: 1.75 });
     // mushrooms throw him up to the bells
     }],
     [184, () => { P.gate("cube", 184);
     // the picture turns round here: he lands on a long flat step and nothing is asked for three beats
-    G([[184.3, "fall", { y: -2 }], [187, "jump", { y: -1 }], [188.5, "pad", { y: 3 }], [189.75, "jump", { y: 3, spikes: 1 }], [191, "pad", { y: 7 }], [193, "jump", { y: 8 }], [194.5, "jump"], [195.25, "yellow", { y: 10 }], [197, "jump", { y: 11 }], [198.5, "jump", { y: 12 }]], 200);
+    G([[184.3, "fall", { y: -2 }], [187, "jump", { y: -1 }]], 188.6); P.speed("2x", 188.6);
+    G([[189.5, "pad", { y: 4 }], [191.25, "jump", { y: 4, spikes: 2 }], [192.5, "jump"], [193, "dash", { hold: 1.25, y: 4 }], [195.5, "jump", { y: 5 }], [197, "jump", { y: 5, spikes: 1 }], [198.5, "jump", { y: 6 }]], 200, { tail: 60 });
     // ---- THE CLOCK, dusk. Tick, tock: a spider between two rails
     }],
-    [200, () => { P.gate("spider", 200); roof(5, 0.85);
-    G([[201, "jump", { y: 5 }], [202, "jump", { y: 1 }], [203, "fall", { y: 0 }], [204, "jump", { y: 5 }], [205, "jump", { y: 2 }], [206, "jump", { y: 6 }], [207, "fall", { y: 7 }], [208, "jump", { y: 3 }], [209, "jump", { y: 7 }], [210, "jump", { y: 4 }], [211, "jump", { y: 8 }], [212, "fall", { y: 9 }], [213, "jump", { y: 5 }], [214, "jump", { y: 9 }], [215, "jump", { y: 5 }],
-      [216, "fall", { y: 4 }], [217, "jump", { y: 9 }], [218, "jump", { y: 6 }], [219, "jump", { y: 10 }], [220, "fall", { y: 11 }], [221, "jump", { y: 7 }], [222, "jump", { y: 11 }], [223, "jump", { y: 8 }], [224, "jump", { y: 12 }], [225, "fall", { y: 13 }], [226, "jump", { y: 9 }], [227, "jump", { y: 13 }], [228, "jump", { y: 10 }], [229, "jump", { y: 14 }], [230, "jump", { y: 10 }]], 232);
+    [200, () => { P.speed("1x", 199.5); P.gate("spider", 200); roof(5, 0.85);
+    // (off a ledge and into an orb: one hops him on, the blue one sends him to the other rail)
+    G([[201, "jump", { y: 5 }], [202, "jump", { y: 1 }], [203, "fall", { y: 0 }], [204, "jump", { y: 5 }], [205, "jump", { y: 2 }], [206, "fall"], [206.5, "yellow", { y: 2 }], [208, "jump", { y: 7 }], [209, "jump", { y: 3 }], [210, "fall"], [210.5, "blue", { y: 7 }], [212, "jump", { y: 4 }], [213, "jump", { y: 8 }], [214, "fall", { y: 9 }], [215, "jump", { y: 5 }],
+      [216, "jump", { y: 9 }], [217, "jump", { y: 6 }], [218, "fall"], [218.5, "yellow", { y: 6 }], [220, "jump", { y: 11 }], [221, "jump", { y: 7 }], [222, "fall"], [222.5, "yellow", { y: 7 }], [224, "jump", { y: 11 }], [225, "jump", { y: 8 }], [226, "jump", { y: 12 }], [227, "fall", { y: 13 }], [228, "jump", { y: 9 }], [229, "jump", { y: 12 }], [230, "jump", { y: 8 }]], 232);
     // between the teeth of the wheels
     }],
     [232, () => { P.gate("wave", 232, { slide: 232.75 });
@@ -78,13 +95,15 @@ function layout(o = {}) {
       [289, "jump", { y: 10, spikes: 2 }], [290.5, "jump"], [291, "dash", { hold: 1.5, y: 10 }], [294, "jump", { y: 11 }], [295.5, "jump"], [296.25, "yellow", { y: 13 }], [298, "jump", { y: 13, spikes: 1 }], [299.5, "jump"], [300, "dash", { hold: 1.5, y: 13 }], [302.75, "jump", { y: 14 }]], 304);
     }],
     [304, () => { P.gate("ball", 304); roof(4);
-    G([[305, "jump", { y: 4 }], [306, "jump", { y: 0 }], [307, "jump", { y: 4 }], [308, "fall", { y: 5 }], [309, "jump", { y: 1 }], [310, "jump"], [310.5, "yellow", { y: 5 }], [312.5, "jump", { y: 1 }], [313.5, "jump", { y: 5 }], [314.5, "jump", { y: 2 }], [315.25, "fall", { y: 1 }], [316, "jump", { y: 5 }], [317, "jump", { y: 2 }], [318, "jump", { y: 6 }], [319, "fall", { y: 7 }],
-      [320, "jump", { y: 3 }], [321, "jump"], [321.5, "blue", { y: 3 }], [323, "jump", { y: 7 }], [324, "jump", { y: 4 }], [325, "jump", { y: 8 }], [326, "jump", { y: 4 }], [327, "fall", { y: 3 }], [328, "jump", { y: 7 }], [329, "jump", { y: 4 }], [330, "jump", { y: 8 }], [331, "fall", { y: 9 }], [332, "jump", { y: 5 }], [333, "jump", { y: 9 }], [334, "jump", { y: 5 }]], 336);
+    G([[305, "jump", { y: 4 }], [306, "jump", { y: 0 }], [307, "jump", { y: 4 }], [308, "fall", { y: 5 }], [309, "jump", { y: 1 }], [310, "jump"], [310.5, "yellow", { y: 5 }], [312.5, "jump", { y: 1 }], [313.5, "jump", { y: 5 }], [314.5, "jump", { y: 2 }], [315.25, "fall", { y: 1 }], [316, "jump", { y: 5 }], [317.25, "fall", { y: 6 }], [318.5, "jump", { y: 2 }],
+      [320, "mini"], [321, "jump", { y: 5 }], [322, "jump", { y: 2 }], [323, "jump", { y: 5 }], [323.75, "fall", { y: 6 }], [324.5, "jump", { y: 3 }], [325.5, "jump", { y: 6 }], [326.5, "jump", { y: 3 }], [327.5, "jump", { y: 6 }], [328.5, "jump", { y: 3 }], [329.25, "fall", { y: 2 }], [330, "jump", { y: 5 }], [331, "jump", { y: 2 }], [332, "jump", { y: 5 }], [333.25, "big"], [334.5, "jump", { y: 1 }]], 336); across(320, 3); across(333.25, 4);
     // ---- THE STATION, among the stars
     }],
     [336, () => { P.gate("ship", 336);
-    fly("ship", 352, [[336, 0], [337.5, 3], [339, 0], [341, 4], [342.5, 1.5], [344, 5], [346, 1], [348, 5], [350, 2.5], [352, 4]], { release: false }); P.gate("mini", 352);
-    fly("ship", 368, [[352, 0], [353.5, -2.5], [355, 1.5], [356.5, -1], [358, 3], [359.5, 0], [361, 3.5], [362.5, 1], [364, 4], [366, 1], [368, 2]], { endV: 2, quiet: 1.25 }); P.gate("big", 368);
+    // down onto a dock, out again, small through the pipes; under or over the wheel
+    fly("ship", 352, [[336, 0], [337.5, 3], [339, 0], [341, 4.5], [342.6, 2], [344.2, 2], [346, 5], [348, 1], [350, 4], [352, 2.5]], { hall: true, lands: [[342.75, 344.25, 2]], release: false }); P.gate("mini", 352);
+    fly("ship", 356, [[352, 0], [353.5, -2], [355, 1], [356, 0]], {}); fork("ship", 364, [[356, 0], [357.5, 3.5], [359, 6], [361.4, 6], [362.8, 3], [364, 1]], [[356, 0], [357.5, -2.5], [359, -4], [361.4, -4], [362.8, -1], [364, 1]]);
+    fly("ship", 368, [[364, 0], [366, 1.5], [368, 0.5]], { endV: 2, quiet: 1.25 }); P.gate("big", 368);
     }],
     [368, () => { P.gate("spider", 368.6); roof(5, 0.85);
     G([[369, "fall", { y: -4 }], [370, "jump", { y: 5 }], [371.5, "jump", { y: -1 }], [372.5, "jump", { y: 4 }], [373.5, "fall", { y: 5 }], [374.5, "jump", { y: 1 }], [375.5, "jump", { y: 5 }], [376.5, "jump", { y: 2 }], [377.5, "jump", { y: 6 }], [378.5, "fall", { y: 7 }], [379.5, "jump", { y: 3 }], [380.5, "jump", { y: 7 }], [381.5, "jump", { y: 3 }]], 384);
@@ -98,9 +117,9 @@ function layout(o = {}) {
   try { SECTIONS.forEach(([b0, play], i) => { if (o.only != null && i !== o.only) return; if (o.only != null && i) { P.upTo(12); P.ground([], b0); P.upTo(P.tickOf(b0) - 6); } play(); }); } catch (e) { Object.defineProperty(e, "P", { value: P }); throw e; }
   return P;
 }
-module.exports = { layout, ROOM, SONG, PERIOD, T0, Y0, B, PARTS, ENDB };
+module.exports = { layout, ROOM, SOLID, SONG, PERIOD, T0, Y0, B, PARTS, ENDB };
 if (require.main === module) {
-  const a = process.argv, vet = P => { const E = BP.edges(P, ROOM), v = BP.vet(GD, BP.solids(GD, P, E).objects.concat(P.FAR), P.header, P.events, { t0: P.t0, period: PERIOD }); return `clears ${v.clears} ${v.why || ""} skips ${v.skips.join(" ")} | under 130 ms: ${v.wins.filter(q => q.ms < 130).map(q => `${q.b}${q.up ? "^" : ""} ${q.mode} ${q.ms} (-${q.early}/+${q.late})`).join(", ")}`; };
+  const a = process.argv, vet = P => { const E = BP.edges(P, ROOM), v = BP.vet(GD, BP.solids(GD, P, E, SOLID).objects.concat(P.FAR), P.header, P.events, { t0: P.t0, period: PERIOD }); return `clears ${v.clears} ${v.why || ""} skips ${v.skips.join(" ")} | under 130 ms: ${v.wins.filter(q => q.ms < 130).map(q => `${q.b}${q.up ? "^" : ""} ${q.mode} ${q.ms} (-${q.early}/+${q.late})`).join(", ")}`; };
   const one = i => { try { const P = layout(i == null ? {} : { only: i }); console.log(i ?? "whole", "holds, rows", ((P.state().y - Y0) / B).toFixed(1), "x", Math.round(P.state().x), "presses", P.events.filter(e => e.type === "press").length, P.tight ? "tight " + JSON.stringify(P.tight) : "", a.includes("--vet") ? vet(P) : ""); } catch (e) { console.log(i ?? "whole", "from", i == null ? 0 : layout({ list: true })[i], e.plan ? e.message : e.stack); process.exitCode = 1; } };
   if (a.includes("--parts")) { const k = a[a.indexOf("--parts") + 1]; (k && /^\d/.test(k) ? k.split(",").map(Number) : layout({ list: true }).map((q, i) => i)).forEach(one); } else one();
 }

@@ -1,6 +1,7 @@
 // tools/turnplaces.js -- the places the turning tower's run passes between the buildings that turn (TOWERS.md A; Evgeni 2026-12-23: "We can't have
 // all the level like rotating ... just like some rotation in some bigger paths ... other stuff than towers, some other buildings"). One painter a
-// place: harbour, windmills, viaduct, great tree, lantern forest, clockwork, launch, the rocket's flight, station, star castle. tools/turntower.js calls paint(kit).
+// time (Evgeni 2026-12-24, "time moving forward"): harbour 1500, windmills, steam viaduct, iron tower, rooftops,
+// city, circuit board, launch, robots, station, moon colony 2085. tools/turntower.js calls paint(kit).
 //   A layer (kit.layer) is a depth: it slides at mx of his speed while he runs and climbs my of his climb, stands still while a building turns in
 //   front of it, and is gone when its place is over. Ly.at(b, sx, sy) = where a thing is built that stands (sx, sy) from the middle of the view at
 //   beat b; Ly.U(b) = the built x in the middle of the view then; Ly.Y(u, sy) = the height for a thing built at x u, as it comes past the middle.
@@ -53,52 +54,6 @@ function viaduct(A) {
     disk(x, y, 88 * s, 96 * s, q, Z, z, g); disk(x, y, 54 * s, 96 * s, p, Z, z + 1, g); disk(x, y, 20 * s, 96 * s, q, Z, z + 2, g); poly([[x - 28 * s, y - 36 * s], [x + 28 * s, y - 36 * s], [x + 9 * s, y - 62 * s], [x - 9 * s, y - 62 * s]], q, Z, z, g); for (const e of [-1, 1]) bar(x + 9 * e * s, y - 62 * s, x + 8 * e * s, y - 78 * s, 1.8, "#8a6f7a", Z, z, g); rect(x - 10 * s, y - 92 * s, x + 10 * s, y - 77 * s, "#8a6f7a", Z, z + 1, g); });
 }
 
-function forest(A) {
-  const { mix, rect, bar, poly } = A, far = A.layer(0.78, 0.7, 160, 200), mid = A.layer(0.45, 0.42, 160, 200);
-  const trunk = (Ly, u, w, col, lit, z) => { const y = Ly.Y(u, 0), n = 5, H = 760; for (let j = 0; j < n; j++) { const y0 = y - H / 2 + j * H / n, v = w * (1.25 - 0.1 * j); rect(u - v / 2, y0, u + v / 2, y0 + H / n + 0.5, col, Z, z, Ly.g); rect(u - v / 2, y0, u - v * 0.26, y0 + H / n + 0.5, lit, Z, z + 1, Ly.g); }
-    for (let j = 0; j < 7; j++) { const yy = y - 300 + j * 92 + rnd(u | 0, j) * 40; rect(u - w * 0.05 + rnd(j, u | 0) * w * 0.2, yy, u + w * 0.01 + rnd(j, u | 0) * w * 0.2, yy + 44, mix(col, "#4a2450", 0.2), Z, z + 1, Ly.g); }
-    for (const s of [-1, 1]) for (const v of [0, 1]) { const yy = y + (v ? 150 : -120) + rnd(u | 0, s + 3 + v) * 70; bar(u + s * w * 0.4, yy, u + s * (w * 0.5 + 62), yy + 34, 9, col, Z, z, Ly.g); bar(u + s * (w * 0.5 + 58), yy + 32, u + s * (w * 0.5 + 100), yy + 74, 5.5, col, Z, z, Ly.g); } };
-  const [a, b] = far.span; for (let u = a, i = 0; u < b; u += 100 + rnd(i, 3) * 60, i++) trunk(far, u, 34 + rnd(i, 4) * 16, "#bb5f7c", "#d07c84", 12);
-  const [m, n] = mid.span, T = []; for (let u = m + 60, i = 0; u < n; u += 235 + rnd(i, 3) * 40, i++) { trunk(mid, u, 74, "#94486f", "#b0607a", 32); T.push(u); }
-  T.forEach((u, i) => { const y = mid.Y(u, i % 2 ? 30 : -52), wood = "#8c4a72", warm = "#ffcf73";
-    rect(u - 70, y - 7, u + 70, y, wood, Z, 38, mid.g); for (const s of [-1, 1]) bar(u + s * 60, y - 5, u + s * 28, y - 40, 5, wood, Z, 37, mid.g);
-    rect(u - 46, y, u + 46, y + 54, "#b56a7c", Z, 38, mid.g); rect(u + 20, y, u + 46, y + 54, "#a05a75", Z, 39, mid.g); poly([[u - 62, y + 52], [u + 62, y + 52], [u + 12, y + 90], [u - 12, y + 90]], "#7d4070", Z, 40, mid.g); rect(u - 34, y + 18, u - 16, y + 40, warm, Z, 41, mid.g); rect(u - 4, y, u + 14, y + 34, wood, Z, 41, mid.g); rect(u + 25, y + 18, u + 39, y + 40, warm, Z, 41, mid.g); for (const x of [-25, 32]) rect(u + x - 1, y + 18, u + x + 1, y + 40, wood, Z, 42, mid.g);
-    // a rope bridge to the next, and lanterns that hang from it
-    const v = T[i + 1]; if (v) { const y1 = mid.Y(v, (i + 1) % 2 ? 30 : -52), N = 9, P = k => { const t = k / N; return [u + 70 + (v - u - 140) * t, y + (y1 - y) * t - 4 - 26 * 4 * t * (1 - t)]; }; for (let k = 0; k < N; k++) { const p = P(k), q = P(k + 1); bar(p[0], p[1], q[0], q[1], 4.5, wood, Z, 38, mid.g); bar(p[0], p[1] + 20, q[0], q[1] + 20, 2, wood, Z, 38, mid.g); rect(p[0] - 1, p[1], p[0] + 1, p[1] + 20, wood, Z, 38, mid.g); }
-      for (const k of [2, 6]) { const p = P(k), g = A.sway(mid, p[0], p[1], 9, 1.7 + k * 0.07, 160, 200); rect(p[0] - 1, p[1] - 16, p[0] + 1, p[1], wood, Z, 42, g); rect(p[0] - 9, p[1] - 40, p[0] + 9, p[1] - 17, "#ff9f52", Z, 43, g); rect(p[0] - 5.5, p[1] - 37, p[0] + 5.5, p[1] - 20, "#ffe7a3", Z, 44, g); rect(p[0] - 11, p[1] - 18, p[0] + 11, p[1] - 14.5, wood, Z, 44, g); } } });
-}
-
-// one great tree that stands still: he climbs from bough to bough past its trunk, up into the crown
-function tree(A) {
-  const { mix, rect, bar, disk, poly } = A, far = A.layer(0.8, 0.72, 128, 160), mid = A.layer(0.93, 0.5, 128, 160), near = A.layer(0.55, 0.45, 128, 160);
-  const crown = (Ly, x, y, s, cols, z, g) => { for (const [dx, dy, w, h] of [[0, 0, 150, 62], [-52, 18, 92, 52], [46, 22, 104, 58], [-8, 40, 96, 50]]) disk(x + dx * s, y + dy * s, w * s, h * s, cols[0], Z, z, g); for (const [dx, dy, w, h] of [[-6, 10, 118, 40], [-50, 26, 66, 30], [44, 32, 76, 34], [-12, 48, 66, 28]]) disk(x + dx * s, y + dy * s, w * s, h * s, cols[1], Z, z + 1, g); };
-  // the wood below, far off
-  const [a, b] = far.span; for (let u = a, i = 0; u < b; u += 92 + rnd(i, 2) * 40, i++) { const y = far.Y(u, -128) + rnd(i, 3) * 50; rect(u - 6, y - 260, u + 6, y, "#cf7f78", Z, 11, far.g); crown(far, u, y, 0.8 + rnd(i, 4) * 0.4, ["#dd8a74", "#eb9f7a"], 12, far.g); }
-  // the trunk, wide at the foot, with bark in long strokes and a lit side
-  const u = mid.at(144, 0, 0)[0], lo = mid.at(128, 0, -420)[1], hi = mid.at(160, 0, 420)[1], H = hi - lo, N = 16, wide = v => 250 - 90 * v, sway = v => 26 * Math.sin(v * 5);
-  for (let i = 0; i < N; i++) { const v0 = i / N, v1 = (i + 1) / N, y0 = lo + v0 * H, y1 = lo + v1 * H, x0 = u + sway(v0), x1 = u + sway(v1), w0 = wide(v0) / 2, w1 = wide(v1) / 2, q = (f0, f1, col, z) => poly([[x0 + f0 * w0, y0 - 0.4], [x0 + f1 * w0, y0 - 0.4], [x1 + f1 * w1, y1 + 0.4], [x1 + f0 * w1, y1 + 0.4]], col, Z, z, mid.g);
-    q(-1, 1, "#a8665c", 20); q(-1, -0.72, "#c98366", 21); q(0.6, 1, "#945766", 21); for (let k = 0; k < 4; k++) { const f = -0.5 + k * 0.32 + rnd(i, k) * 0.12, yy = y0 + rnd(i, k, 2) * 24; bar(u + sway(v0) + f * w0, yy, u + sway(v1) + f * w1, yy + H / N * 0.6, 5, "#96585c", Z, 22, mid.g); } }
-  // boughs to both sides, each with its own leaves that sway
-  const M = 11; for (let i = 0; i < M; i++) { const v = (i + 0.5) / M, y = lo + v * H, s = i % 2 ? 1 : -1, x = u + sway(v) + s * wide(v) * 0.4, len = 170 + rnd(i, 5) * 90, xe = x + s * len, ye = y + 44 + rnd(i, 6) * 30, xm = x + s * len * 0.5, ym = y + 12;
-    bar(x, y, xm, ym, 26, "#a8665c", Z, 19, mid.g); bar(xm - s * 4, ym, xe, ye, 16, "#a8665c", Z, 19, mid.g); bar(x, y + 9, xm, ym + 9, 5, "#c98366", Z, 20, mid.g); bar(xm, ym, xm + s * 20, ym + 58, 9, "#a8665c", Z, 19, mid.g);
-    const g = A.sway(mid, xm, ym, 2, 2.3 + (i % 3) * 0.3, 128, 160), warm = [["#e88a4c", "#f6a957"], ["#d97a55", "#ee9759"], ["#efa04e", "#fbbf66"]][i % 3]; crown(mid, xe, ye + 8, 1.15, warm, 24, g); crown(mid, xm + s * 22, ym + 62, 0.75, warm, 26, g); }
-  // leaves close by, at the edge of the view, going past
-  const [m, n] = near.span; for (let x = m, i = 0; x < n; x += 330, i++) { const y = near.Y(x, i % 2 ? 196 : -214); crown(near, x, y, 1.5, ["#c96c5c", "#dd8359"], 30, A.sway(near, x, y, 2, 2.6, 128, 160)); }
-}
-
-function clockwork(A) {
-  const { Q, mix, rect, bar, disk, poly, c, trg, K, xB } = A, far = A.layer(0.8, 0.75, 232, 272), mid = A.layer(0.48, 0.5, 232, 272);
-  const gear = (Ly, u, y, r, col, lit, z, dps) => { const [g] = A.spin(Ly, u, y, dps, 226, 274), n = Math.round(r / 9); for (let k = 0; k < n; k++) { const a = k / n * 2 * Math.PI; bar(u + (r - 6) * Math.cos(a), y + (r - 6) * Math.sin(a), u + (r + 12) * Math.cos(a), y + (r + 12) * Math.sin(a), r * 0.3, col, Z, z, g); }
-    disk(u, y, 2 * r, 2 * r, col, Z, z + 1, g); disk(u, y, 1.62 * r, 1.62 * r, lit, Z, z + 2, g); disk(u, y, 1.5 * r, 1.5 * r, mix(col, "#1b1736", 0.45), Z, z + 3, g); for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; bar(u - r * 0.8 * Math.cos(a), y - r * 0.8 * Math.sin(a), u + r * 0.8 * Math.cos(a), y + r * 0.8 * Math.sin(a), r * 0.17, col, Z, z + 4, g); } rect(u - r * 0.2, y - r * 0.2, u + r * 0.2, y + r * 0.2, lit, Z, z + 5, g); };
-  const [a, b] = far.span; for (let u = a, i = 0; u < b; u += 118, i++) { const r = 46 + (i % 3) * 14; gear(far, u, far.Y(u, (i % 2 ? 1 : -1) * (62 + rnd(i, 1) * 30)), r, "#3b3468", "#4a4280", 12, (i % 2 ? 1 : -1) * 1500 / r); }
-  const [m, n] = mid.span; for (let u = m, i = 0; u < n; u += 265, i++) { const x = u + 120, r = 92 + (i % 2) * 22; gear(mid, x, mid.Y(x, i % 2 ? 128 : -120), r, "#54437a", "#8a6a86", 30, (i % 2 ? 1 : -1) * 2400 / r); }
-  // beams and pendulums that beat the time
-  for (let u = m; u < n; u += 265) { const y = mid.Y(u, 0); rect(u - 11, y - 330, u + 11, y + 330, "#2d264e", Z, 38, mid.g); rect(u - 11, y - 330, u - 6, y + 330, "#463c70", Z, 39, mid.g); }
-  for (let i = 0, u = m + 238; u < n; u += 530, i++) { const y = mid.Y(u, 190), g = A.sway(mid, u, y, 24, 2 * A.PERIOD, 230, 272, true); bar(u, y, u, y - 150, 5, "#8a6a86", Z, 40, g); poly([[u - 34, y - 150], [u + 34, y - 150], [u + 22, y - 176], [u, y - 186], [u - 22, y - 176]], "#7a5f88", Z, 41, g); poly([[u - 26, y - 154], [u + 26, y - 154], [u + 17, y - 172], [u, y - 179], [u - 17, y - 172]], "#96748c", Z, 42, g); }
-  // three, two, one: written large behind him before the start
-  const GL = require("./glyphs.js"); [["3", 265.5], ["2", 267.5], ["1", 269.5]].forEach(([t, bt]) => { const x = xB(bt) + 40, y = A.camC(x) + 26; for (const [col, z, lit] of [["#4a4280", 50, 0], ["#ffe3a1", 52, 1]]) { const g = lit ? c.hideAtStart(c.group()) : c.group(); A.out.push(...GL.text(x, y, t, { h: 150, style: "block", ch: Q.C(col), layer: -5, z, g })); if (lit) { trg.push(K.alpha(xB(bt), g, 1, 0.04), K.alpha(xB(bt + 1.4), g, 0, 0.05)); } else trg.push(K.alpha(-16, g, 0, 0), K.alpha(xB(bt - 3), g, 1, 0.5)); } });
-}
-
 function launch(A) {
   const { mix, rect, bar, disk, poly, c, trg, K, xB } = A, far = A.layer(0.78, 0.8, 272, 304), mid = A.layer(0.45, 0.6, 272, 304), [m, n] = mid.span;
   // gantries with lamps that run upwards
@@ -108,21 +63,6 @@ function launch(A) {
   // one goes up out there, on fire, faster and faster
   for (const [b, sx] of [[274, 60], [284, 120], [294, 40]]) { const [x, y] = far.at(b, sx, -150), g = c.group(), G = [far.g, g], h = "#e9e4f4"; poly([[x - 15, y], [x + 15, y], [x + 15, y + 74], [x + 7, y + 98], [x, y + 108], [x - 7, y + 98], [x - 15, y + 74]], h, Z, 20, G); rect(x + 4, y, x + 15, y + 74, "#b9aed4", Z, 21, G); poly([[x - 15, y + 26], [x - 29, y - 4], [x - 15, y + 4]], "#8f7fb8", Z, 20, G); poly([[x + 15, y + 26], [x + 29, y - 4], [x + 15, y + 4]], "#8f7fb8", Z, 20, G); rect(x - 15, y + 58, x + 15, y + 64, "#6f8fd8", Z, 22, G); rect(x - 5, y + 74, x + 5, y + 86, "#6f8fd8", Z, 22, G);
     poly([[x - 12, y], [x + 12, y], [x, y - 80]], "#ffb04a", Z, 19, G); poly([[x - 7, y], [x + 7, y], [x, y - 46]], "#fff3b8", Z, 20, G); for (let j = 0; j < 9; j++) disk(x + (j % 2 ? 1 : -1) * (4 + j * 3), y - 80 - j * 30, 30 + j * 9, 34 + j * 6, mix("#ffd9a4", "#8a5a7c", j / 9), Z, 18, G); trg.push(K.alpha(-16, g, 0, 0), K.alpha(xB(b - 1), g, 1, 0.2), K.move(xB(b - 1), g, 0, 620, +(c.tAt(xB(b + 9)) - c.tAt(xB(b - 1))).toFixed(2), 2, 2), K.alpha(xB(b + 8.5), g, 0, 0.3)); }
-}
-
-// the rocket is under way and he with it: it flies beside him, a little up and a little down, its fire trembling under it
-function flight(A) {
-  const { mix, rect, bar, disk, poly, c, trg, K, xB, P } = A, mid = A.layer(0.965, 0.93, 304, 336), far = A.layer(0.88, 0.85, 304, 336), g = A.bob(mid, 9, 1.6, 304, 336), [x, y] = mid.at(320, 6, -6);
-  const h = "#7a74ae", lit = "#9d98cc", dk = "#5d5890", w = 74, top = y + 150, foot = y - 150, side = [[1, foot], [1, y + 60], [0.86, y + 100], [0.6, y + 142], [0.28, y + 176], [0, y + 192]];
-  for (let i = 0; i + 1 < side.length; i++) { const [a, ya] = side[i], [b, yb] = side[i + 1], q = (f0, f1, col, z) => poly([[x + f0 * a * w, ya - 0.3], [x + f1 * a * w, ya - 0.3], [x + f1 * b * w, yb], [x + f0 * b * w, yb]].filter((p, k, l) => !k || Math.abs(p[0] - l[k - 1][0]) + Math.abs(p[1] - l[k - 1][1]) > 0.5), col, Z, z, g); q(-1, 1, h, 24); q(-0.9, -0.5, lit, 25); q(0.55, 1, dk, 25); }
-  for (const s of [-1, 1]) { poly([[x + s * w, foot + 110], [x + s * w, foot - 4], [x + s * (w + 62), foot - 56]], dk, Z, 23, g); poly([[x + s * w, foot + 84], [x + s * w, foot + 10], [x + s * (w + 40), foot - 30]], h, Z, 24, g); }
-  rect(x - w, foot, x + w, foot + 16, dk, Z, 26, g); rect(x - w, y + 48, x + w, y + 58, "#c8a6c8", Z, 26, g); rect(x - w * 0.46, foot - 18, x + w * 0.46, foot, "#4a4678", Z, 25, g);
-  for (const yy of [y - 78, y - 14]) { for (const [d, col, z] of [[23, dk, 27], [18, "#ffd9a0", 28]]) rect(x - d, yy - d, x + d, yy + d, col, Z, z, g); rect(x - 2, yy - 18, x + 2, yy + 18, dk, Z, 29, g); rect(x - 18, yy - 2, x + 18, yy + 2, dk, Z, 29, g); }
-  // its fire: three lengths that take turns on the half beat
-  const F = [0, 1, 2].map(() => c.group()); F.forEach((q, k) => { for (const [ww, len, col, z] of [[36, 118 + k * 26, "#f08a5a", 20], [24, 82 + k * 20, "#ffc46a", 21], [12, 46 + k * 12, "#fff1c4", 22]]) poly([[x - ww, foot - 16], [x + ww, foot - 16], [x + (k - 1) * 9, foot - 16 - len]], col, Z, z, g.concat(q)); });
-  F.forEach((q, k) => { trg.push(K.alpha(-16, q, k ? 0 : 1, 0)); for (let b = 304, i = 0; b < 337; b += 0.5, i++) { const on = i % 3 === k, was = (i + 2) % 3 === k; if (on || was) trg.push(K.alpha(xB(b), q, on ? 1 : 0, 0.1)); } });
-  // little ones that fly with it, far off
-  for (const [sx, sy, s] of [[-300, 96, 0.34], [292, -84, 0.42]]) { const [u, v] = far.at(320, sx, sy), G = A.bob(far, 7, 1.9 + s, 304, 336), W = w * s, L = 150 * s, col = "#57548c"; rect(u - W, v - L, u + W, v + L * 0.5, col, Z, 14, G); poly([[u - W, v + L * 0.5], [u + W, v + L * 0.5], [u, v + L * 1.3]], col, Z, 14, G); rect(u - W, v - L, u - W * 0.5, v + L * 0.5, "#726ea6", Z, 15, G); for (const q of [-1, 1]) poly([[u + q * W, v - L * 0.3], [u + q * W, v - L], [u + q * W * 1.8, v - L * 1.3]], col, Z, 14, G); poly([[u - W * 0.7, v - L], [u + W * 0.7, v - L], [u, v - L * 1.9]], "#e89a72", Z, 13, G); }
 }
 
 // the hull he flies between is blue, so nothing behind it is: the station stays mauve, close to the nebula
@@ -136,19 +76,97 @@ function station(A) {
     const d = lo ? 1 : -1, g = A.sway(mid, u + 40, y + d * 32, 22, 3.4, 336, 368); bar(u + 40, y + d * 32, u + 40, y + d * 54, 4, "#6d5b9e", Z, 36, g); poly([[u + 12, y + d * 74], [u + 68, y + d * 74], [u + 54, y + d * 54], [u + 26, y + d * 54]], "#8f84bc", Z, 37, g); bar(u + 40, y + d * 70, u + 40, y + d * 92, 2.6, "#8f84bc", Z, 36, g); }
 }
 
-function castle(A) {
-  const { mix, rect, poly, bar } = A, far = A.layer(0.8, 0.8, 368, 401), mid = A.layer(0.5, 0.62, 368, 401);
-  const spire = (Ly, u, y, w, h, k, z, i) => { const t = q => mix(q, "#5a56a0", k); rect(u - w / 2, y, u + w / 2, y + h, t("#8d86c0"), Z, z, Ly.g); rect(u - w / 2, y, u - w * 0.28, y + h, t("#b2abdc"), Z, z + 1, Ly.g); rect(u - w * 0.62, y + h - 8, u + w * 0.62, y + h, t("#b2abdc"), Z, z + 1, Ly.g); poly([[u - w * 0.64, y + h], [u + w * 0.64, y + h], [u, y + h + w * 1.7]], t("#5f6cc0"), Z, z + 1, Ly.g); poly([[u - w * 0.64, y + h], [u - w * 0.2, y + h], [u, y + h + w * 1.7]], t("#8791dc"), Z, z + 2, Ly.g);
-    for (let v = 22, j = 0; v < h - 26; v += 40, j++) rect(u - w * 0.1 + (j % 2 ? 4 : -4), y + v, u + w * 0.12 + (j % 2 ? 4 : -4), y + v + w * 0.4, t("#ffe3a1"), Z, z + 2, Ly.g); const fy = y + h + w * 1.7, g = A.sway(Ly, u, fy + 14, 7, 1.1 + i % 3 * 0.1, 368, 398); bar(u, fy - 3, u, fy + 24, 2.2, t("#b2abdc"), Z, z, Ly.g); poly([[u, fy + 24], [u + 26, fy + 19], [u + 26, fy + 12], [u, fy + 9]], t("#ffd07a"), Z, z, g); };
+// ---- the shared things: roofs with chimneys and lit windows, balloons, a row of ground
+// a house u..u + w that stands on nothing: its wall runs down out of the view
+const house = (A, Ly, u, y, w, h, q, z, i) => { const { rect, poly } = A, g = Ly.g; rect(u, y - 420, u + w, y, q.wall, Z, z, g); rect(u + w * 0.74, y - 420, u + w, y, q.side, Z, z + 1, g); rect(u - 4, y - 5, u + w + 4, y + 1, q.lit, Z, z + 2, g);
+  poly([[u - 2, y + 1], [u + w + 2, y + 1], [u + w - w * 0.13, y + h], [u + w * 0.13, y + h]], q.roof, Z, z + 1, g); rect(u + w * 0.1, y + h - 1, u + w * 0.9, y + h + 4, q.lit, Z, z + 2, g);
+  const n = Math.max(1, Math.round(w / 46)); for (let k = 0; k < n; k++) { const x = u + (k + 0.5) * w / n; rect(x - 7, y + 5, x + 7, y + h * 0.62, q.lit, Z, z + 3, g); rect(x - 4.5, y + 7, x + 4.5, y + h * 0.56, q.lamp, Z, z + 4, g); for (let j = 0; j < 4; j++) rect(x - 5, y - 40 - j * 46, x + 5, y - 18 - j * 46, rnd(i, k, j) < 0.35 ? q.lamp : q.dark, Z, z + 3, g); }
+  const cx = u + w * (i % 2 ? 0.24 : 0.7); rect(cx - 9, y + h * 0.5, cx + 9, y + h + 24, q.side, Z, z, g); rect(cx - 11, y + h + 22, cx + 11, y + h + 27, q.lit, Z, z + 1, g); for (const s of [-5, 5]) rect(cx + s - 2.5, y + h + 27, cx + s + 2.5, y + h + 36, q.dark, Z, z, g); };
+const houses = (A, Ly, dy, q, z, seed, w0 = 84) => { const [a, b] = Ly.span; for (let u = a, i = 0; u < b; i++) { const w = w0 * (0.85 + rnd(i, seed) * 0.6), step = Math.round(rnd(i, seed, 2) * 3) * 12; house(A, Ly, u, Ly.Y(u + w / 2, dy) + step, w - 3, 34 + (i % 3) * 5, q, z, i + seed); u += w; } };
+const balloon = (A, Ly, x, y, s, q, p, z, b0, b1) => { const { disk, poly, bar, rect } = A, g = A.bob(Ly, 9, 3.2, b0, b1); disk(x, y, 88 * s, 96 * s, q, Z, z, g); disk(x, y, 54 * s, 96 * s, p, Z, z + 1, g); disk(x, y, 20 * s, 96 * s, q, Z, z + 2, g); poly([[x - 28 * s, y - 36 * s], [x + 28 * s, y - 36 * s], [x + 9 * s, y - 62 * s], [x - 9 * s, y - 62 * s]], q, Z, z, g); for (const e of [-1, 1]) bar(x + 9 * e * s, y - 62 * s, x + 8 * e * s, y - 78 * s, 1.8, "#8a6f7a", Z, z, g); rect(x - 10 * s, y - 92 * s, x + 10 * s, y - 77 * s, "#8a5f6a", Z, z + 1, g); };
+const go = (A, g, b0, b1, dx, dy) => A.trg.push(A.K.move(A.xB(b0), g, dx, dy, +(A.c.tAt(A.xB(b1)) - A.c.tAt(A.xB(b0))).toFixed(2), 0));
+
+// 1889: one great tower of iron, new that year. He climbs beside it from its feet to its lamp, over the roofs of the town
+function ironTower(A) {
+  const { rect, bar, poly, disk } = A, far = A.layer(0.8, 0.72, 128, 160), mid = A.layer(0.93, 0.5, 128, 160);
+  houses(A, far, -150, { wall: "#e3a183", side: "#cf8a7a", roof: "#a9738a", lit: "#f7c79a", lamp: "#ffe9ac", dark: "#b87a80" }, 12, 3, 70);
+  const u = mid.at(144, 0, 0)[0], lo = mid.at(128, 0, -330)[1], hi = mid.at(160, 0, 150)[1], H = hi - lo, N = 15, g = mid.g, C = "#8f5a5c", D = "#7a4a58", LIT = "#c98a6c", out = v => 24 + 270 * Math.exp(-3.1 * v), leg = v => 30 + 62 * Math.pow(1 - v, 2), inn = v => Math.max(0, out(v) - leg(v) * 1.15);
+  rect(u - 420, lo - 400, u + 420, lo, D, Z, 20, g);
+  for (let i = 0; i < N; i++) { const v0 = i / N, v1 = (i + 1) / N, y0 = lo + v0 * H, y1 = lo + v1 * H, o0 = out(v0), o1 = out(v1), i0 = inn(v0), i1 = inn(v1), w = 7 - 3 * v0, one = i0 < 9;
+    for (const s of [-1, 1]) { const a0 = u + s * o0, a1 = u + s * o1, c0 = u + s * i0, c1 = u + s * i1; bar(a0, y0, c1, y1, w * 0.5, D, Z, 21, g); bar(c0, y0, a1, y1, w * 0.5, D, Z, 21, g); bar(a1, y1, c1, y1, w * 0.6, C, Z, 22, g); bar(a0, y0, a1, y1, w, s < 0 ? LIT : C, Z, 24, g); if (!one) bar(c0, y0, c1, y1, w * 0.8, C, Z, 23, g); }
+    if (one) { bar(u - o0, y0, u + o1, y1, w * 0.5, D, Z, 21, g); bar(u + o0, y0, u - o1, y1, w * 0.5, D, Z, 21, g); } }
+  // the arch between its feet, three floors with lamps, a flag and the lamp at the top
+  const ay = lo + 6, ar = inn(0.04); for (let k = 0; k < 14; k++) { const p = k / 14 * Math.PI, q = (k + 1) / 14 * Math.PI; for (const [r, w, col] of [[1, 7, C], [0.88, 3, LIT]]) bar(u + ar * r * Math.cos(p), ay + ar * 0.62 * r * Math.sin(p), u + ar * r * Math.cos(q), ay + ar * 0.62 * r * Math.sin(q), w, col, Z, 25, g); }
+  for (const v of [0.27, 0.53, 0.86]) { const y = lo + v * H, w = out(v) + 16; rect(u - w, y - 8, u + w, y + 8, C, Z, 26, g); rect(u - w - 5, y + 6, u + w + 5, y + 11, LIT, Z, 27, g); for (let x = -w + 8; x <= w - 6; x += 22) rect(u + x - 3, y - 4, u + x + 3, y + 2, "#ffe2a0", Z, 27, g); }
+  rect(u - 17, hi, u + 17, hi + 30, C, Z, 26, g); rect(u - 11, hi + 8, u + 11, hi + 24, "#fff0c0", Z, 27, g); poly([[u - 21, hi + 30], [u + 21, hi + 30], [u, hi + 54]], D, Z, 26, g); rect(u - 2, hi + 50, u + 2, hi + 120, D, Z, 25, g); const f = A.sway(mid, u, hi + 112, 6, 1.2, 128, 160); poly([[u, hi + 119], [u + 46, hi + 112], [u + 46, hi + 94], [u, hi + 98]], "#ffe2a0", Z, 27, f);
+  for (const [b, sx, sy, s, p, q] of [[136, -255, 60, 0.6, "#ffe2b8", "#c58aa0"], [152, 262, 40, 0.75, "#fff0d0", "#b57f9c"]]) { const [x, y] = far.at(b, sx, sy); balloon(A, far, x, y, s, q, p, 18, 128, 160); } void disk;
+}
+
+// 1908: over the roofs of the same town, among the first things that fly
+function rooftops(A) {
+  const { rect, bar, poly, disk, c } = A, far = A.layer(0.8, 0.7, 160, 184), mid = A.layer(0.5, 0.45, 160, 184);
+  houses(A, far, -86, { wall: "#c9687c", side: "#b75a78", roof: "#a4527c", lit: "#dc8486", lamp: "#ffc98a", dark: "#a4507a" }, 12, 5, 74);
+  houses(A, mid, -158, { wall: "#9a4a70", side: "#833f6a", roof: "#6d3a6c", lit: "#bd6a7e", lamp: "#ffd98a", dark: "#74386a" }, 32, 8, 150);
+  // an airship crosses, two flying machines overtake him
+  { const [x, y] = far.at(171, 120, 96), g = c.group(), G = [far.g, g], hull = "#e9a08c", lit = "#f7c2a0", dk = "#b8688a"; disk(x, y, 250, 66, hull, Z, 22, G); disk(x - 4, y + 9, 226, 40, lit, Z, 23, G); for (const [u, h] of [[-60, 28], [0, 33], [60, 28]]) bar(x + u, y - h, x + u, y + h, 2, dk, Z, 24, G); poly([[x - 98, y + 6], [x - 142, y + 34], [x - 142, y + 4]], dk, Z, 21, G); poly([[x - 98, y - 6], [x - 142, y - 34], [x - 142, y - 4]], dk, Z, 21, G);
+    rect(x - 34, y - 46, x + 34, y - 33, "#7a4470", Z, 24, G); for (const u of [-24, -8, 8, 24]) rect(x + u - 4, y - 43, x + u + 4, y - 37, "#ffe0a0", Z, 25, G); go(A, g, 158, 186, -250, 18); }
+  for (const [b, sy, s] of [[163, 92, 1], [174, -84, 0.8]]) { const [x, y] = far.at(b + 3, -470, sy), g = c.group(), G = [far.g, g], w = "#ffe3bd", k = "#6d3a6c"; poly([[x + 30 * s, y + 5 * s], [x + 30 * s, y - 6 * s], [x - 34 * s, y - 1 * s], [x - 34 * s, y + 4 * s]], k, Z, 27, G); for (const v of [14, -7]) rect(x - 6 * s, y + v * s, x + 26 * s, y + (v + 4) * s, w, Z, 28, G); for (const v of [0, 18]) bar(x + v * s, y - 5 * s, x + v * s, y + 15 * s, 1.8, k, Z, 27, G); poly([[x - 34 * s, y + 3 * s], [x - 42 * s, y + 15 * s], [x - 28 * s, y + 3 * s]], w, Z, 28, G); rect(x + 31 * s, y - 11 * s, x + 33.5 * s, y + 11 * s, w, Z, 28, G);
+    go(A, g, b, b + 9, 1050, 40); }
+  { const [x, y] = mid.at(178, 250, 100); balloon(A, mid, x, y, 1, "#b56a9a", "#ffd9a8", 40, 160, 184); }
+}
+
+// 1931: towers of stone and light that step back as they rise
+function city(A) {
+  const { rect, poly, mix } = A, far = A.layer(0.8, 0.78, 184, 200), mid = A.layer(0.55, 0.6, 184, 200);
+  const tower = (Ly, u, y, w, h, tone, z, i) => { const t = q => mix(q, "#8a4a86", tone), g = Ly.g, S = [[1, 0, 0.56], [0.7, 0.56, 0.82], [0.42, 0.82, 1]]; for (const [f, a, b] of S) { const W = w * f / 2, y0 = a ? y + h * a : y - 380, y1 = y + h * b; rect(u - W, y0, u + W, y1, t("#4b3a72"), Z, z, g); rect(u - W, y0, u - W * 0.62, y1, t("#6d5490"), Z, z + 1, g); rect(u - W - 2, y1 - 5, u + W + 2, y1, t("#d79a6a"), Z, z + 3, g);
+      const n = Math.max(2, Math.round(W * 2 / 19)); for (let k = 0; k < n; k++) { const x = u - W + (k + 0.5) * 2 * W / n; rect(x - 3.4, y0 + 6, x + 3.4, y1 - 10, t("#352a5c"), Z, z + 2, g); for (let v = Math.max(y0 + 12, y - 190); v < y1 - 22; v += 22) if (rnd(i * 7 + k, Math.round(v / 22)) < 0.42) rect(x - 3.4, v, x + 3.4, v + 11, t("#ffd98a"), Z, z + 3, g); } }
+    if (i % 2) { poly([[u - w * 0.21, y + h], [u + w * 0.21, y + h], [u, y + h + w * 0.8]], t("#d79a6a"), Z, z + 1, g); rect(u - 1.6, y + h + w * 0.7, u + 1.6, y + h + w * 1.2, t("#ffe3a1"), Z, z + 1, g); } else for (const s of [-1, 1]) rect(u + s * w * 0.12 - 2, y + h, u + s * w * 0.12 + 2, y + h + 26, t("#6d5490"), Z, z + 1, g); };
+  const [a, b] = far.span; for (let u = a, i = 0; u < b; u += 92, i++) tower(far, u, far.Y(u, -90), 74, 110 + rnd(i, 3) * 120, 0.55, 12, i); const [m, n] = mid.span; for (let u = m + 40, i = 0; u < n; u += 250, i++) tower(mid, u, mid.Y(u, -120), 116, 170 + rnd(i, 6) * 90, 0.12, 32, i + 1);
+}
+
+// 1984: into the machine. Buses of copper on a green board, chips that think, and the count down to the new thousand
+function board(A) {
+  const { Q, mix, rect, bar, c, trg, K, xB } = A, far = A.layer(0.8, 0.75, 232, 272), mid = A.layer(0.5, 0.5, 232, 272), [a, b] = far.span, cu = "#1f7466", lo = "#195a56";
+  for (let r = 0; r < 8; r++) { let u = a, v = 0; for (let i = 0; u < b; i++) { const L = 70 + rnd(i, r) * 150, y = far.Y(u, -230 + r * 66) + v, u1 = u + L, col = r % 3 ? lo : cu; const y1 = far.Y(u1, -230 + r * 66) + v; bar(u, y, u1, y1, 4, col, Z, 12, far.g); if (i % 3 === 1) { rect(u - 6, y - 6, u + 6, y + 6, cu, Z, 13, far.g); rect(u - 2.5, y - 2.5, u + 2.5, y + 2.5, "#0c2a30", Z, 14, far.g); } const nv = (rnd(i, r, 3) < 0.5 ? -1 : 1) * 22 * (v ? 0 : 1); const y2 = far.Y(u1 + 22, -230 + r * 66) + nv; bar(u1 - 1, y1, u1 + 23, y2, 4, col, Z, 12, far.g); v = nv; u = u1 + 22; } }
+  const lamps = [0, 1, 2].map(() => c.group()); lamps.forEach((g, k) => { trg.push(K.alpha(-16, g, k ? 0.15 : 1, 0)); for (let q = 232 + k; q < 272; q += 3) trg.push(K.alpha(xB(q), g, 1, 0.05), K.alpha(xB(q + 1), g, 0.15, 0.3)); });
+  const [m, n] = mid.span; for (let u = m + 80, i = 0; u < n; u += 285, i++) { const y = mid.Y(u, i % 2 ? 96 : -104), w = i % 3 ? 74 : 98, h = 44, g = mid.g; for (let x = -w + 12; x < w - 4; x += 21) for (const s of [-1, 1]) { rect(u + x - 4, y + (s < 0 ? -h - 15 : h), u + x + 4, y + (s < 0 ? -h : h + 15), "#4a9a86", Z, 33, g); } rect(u - w, y - h, u + w, y + h, "#103239", Z, 34, g); rect(u - w, y + h - 6, u + w, y + h, "#1d5558", Z, 35, g); rect(u - w + 8, y - h + 8, u - w + 20, y - h + 20, "#1d5558", Z, 35, g);
+    for (let k = 0; k < 3; k++) rect(u - w * 0.55, y + 14 - k * 14, u + w * (0.5 - 0.22 * ((k + i) % 3)), y + 18 - k * 14, "#2c7a74", Z, 35, g); for (let k = 0; k < 3; k++) rect(u + w - 40 + k * 11, y - h + 9, u + w - 33 + k * 11, y - h + 16, "#a8ffd8", Z, 36, [g, lamps[(k + i) % 3]]); }
+  // three, two, one: written large behind him before the start
+  const GL = require("./glyphs.js"); [["3", 265.5], ["2", 267.5], ["1", 269.5]].forEach(([t, bt]) => { const x = xB(bt) + 40, y = A.camC(x) + 26; for (const [col, z, lit] of [["#20605e", 50, 0], ["#c8ffe6", 52, 1]]) { const g = lit ? c.hideAtStart(c.group()) : c.group(); A.out.push(...GL.text(x, y, t, { h: 150, style: "block", ch: Q.C(col), layer: -5, z, g })); if (lit) { trg.push(K.alpha(xB(bt), g, 1, 0.04), K.alpha(xB(bt + 1.4), g, 0, 0.05)); } else trg.push(K.alpha(-16, g, 0, 0), K.alpha(xB(bt - 3), g, 1, 0.5)); } });
+}
+
+// 2046: they fly with him. A great robot keeps level with him on its own fire, small ones behind it
+function robots(A) {
+  const { mix, rect, bar, poly, c, trg, K, xB } = A, mid = A.layer(0.965, 0.93, 304, 336), far = A.layer(0.88, 0.85, 304, 336), h = "#7a74ae", lit = "#9d98cc", dk = "#5d5890", ink = "#3c3a6c";
+  const box = (x, y, w, h2, col, z, g, r = 8) => { rect(x - w + r, y - h2, x + w - r, y + h2, col, Z, z, g); rect(x - w, y - h2 + r, x + w, y + h2 - r, col, Z, z, g); for (const s of [-1, 1]) for (const t of [-1, 1]) poly([[x + s * (w - r), y + t * h2], [x + s * w, y + t * (h2 - r)], [x + s * (w - r), y + t * (h2 - r)]], col, Z, z, g); };
+  const blink = c.group(); trg.push(K.alpha(-16, blink, 1, 0)); for (const b of [307, 311.5, 315, 321, 325.5, 331]) trg.push(K.alpha(xB(b), blink, 0, 0.04), K.alpha(xB(b + 0.35), blink, 1, 0.06));
+  const robot = (Ly, x, y, s, k, z, g, big) => { const t = q => mix(q, "#3f3f7c", k), H = t(h), L = t(lit), D = t(dk), I = t(ink), B = (dx, dy, w, h2, col, zz, r, q = g) => box(x + dx * s, y + dy * s, w * s, h2 * s, col, z + zz, q, r * s);
+    // arms that swing a little, each about its shoulder
+    for (const e of [-1, 1]) { const q = big ? A.sway(Ly, x + e * 86 * s, y + 30 * s, 9, 1.6 + 0.1 * e, 304, 336) : g; B(e * 98, 18, 15, 34, H, 0, 8, q); B(e * 98, -34, 11, 26, D, 0, 5, q); for (const f of [-1, 1]) poly([[x + (e * 98 + f * 4) * s, y - 58 * s], [x + (e * 98 + f * 16) * s, y - 70 * s], [x + (e * 98 + f * 11) * s, y - 90 * s], [x + (e * 98 + f * 5) * s, y - 72 * s]], L, Z, z + 1, q); B(e * 84, 34, 13, 13, L, 1, 5); }
+    B(0, 0, 74, 58, H, 2, 14); B(-58, 0, 8, 42, L, 3, 4); B(48, 0, 22, 50, D, 3, 10); B(0, -72, 40, 16, D, 1, 6); B(0, 64, 20, 12, D, 1, 3);
+    B(0, 112, 58, 40, H, 2, 14); B(-42, 112, 7, 28, L, 3, 3); B(4, 112, 44, 22, I, 4, 8); for (const e of [-1, 1]) B(4 + e * 20, 112, 8, 10, t("#ffd9a0"), 5, 3, big ? [].concat(g, blink) : g); B(0, 160, 3, 12, D, 1, 1); B(0, 174, 6, 6, t("#ffd9a0"), 2, 2);
+    if (big) { B(0, 2, 34, 26, I, 4, 6); for (let i = 0; i < 5; i++) rect(x + (-26 + i * 11) * s, y - 16 * s, x + (-19 + i * 11) * s, y + (-8 + 22 * rnd(i, 4)) * s, "#8fd8d0", Z, z + 5, g); for (const e of [-1, 1]) for (const f of [-1, 1]) B(e * 58, f * 44, 3, 3, L, 6, 1); } };
+  const [x, y] = mid.at(320, 6, 4), g = A.bob(mid, 9, 1.6, 304, 336), foot = y - 88; robot(mid, x, y, 1, 0, 24, g, true);
+  // its fire: three lengths that take turns on the half beat
+  const F = [0, 1, 2].map(() => c.group()); F.forEach((q, k) => { for (const e of [-20, 20]) for (const [ww, len, col, z] of [[17, 88 + k * 26, "#f08a5a", 20], [11, 60 + k * 18, "#ffc46a", 21], [6, 34 + k * 10, "#fff1c4", 22]]) poly([[x + e - ww, foot], [x + e + ww, foot], [x + e + (k - 1) * 7, foot - len]], col, Z, z, g.concat(q)); });
+  F.forEach((q, k) => { trg.push(K.alpha(-16, q, k ? 0 : 1, 0)); for (let b = 304, i = 0; b < 337; b += 0.5, i++) { const on = i % 3 === k, was = (i + 2) % 3 === k; if (on || was) trg.push(K.alpha(xB(b), q, on ? 1 : 0, 0.1)); } });
+  for (const [sx, sy, s] of [[-296, 92, 0.3], [288, -92, 0.36], [-262, -120, 0.24]]) { const [u, v] = far.at(320, sx, sy), G = A.bob(far, 7, 1.9 + s, 304, 336); robot(far, u, v, s, 0.55, 12, G, false); poly([[u - 12 * s * 2, v - 86 * s], [u + 12 * s * 2, v - 86 * s], [u, v - 170 * s]], mix("#f08a5a", "#3f3f7c", 0.35), Z, 11, G); } void bar;
+}
+
+// 2085: domes with gardens under them, needles with a landing plate, on rocks that float below the moon
+function colony(A) {
+  const { mix, rect, poly, bar } = A, far = A.layer(0.8, 0.8, 368, 401), mid = A.layer(0.5, 0.62, 368, 401), half = (x, y, r, q = 1, n = 14) => Array.from({ length: n + 1 }, (_, i) => [x + r * Math.cos(i / n * Math.PI), y + r * q * Math.sin(i / n * Math.PI)]);
   const rock = (Ly, u, y, w, col, lit, z) => { poly([[u - w / 2, y], [u + w / 2, y], [u + w * 0.3, y - w * 0.22], [u + w * 0.06, y - w * 0.52], [u - w * 0.14, y - w * 0.36], [u - w * 0.36, y - w * 0.18]], col, Z, z, Ly.g); rect(u - w / 2, y - 5, u + w / 2, y + 4, lit, Z, z + 1, Ly.g); };
-  const [a, b] = far.span; for (let u = a + 40, i = 0; u < b; u += 250, i++) { const y = far.Y(u, i % 2 ? 26 : -84); rock(far, u, y, 130, "#4a4690", "#6660a8", 12); spire(far, u - 26, y, 22, 46, 0.6, 14, i); spire(far, u + 8, y, 28, 74, 0.6, 14, i + 1); spire(far, u + 42, y, 18, 34, 0.6, 14, i + 2); }
-  const [m, n] = mid.span; for (let u = m + 160, i = 0; u < n; u += 400, i++) { const y = mid.Y(u, i % 2 ? -20 : -104), g = null; void g; rock(mid, u, y, 270, "#3f3a78", "#7a72b4", 32); [[-96, 32, 60], [-54, 40, 118], [0, 52, 86], [52, 40, 140], [98, 30, 70]].forEach(([d, w, h], j) => spire(mid, u + d, y, w, h, 0.3, 34 + (j % 2) * 4, i + j)); }
+  const dome = (Ly, u, y, r, k, z) => { const t = q => mix(q, "#5a56a0", k), g = Ly.g; poly(half(u, y, r), t("#6f86d0"), Z, z, g); poly(half(u, y, r - 4), t("#4a5cae"), Z, z + 1, g); for (const [d, h] of [[-0.5, 0.36], [-0.18, 0.62], [0.16, 0.48], [0.48, 0.3]]) { rect(u + r * (d - 0.11), y, u + r * (d + 0.11), y + r * h, t("#c3cdf2"), Z, z + 2, g); for (let v = 8; v < r * h - 6; v += 12) rect(u + r * d - 3, y + v, u + r * d + 3, y + v + 5, t("#ffd98a"), Z, z + 3, g); } for (let i = 2; i < 5; i++) { const a = (i * 24 + 24) / 57.3, b = (i * 24 + 42) / 57.3; bar(u + r * 0.82 * Math.cos(a), y + r * 0.82 * Math.sin(a), u + r * 0.82 * Math.cos(b), y + r * 0.82 * Math.sin(b), Math.max(2, r * 0.05), t("#b9d8ff"), Z, z + 4, g); } rect(u - r - 5, y - 3, u + r + 5, y + 5, t("#aeb6e6"), Z, z + 5, g); };
+  const needle = (Ly, u, y, h, w, k, z) => { const t = q => mix(q, "#5a56a0", k), g = Ly.g; poly([[u - w, y], [u + w, y], [u + w * 0.35, y + h], [u - w * 0.35, y + h]], t("#8f98d6"), Z, z, g); poly([[u - w, y], [u - w * 0.4, y], [u - w * 0.1, y + h], [u - w * 0.35, y + h]], t("#c3cdf2"), Z, z + 1, g); poly([[u - w * 3.4, y + h * 0.72], [u + w * 3.4, y + h * 0.72], [u + w * 2.2, y + h * 0.72 - w * 1.2], [u - w * 2.2, y + h * 0.72 - w * 1.2]], t("#7d86c8"), Z, z + 2, g); rect(u - w * 3.4, y + h * 0.72, u + w * 3.4, y + h * 0.72 + 3.5, t("#e6ecff"), Z, z + 3, g); for (const d of [-2, -0.7, 0.7, 2]) rect(u + d * w - 2, y + h * 0.72 - w * 0.8, u + d * w + 2, y + h * 0.72 - w * 0.35, t("#ffd98a"), Z, z + 3, g); rect(u - 1.2, y + h, u + 1.2, y + h + w * 2.6, t("#c3cdf2"), Z, z, g); };
+  const [a, b] = far.span; for (let u = a + 40, i = 0; u < b; u += 250, i++) { const y = far.Y(u, i % 2 ? 26 : -84); rock(far, u, y, 130, "#4a4690", "#6660a8", 12); dome(far, u - 18, y, 34, 0.55, 14); needle(far, u + 40, y, 78, 5, 0.55, 14); }
+  const [m, n] = mid.span; for (let u = m + 160, i = 0; u < n; u += 400, i++) { const y = mid.Y(u, i % 2 ? -20 : -104); rock(mid, u, y, 290, "#3f3a78", "#7a72b4", 32); dome(mid, u - 62, y, 62, 0.25, 34); dome(mid, u + 104, y, 32, 0.25, 34); needle(mid, u + 36, y, 168, 9, 0.25, 40); }
 }
 
 // what holds the ledges between the buildings: a post down from each floor ledge, a rod up from each roof ledge, in the colour of the place
-const POST = [["#7f97b4", 0, 32], ["#86b6cc", 64, 96], ["#b98083", 96, 128], ["#a8665c", 128, 160], ["#8c4a72", 160, 200], ["#463c70", 232, 272], ["#6a5890", 272, 304], ["#5d5890", 304, 336], ["#6a71a4", 336, 368], ["#6660a8", 368, 399]];
-function posts(A) { for (const [col, b0, b1] of POST) for (const p of A.P.pads) { if (p.x0 < A.xB(b0) - 40 || p.x1 > A.xB(b1) - 20) continue; const w = p.x1 - p.x0, d = p.dir, n = w < 100 ? [0.5] : w < 260 ? [0.18, 0.82] : [0.1, 0.5, 0.9]; for (const f of n) { const x = p.x0 + f * w, y0 = p.y - d * 18, y1 = p.y - d * 420; A.rect(x - 4.5, Math.min(y0, y1), x + 4.5, Math.max(y0, y1), col, Z, 52); A.rect(x - 4.5, Math.min(y0, y1), x - 1.5, Math.max(y0, y1), A.mix(col, "#ffffff", 0.22), Z, 53); if (w >= 100) A.bar(x, p.y - d * 58, x + (f < 0.5 ? 1 : f > 0.5 ? -1 : 0) * 34, p.y - d * 22, 5, col, Z, 52); } } }
+const POST = [["#7f97b4", 0, 32], ["#86b6cc", 64, 96], ["#b98083", 96, 128], ["#8f5a5c", 128, 160], ["#833f6a", 160, 184], ["#5a4682", 184, 200], ["#1f7466", 232, 272], ["#6a5890", 272, 304], ["#5d5890", 304, 336], ["#6a71a4", 336, 368], ["#6660a8", 368, 399]];
+function posts(A) { for (const [col, b0, b1] of POST) for (const p of A.P.pads) { if (p.slide || p.land || p.x0 < A.xB(b0) - 40 || p.x1 > A.xB(b1) - 20) continue; const w = p.x1 - p.x0, d = p.dir, n = w < 100 ? [0.5] : w < 260 ? [0.18, 0.82] : [0.1, 0.5, 0.9]; for (const f of n) { const x = p.x0 + f * w, y0 = p.y - d * 18, y1 = p.y - d * 420; A.rect(x - 4.5, Math.min(y0, y1), x + 4.5, Math.max(y0, y1), col, Z, 52); A.rect(x - 4.5, Math.min(y0, y1), x - 1.5, Math.max(y0, y1), A.mix(col, "#ffffff", 0.22), Z, 53); if (w >= 100) A.bar(x, p.y - d * 58, x + (f < 0.5 ? 1 : f > 0.5 ? -1 : 0) * 34, p.y - d * 22, 5, col, Z, 52); } } }
 
-const PLACES = [[0, 32, harbour], [64, 96, windmills], [96, 128, viaduct], [128, 160, tree], [160, 200, forest], [232, 272, clockwork], [272, 304, launch], [304, 336, flight], [336, 368, station], [368, 401, castle]];
+const PLACES = [[0, 32, harbour], [64, 96, windmills], [96, 128, viaduct], [128, 160, ironTower], [160, 184, rooftops], [184, 200, city], [232, 272, board], [272, 304, launch], [304, 336, robots], [336, 368, station], [368, 401, colony]];
 function paint(A) { for (const [b0, b1, fn] of PLACES) if (A.vis(b0 - 6, b1 + 4)) fn(A); posts(A); }
 module.exports = { paint, PLACES };

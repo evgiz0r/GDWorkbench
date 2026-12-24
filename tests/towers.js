@@ -22,7 +22,12 @@ function common(T, modes, most) {
   const ids = lv.objects.map(o => (o.props[57] || "").split(".").map(Number)).flat(); ok(ids.every(g => g <= 9999), name + ": groups within GD's 9999"); ok(lv.objects.length < most, name + ": " + lv.objects.length + " objects");
   return { L, lv };
 }
-common(TT, "cube,ball,ship,robot,cube,ufo,cube,spider,wave,cube,ball,ship,spider,cube", 150000);
+const TL = common(TT, "cube,ball,ship,robot,cube,ufo,cube,spider,wave,cube,ball,ship,spider,cube", 150000);
+// the ways that split both lead through; the year only ever goes forward, stands at each time's own year when that begins and ends in 2100; what the
+// counter lights at every tick, read off its triggers the way the picture stands there (mirrored between the two mirror portals), is that year
+{ const { P, E, objects, header, thorns } = TL.L, { yearAt, readCounter } = require("../tools/turntime.js"), { SKINS } = require("../tools/turnskins.js"), ways = BP.ways(GD, objects, header, P); ok(P.forks.length === 3 && E.isles.length === 3 && !ways.length, "turning tower: three islands, both ways round each are open " + JSON.stringify(ways)); ok(thorns.length > 15, "turning tower: " + thorns.length + " posts in the open parts");
+  let last = 0, back = 0; for (let b = 0; b <= 400; b += 0.25) { const y = yearAt(SKINS, b, 400); if (y < last) back++; last = y; } ok(!back && last === 2100 && SKINS.every(q => yearAt(SKINS, q.b, 400) === q.year), "turning tower: the years go forward, from " + SKINS[0].year + " to " + last);
+  const wrong = [5, 60, 95.5, 170, 184.1, 190, 231, 250, 263.9, 264.1, 300, 399].filter(b => readCounter(SKINS, b, 400, [184, 264]) !== String(yearAt(SKINS, b, 400))); ok(!wrong.length, "turning tower: the counter reads right also while the picture is turned round " + wrong.join(" ")); }
 // under him the wall does not shift, a quarter turn away it stands on the tower's edge
 { const R = 305, d = new TT.Drum({ W: 30, turns: [{ a: 500, b: 4000, R }], group: () => 1 }), near = d.shift(1000, 1000, 0), edge = d.shift(1000 + R * Math.PI / 2, 1000, 0);
   ok(Math.abs(near[0]) < 1e-9 && Math.abs(near[1]) < 1e-9, "drum: no shift under the player"); ok(Math.abs(R * Math.PI / 2 + edge[0] - R) < 1e-6, "drum: a quarter turn away stands at the radius");
