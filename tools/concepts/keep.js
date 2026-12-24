@@ -107,7 +107,7 @@ function draw(W, events, path, song) {
   outside(k);
   // the picture stands still from side to side; it goes up and down with the floors, and starts for the next one a little before he does
   const floorAt = b => { const i = Math.max(0, Math.min(N - 1, Math.floor(b / 4))), w = WAY[i], n = WAY[i + 1], u = b - 4 * i, mid = f => floorY(f) + 92; if (!n) return mid(w.floor); const go = (n.floor - w.floor) * H; return mid(w.floor) + go * 0.22 * CK.smooth((u - 1.6) / 1.4) + 0; }, cy = b => { const i = Math.floor(b / 4), u = b - 4 * i; if (i > 0 && i < N && u < 1.3) { const w = WAY[i - 1], a = floorY(w.floor) + 92 + (WAY[i].floor - w.floor) * H * 0.22; return a + (floorAt(b) - a) * CK.smooth((u + 0.5) / 1.8); } if (i < N - 1 && u > 3.5) { const w = WAY[Math.max(0, i)], a = floorAt(b), z = floorY(WAY[Math.max(0, i) + 1].floor) + 92; return a + (z - a) * CK.smooth((u - 3.5) / 1.8); } return floorAt(b); };
-  k.camera(t => { const b = (t - T0) / per, u = CK.smooth((b - 4 * N + 0.7) / 2.2), p = k.posAt(t); return { x: XM + u * (p.x + 90 - XM), y: cy(b) }; }, [[0, 0.8]]);
+  k.camera(t => { const b = (t - T0) / per, u = CK.smooth((b - 4 * N + 0.7) / 2.2), p = k.posAt(t); return { x: XM + u * (Math.min(p.x + 90, path[path.length - 1].x - 10) - XM), y: cy(b) }; }, [[0, 0.8]]);
   return k;
 }
 // over the wall at last: the sun comes up, a walk along the battlements

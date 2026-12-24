@@ -111,7 +111,7 @@ function draw(W, events, path, song, legs = LEGS) {
   for (const o of W.objs) if (+o.id === 36) { const i = +o.props[57] - 100, g = hidden(); o.props = { ...o.props, 57: o.props[57] + "." + g }; al(i ? sec(4 * i) + 0.05 : 0, g, 1, i ? 0.15 : 0); al(sec(4 * i + 4), g, 0, 0.1); }
   outside(k, path, sec, n);
   { const g = k.hidden(); for (const o of W.objs) if (+o.id === 2902 || +o.id === 2064) o.props = { ...o.props, 57: o.props[57] + "." + g }; al(0, g, 0, 0); }   // GD draws these even when they are set not to show
-  k.camera(t => { const b = (t - T0) / per - 4 * n, u = CK.smooth((b + 0.7) / 2.2), p = k.posAt(t); return { x: XM + u * (p.x + 90 - XM), y: YM }; }, [[0, 0.8]]);
+  k.camera(t => { const b = (t - T0) / per - 4 * n, u = CK.smooth((b + 0.7) / 2.2), p = k.posAt(t); return { x: XM + u * (Math.min(p.x + 90, path[path.length - 1].x - 10) - XM), y: YM }; }, [[0, 0.8]]);
   return k;
 }
 // out of the machine at last: morning, a square sun, the side of the cabinet left behind

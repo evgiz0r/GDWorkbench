@@ -43,6 +43,8 @@ What it taught:
 - An orb or pad works once an attempt: each pass has its own set, switched on for it and drawn only then.
 - Marks that carry the reading: the next gate and arrows in the next mode's colour, lit half a pass early; small squares along the way of this pass only; a row of
   signs that fills up. The viewer draws the route line for this pass only (lib/scene.js), else all passes lie over each other.
+- A camera aim past the last hidden block is tucked away by the kit (`tuck`) and the view jumps back: let the camera stop 10 units short of the path's end and
+  he runs on out of the picture (tools/wbshots.js OFFVIEW at the end frame caught it).
 - A mode gate goes BEFORE a turn, not after it: 0.35 s from the turn to the first click was too little with a new mode on top (tools/transitions.js caught it).
 
 Open: neither was played in real GD; the field's first ship pass dies on a tap 0.24 s after the gate; no robot, spider or swing pass tried; his verdict.
