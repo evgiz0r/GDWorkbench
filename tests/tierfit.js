@@ -17,6 +17,9 @@ const x = (type, tier) => { const v = [1, 2, 3].map(seed => { const z = quiet(()
   if (!c.ok) { ok(false, `${type} ${tier} seed ${seed} dies`); return 0; } return c.cost / (z.map[0].length / BPS[z.speedName || "1x"]); }).sort((a, b) => a - b); return v[1]; };
 for (const type of ["smoothswing", "smoothship", "stepball", "steprobot"]) { const e = x(type, "easy"), h = x(type, "hard"), i = x(type, "insane"), r = k => (k / FP.targetCost(SG.TIERS.insane)).toFixed(2);
   ok(e < h && h < i, `${type}: easy ${r(e)}, hard ${r(h)}, insane ${r(i)} of what insane asks`); }
+// a ball as a build asks for it (2026-12-24, g277): busy to its end, and no one orb in the middle of a sweep that makes it 5-11x too hard
+for (const tier of ["easy", "normal"]) { const r = [202, 404, 606].map(seed => quiet(() => require("../tools/genfirst.js").measure("stepball", { tier, seed, cols: 64 })));
+  ok(r.every(q => q.ok && q.x < 4.5), `stepball ${tier}: ${r.map(q => q.x).join(", ")} x as hard as asked`); const t = r.map(q => q.tail).sort((a, b) => a - b); ok(t[1] <= 1.1, `stepball ${tier}: ${t.join(", ")} s after the last click`); }
 // played to its end: no more than ~1.6 s with nothing to do
 for (const type of ["stepball", "stepspider"]) { const t = [101, 202, 303].map(seed => { const z = quiet(() => SG.make(type, { cols: 64, seed, tier: "easy" })); return (64 - Math.max(...z.presses.flat())) / BPS["1x"]; }); ok(Math.max(...t) <= 1.65, `${type} easy: last click ${t.map(q => q.toFixed(1)).join(", ")} s before the end`); }
 console.log(bad ? `${bad} FAILED` : "all ok"); process.exit(bad ? 1 : 0);
