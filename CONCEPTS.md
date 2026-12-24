@@ -22,6 +22,8 @@ frame? Does the thing itself decide what is safe and what kills? Has GD seen it?
 
 ## Round 3: a place that is used again (in the viewer, session `reuse`, 2026-12-24)
 
+**Both samples became full levels (GDLM 132 the castle, GDLM 133 the big field): REUSED.md.**
+
 Evgeni: "we can reuse our own paths, with different modes ... one time we can be a cube, and then from another place we might re-enter as a ship".
 "It could be a tower of some levels, or just a single big playing field". On skips: "ideally we would not block everything, because that would be
 against the point". An exact replay of the same play has no point (round 1's rewind), so every pass must use the SAME blocks in another way.

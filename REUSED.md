@@ -9,11 +9,12 @@ against the point". After the two 21 s samples (CONCEPTS.md "Round 3"): "let's g
 | the place | four rooms above each other, one castle | three screens that never move, he leaves right and comes in left |
 | ways through | five: cube up (sunset), ball down (night), mini up, ship down (fire), robot upside down up (dawn) | 33 crossings: cube, ship, ball, mini, wave, spider, UFO, robot, swing, 2x at the end |
 | song | The World Before Us, JessieYun (NG 1007509, CC BY-NC-SA) | Friends, Wubbaduck & ColBreakz (NG 720737, CC BY-NC-SA), 110 bpm |
-| length | ~85 s | ~80 s |
+| length | ~85 s | ~85 s, 105 clicks |
+| in real GD | cleared 2 of 2, 60 fps, 1% low 58 (2026-12-24; small drawing fixes since) | see "State" |
 | builder | `tools/castle/{rooms,play,build,look}.js`, `specs/castle/` | `tools/field/{maps,play,build,look}.js`, `specs/field/` |
 
 Rebuild: `node tools/castle/look.js` / `node tools/field/look.js` draw the kept plan in seconds; `build.js` finds the plan again (minutes to an hour) and
-`build.js --check` prints the skip report of the kept one. `tools/field/build.js --found f.json` / `--sealed f.json` go on from a run already found.
+`build.js --check` prints the skip report of the kept one. `node tools/field/calm.js <crossing>` makes one flown crossing calmer for an unsteady hand. `tools/field/build.js --found f.json` / `--sealed f.json` go on from a run already found.
 
 ## How a place is made that several modes can use
 1. **The map first, as text** (`rooms.js` / `maps.js`): a random search over small maps, each tried in every mode that has to pass it; the ones all modes get through
@@ -34,4 +35,12 @@ Rebuild: `node tools/castle/look.js` / `node tools/field/look.js` draw the kept 
 - A sign must not hang on a bright window, and a wide bright wipe swallows a red spike: seen only in GD's own pictures.
 - GD lets the background through the seam between two big triangles: draw such a hill twice, the second a little smaller.
 - `EC.easeAll` counted every click as tight when `room` was over 6 ticks and replayed the whole level per try; now tries start at the changed click.
+- **An arrival on another screen needs a calm lead-in and a view of it before the first click**: at 2x the field runs him in through a short tube (`pre`, `ENTRY`), and the
+  camera jumps there at the arrival (`CK` camera `cuts`) instead of sliding over the wrong screen.
+- A wave's portal stands right at the door, so a player who does nothing still slides ~0.47 s before anything kills.
+- After any move of a gate or a hold, look again for clicks that can be left out: three had become useless.
 
+## State (2026-12-24)
+Both in the viewer (session `reuse`), nothing installed or uploaded, his verdict open.
+Soft spots, field: seven door changes where a WRONG press dies within 0.5 s (5.5, 9.9, 14.3, 18.6, 35.8, 54.3 s; doing nothing is safe); zoom 0.76 by design, the whole screen is the
+idea; an unsteady hand dies most in the third crossing (ship, 16%) and the first long UFO (16%). Castle: three such changes.

@@ -42,7 +42,7 @@ function draw(W, plan, path, song) {
   for (const c of W.cells) if (c.c === "^") tooth(c.x - 13, c.x + 13, c.y - 15, 27); else if (c.c === "v") tooth(c.x - 13, c.x + 13, c.y + 15, -27); else if (c.c !== "#" && c.c !== ".") star(c.x, c.y, 13);
   for (const [c, x, y, kind] of plan.guards) { const g = hidden(), w = WAY[c]; if (kind === "up") tooth(x - 13, x + 13, y - 15, 27, g); else if (kind === "down") tooth(x - 13, x + 13, y + 15, -27, g); else star(x, y, 11, g); span(g, c ? sec(w.from) - 0.3 : 0, sec(w.to) + 0.05, 1, 0.3, 0.2); }
   for (let f = 0; f < 3; f++) { const x0 = fx(f), x1 = x0 + LEN, lid = f === 2 ? hidden() : null, hx0 = fx(2) + HOLE[0] * 30, hx1 = hx0 + HOLE[1] * 30;
-    for (const [a, b, g] of f === 2 ? [[x0 - 60, hx0, null], [hx0, hx1, lid], [hx1, x1 + 6, null]] : [[x0 - 60, x1 + 6, null]]) { rect(a, Y0 - 60, b, Y0 - 8, RED, "B1", 2, g); const n = Math.round((b - a) / 22), s = (b - a) / n; for (let i = 0; i < n; i++) tooth(a + i * s, a + i * s + s, Y0 - 8.5, 19, g); }
+    for (const [a, b, g] of f === 2 ? [[x0 - 60, hx0, null], [hx0, hx1, lid], [hx1, x1 + 6, null]] : [[x0 - 60, x1 + 6, null]]) { rect(a, Y0 - 150, b, Y0 - 8, RED, "B1", 2, g); const n = Math.round((b - a) / 22), s = (b - a) / n; for (let i = 0; i < n; i++) tooth(a + i * s, a + i * s + s, Y0 - 8.5, 19, g); }
     if (lid) { let v = 1; al(0, lid, 1, 0); for (const w of WAY) if (w.f === 2) { const q = w.hole ? 0 : 1; if (q !== v) al(sec(w.from) + (q ? 0 : -0.2), lid, q, 0.2); v = q; } }
     // the machine round the screen, its two side doors to the next screen
     const right = f < 2, left = true, thru = q => WAY.filter(w => w.f === q && w.on);
