@@ -1829,8 +1829,9 @@ generators were changed, for every level. **Judge a change with `node tools/flyb
   place, even where each press has a wide window. Two clicks nearer than ~0.1 s were such spots in the swing: they are not made any more. The hand
   must know gravity: one that aims at the route's height alone clicks during a right fall, and calls good swings deadly.
 - **Best seeds** (80 columns, 145 bpm, hard): swing 1, 3, 4, 5, 8; ship 2, 3, 4, 5, 6; wave 1, 2, 3, 4, 5, 6, 8.
-- **Open**: a UFO made the same way; the way out of a wave may
-  stay flat for up to 1 s (seed 7).
+- **The way out of a wave is one more tap** (2026-12-24): it lands on whatever row is near and leaves 0.3 s later, no long dive to the lowest row. And a
+  wave uses 5 rows or more of its height (`tools/wavemotif.js` `span`; before, only that last dive did).
+- **Open**: a UFO made the same way.
 
 **The way in (2026-12-23).** Ship, swing and wave start at the row they are asked for, 1 to 8-10 (`entry`), so a join has no drop to
 make. Never row 0: that is GD's own ground, and the floor's hidden saws stood in the run-up there (every such piece died before its
