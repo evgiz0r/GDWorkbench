@@ -107,4 +107,5 @@
 {"level":"gdlm_123_turning_tower/20261223T195145__tower-concepts.json.gz","t":66,"words":"The UFO is a bit too tight","gaps":["spike"],"first":false},
 {"level":"gdlm_123_turning_tower/20261223T195145__tower-concepts.json.gz","t":56,"words":"it looks like the spike is on the air instead of being rotated to the correct place","gaps":["broken"],"first":false},
 {"level":"gdlm_123_turning_tower/20261223T212906__tower-concepts.json.gz","t":94,"words":"the sliding parts are a bit awkward in the structure ... it looks like somebody patched just the slider over it","gaps":["broken"],"first":false},
-{"level":"gdlm_123_turning_tower/20261223T212906__tower-concepts.json.gz","t":30,"words":"the flyings are a bit boring ... a bit more obstacles that block some parts of the path, some splitting path","gaps":["same"],"first":false}]
+{"level":"gdlm_123_turning_tower/20261223T212906__tower-concepts.json.gz","t":30,"words":"the flyings are a bit boring ... a bit more obstacles that block some parts of the path, some splitting path","gaps":["same"],"first":false},
+{"level":"gdlm_123_turning_tower/20261224T080739__tower-concepts.json.gz","t":110,"words":"if you have a rocket ship, so it's not 5 times in a row the same rocket ship, much more unique repetitions","gaps":["same"],"first":false}]

@@ -8,15 +8,15 @@
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path");
 const { GD, writeGdlvl } = require("./io.js"), BP = require("../lib/beatplan.js"), K = require("./scenekit.js"), FX = require("./effects.js"), KIT = require("./fxkit.js"), SG = require("./signature.js"), EDGE = require("./gdedge.js"), GLYPH = require("./glyphs.js");
-const { tuckEnd } = require("./islandkit.js"), { brush, mix, hex, rng, thorn } = require("./brush.js"), { Drum } = require("./drum.js"), { flatGate } = require("./flatgate.js"), PLACES = require("./turnplaces.js"), TIME = require("./turntime.js"), PLAY = require("./turnplay.js"), { SKINS, SKY, rnd, mod } = require("./turnskins.js");
+const { tuckEnd } = require("./islandkit.js"), { brush, mix, hex, rng, thorn } = require("./brush.js"), { Drum } = require("./drum.js"), { flatGate } = require("./flatgate.js"), PLACES = require("./turnplaces.js"), TIME = require("./turntime.js"), PLAY = require("./turnplay.js"), { SKINS, SKY, YEARS, rnd, mod } = require("./turnskins.js");
 const { SONG, PERIOD, T0, Y0, B, ENDB } = PLAY, ROOT = path.resolve(__dirname, ".."), TPS = 240;
 const NAME = "GDLM 123 turning tower", BASE = "gdlm_123_turning_tower";
 const W = 30, SLICES = 64, TURN = W * SLICES, R = TURN / (2 * Math.PI), RAIL = 13, STEP = 14, STOP = 60;   // one turn = 1920 units = 7.7 s at 1x
 // how near the view is, beat by beat: further out where the way is wide, close in the quiet
 const ZOOMS = [[0, 0.88], [16, 0.82], [32, 0.8], [64, 0.76], [80, 0.82], [96, 0.86], [112, 0.8], [128, 0.8], [160, 0.8], [184, 0.86], [200, 0.8], [216, 0.84], [232, 0.8], [262, 0.95], [271.6, 0.8], [288, 0.8], [304, 0.8], [320, 0.84], [336, 0.76], [352, 0.82], [368, 0.8], [384, 0.84], [396.5, 0.74]];
-// the light behind him: goes down before a change and comes back with it, and dips inside the long parts too
-const DIM = [[14, 0.16, 0.7], [16, 0, 0.3], [30, 0.24, 0.7], [32, 0, 0.12], [62, 0.2, 0.7], [64, 0, 0.12], [94, 0.2, 0.7], [96, 0, 0.15], [110, 0.18, 0.7], [112, 0, 0.3], [126, 0.26, 0.7], [128, 0, 0.2], [142, 0.16, 0.8], [144, 0, 0.4], [158, 0.22, 0.7], [160, 0, 0.2], [176, 0.26, 2], [184, 0.05, 0.3], [197, 0.34, 1], [200, 0, 0.2], [214, 0.2, 0.8], [216, 0, 0.3], [230, 0.3, 0.7], [232, 0.05, 0.2], [248, 0.2, 0.8], [252, 0.05, 0.4], [262, 0.4, 0.8], [271.8, 0, 0.08], [290, 0.24, 0.7], [292, 0, 0.1], [302, 0.3, 0.7], [304, 0.04, 0.12], [322, 0.24, 0.7], [324, 0, 0.12], [334, 0.3, 0.7], [336, 0, 0.12], [350, 0.24, 0.7], [352, 0, 0.12], [366, 0.24, 0.7], [368, 0, 0.12], [382, 0.24, 0.7], [384, 0, 0.3]];
-const FLASH = [[32, 0.22], [128, 0.2], [200, 0.22], [272, 0.6], [292, 0.2], [304, 0.25], [324, 0.2], [336, 0.25], [368, 0.22], [396.5, 0.35]];
+// the light behind him goes down only where something makes it: ash after the blow, the storm at sea, the last seconds of 1999. One flash is the blow, one the new thousand
+const DIM = [[63.4, 0, 0], [64.6, 0.3, 0.3], [67, 0, 1.5], [168, 0.24, 1.2], [177, 0, 1.5], [262, 0.4, 0.8], [271.8, 0, 0.08]];
+const FLASH = [[64, 0.95], [272, 0.55]], SHAKE = [[64, 3, 0.55]];
 const RED = "#e8232f", RIM = "#fff1dc", HOT = "#ff7a6e";
 
 function build() {
@@ -82,6 +82,8 @@ function dress(L, opt = {}) {
   // what a thick wall is built of, and what a thin rail is: planks and rope, iron, brick, a circuit board, hull plates (y0(u) = its inner edge along the slice, h0 / h1 = how deep it is)
   const wallTex = (S, x0, x1, y0, d, h0, h1, k, g) => { if (Math.min(h0, h1) < 8) return; const t = S.ledge.trim, Y = (u, m) => y0(u) + d * ((h0 + (h1 - h0) * u) * m + 4), ln = (u, m, v, n, w = 2.6) => bar(x0 + u * W, Y(u, m), x0 + v * W, Y(v, n), w, t, "B2", 15, g), sq = (u, m, r) => rect(x0 + u * W - r, Y(u, m) - r, x0 + u * W + r, Y(u, m) + r, t, "B2", 16, g);
     if (S.wall === "plank") { ln(0, 0.12, 0, 0.98, 2.4); if (k % 2) sq(0.5, 0.75, 1.8); else sq(0.5, 0.3, 1.8); }
+    else if (S.wall === "rock") { const q = rnd(k, d, 5); ln(0.1 + q * 0.3, 0.3 + 0.4 * rnd(k, d, 6), 0.5 + q * 0.4, 0.45 + 0.4 * rnd(k, d, 6), 3); if (k % 3 === 0) ln(0.2, 0.85, 0.6, 0.7, 2.4); }
+    else if (S.wall === "ice") { ln(0.15, 0.95, 0.5, 0.3, 2.4); if (k % 2) ln(0.55, 0.9, 0.75, 0.55, 2.4); }
     else if (S.wall === "brick") { ln(0, 0.5, 1, 0.5, 2.2); ln(k % 2 ? 0.25 : 0.75, 0.12, k % 2 ? 0.25 : 0.75, 0.5, 2.2); ln(k % 2 ? 0.75 : 0.25, 0.5, k % 2 ? 0.75 : 0.25, 0.98, 2.2); }
     else if (S.wall === "chip") { const q = mod(k, 8); if (q < 3) ln(0, 0.35, 1, 0.35); else if (q === 3) ln(0, 0.35, 1, 0.8); else if (q < 7) ln(0, 0.8, 1, 0.8); else ln(0, 0.8, 1, 0.35); if (q === 1) { ln(0.5, 0.75, 1, 0.75); sq(0.5, 0.75, 4); } if (q === 5) { ln(0, 0.35, 0.5, 0.35); sq(0.5, 0.35, 4); } }
     else { ln(0, 0.66, 1, 0.66, 4.5); if (k % 4 === 0) { ln(0, 0.12, 0, 0.98, 2.4); sq(0.5, 0.36, 3); } } };
@@ -112,6 +114,10 @@ function dress(L, opt = {}) {
         bx(a - e0, -2.5, b + e1, t + 2.5, ink, 60, g); bx(a, 0, b, t, S.body, 61, g); bx(a, 0, b, 4.5, S.top, 64, g);
         if (S.style === "iron") { bx(a, t - 6, b, t - 3, S.trim, 62, g); disk(X, p.y - d * 10, 5, 5, S.trim, "B2", 62, g); } else if (S.style === "plank") { bx(a + (j ? 0 : 1), 5, a + 2.5, t, ink, 62, g); bx(a + 5, 10, b - 6, 12, S.trim, 62, g); } else if (S.style === "bark") { const u = rnd(k, i) * 10; bx(a + 2 + u, 8, a + 16 + u, 10.5, S.trim, 62, g); bx(a + 10 - u / 2, 14, a + 24 - u / 2, 16, S.trim, 62, g); }
         else if (S.style === "stone") { bx(a, 11, b, 12.5, S.trim, 62, g); bx(j % 2 ? a : X - 1, 5, j % 2 ? a + 2 : X + 1, 12, S.trim, 62, g); bx(j % 2 ? X - 1 : a, 12, j % 2 ? X + 1 : a + 2, t, S.trim, 62, g); } 
+        else if (S.style === "reef") { disk(X - 7, p.y - d * 11, 7, 7, S.trim, "B2", 62, g); disk(X + 6, p.y - d * 15, 5, 5, S.trim, "B2", 62, g); if (!last) { disk(X, p.y - d * (t + 1), 30, 14, ink, "B2", 58, g); disk(X, p.y - d * (t + 0.5), 24, 9, S.body, "B2", 59, g); } }
+        else if (S.style === "rock") { const u = rnd(k, i) * 9; bar(a + 3 + u, p.y - d * 9, a + 11 + u, p.y - d * 14, 2.6, S.trim, "B2", 62, g); bar(a + 11 + u, p.y - d * 14, a + 20 + u * 0.4, p.y - d * 11, 2.6, S.trim, "B2", 62, g); if (!last && j % 2) poly([[a + 4, p.y - d * t], [b - 4, p.y - d * t], [X + 3, p.y - d * (t + 11)]], ink, "B2", 58, g); }
+        else if (S.style === "ice") { bar(a + 6, p.y - d * 17, a + 15, p.y - d * 8, 2.4, S.trim, "B2", 62, g); if (!last) for (const [u, l] of [[7, 9 + 9 * rnd(k, i)], [20, 7 + 6 * rnd(k, i, 2)]]) { poly([[a + u - 6, p.y - d * t], [a + u + 6, p.y - d * t], [a + u, p.y - d * (t + l + 4)]], ink, "B2", 57, g); poly([[a + u - 4, p.y - d * t], [a + u + 4, p.y - d * t], [a + u, p.y - d * (t + l)]], S.trim, "B2", 58, g); } }
+        else if (S.style === "sand") { bx(a, 8, b, 9.6, S.trim, 62, g); if (j) bx(a - 0.8, 9.6, a + 0.8, t, ink, 62, g); const q = mod(k, 4), y = p.y - d * 15; if (q === 0) { bar(X - 6, y, X + 6, y, 2.2, S.trim, "B2", 62, g); disk(X, y, 6, 6, S.trim, "B2", 62, g); } else if (q === 1) { for (const u of [-5, 0, 5]) bar(X + u, y - 3, X + u, y + 3, 2.2, S.trim, "B2", 62, g); } else if (q === 2) poly([[X - 6, y - 3], [X + 6, y - 3], [X, y + 4]], S.trim, "B2", 62, g); else { bar(X - 6, y - 2, X, y + 2, 2.2, S.trim, "B2", 62, g); bar(X, y + 2, X + 6, y - 2, 2.2, S.trim, "B2", 62, g); } }
         else if (S.style === "girder") { const q = (u, v, m, r) => bar(u, p.y - d * v, m, p.y - d * r, 2.6, S.trim, "B2", 62, g); q(a, 6, b, t - 3); q(a, t - 3, b, 6); bx(a, t - 4, b, t, S.trim, 63, g); }
         else if (S.style === "brick") { bx(a, 12, b, 13.6, S.trim, 62, g); bx(j % 2 ? a + 8 : a + 22, 5, j % 2 ? a + 9.6 : a + 23.6, 12, S.trim, 62, g); bx(j % 2 ? a + 22 : a + 8, 13, j % 2 ? a + 23.6 : a + 9.6, t, S.trim, 62, g); }
         else if (S.style === "chip") { bx(a, 11, b, 13, S.trim, 62, g); bx(X - 4, 8.5, X + 4, 15.5, S.trim, 62, g); bx(X - 1.8, 10, X + 1.8, 14, S.body, 63, g); if (!last) bx(X - 3.5, t + 1, X + 3.5, t + 8, S.trim, 58, g); }
@@ -188,16 +194,19 @@ function dress(L, opt = {}) {
     const u0 = xs, u1 = xe - sX(xe), pxOf = u => { let a = xs, b = xe; if (u <= u0) return sIn ? x0 : xs; if (u >= u1) return sOut ? x1 : xe; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (m - sX(m) < u) a = m; else b = m; } return b; };
     L.Y = (u, sy) => { const px = pxOf(u); return camC(px) + sy - yOf(px); }; L.span = [u0 - 470, u1 + 470];
     const lock = (a, e, m) => { if (e - a > 4 && m) trg.push(K.lockX(a, g, +(c.tAt(e) - c.tAt(a)).toFixed(3), m)); }; if (mx > 1 || !sIn) lock(Math.max(xs, -6), sOut ? x1 : xe, mx); else { lock(xs, x0, 1); lock(x0, sOut ? x1 : xe, mx); } if (sOut) lock(x1, xe, 1);
+    if (late === "stage") { if (b0 > 0) { al(-16, g, 0, 0); al(xs + 1, g, 1, 0); } if (b1 < ENDB) al(xB(b1), g, 0, 0.1); LAY.push(L); return L; }
     if (b0 > 0) { al(-16, g, 0, 0); al(late && sIn ? xB(b0 - 2.5) : xs + 2, g, 1, late || !sIn ? 1.1 : 1.6); } if (b1 < ENDB) al(sOut ? x1 + 60 : x1 - 40, g, 0, 1.1); LAY.push(L); return L; };
   // a PLACE grows up out of the depth as its time begins, and the one before it sinks away
   const age = (mx, my, b0, b1, dy = 190) => { const L = layer(mx, my, b0, b1, true), g = L.g; if (b0 > 0) { mv(-14, g, 0, -dy, 0, 0); mv(xB(b0 - 1.25), g, 0, dy, 1.1, 10, 2); } if (b1 < ENDB) mv(xB(b1 - 1), g, 0, -dy, 1, 2, 2); return L; };
+  // a STAGE stays in the view, so what acts on it goes where it is told to
+  const stage = (b0, b1) => { const L = layer(1, 1, b0, b1, "stage"); L.origin = L.at(b0, 0, 0); return L; };
   const place = (Ly, b, sx, sy) => Ly === sky ? [sx, cam0 + sy] : Ly.at(b, sx, sy);
   const show = (b0, b1, fn, secs = 1.2) => { const g = c.group(); fn(g); if (b0 > 0) { al(-16, g, 0, 0); al(xB(b0), g, 1, secs); } if (b1 < ENDB) al(xB(b1), g, 0, secs); return g; };
   const vis = (b0, b1) => !(b1 < oa || b0 > ob);
   // the sun: high in the morning, down behind the sea of clouds in the evening
-  if (vis(0, 200)) show(0, 198, g => { const [x, y] = place(sky, 0, -262, 92), s = c.group(), G = [sky.g, g, s]; disk(x, y, 190, 190, "#fff3c0", "B5", 3, G, 0, { opacity: 0.3 }); disk(x, y, 128, 128, "#ffe58a", "B5", 4, G); disk(x, y, 104, 104, "#fff6cf", "B5", 5, G); for (const [b, dy, n] of [[96, -70, 32], [128, -150, 56]]) mv(xB(b), s, 0, dy, +(n * PERIOD).toFixed(2), 0); });
+  if (vis(96, 182)) show(96, 181, g => { const [x, y] = place(sky, 0, -262, 92), s = c.group(), G = [sky.g, g, s]; disk(x, y, 190, 190, "#fff3c0", "B5", 3, G, 0, { opacity: 0.3 }); disk(x, y, 128, 128, "#ffe58a", "B5", 4, G); disk(x, y, 104, 104, "#fff6cf", "B5", 5, G); for (const [b, dy, n] of [[128, -190, 40]]) mv(xB(b), s, 0, dy, +(n * PERIOD).toFixed(2), 0); });
   // the places between the buildings
-  const kit = { ...Q, Q, c, trg, out, K, P, E, xB, camC, vis, layer: age, PERIOD, xEndOf: b => xB(b) };
+  const kit = { ...Q, Q, c, trg, out, K, P, E, xB, camC, vis, layer: age, stage, xEnd, PERIOD, xEndOf: b => xB(b) };
   kit.group = Ly => { const g = c.group(); return g; };
   // spins (degrees a second), sways and bobs of things on a layer, each about a hub that rides with it
   kit.spin = (Ly, x, y, dps, b0, b1) => { const g = c.group(), hub = c.group(), a = Math.max(6, xB(b0)), e = Math.min(xEnd - 4, xB(b1)), t = c.tAt(e) - c.tAt(a); Q.put(211, x, y, { groups: [Ly.g, hub], props: { 135: "1" } }); trg.push(K.rotate(a, g, Math.round(dps * t), +t.toFixed(2), { centre: hub, ease: 0 })); return [[Ly.g, g], hub]; };
@@ -206,9 +215,11 @@ function dress(L, opt = {}) {
   PLACES.paint(kit);
   // clouds: long flat banks with a lit top, two depths
   const bank = (Ly, b, sx, sy, s, a, l, z) => { const [x, y] = Ly.at(b, sx, sy), G = Ly.g; for (const [dx, dy, w, h] of [[0, 0, 200, 26], [-46, 17, 96, 34], [22, 26, 116, 50], [72, 11, 84, 28]]) { disk(x + dx * s, y + dy * s, w * s, h * s, a, "B5", z, G); disk(x + dx * s - 3, y + dy * s + 5 * s, w * s * 0.92, h * s * 0.78, l, "B5", z + 1, G); } };
-  const CL = [[0, 32, "#f6d9c4", "#dde7ee"], [32, 64, "#cfe9f4", "#dde7ee"], [64, 96, "#c4e6f2", "#dde7ee"], [96, 128, "#f2cdb0", "#f3dcbe"], [128, 160, "#e8926e", "#ffd49a"], [160, 200, "#a8507a", "#f08a72"], [200, 232, "#4f3f80", "#8a64a4"]];
+  const CL = [[32, 64, "#e8ead0", "#fffbe0"], [80, 96, "#a8cbea", "#d4e8fa"], [96, 128, "#eec48c", "#fbdcac"], [128, 160, "#e8926e", "#ffd49a"], [160, 184, "#c8dfe0", "#f4fbf6"], [200, 232, "#4f3f80", "#8a64a4"]];
   CL.forEach(([b0, b1, a, l], i) => { if (!vis(b0, b1)) return; const m = (b0 + b1) / 2, r = rng(40 + i), t = turning(m), F = layer(t ? 1.06 : 0.9, 0.86, b0, b1); for (let j = 0; j < 8; j++) bank(F, m, -480 + j * 140 + r() * 60, (j % 2 ? 1 : -1) * (40 + r() * 120), 0.5 + r() * 0.3, mix(a, l, 0.35), l, 7);
     if (t) { const N = layer(1.12, 0.78, b0, b1); for (let j = 0; j < 6; j++) bank(N, m, -640 + j * 260 + r() * 80, (j % 2 ? -1 : 1) * (60 + r() * 100), 0.9 + r() * 0.35, a, l, 24); } });
+  // a clear night over the first fires
+  if (vis(64, 80)) show(66, 80, g => { const r = rng(31); for (let i = 0; i < 46; i++) { const [x, y] = place(sky, 72, (r() - 0.5) * 860, r() * 240 - 20), s = 2.5 + r() * 3.5; Q.put(1764, x, y, { ch: Q.C(r() < 0.3 ? "#ffd9a0" : "#eef2ff"), z: "B5", zo: 6, s: s / 8, groups: [sky.g, g] }); } }, 2);
   // stars come out at dusk, in three sets that glimmer in turn
   if (vis(190, 400)) { const r = rng(77); [0, 1, 2].forEach(n => { const g = show(196 + n * 10, 999, g => { for (let i = 0; i < 26; i++) { const [x, y] = place(sky, 200, (r() - 0.5) * 860, (r() - 0.45) * 460), s = 3 + r() * 4; Q.put(1764, x, y, { ch: Q.C(r() < 0.3 ? "#ffd9a0" : "#eef2ff"), z: "B5", zo: 6, s: s / 8, groups: [sky.g, g] }); } }, 3); for (let b = 236 + n * 4; b < 392; b += 12) { al(xB(b), g, 0.25, 1.2); al(xB(b + 5), g, 1, 1.4); } }); }
   // out there: a moon, a ringed world and its little ones, long bright clouds of dust, the moon he climbs to
@@ -217,7 +228,7 @@ function dress(L, opt = {}) {
   const world = (b0, b1, m, sx, sy, r, a, l, dk, ring) => { if (vis(b0, b1)) { const F = layer(0.94, 0.9, b0, b1); show(b0, b1, g => { const [x, y] = place(F, m, sx, sy), G = [F.g, g], d = 2 * r; const ell = (t, k) => { const p = r * (1.45 + 0.5 * k) * Math.cos(t), q = r * (0.26 + 0.15 * k) * Math.sin(t); return [x + p * 0.951 - q * 0.309, y + p * 0.309 + q * 0.951]; }, N = 26;
       if (ring) for (let i = 0; i < N; i++) { const t0 = i / N * 2 * Math.PI, t1 = (i + 1.12) / N * 2 * Math.PI; poly([ell(t0, 0), ell(t0, 1), ell(t1, 1), ell(t1, 0)], ring, "B5", i < N / 2 ? 8 : 12, G); }
       disk(x, y, d, d, dk, "B5", 9, G); disk(x - r * 0.1, y + r * 0.08, d * 0.88, d * 0.88, a, "B5", 10, G); disk(x - r * 0.24, y + r * 0.22, d * 0.56, d * 0.56, l, "B5", 11, G); }, 2); } };
-  world(276, 306, 290, 285, 95, 62, "#e6d9c0", "#fff6e0", "#b9a890"); world(306, 340, 322, -300, 80, 54, "#3fa09a", "#8fe0cc", "#256a70"); world(338, 366, 353, 270, 70, 74, "#d58a5a", "#ffc78a", "#8f4f56", "#f0d0a0"); world(338, 366, 353, -330, -90, 24, "#8f8fd0", "#d0d0ff", "#5a5aa0"); world(370, 392, 381, -290, 110, 40, "#6f8fd8", "#b8d0ff", "#40589a");
+  world(276, 306, 290, 285, 95, 62, "#e6d9c0", "#fff6e0", "#b9a890"); world(306, 340, 322, -300, 80, 54, "#3fa09a", "#8fe0cc", "#256a70"); world(338, 366, 353, 270, 70, 74, "#d58a5a", "#ffc78a", "#8f4f56", "#f0d0a0"); world(338, 366, 353, -330, -90, 24, "#8f8fd0", "#d0d0ff", "#5a5aa0");
   if (vis(384, 401)) { const [x, y] = place(sky, 400, 0, 70), g = c.group(), G = [sky.g, g]; for (const [r, col, zo, o] of [[190, "#ffe9c0", 7, 0.14], [158, "#ffe9c0", 7, 0.16]]) disk(x, y, r * 2, r * 2, col, "B5", zo, G, 0, { opacity: o }); disk(x, y, 262, 262, "#fbeed0", "B4", 8, G);
     // its rim again, turned by part of a piece and in three lengths: GD leaves out the pieces built round one spot in it (x 49, y 491; why is not known), so every bit of the rim has pieces whose middles lie well apart (TOWERS.md)
     { const R = 130.5, n = 48, st = 2 * Math.PI / n; for (let i = 0; i < n; i++) { const a = (i + 0.37) * st, w = 2 * R * Math.tan(st / 2); for (const m of [0.24, -0.1, 0.8]) bar(x + m * R * Math.cos(a), y + m * R * Math.sin(a), x + R * Math.cos(a), y + R * Math.sin(a), w, "#fbeed0", "B4", 8, G); } }
@@ -228,18 +239,15 @@ function dress(L, opt = {}) {
   // small things in the air, all behind the tower: gulls, leaves, sparks, the rush of the start, snow of stars. Each goes its way over and over
   const drift = (b0, b1, n, len, dx, dy, draw, seed) => { if (!vis(b0, b1)) return; const r = rng(seed), x1 = xB(b1), T = len; for (let i = 0; i < n; i++) { const g = c.group(), sx = (r() - 0.5) * 800 - dx / 2, sy = (dy ? 0 : (r() - 0.4) * 300) - dy / 2, [x, y] = [sx, cam0 + sy]; draw(x, y, [sky.g, g], i, r); al(-16, g, 0, 0); let t = c.tAt(xB(b0)) + T * i / n; for (;;) { const a = c.xAt(t); if (a >= x1 - 5 || a >= xEnd - 5) break; al(a, g, 1, 0.15); const e = c.xAt(t + T); mv(a, g, dx, dy, +(T - 0.05).toFixed(2), 0); if (e >= xEnd) break; al(c.xAt(t + T - 0.2), g, 0, 0.14); mv(e, g, -dx, -dy, 0, 0); t += T + 0.03; } } };
   const gull = (x, y, g, i) => { const s = 0.8 + (i % 3) * 0.25; for (const q of [-1, 1]) { bar(x, y, x + q * 11 * s, y + 7 * s, 3.2, "#ffffff", "B5", 28, g); bar(x + q * 11 * s, y + 7 * s, x + q * 20 * s, y + 3 * s, 2.6, "#ffffff", "B5", 28, g); } };
-  drift(2, 60, 5, 7, 900, 60, gull, 1); drift(64, 126, 6, 6, 900, 90, gull, 2);
-  // sparks from the rivets of the iron tower, petals over the roofs, bits that race along the board
-  drift(128, 160, 12, 2.2, 120, -420, (x, y, g, i) => Q.put(1764, x, y, { ch: Q.C(i % 2 ? "#fff0c0" : "#ffd36a"), z: "B5", zo: 28, s: (3 + i % 3 * 2) / 8, groups: g }), 3);
-  drift(162, 200, 5, 6, -900, 70, gull, 9);
+  drift(97, 124, 4, 7, 900, 60, gull, 1); drift(161, 183, 6, 6, 900, 90, gull, 2);
   drift(234, 264, 14, 1.3, -900, 0, (x, y, g, i) => { rect(x - 12, y - 2, x + 12, y + 2, i % 3 ? "#58d6b0" : "#c8ffe6", "B5", 28, g); rect(x - 17, y - 3, x - 11, y + 3, "#c8ffe6", "B5", 29, g); }, 4);
   drift(272, 304, 14, 0.55, 0, -640, (x, y, g, i) => rect(x - 1.6, y - 50, x + 1.6, y + 50, i % 3 ? "#ffcf8a" : "#ffffff", "B5", 28, g), 5); drift(304, 336, 10, 1.1, 0, -600, (x, y, g, i) => rect(x - 1.4, y - 26, x + 1.4, y + 26, i % 2 ? "#8fe0cc" : "#ffffff", "B5", 28, g), 6);
   drift(336, 384, 8, 2.6, -700, -300, (x, y, g, i) => { bar(x, y, x + 46, y + 20, 2.4, "#cfe0ff", "B5", 28, g); Q.put(1764, x, y, { ch: Q.C("#ffffff"), z: "B5", zo: 29, s: 0.8, groups: g }); }, 7); drift(384, 400, 12, 4, -80, -480, (x, y, g, i) => Q.put(1764, x, y, { ch: Q.C(i % 2 ? "#ffe3a1" : "#ffffff"), z: "B5", zo: 28, s: (3 + i % 3 * 2) / 8, groups: g }), 8);
   // ---- THE YEAR: on the screen all the way, and what happens when one time gives way to the next (tools/turntime.js)
-  TIME.clock({ Q, c, K, FX, trg, out, xB, vis, on, cam0, sky: sky.g, ZOOMS, SKINS, FACE, xEnd, END: ENDB });
+  TIME.clock({ Q, c, K, trg, out, xB, cam0, sky: sky.g, ZOOMS, SKINS, YEARS, FACE, xEnd, END: ENDB });
   // the light goes down before a change and comes back with it; a soft flash on the big ones
   { const sheet = (rgb, z, zo) => { const ch = c.channel(rgb, { own: true, opacity: 0 }); for (let i = -SIDE; i < 7 + SIDE; i++) for (let j = 0; j < 4; j++) Q.put(211, -HX + (i + 0.5) * 130, cam0 - HY + (j + 0.5) * 131, { ch, z, zo, sx: 130 / 30, sy: 131 / 30, groups: [sky.g] }); return ch; };
-    const dk = [13, 11, 36], dim = sheet(dk, "B3", 60), fl = sheet([255, 244, 220], "B3", 61); for (const [b, o, s] of DIM) trg.push(K.colour(xB(b), dim, dk, s, o)); for (const [b, o] of FLASH) { trg.push(K.colour(xB(b), fl, [255, 244, 220], 0, o)); trg.push(K.colour(xB(b) + 6, fl, [255, 244, 220], 0.5, 0)); } }
+    const dk = [13, 11, 36], dim = sheet(dk, "B3", 60), fl = sheet([255, 244, 220], "B3", 61); for (const [b, o, s] of DIM) trg.push(K.colour(xB(b), dim, dk, s, o)); for (const [b, k, t] of SHAKE) trg.push(FX.T.shake(xB(b), k, t)); for (const [b, o] of FLASH) { trg.push(K.colour(xB(b), fl, [255, 244, 220], 0, o)); trg.push(K.colour(xB(b) + 6, fl, [255, 244, 220], 0.7, 0)); } }
   // what stays in the middle rides with his x; the layers behind also follow part of the climb
   trg.push(K.lockX(-6, sky.g, +c.tAt(xEnd).toFixed(2), 1));
 
