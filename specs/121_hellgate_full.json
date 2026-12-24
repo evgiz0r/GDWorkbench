@@ -45241,7 +45241,13 @@
   ["block",569,12],
   ["block",569,13],
   ["block",570,12],
-  ["block",570,13]
+  ["block",570,13],
+  "// tools/slidefix.js: spikes that block lazy slides of the built level",
+  ["spike",515,7,{}],
+  ["spike",2332.5,7,{}],
+  ["spike",2346.5,6,{}],
+  "// the orb at block 70 could be passed by a jump onto the one free block before the step (orbneed.js --all, 2026-12-24)",
+  ["spike",73,5,{}]
  ],
  "decochunk": {
   "route": "auto",
