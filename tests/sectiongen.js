@@ -40,7 +40,8 @@ if (!process.argv.includes("--quick")) { const LC = require("../tools/layoutchec
     // line ahead is far off: SYNC "how much to sync", the ship rides the song loosely); smoothswing 7 in 10: its gate turns are timed to the gate, and a flip that
     // would leave the swing's zone goes now
     // click by click: 0.9 of its clicks aim for a beat, and a fitted spike jump then moves by up to half a column (48 ms) to the middle of its window
-    ok(on >= (holds ? 0.75 : key === "my-mwz2haf0" ? 0.5 : key === "my-mwz1890c" ? 0.9 : key === "smoothswing" ? 0.7 : key === "smoothship" ? 0.5 : key === "steprobot" || key === "stepufo" ? 0.4 : /^step/.test(key) ? 0.7 : 1) * cs.length, `beats ${key}: ${on}/${cs.length} presses on half beats`); } }
+    // (the click by click robot 0.6: 0.69 of its hold ends over 8 seeds, a hold's end sits where the landing needs it)
+    ok(on >= (key === "steprobot" ? 0.6 : holds ? 0.75 : key === "my-mwz2haf0" ? 0.5 : key === "my-mwz1890c" ? 0.9 : key === "smoothswing" ? 0.7 : key === "smoothship" ? 0.5 : key === "stepufo" ? 0.4 : /^step/.test(key) ? 0.7 : 1) * cs.length, `beats ${key}: ${on}/${cs.length} presses on half beats`); } }
 // A SONG'S REAL HITS (tools/sectionbeats.js, from the committed knowledge/song_notes): the cube, ball and spider types put
 // every planned press on a note of Back On Track from 20 s, and the plans still clear
 if (REST) { const { songBeats } = require("../tools/sectionbeats.js"), CPS = 311.58 / 30, beats = songBeats("official_BackOnTrack", 20, 20 + 70 / CPS);

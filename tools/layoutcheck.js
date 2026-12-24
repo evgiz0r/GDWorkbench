@@ -96,6 +96,10 @@ function check(z) {
     for (const q of out.slides) { q.cells = q.pts.filter(([x, y, ry]) => ry != null && Math.abs(y - ry) >= 40).map(([x, y, ry]) => [Math.floor(x / 30 - S.x0), Math.floor(y / 30), Math.round(Math.abs(y - ry))])
       .filter(([c]) => c >= 2 && c < z.map[0].length - 2); delete q.pts; } } catch (e) { out.slides = []; }
   let d = null; try { d = DF.difficulty(w, { ok: true, events: ev }, { raw: true, route: false, planOnly: !!z.noNatural }); } catch (e) { d = null; }
+  // THE COST a person pays (tools/layoutstats.js tierOff puts it beside the tier asked): a ground piece's with the player's own
+  // windows -- the candidate's quick ones (planOnly) hold every later input still, and a ball right on its tier read 2-5x too hard
+  // (2026-12-24); a flying piece's quick score is within a tenth of the full one
+  let dc = d; if (z.noNatural && d && !/^(ship|wave|swing|ufo)/.test(z.mode)) try { dc = DF.difficulty(w, { ok: true, events: ev }, { raw: true, route: false }) || d; } catch (e) {}
   let tight = [];
   try { tight = require("../lib/windows.js").inputWindows(w, ev, p, z.noNatural ? { planOnly: true } : {}).filter(x => inSec(x.tick)).map(x => ({ col: +colOf(x.tick).toFixed(1), ms: Math.round((x.hi - x.lo + 1) / GD.PHYS.TPS * 1000), type: x.type }))
     .sort((a, b) => a.ms - b.ms).slice(0, 3); } catch (e) {}
@@ -155,7 +159,7 @@ function check(z) {
       const r2 = GD.solveAny(GD.makeWorld(objs, level.header));
       if (r2.ok) out.skips.push({ col: +(p.x / 30 - S.x0).toFixed(1), row: +(p.y / 30).toFixed(1), id: p.id }); } }
   out.mapHash = hashMap(z.map);
-  return Object.assign(out, { ok: true, presses, tight, attempts: d ? Math.round(10 ** d.logAttempts) : null, log: d ? +d.logAttempts.toFixed(2) : null, label: d ? DF.difficultyLabel(d.logAttempts) : null });
+  return Object.assign(out, { ok: true, presses, tight, attempts: d ? Math.round(10 ** d.logAttempts) : null, log: d ? +d.logAttempts.toFixed(2) : null, cost: dc ? +dc.logAttempts.toFixed(5) : null, label: d ? DF.difficultyLabel(d.logAttempts) : null });
 }
 
 if (require.main === module) {

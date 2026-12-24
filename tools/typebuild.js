@@ -1141,12 +1141,13 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // the 2x ship drop, asked hard, solved as Easy with 7-11 presses on every seed and flew ~1.2 s level): a seed whose route
       // flies level (tools/flatflight.js) or whose solve is 2+ tiers under the one asked is scored down
       const ff = c.ok && FLY.has(s.mode) ? require("./flatflight.js").flatOfRoute(c.route, B) : { share: 0 };
-      const LBL = ["Easy", "Normal", "Hard", "Harder", "Insane", "Extreme"], gap = c.ok ? LBL.indexOf(String(gt || tier).replace(/^./, x => x.toUpperCase())) - LBL.indexOf(c.label) : 0;
-      const under = c.ok && gap >= 2 && LBL.indexOf(c.label) >= 0 ? 20 * (gap - 1) : 0;
-      // ... and 2+ tiers OVER it the same (g181, Hellgate 1:34 v14 2026-12-19: every smooth ship asked Normal solved Insane, and
-      // only "under" was scored, so the build kept the Insane seeds without a word); soft, on the same scale
-      const over = c.ok && gap <= -2 && LBL.indexOf(c.label) >= 0 && LBL.indexOf(String(gt || tier).replace(/^./, x => x.toUpperCase())) >= 0 ? 60 * (-gap - 1) : 0;   // (20 -> 60, 2026-12-22: a ship asked easy won as Harder over four Easy / Normal ones, by 0.1 s of join)
-      if (ff.share > 0.1 || under || over) console.log(`   s${s.i} seed ${seed}:${ff.share > 0.1 ? ` flies level ${Math.round(ff.share * 100)}% of the way (-${Math.round(60 * ff.share)})` : ""}${under ? ` solves ${c.label}, ${gap} tiers under ${gt || tier} (-${under})` : ""}${over ? ` solves ${c.label}, ${-gap} tiers over ${gt || tier} (-${over})` : ""}`);
+      // (measured a second, as the generators are set: layoutstats.js tierOff; "under" past half the tier's difficulty, "over" past
+      // twice it, more the further off, so of two good seeds the one nearer its tier wins; nothing is too easy for easy)
+      // ... OVER it the same (g181, Hellgate 1:34 v14 2026-12-19: every smooth ship asked Normal solved Insane, and only "under" was
+      // scored, so the build kept the Insane seeds without a word), and three times as dear (a ship asked easy won as Harder, 2026-12-22)
+      const toff = c.ok ? require("./layoutstats.js").tierOff(c, gt || tier, s.secs) : null, lg = toff ? Math.log2(toff.x) : 0;
+      const under = lg < -1 && (gt || tier) !== "easy" ? Math.min(60, Math.round(20 * (-lg - 1))) : 0, over = lg > 1 ? Math.round(60 * (lg - 1)) : 0;
+      if (ff.share > 0.1 || under || over) console.log(`   s${s.i} seed ${seed}:${ff.share > 0.1 ? ` flies level ${Math.round(ff.share * 100)}% of the way (-${Math.round(60 * ff.share)})` : ""}${under ? ` plays ${toff.label}, ${toff.x.toFixed(2)}x of ${gt || tier}, too easy (-${under})` : ""}${over ? ` plays ${toff.label}, ${toff.x.toFixed(2)}x of ${gt || tier}, too hard (-${over})` : ""}`);
       const gs = c.ok ? PROF.time("seed scores", () => GS.score(GS.fromSection(z.map, c, s.mode, B, z), { tier: gt })) : null;
       const nd = c.ok && brief.needs !== false ? PROF.time("seed scores", () => { const nk = "needs1|" + memoKey(z); if (MEMO.has(nk)) return MEMO.get(nk);
         let v = null; try { const r = N_.ofCheck(c, z); v = r ? { n: r.n, total: r.total, list: r.list.filter(q => !q.error).map(q => ({ kind: q.kind, col: q.x == null ? null : +(q.x / 30 - c.x0).toFixed(1) })) } : null; } catch (e) { v = null; }
@@ -1178,7 +1179,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // improve the generator"): each seed's terms, one line as it goes, to local/genreject/results.jsonl; tools/genreject.js
       // ranks them per type so the worst moves into sectiongen
       try { const terms = [], add = (name, v) => { if (v) terms.push({ name, v: typeof v === "number" ? +v.toFixed(2) : v }); };
-        if (!c.ok) add("fail", String(c.why || "?")); add("empty ends", empty > 0.2 && empty); add("too easy", under); add("narrow corridor", narrow); add("empty corridor", emptyC); add("lazy slide", lazy);
+        if (!c.ok) add("fail", String(c.why || "?")); add("empty ends", empty > 0.2 && empty); add("too easy", under); add("too hard", over); add("narrow corridor", narrow); add("empty corridor", emptyC); add("lazy slide", lazy);
         add("facing spikes", (pz.lines || []).some(l => /pointing into a platform -> taken out/.test(l)) && 1); add("slide blocked", (pz.lines || []).filter(l => /spike on the (release|hold) slide/.test(l)).length);
         add("top hug", hug.penalty); add("floor ride", rideP); add("flat flight", ff.share > 0.1 && ff.share); add("seam in", seam); add("seam out", seamOut); add("spam", spam); add("flies around", around > 0.05 && around);
         add("low cps", c.ok && cpsOf(c) < floor && floor - cpsOf(c)); add("sparse", sparse); add("wave too open", open); add("tight", c.ok && c.tight && c.tight[0] && c.tight[0].ms < 60 && c.tight[0].ms); if (nd) for (const [k, v] of Object.entries(nd.n)) add("needs " + k, v);

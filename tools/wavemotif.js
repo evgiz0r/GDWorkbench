@@ -51,7 +51,7 @@ function make(o, X) {
   let q0 = hb; while (q0 > 2.9) q0 /= 2; while (q0 < 1.45) q0 *= 2;                                         // legs of 1.5-3 rows a unit, whatever the song
   // the deepest a dive may end: 1.9 rows up, or a little less when that is where a whole number of beats takes it (at 120 a minute the entry
   // row left one leg up and one down as the whole wave: every seed the same)
-  const deep = b0 + 0.34 - Math.floor((b0 + 0.34 - bandLo - 1.35) / q0) * q0, lo = bandLo + 0.34, low = Math.min(bandLo + 1.9, Math.max(bandLo + 1.35, deep - 0.01)), hi = H - 1.9, g = (o.gapRows ?? mix(2.3, 1.5));                          // rows of air to a tube's wall
+  const deep = b0 + 0.34 - Math.floor((b0 + 0.34 - bandLo - 1.35) / q0) * q0, lo = bandLo + 0.34, low = Math.min(bandLo + 1.9, Math.max(bandLo + 1.35, deep - 0.01)), hi = H - 1.9, g0 = (o.gapRows ?? mix(2.3, 1.5));                          // rows of air to a tube's wall
   const room = Math.max(5, Math.ceil(0.55 * CPS)), names = Array.isArray(o.motifs) && o.motifs.length ? o.motifs : null;
   const SPD = [["0.5x", 0.807, "0"], ["1x", 1, "1"], ["2x", 1.243, "2"], ["3x", 1.502, "3"], ["4x", 1.849, "4"]], bi = SPD.findIndex(q => Math.abs(q[1] - sp) < 0.02), HALF = { "0": 17, "1": 17, "2": 25.5, "3": 32.5, "4": 32.5 };
   const canFast = o.speedGates !== 0 && W >= 7.5 * CPS && (bi === 0 || bi === 1) ? { k: SPD[bi + 1][1] / SPD[bi][1], on: SPD[bi + 1][2], off: SPD[bi][2] } : null;
@@ -64,6 +64,7 @@ function make(o, X) {
   let best = null; const all = [], z5 = q => q.z.slide < 5; let good = 0;   // (most tries do not fit the length: 90 of them left 1-5 pieces to choose from)
   const slideOk = R() < 0.3, roomOk = W >= 55 && R() < 0.4;   // for the whole piece, not per try: the best try would nearly always have one
   for (let tryN = 0; tryN < 600; tryN++) { const form = FORMS[Math.floor(R() * FORMS.length)], idea = {};
+    const g = o.gapRows != null || o.byCost === false ? g0 : Math.max(0.95, g0 * [1, 0.85, 0.7, 1.15, 0.58][tryN % 5]);   // each try its own rows of air: the price below picks
     // ---- the flight: [column, row] corners and the motif of each stretch
     const fast = wantFast && R() < 0.5 ? { i: 1 + Math.floor(R() * 2), k: canFast.k } : null;
     const V = [[0, b0 + 0.34]], zones = []; let c = ph + Math.max(ph ? 0 : 1, Math.round((Math.min(room, 2.2 * Math.max(1, sp * 0.8)) - ph) / q0)) * q0; if (c < 1.2) c += q0; let y = b0 + 0.34, last = null, mi = 0, ok = true, slid = 0;
@@ -176,7 +177,15 @@ function make(o, X) {
   // 4, 2026-12-23)
   if (!best) return null;
   const near = all.filter(q => q.score <= best.score + 2 && q.z.slide <= Math.max(5, best.z.slide));
-  return near[Math.floor(R() * near.length)].z; }
+  // THE ONE AS HARD AS IT WAS ASKED (2026-12-24, tools/flyphrases.js `priced`): a random one of the good tries came out at 0.3 to 3 times the tier's
+  // difficulty. Each is flown in the real physics and priced, and an imperfect hand has to get through it (lib/flyhand.js)
+  const any = near[Math.floor(R() * near.length)].z; if (o.byCost === false) return any;
+  const { GD, SJ, PR } = X; if (!GD || !SJ || !PR) return any;
+  const FH = require("../lib/flyhand.js"), mode = SPD[bi < 0 ? 1 : bi][0], want = mix(0.04, 0.16);
+  return require("./flyphrases.js").priced({ GD, d, secs: W / CPS, to: Infinity, want: { mean: want, worst: 0.3 + want, free: 0.45 }, opts: near, walk: [{ z: any }],
+    make: k => { const p = PR.replay(Object.assign({}, k.z, { speedName: mode }), { GD, SJ }, { raw: true, every: 64 }); if (!p.ok || !p.events) return null;
+      const r = GD.run(p.world, p.events), a = r.path.findIndex(q => q.mode === "wave" && q.x >= p.x0), b = r.path.findIndex((q, i) => i > a && q.x >= p.x0 + W * 30); return { q: k.z, pen: 0.1 * Math.max(0, k.score - best.score), w: p.world, r: { path: r.path.slice(0, b < 0 ? undefined : b) }, run: r, a, b: b < 0 ? r.path.length - 1 : b, ev: p.events }; },
+    rate: u => FH.rate(GD, u.w, u.run, { mode: "wave", events: u.ev, a: u.a, b: u.b, trials: 10 }) }) || any; }
 // pits(rows) -> [[col, row, width], ...]: runs of up to three open cells standing right on a floor (hanging right under a roof) between two
 // upright sides; rows[r] = the map's row r as text, counted from the bottom
 function pits(rows) {

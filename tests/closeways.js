@@ -3,7 +3,7 @@
 "use strict";
 const assert = require("assert"), SG = require("../tools/sectiongen.js"), CW = require("../tools/closeways.js"), LS = require("../tools/layoutstats.js");
 const make0 = SG.make, quiet = f => { const l = console.log; console.log = () => {}; try { return f(); } finally { console.log = l; } };
-const CASES = [["stepball", "hard", 2, "orb"], ["stepcube", "insane", 2, "orb"], ["stepspider", "hard", 2, "deadend"], ["steprobot", "insane", 1, "deadend"]];
+const CASES = [["stepball", "hard", 2, "orb"], ["stepcube", "insane", 2, "orb"], ["stepspider", "insane", 2, "deadend"], ["steprobot", "insane", 1, "deadend"]];
 let had = 0;
 for (const [key, tier, seed, kind] of CASES) { const at = `${key} ${tier} ${seed}`, real = CW.closeWays; let raw = null;
   CW.closeWays = (k, z) => { if (z && z.planOk) raw = { k, map: z.map.slice(), presses: JSON.stringify(z.presses), before: CW.look(k, z, z.map) }; return real(k, z); };

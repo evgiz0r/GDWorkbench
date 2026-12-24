@@ -1846,6 +1846,12 @@ so every swing read Harder. `smoothfly.js` now gives 76 units at easy down to 30
 harder 2.3 (blend targets .35, .78, 1.12, 2.5). The ship's median over 6 seeds is 0.9 at normal and 1.3 at hard, the wave's 0.4-0.9 and
 0.7-1.0, so neither needs a row in knowledge/tier_calib.json (`tools/tiercalib.js sweep --types smoothship,smoothswing,motifwave`).
 
+**Priced, not only flyable (2026-12-24).** The walls opened step by step till the tier's hand could fly them, which was nearly always the first and
+tightest step, so ship and wave played alike at every tier. `tools/flyphrases.js` `priced(q)` now draws every width, prices its flight as v2 does, a
+second, and takes the nearest to the tier's cost (`targetCost(d)`, the middle of each tier in knowledge/tier_calib.json) that the hand can fly. A corridor
+over ~11 rows or past -14 of air pays extra (an empty hall). Faster stretches get more air (`smoothfly.js fastRoom`, `GDLM_FASTROOM=0` = off).
+`byCost: false` = the old walk. Got / asked: swing .84-.99 at normal and hard, ship .78-1.36, wave .5-1.3. Test `node tests/tierfit.js`.
+
 **The wave's beat and its seeds (2026-12-23).** typebuild hands a piece the beat as `beatCols` (columns a beat at that section's speed), not
 as `bpm`. `motifwave` read `bpm` only, so every wave in a built level ran at 120 a minute whatever its song; a new generator with beats
 takes both (tests/flyphrases.js "beatCols"). Its seeds also ended in the same piece: the best of 90 tries has one winner, and only a few

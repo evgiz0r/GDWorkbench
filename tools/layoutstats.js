@@ -63,6 +63,12 @@ function blendTargets() { if (BLEND) return BLEND; const LT = [0.15, Math.sqrt(0
   for (const L of Object.values(j)) { const h = (L.sections || []).map(q => q.cost / ((q.to - q.from) || 5)); if (h.length) (by[L.label] = by[L.label] || []).push(Math.max(...h)); }
   BLEND = LABELS.map((l, i) => [Math.sqrt(LT[i] * med(by[l] || []) * REF_SECS), l]); return BLEND; }
 function blendLabel(rate) { const v = Math.log(Math.max(1e-4, rate * REF_SECS)); return blendTargets().reduce((b, t) => Math.abs(Math.log(t[0]) - v) < Math.abs(Math.log(b[0]) - v) ? t : b)[1]; }
+// how far a checked piece (layoutcheck's c, secs long) is from the tier asked, on that scale: { x: got / target, label }. NOT
+// c.label: that reads a 5-7 s piece as a whole level, so a piece right on its tier came out one or two tiers under it and typebuild
+// threw it away as "too easy" (2026-12-24)
+function tierOff(c, tier, secs) { const cost = c && (c.cost != null ? c.cost : c.log), T = blendTargets().find(t => t[1].toLowerCase() === String(tier).toLowerCase());
+  if (cost == null || !T || !(secs > 0)) return null;
+  const rate = cost / secs; return { x: Math.max(1e-3, rate * REF_SECS / T[0]), label: blendLabel(rate) }; }
 function labelOfRate(rate) { const GD = require("./io.js").GD; Object.assign(GD, require("../lib/difficulty.js")); return GD.difficultyLabel(rate * REF_SECS); }
 // objects by kind (tools/designthemes.js sampleOf ids)
 const ORB = { 36: "yellow", 84: "blue", 1022: "green", 1333: "red", 1330: "black", 1704: "dash green", 1751: "dash pink" }, PAD = { 35: "yellow", 67: "blue", 1332: "red" };
@@ -230,7 +236,7 @@ function summary(rows, total) {
   L.push("", "## Worst sections", "", ...bad.slice(0, 25), "");
   return L.join("\n");
 }
-module.exports = { run, section, summary, labelOfRate, peakLabel, blendLabel, MODES, TIERS };
+module.exports = { run, section, summary, labelOfRate, peakLabel, blendLabel, tierOff, MODES, TIERS };
 
 if (require.main === module) {
   const OUT = path.resolve(arg("out", path.join(ROOT, "local", "layoutstats"))), RES = path.join(OUT, "results.jsonl"), SUM = path.join(OUT, "summary.md");
