@@ -133,18 +133,32 @@ function blockers(file, R, o = {}) {
 }
 // EVERY MODE, QUICK (g197, Evgeni 2026-12-21 on Hellgate v24's green ball orbs: "can be skipped"; check() above reads cube orbs
 // only, so nothing looked at a ball's): per orb the route takes, the orb taken out and lines of 0-2 short taps from 0.25 s before it
-// (REACH.back) to 0.85 s after; one that is still alive where the route is 1 s past the orb = a way without it. ~0.7 s an orb.
-const REACH = { back: 60, on: 200, step: 6, goal: 240 };
-// o.x0 / o.x1 (units): only the orbs there
+// (REACH.back) to 0.85 s after; one that is still alive where the route is 1 s past the orb = a way without it. ~1 s an orb on a long level.
+const REACH = { back: 60, early: 160, on: 200, step: 6, goal: 240, after: 72, hold: 108 };
+// AND LIVES ON (2026-12-24: the 1 s line itself says little, a player can be over it and falling into the spikes behind it): a way
+// counts when something still saves it 0.3 s (REACH.after) past the line -- the route's own later presses, nothing, a tap or a hold
+// AN EARLIER JUMP (REACH.early, 2026-12-24: a cube jumping 0.5 s before the orb's jump sailed over orb and pit both, stepcube insane
+// seed 1): the first tap may also come 0.67 .. 0.25 s before the orb, the route played as it is up to it; a cube or robot may hold that first press for 0.45 s (REACH.hold: jumping off the first thing it lands on)
+// o.x0 / o.x1 (units): only the orbs there; o.paths: the first way past a skippable orb as [x, y] points (tools/closeways.js)
 function skippable(objects, header, ev, o = {}) {
   const w = GD.playWorld(GD.makeWorld(objects, header)), P = GD.run(w, ev).path, out = [];
   for (const b of takenOrbs(objects, header, ev)) { if (o.x0 != null && b.o.x < o.x0 || o.x1 != null && b.o.x >= o.x1) continue; const k = b.k, from = Math.max(0, k - REACH.back), goal = GD.progressX(P[Math.min(P.length - 1, k + REACH.goal)]), w2 = GD.playWorld(GD.makeWorld(objects.filter(q => q !== b.o), header));
-    const pre = ev.filter(e => e.tick < k - REACH.back), T = []; for (let t = k - REACH.back; t < k + REACH.on; t += REACH.step) T.push(t);
-    const go = taps => { const p = GD.run(w2, [...pre, ...taps.flatMap(a => [{ type: "press", tick: a }, { type: "release", tick: a + 2 }])], { from, until: k + REACH.goal + 40 }).path; return { ok: p.length > 0 && GD.progressX(p[p.length - 1]) >= goal - 1, n: from + p.length - 1 }; };
-    let way = go([]).ok ? [] : null, n = way ? 1 : 0;
-    if (!way) for (const a of T) { const r = go([a]); if (r.ok) { n++; way = way || [a - k]; continue; } if (r.n <= a) break;
-      for (const a2 of T) { if (a2 < a + 12) continue; if (a2 >= r.n) break; if (go([a, a2]).ok) { n++; way = way || [a - k, a2 - k]; } } }
-    out.push({ block: +(b.o.x / 30).toFixed(1), x: +b.o.x, t: +(k / 240).toFixed(2), id: +b.o.id, mode: b.mode, needed: n < 3, ways: n, way: way && way.map(q => +(q / 240).toFixed(2)) }); }
+    const T = []; for (let t = k - REACH.back; t < k + REACH.on; t += REACH.step) T.push(t);
+    let pre = ev.filter(e => e.tick < k - REACH.back), at0 = from, held = 2;
+    const play = (taps, more, until) => { const p = GD.run(w2, [...pre, ...taps.flatMap((a, i) => [{ type: "press", tick: a }, { type: "release", tick: a + (i ? 2 : Math.min(held, taps.length > 1 ? taps[1] - a - 1 : held)) }]), ...more], { from: at0, until }).path; return { p, n: at0 + p.length - 1 }; };
+    const lives = (taps, at) => { const end = at + REACH.after, free = Math.max(at - 24, taps.length ? taps[taps.length - 1] + (taps.length > 1 ? 3 : held + 1) : 0), tap = (t, h) => [{ type: "press", tick: t }, { type: "release", tick: t + h }];
+      const own = ev.filter(e => e.tick >= free), more = [[], own[0] && own[0].type === "release" ? own.slice(1) : own]; for (let t = free; t < end - 12; t += 12) more.push(tap(t, 2), tap(t, end - t));
+      return more.some(m => { const q = play(taps, m, end); return q.n >= end || q.p.length && q.p[q.p.length - 1].done; }); };
+    const go = taps => { const { p, n } = play(taps, [], k + REACH.goal + 40), at = p.findIndex(s => GD.progressX(s) >= goal - 1); return { ok: at >= 0 && lives(taps, at0 + at), n }; };
+    let way = go([]).ok ? [] : null, n = way ? 1 : 0, keep = [pre, held];
+    const pairs = a => { const r = go([a]); if (r.ok) { n++; if (!way) { way = [a - k]; keep = [pre, held]; } return true; } if (r.n <= a) return false;
+      for (const a2 of T) { if (a2 < a + 12) continue; if (a2 >= r.n) break; if (go([a, a2]).ok) { n++; if (!way) { way = [a - k, a2 - k]; keep = [pre, held]; } } } return true; };
+    const pre0 = pre, first = () => { pre = pre0; at0 = from; for (const a of T) if (!pairs(a)) break;
+      for (let a = k - REACH.back - REACH.step; n < 3 && a > Math.max(12, k - REACH.early); a -= REACH.step) { pre = ev.filter(e => e.tick < a - 2); if (pre.length && pre[pre.length - 1].type === "press") continue; at0 = a - 2; pairs(a); } };
+    if (!way) { first(); if (n < 3 && /cube|robot/.test(b.mode)) { held = REACH.hold; first(); } }
+    [pre, held] = keep; at0 = Math.max(0, Math.min(from, way && way.length ? way[0] + k - 2 : from));
+    out.push({ block: +(b.o.x / 30).toFixed(1), x: +b.o.x, t: +(k / 240).toFixed(2), id: +b.o.id, mode: b.mode, needed: n < 3, ways: n, way: way && way.map(q => +(q / 240).toFixed(2)),
+      ...(o.paths && n >= 3 ? { path: play(way.map(q => q + k), [], k + REACH.goal).p.map(s => [s.x, s.y]) } : {}) }); }
   return out;
 }
 module.exports = { check, blockers, sweep, skippable };

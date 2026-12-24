@@ -4018,6 +4018,8 @@ function waveWins(key, z) { if (typeof window !== "undefined" || typeof require 
 function make(key, opts = {}) {
   let z = make0(key, opts);
   if (z && (z.changes || /^step(ball|spider|cube|robot)$/.test(key)) && module.exports.keepGrace) z = module.exports.keepGrace(key, z);   // (a size change inside a click-by-click piece: tools/stepgen.js)
+  // (an orb a later pass left a way round, a side way that kills late: tools/closeways.js closes them on the finished piece)
+  if (z && opts.closeWays !== false && !opts.draft && typeof window === "undefined" && typeof require === "function") z = require("./closeways.js").closeWays(key, z);
   if (!z || z.mode !== "wave" || z.dual || opts.waveFloor === false || opts._waveFloor || !z.planOk || typeof window !== "undefined") return z;
   let ms = waveWins(key, z), min = ms && ms.length ? Math.min(...ms) : null; if (min == null || min >= WAVE_FLOOR_MS) return z;
   for (let k = 1; k <= 3; k++) { const add = (+opts.clearAdd || 0) + 0.2 * k, q = make0(key, Object.assign({}, opts, { clearAdd: add, _waveFloor: true }));
@@ -4777,7 +4779,7 @@ function coverRides(key, r, LC2, winFloor = 0) {
     if (tight(t.m, roof, floor)) continue;
     r.map = t.m; r.path = path; r.rideCover = { roof: roof ? roofs.length : 0, floor: floor ? floors.length : 0 }; if (left.bare) r.bareRides = left.bare; else delete r.bareRides; return; }
   r.bareRides = q.bare; }
-module.exports = { waveWins, waveRoom, heldEntry, HELD_MODES, wallFill, closePrejumps, blockSlide, blockSlides, closeSlides, slidesOfPlan, SLIDE_OFF, calibTier, nearestTier, CALIB, ridesOf, coverRides, hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
+module.exports = { waveWins, playerWins, waveRoom, heldEntry, HELD_MODES, wallFill, closePrejumps, blockSlide, blockSlides, closeSlides, slidesOfPlan, SLIDE_OFF, calibTier, nearestTier, CALIB, ridesOf, coverRides, hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
 // click-by-click section types (tools/stepgen.js) register themselves in GEN; node only (the page bundle does not carry them yet)
 if (typeof require === "function" && typeof module !== "undefined" && module.exports && !(typeof window !== "undefined")) { try { require("./stepgen.js"); } catch (e) { if (process.env.STEPDBG) console.error(e); } }
 
