@@ -171,7 +171,9 @@ zoom of 0.82 / 0.88 came with an offset of 0, and GD's ship climbed to 299.3 whe
 above. With the rule the sim dies one tick after GD, same spot. The v18 wave above fits (roof 368), and so does RainbowRoad v10: its
 last offsets came with the zoom back at 1, so its roof was the plain one where he died. lib/physics.js offsetBand, `GDLM_BANDRETAKE=0`
 = old; `node tests/band_retake.js`; routecheck over the 68 levels with both triggers: only the sim-made speedrun copy of Snow Games
-newly breaks. **For builders:** never plan a flight that leans on the band's invisible roof or floor; put blocks or D tiles there.
+newly breaks. **For builders:** never plan a flight that leans on the band's invisible roof or floor; put blocks or D tiles there. And zoom back
+at the end of a flying piece with the 1913 alone: a 1916 of 0 beside it re-takes the band at 10 rows while he is still flying (1 smooth
+ship in 12 was thrown 60-100 units in one tick, 2026-12-24; `node tests/smoothship.js`).
 
 ## A zoom before a ship portal grows the band about its centre (Hellgate 1:34 v22 probe run, 2026-12-21)
 

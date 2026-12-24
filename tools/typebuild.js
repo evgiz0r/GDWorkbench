@@ -200,19 +200,17 @@ const capT = t => TIER_CAP && TRANK[t] > TRANK[TIER_CAP] ? TIER_CAP : t;
 // and a ceiling (Evgeni on GDLM 78 v10: the wave "too cps heavy compared to the rest ... the balance is wierd"): a seed over
 // CPS_CEIL x its tier's floor (a wave click weighing 1.3, a swing click 1.15, as the judge's "busy section") is scored down
 const CPS_CEIL = 1.4, CPS_W = { wave: 1.3, swing: 1.15 };
-const WAVE_TIER = { normal: "easy", hard: "normal", harder: "normal", extreme: "hard" }, WAVE_GAP = 7;
+const { MIN_PPS, WAVE_TIER, floorOf } = require("./partpace.js"), WAVE_GAP = 7;   // presses a second a part needs, by tier and mode
 // SHIP_TIER (Evgeni 2026-12-01 on TowerOfSkill v20: "the last ship in the tower is too hard"; tools/secbalance.js had it at 5x the
 // level's median cost a second, the hardest section of the level): a ship asked at extreme is generated at insane, like the fast
 // flying modes one tier down
 const SHIP_TIER = { extreme: "insane" };
 // a section played upside down outside the click-flip modes (ball / spider / swing flip on every press): built one tier down
 const isReverse = s => !!(s && (s.mode === "cube-ud" || (s.ud && !CLICKFLIP.has(s.mode))));
-const CPS_FLOOR = { easy: 1, normal: 1.2, hard: 1.5, harder: 1.8, insane: 1.9, extreme: 2 };   // insane added 2026-12-01 (it fell back to 1.2)
-// MIN_PPS (Evgeni 2026-12-01 on TowerOfSkill v19: "some sections have almost no clicks" -- 2 presses in 2.8-3.6 s, 0.55-0.72 a
+// MIN_PPS (tools/partpace.js; Evgeni 2026-12-01 on TowerOfSkill v19: "some sections have almost no clicks" -- 2 presses in 2.8-3.6 s, 0.55-0.72 a
 // second, at hard to insane): the fewest presses a second a section's solve may need for its tier; under it a seed is scored down
 // hard ("sparse"), and towergen tries a floor again at a busier pace. tools/clickdensity.js checks finished levels.
 const DEAD_GAP = { easy: 1.9, normal: 1.5, hard: 1.35, harder: 1.25, insane: 1.15, extreme: 1.05 };   // the longest press-to-press gap inside a section, s
-const MIN_PPS = { easy: 0.5, normal: 0.7, hard: 0.9, harder: 1.05, insane: 1.2, extreme: 1.4 };
 const GATE_DX = 12, JOIN_CORR = 4;   // JOIN_CORR: columns of roof + floor before a gate out of a flying mode   // units between the overlapping portals of one gate (speed, gravity, mode)
 // section types whose portals never move (the path is the only way through: Evgeni 2026-11-30)
 const STATIC_PORTAL_TYPES = new Set(["closecube", "staircase", "my-mwz1637w"]);
@@ -855,7 +853,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     // press at ~3 points beside 80 for a patch, so the calmer seeds won and v25 had v24's clicks: with a pace asked each press a second
     // short of it costs PACE_W
     const paceAsk = (s.pace || brief.pace || 1) * ((s.design && s.design.pace) || 1), PACE_W = 400;
-    const floor = CPS_FLOOR[(s.type === "wave" || s.type === "motifwave") ? (WAVE_TIER[s.tier] || s.tier) : s.tier] || 1.2, cpsOf = c => c.ok ? c.presses / Math.max(1, s.secs) : 0;
+    const floor = floorOf(s.mode, s.tier, s.type), cpsOf = c => c.ok ? c.presses / Math.max(1, s.secs) : 0;
     const preZ = new Map(), polished = new Map(), gz = new Map(); let rank = null, jnGuess = null, DRAFT = false; const EO0 = new Map(ENTRY_OFF);
     const rankSeeds = (genBoth, genBoth0, runTwice) => { const pool = Math.max(nSeeds, brief.seedPool ?? (/^step/.test(s.type) ? STEP_POOL : RUN_PLAN.has(s.type) ? 8 : 16)), ids = [...Array(pool).keys()];
       if (pin || s.seed != null || o.dry || brief.match === false || (!prev && !secs[si + 1])) return ids;

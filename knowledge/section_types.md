@@ -1795,7 +1795,8 @@ roof bulging down and the floor up round the portal.
   tier slope, now and then a level leg), flown tick by tick (hold while the line ahead is above, a dwell before switching, so
   a climb is one long hold and a dive one long release); gates on level legs, portals where the flight crosses. The legs'
   span sets a ZOOM (0.75-1) put 1.5 columns before the ship portal with a camera offset 0 at the same x (zoomcentre leaves the
-  pair alone), so GD's band is 10 / z rows; back to 1 at the end. Corridor consistent, centre window 0.6-0.9 column (it follows
+  pair alone), so GD's band is 10 / z rows; back to 1 at the end by the zoom alone (no camera offset there: it re-takes the band and
+  threw the ship 60-100 units in one tick, 2026-12-24). Legs get shorter with the tier (1.35 + 0.9 x tier; `legs` sets it by hand). Corridor consistent, centre window 0.6-0.9 column (it follows
   each leg). Numbers (cloud, 80 columns): 15 / 15 clear easy .. extreme, 10-21 holds, longest 4-7.6 columns, up and down over
   4.4-9.3 rows, corridor 2.2-3.9 rows, 3-5 s a piece; test `node tests/smoothship.js`. Open: in GD, whether the band really is
   10 / z with the zoom eased in before the portal (lab GDLM 117, tools/smoothlab.js), the page version.

@@ -14,7 +14,8 @@
 // ZOOM: when the legs want more rows than the 10-row ship band holds, the piece zooms out (1913, 0.75-0.95) a column and a
 // half before its ship portal, with a camera offset of 0 at the same x (tools/zoomcentre.js leaves a hand-made pair alone),
 // so GD's band -- set at the portal, at the zoom's target -- is 10 / z rows tall, grown about its centre (2026-12-21 probe run) (lib/physics.js offsetBand; knowledge/camera_gd.md); back to 1
-// at the piece's end.
+// at the piece's end, by a zoom with NO offset beside it: an offset takes the band again at 10 rows, which threw a ship flying high in the
+// taller band 1.5 rows down in one tick, one piece in twelve (2026-12-24; a zoom alone leaves the band as it is).
 // THE WALLS: tools/smoothfly.js curvedWalls, consistent: a centre line (the path's middle smoothed over ~0.8 column, so the
 // corridor follows each leg) with the walls one fixed gap apart; drawn as flat deco, hidden saws as the hitbox.
 "use strict";
@@ -84,7 +85,7 @@ function make(o, X) {
   const portals = []; let zoomX = null;
   const zoomObjs = () => zoomX == null || z === 1 ? [] : [
     { id: 1913, x: zoomX, y: 15, rot: 0, props: { 371: String(z), 10: "0.4", 30: "2" } }, { id: 1916, x: zoomX, y: 45, rot: 0, props: { 29: "0", 10: "0.4", 30: "2" } },
-    { id: 1913, x: (W - 1) * 30, y: 15, rot: 0, props: { 371: "1", 10: "0.4", 30: "2" } }, { id: 1916, x: (W - 1) * 30, y: 45, rot: 0, props: { 29: "0", 10: "0.4", 30: "2" } }];
+    { id: 1913, x: (W - 1) * 30, y: 15, rot: 0, props: { 371: "1", 10: "0.4", 30: "2" } }];
   const world = (dr = 0) => { const G0 = grid(W, H); G0.box(0, 1, 0, e - 1 + dr); G0.put(W - 1, H - 1, LET[base]);
     for (const [c, r, ch] of portals) { if (ch === "G" || ch === "N") { for (let q = r - 1; q <= r + 1; q++) if (q >= 0 && q < H) G0.put(c, q, ch); } else G0.put(c, r, ch); }
     const zz = { map: G0.rows(), mode: "ship", presses: [], free: zoomObjs() }; for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) zz[kx] = o[kx]; const L = PR.level(zz, SJ); return { w: GD.makeWorld(L.objects, header), L }; };
@@ -105,6 +106,10 @@ function make(o, X) {
   // ---- the target line: legs
   // o.legs: how steep, so how short, a leg is -- more holds and releases for the same height (Evgeni 2026-12-23: "more
   // holds/releases in ship/wave as we said"; 1 = before)
+  // BY TIER (2026-12-24): the flight was the same at every tier, 1.0-1.5 presses a second from Easy to Insane, where the ships of newer popular
+  // levels take 1.56 (knowledge/levels/play_flow.json). Shorter climbs and dives from Normal up, Easy as before
+  // (tools/flybench.js on the beat, Hard: 1.04 -> 1.43 presses a second over 4.9 rows; real ships 4.5 rows. A steeper 1.3 halved the climbs.)
+  const legsOf = o.legs ?? Math.min(2.8, 1.35 + 0.9 * Math.max(0, d));
   const pts = [[0, clamp(s.y, yMin, yMax)], [2, clamp(s.y, yMin, yMax)]];
   const gateNear = c => gates.some(g => c > g.c - 2.2 && c < g.c + 2.2);
   let c = 2, y = pts[1][1], dir = R() < 0.5 ? 1 : -1; const levels = [];   // levels: the middles of the windows' level runs
@@ -115,7 +120,7 @@ function make(o, X) {
     const lo = Math.max(yMin, y - span * 30), hi = Math.min(yMax, y + span * 30);
     const want = Math.max(1.5, R() * span) * 30 * dir; let ny = clamp(y + want, lo, hi);
     if (Math.abs(ny - y) < 45) { dir = -dir; ny = clamp(y + Math.max(1.5, R() * span) * 30 * dir, lo, hi); }
-    const slope = Math.min(1.15, mix(0.45, 0.85) * (o.legs ?? 1.35) * (0.75 + R() * 0.5)), len = Math.abs(ny - y) / 30 / slope;
+    const slope = Math.min(1.15, mix(0.45, 0.85) * legsOf * (0.75 + R() * 0.5)), len = Math.abs(ny - y) / 30 / slope;
     let nc = c + len; const g = gates.find(q => q.c - 2.2 > c && q.c - 2.2 < nc); if (g) { nc = g.c - 2.2; ny = y + (ny - y) * (nc - c) / len; }
     c = nc; y = ny; pts.push([c, y]); dir = -dir; }
   const target = cc => { if (cc <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (cc <= pts[i][0]) { const [a, ya] = pts[i - 1], [b, yb] = pts[i]; return ya + (yb - ya) * (cc - a) / Math.max(1e-6, b - a); } return pts[pts.length - 1][1]; };
@@ -124,7 +129,7 @@ function make(o, X) {
   // switch of the button is made on the tick after which the ship just reaches the next height. So a leg is as quick as the ship can
   // fly it (2 rows in half a second) and the number of holds and releases is set by how high the legs are. A gravity gate stands
   // where the next switch is due and turns the ship with no press; a speed gate stands on a turn.
-  const flyTurns = () => { const clone = q => GD.cloneState(q), quick = 1 / Math.max(0.6, (o.legs ?? 1.35) / 1.35);
+  const flyTurns = () => { const clone = q => GD.cloneState(q), quick = 1 / Math.max(0.6, legsOf / 1.35);
     let up = true, on = false, yT = null, phN = null, mid = 0, drift = 1, n = 0, lastT = -99; const lim = y => clamp(y, yMin, yMax);
     // the height the ship turns at if the push turns round after `wait` ticks, and where
     const ext = (q0, wait) => { const q = clone(q0); let pr = on; const st = h => { GD.step(Wd.w, q, { press: h && !pr, held: h }); pr = h; }; for (let k = 0; k < wait && !q.dead; k++) st(up === q.grav > 0); let y = q.y;
