@@ -1,0 +1,7 @@
+GDLM 123 turning tower, round four (something happens in every time), PC, probe mod, 2026-12-24, commit 26a89ba
+cleared on the first attempt at tick 38668 (161.1 s), 228 presses; loaded in 850 ms (149,745 objects); 60 fps in all 14 stretches, 1% low 52-58, the 45 slow frames all beside the 45 pictures
+game vs sim: x the same within 0.0001 unit; biggest height gap 1.64 units at 45.07 s (robot)
+45 pictures: no scene missing, white or mirrored; the counter whole in all of them; nothing over the player; the end sign whole
+fixed after it, drawing only (not shot again): planets, space clouds and the moon showed the pieces they are made of while fading or see-through (now solid, and they glide in);
+tentacles with cut-off feet over the water; the dragon's back spikes off its back; a loose plank on the ship; the astronaut behind the counter; invaders in the player's green
+left as it is (short moments): a rock over a camper at 26.1 s; the dragon's tail behind the castle at 56.0 s; the counter over a biplane at 87.3 s
