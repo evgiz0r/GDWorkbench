@@ -1,0 +1,46 @@
+// node tests/gd_rules_mains.js -- rules read off the main levels played in real GD (2026-12-24), each on a small level of its own, so they
+// hold where the player's level files are not at hand (tests/gdruns.js has the real runs): PHYSICS.md "What the main levels played in GD showed"
+"use strict";
+const assert = require("assert"), { GD } = require("../tools/io.js");
+const o = (id, x, y, p, f) => Object.assign({ id, x, y, rot: 0, flipX: false, flipY: false, props: p || {} }, f);
+const end = o(1, 3300, 615), run = (objs, ev = [], hdr = {}) => { const r = GD.run(GD.makeWorld(objs, hdr), ev); return { path: r.path, dead: r.dead, x: r.path[r.path.length - 1].x, why: r.why }; };
+const near = (a, b, e, m) => assert(Math.abs(a - b) <= e, `${m}: ${a}, wanted ${b}`);
+
+{ // spawn remap (1268 key 442): the moves written for group 100 move group 494 when they are spawned with "100.494"
+  const lev = remap => { const objs = [o(1268, 100, 300, Object.assign({ 51: "7" }, remap ? { 442: "100.494" } : {})),
+    o(901, 0, 300, { 57: "7", 62: "1", 87: "1", 51: "100", 28: "0", 29: "300", 10: "0" }), o(8, 700, 15, { 57: "494" }), o(8, 900, 315, { 57: "100" }), end]; return run(objs); };
+  const plain = lev(false), swapped = lev(true);
+  assert(plain.dead && plain.x < 720, "without the remap the spike of group 494 stays in the way");
+  assert(!swapped.dead, "with it the spike is lifted away, and group 100 stays up: " + swapped.why); }
+
+{ // the H block (1859): a head stops where the BOX meets the underside, not where the small kill box does
+  const roof = []; for (let x = 105; x < 600; x += 30) roof.push(o(1, x, 75), o(1859, x, 60, { 128: "1", 129: "1" }));
+  const r = run([...roof, end], [{ tick: 50, type: "press" }, { tick: 60, type: "release" }], "kA4,0");
+  assert(!r.dead || r.x > 600, "it lives under the ceiling: " + r.why);
+  const top = Math.max(...r.path.filter(s => s.x < 560).map(s => s.y));
+  near(top, 45, 0.01, "the cube's middle stops 15 under the ceiling (bottom 60)"); }
+
+{ // spike slopes (363 ...): the slope skins made of spikes kill where a plain slope carries the player
+  const hill = id => run([o(id, 315, 15), end]);
+  assert(!hill(1338).dead || hill(1338).x > 330, "a plain slope is ridden");
+  const k = hill(363); assert(k.dead && k.why === "spike slope" && k.x < 345, "a spike slope kills: " + k.why); }
+
+{ // the upside-down swing rides a falling ceiling slope 15 / cos(angle) under its line with vy 0 (Dash, ticks 5165-5188)
+  const X = 1215, objs = [o(1933, 300, 30)];
+  for (let x = 315; x < X; x += 30) objs.push(o(1, x, 225));
+  for (let i = 0; i < 3; i++) objs.push(o(1338, X + 30 * i, 195 - 30 * i, {}, { flipY: true }));
+  for (let x = X + 90; x < 3000; x += 30) objs.push(o(1, x, 135));
+  objs.push(end);
+  const p = run(objs, [{ tick: 300, type: "press" }, { tick: 310, type: "release" }]).path;
+  const on = p.filter(s => s.mode === "swing" && s.grav === -1 && s.x > X + 5 && s.x < X + 60);
+  assert(on.length > 20, "the swing is on the slope upside down: " + on.length);
+  for (const s of on) near(s.y, 210 - (s.x - X + 15) - 15 / Math.cos(Math.PI / 4), 0.05, "under the line at x " + s.x.toFixed(1)); }
+
+{ // a thin line stood on end (468) at a rising slope's foot is not landed on, the run goes as without it; one in the open is (Geometrical
+  // Dominator, ticks 14916 and 13000)
+  const lev = (post, X) => { const objs = [o(12, 30, 15), o(111, 60, 15)];
+    for (let i = 0; i < 3; i++) objs.push(o(1338, X + 15 + 30 * i, 75 + 30 * i));
+    if (post) objs.push(o(468, X, 45, {}, { rot: 90 }));
+    return run([...objs, end], [60, 90, 115]).path.map(s => s.y.toFixed(3)).join(); };
+  for (let X = 328; X < 358; X += 4) assert.equal(lev(true, X), lev(false, X), "the post at the slope's foot changes nothing, foot at x " + X); }
+console.log("ok: the rules read off the main levels hold on small levels");

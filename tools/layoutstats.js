@@ -58,7 +58,9 @@ function peakLabel(rate) { for (const [c, l] of peakCuts()) if (rate < c) return
 // the BLEND scale (knowledge/tier_calib.json scale "blend", tools/tiercalib.js targets): per label the geometric middle of the
 // 85 s level band's middle and the mains' hardest-5 s median; a section gets the label whose target is nearest in log
 let BLEND = null;
-function blendTargets() { if (BLEND) return BLEND; const LT = [0.15, Math.sqrt(0.25 * 0.47), Math.sqrt(0.47 * 0.7), Math.sqrt(0.7 * 1.45), Math.sqrt(1.45 * 3.4), 5];
+const GDCUTS = () => require("../lib/difficulty.js").DIFF_V2.CUTS.map(c => c[0]);
+function blendTargets() { if (BLEND) return BLEND; const C = GDCUTS(), g = (a, b) => Math.sqrt(a * b),
+    LT = [0.6 * C[0], g(C[0], C[1]), g(C[1], C[2]), g(C[2], C[3]), g(C[3], C[4]), 1.47 * C[4]];   // the middle of each label's band
   const j = require("../knowledge/mains/hard.json").levels, by = {};
   for (const L of Object.values(j)) { const h = (L.sections || []).map(q => q.cost / ((q.to - q.from) || 5)); if (h.length) (by[L.label] = by[L.label] || []).push(Math.max(...h)); }
   BLEND = LABELS.map((l, i) => [Math.sqrt(LT[i] * med(by[l] || []) * REF_SECS), l]); return BLEND; }
@@ -240,7 +242,7 @@ function summary(rows, total) {
   L.push("", "## Worst sections", "", ...bad.slice(0, 25), "");
   return L.join("\n");
 }
-module.exports = { run, section, genOpts, summary, labelOfRate, peakLabel, blendLabel, tierOff, MODES, TIERS };
+module.exports = { run, section, genOpts, summary, labelOfRate, peakLabel, blendLabel, blendTargets, tierOff, MODES, TIERS };
 
 if (require.main === module) {
   const OUT = path.resolve(arg("out", path.join(ROOT, "local", "layoutstats"))), RES = path.join(OUT, "results.jsonl"), SUM = path.join(OUT, "summary.md");

@@ -6,6 +6,7 @@
 //   node tools/gdruns.js <n> --at 480-490        both runs side by side
 // Files: knowledge/mains/gdruns/NN.tsv.gz (else local/mains/gdruns/): "# {json: level, outcome, tick, events}", then a row a tick
 // (tick x y vy mode gravity mini speed held). y is GD's (90 above ours); row n is the sim's step n - 1.
+// NN.p2.tsv.gz: the second player of a dual stretch (tick x y vy mode gravity mini ground), compared where the sim is dual too.
 // The levels themselves come from local/ (tools/difficulty_solve.js levelText), never from git.
 const fs = require("fs"), path = require("path"), zlib = require("zlib");
 const { GD } = require("./io.js");
@@ -27,7 +28,25 @@ function load(n) {
     if (c.length < 9 || !/^\d/.test(c[0])) continue;
     rows[+c[0] - 1] = { x: +c[1], y: +c[2] - 90, vy: +c[3], mode: c[4], grav: +c[5] > 0 ? 1 : -1, mini: c[6] === "1", sp: +c[7], held: c[8] === "1" };
   }
-  return Object.assign(head, { rows });
+  return Object.assign(head, { rows, rows2: load2(n) });
+}
+
+function load2(n) {
+  const f = DIRS.map(d => path.join(d, two(n) + ".p2.tsv.gz")).find(p => fs.existsSync(p));
+  if (!f) return null;
+  const rows = [];
+  for (const l of zlib.gunzipSync(fs.readFileSync(f)).toString().split("\n")) {
+    const c = l.split("\t");
+    if (/^\d/.test(c[0])) rows[+c[0] - 1] = { x: +c[1], y: +c[2] - 90, vy: +c[3], mode: c[4], grav: +c[5] > 0 ? 1 : -1, mini: c[6] === "1" };
+  }
+  return rows;
+}
+
+// the second player's partings, as `partings` counts the first's
+function partings2(sim, run, jump = 0.3, all = false) {
+  if (!run.rows2) return [];
+  const two = { path: sim.path.map(s => s.p2 || null) };
+  return partings(two, Object.assign({}, run, { rows: run.rows2 }), jump, all);
 }
 
 function world(n) {
@@ -69,7 +88,7 @@ function compare(n) {
   return { run, w, sim };
 }
 
-module.exports = { list, load, world, compare, partings };
+module.exports = { list, load, world, compare, partings, partings2 };
 
 if (require.main === module) {
   const A = process.argv.slice(2), opt = k => { const i = A.indexOf("--" + k); return i < 0 ? undefined : A[i + 1]; };
@@ -85,6 +104,8 @@ if (require.main === module) {
     const P = partings(sim, run, +(opt("jump") || 0.3), A.includes("--all")), f = P[0];
     console.log(`${two(n)}  game ${run.outcome}${run.outcome === "died" ? " " + run.tick : ""}, sim ${sim.dead ? "dies " + (sim.path.length - 1) : "clears"}; `
       + (f ? `${P.length} partings, first at tick ${f.t} (block ${(f.gd.x / 30).toFixed(1)}, ${f.gd.mode}): ${f.dx.toFixed(2)}, ${f.dy.toFixed(2)}` : "no parting"));
-    if (A.includes("--all")) for (const p of P) console.log(`   ${p.t}  sim ${showSim(p.sim)} | game ${show(p.gd)}`);
+    const Q = partings2(sim, run, +(opt("jump") || 0.3), A.includes("--all"));
+    if (run.rows2) console.log(`    second player: ${Q.length ? `${Q.length} partings, first at tick ${Q[0].t}` : "no parting"}`);
+    if (A.includes("--all")) for (const p of P.concat(Q)) console.log(`   ${p.t}  sim ${showSim(p.sim)} | game ${show(p.gd)}`);
   }
 }
