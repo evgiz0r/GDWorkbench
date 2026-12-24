@@ -9,11 +9,14 @@
 //           completely"). tools/deadend.js.
 // So the finished piece is asked once more, and a way that is left gets a hazard on it, one at a time: first the ones the piece had
 // there itself (z.map0), then a spike on a surface the way touches, then a small saw in its air. A hazard stays only while the plan
-// clears, no transition loses its grace (tools/gengrace.js), no press's window gets under WIN_MS or its own, and less is open than
+// clears, no transition loses its grace (tools/gengrace.js), no press's window gets under WIN_MS (more at Easy / Normal, LEAST) or its own, and less is open than
 // before. z.waysClosed = hazards added, z.waysLeft = { orb, deadend } still open. closeWays runs in sectiongen's make() for every piece
 // of a ground mode (opts.closeWays: false = off). The study below streams a line per piece that had one; exit 1 when an orb is left.
 "use strict";
 const ORB = /[YBEOFQM↗↘]/, HAZ = /[\^vijmnoqs]/, ROUNDS = 4, TRIES = 14, BUDGET = 4000, WIN_MS = 60;
+// the least a window may be narrowed to, by the tier asked for: a saw over a jump took a Normal cube's 96 ms spike jump to 63 ms, most
+// of the piece's difficulty in one click (2026-12-24, g277)
+const LEAST = { easy: 130, normal: 90 }, leastOf = z => { const o = z.opts || {}, k = o.knobD; return LEAST[o.askedTier || o.tier] || (k == null ? WIN_MS : k < 0.2 ? LEAST.easy : k < 0.6 ? LEAST.normal : WIN_MS); };
 
 function look(key, z, map) {
   const { GD } = require("./io.js"), PR = require("../lib/planreplay.js"), SJ = require("../lib/scenejoin.js"), q = Object.assign({}, z, { key, map });
@@ -42,13 +45,13 @@ function closeWays(key, z) {
   if (!z || !z.map || !z.presses || !z.presses.length || !z.planOk || z.dual || !/^(cube|ball|robot|spider)$/.test(z.mode || "")) return z;
   let cur; try { cur = look(key, z, z.map); } catch (e) { return z; } if (!cur || !cur.n) return z;
   const SG = require("./sectiongen.js"), GG = require("./gengrace.js"), t0 = Date.now(), H = z.map.length, fails = map => { try { const f = GG.check(Object.assign({}, z, { map })); return f ? f.length : 99; } catch (e) { return 99; } };
-  const wins = map => SG.playerWins(key, Object.assign({}, z, { map })), grace0 = fails(z.map); let w0 = null, map = z.map, n = 0;
+  const wins = map => SG.playerWins(key, Object.assign({}, z, { map })), grace0 = fails(z.map), least = leastOf(z); let w0 = null, map = z.map, n = 0;
   for (let round = 0; cur.n && round < ROUNDS * cur.list.length && Date.now() - t0 < BUDGET; round++) { let best = null;
     for (const o of cur.list) { const way = o.path.map(cur.cell), col0 = cur.cell([o.x, 0])[0];
       for (const [c, r, ch] of spots(z, map, cur.path, way, col0).slice(0, TRIES)) { if (Date.now() - t0 > BUDGET) break;
         const m2 = map.map((l, i) => i === H - 1 - r ? l.slice(0, c) + ch + l.slice(c + 1) : l), g = look(key, z, m2); if (!g || g.n >= (best ? best.g.n : cur.n)) continue;
         if (fails(m2) > grace0) continue;
-        if (!w0) w0 = wins(z.map); const w = w0 && wins(m2); if (w && (w.length !== w0.length || w.some((ms, i) => ms < Math.min(w0[i], WIN_MS) - 1))) continue;
+        if (!w0) w0 = wins(z.map); const w = w0 && wins(m2); if (w && (w.length !== w0.length || w.some((ms, i) => ms < Math.min(w0[i], least) - 1))) continue;
         best = { m2, g, at: [c, r, ch] }; if (!g.n) break; }
       if (best) break; }
     if (!best) break; map = best.m2; cur = best.g; n++; if (process.env.WAYSDBG) console.error("closeways", key, best.at.join(","), "left", cur.n); }

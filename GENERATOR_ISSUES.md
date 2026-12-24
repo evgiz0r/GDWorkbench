@@ -64,19 +64,19 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 31. [play-test] no grace after a portal -- 8: 2 report(s) (g178-hcc, g179-rdl), 2 not fixed at the source; gengrace sweep, gengrace sweep + GDLM 110 v13 build
 32. [play-test] edge press -- 8: 2 report(s) (g183-q1z, g231-orb), 2 not fixed at the source; GDLM 110 hellgate 90 v14, GDLM 121 hellgate full
 33. [play-test] bare hazards -- 7: 2 report(s) (g001, g022-utm), 2 not fixed at the source; TowerOfSkill v13, TowerOfSkill v22
-34. [thrown] empty ends -- 7: 70% of 53242 seeds; wave 50%, my-mwz1s7po 77%, flappy 71%
-35. [thrown] low cps -- 6.5: 65% of 53242 seeds; my-mwz1s7po 90%, my-mwzejbmf 92%, my-mwz1637w 73%
-36. [play-test] hard ships -- 6: 3 report(s) (g008, g018, g017), 1 not fixed at the source; ThumperJumper v2, ThroughHell v5.17, TowerOfSkill preview ship
-37. [play-test] click too free -- 6: 6 report(s) (g050-cjx, g052-9co, g053-z2w, g054-xzi, g055-qzv, g056-uq1), 0 not fixed at the source; GDLM 101 hellgate regen
-38. [play-test] orb skip -- 6: 3 report(s) (g063-j3e, g064-gg8, g077-hcg), 1 not fixed at the source; all generated, layout lab 1 (robot platforms)
-39. [play-test] weird structures -- 6: 2 report(s) (g242-qrk, g248-41h), 2 not fixed at the source; GDLM 121 hellgate full
-40. [play-test] indicators -- 5: 2 report(s) (g004, g014), 1 not fixed at the source; ThroughHell v5.11
-41. [play-test] bare blocks -- 5: 2 report(s) (g019, g020), 1 not fixed at the source; ThroughHell v5.17
-42. [play-test] join holes -- 5: 2 report(s) (g064-16i, g260-dhv), 1 not fixed at the source; GDLM 103, GDLM 130 three flyers
-43. [play-test] orbs -- 5: 2 report(s) (g079-wrd, g090-qtc), 1 not fixed at the source; layout lab, layout stats (tools/layoutstats.js)
-44. [play-test] prejump -- 5: 2 report(s) (g128-zna, g130-wqt), 1 not fixed at the source; GDLM 110 hellgate 90 v9
-45. [play-test] build time -- 5: 2 report(s) (g138-b85, g161-dju), 1 not fixed at the source; GDLM 110 hellgate 90 v11, GDLM 110 hellgate 90 v12
-46. [play-test] difficulty -- 5: 2 report(s) (g253-rob, g254-spk), 1 not fixed at the source; GDLM 131 flow lab
+34. [play-test] difficulty -- 7: 4 report(s) (g253-rob, g254-spk, g275-gmj, g277-bfe), 1 not fixed at the source; GDLM 131 flow lab, generator study 2026-12-24
+35. [thrown] empty ends -- 7: 70% of 53242 seeds; wave 50%, my-mwz1s7po 77%, flappy 71%
+36. [thrown] low cps -- 6.5: 65% of 53242 seeds; my-mwz1s7po 90%, my-mwzejbmf 92%, my-mwz1637w 73%
+37. [play-test] hard ships -- 6: 3 report(s) (g008, g018, g017), 1 not fixed at the source; ThumperJumper v2, ThroughHell v5.17, TowerOfSkill preview ship
+38. [play-test] click too free -- 6: 6 report(s) (g050-cjx, g052-9co, g053-z2w, g054-xzi, g055-qzv, g056-uq1), 0 not fixed at the source; GDLM 101 hellgate regen
+39. [play-test] orb skip -- 6: 3 report(s) (g063-j3e, g064-gg8, g077-hcg), 1 not fixed at the source; all generated, layout lab 1 (robot platforms)
+40. [play-test] weird structures -- 6: 2 report(s) (g242-qrk, g248-41h), 2 not fixed at the source; GDLM 121 hellgate full
+41. [play-test] indicators -- 5: 2 report(s) (g004, g014), 1 not fixed at the source; ThroughHell v5.11
+42. [play-test] bare blocks -- 5: 2 report(s) (g019, g020), 1 not fixed at the source; ThroughHell v5.17
+43. [play-test] join holes -- 5: 2 report(s) (g064-16i, g260-dhv), 1 not fixed at the source; GDLM 103, GDLM 130 three flyers
+44. [play-test] orbs -- 5: 2 report(s) (g079-wrd, g090-qtc), 1 not fixed at the source; layout lab, layout stats (tools/layoutstats.js)
+45. [play-test] prejump -- 5: 2 report(s) (g128-zna, g130-wqt), 1 not fixed at the source; GDLM 110 hellgate 90 v9
+46. [play-test] build time -- 5: 2 report(s) (g138-b85, g161-dju), 1 not fixed at the source; GDLM 110 hellgate 90 v11, GDLM 110 hellgate 90 v12
 47. [thrown] too easy -- 4.4: 44% of 53242 seeds; opencube 96%, my-mwz8kaem 74%, ball 79%
 48. [play-test] g027-qr3 -- 4: 1 report(s) (g027-qr3), 1 not fixed at the source; ThumperJumper v3.7
 49. [play-test] g028-zg8 -- 4: 1 report(s) (g028-zg8), 1 not fixed at the source; TowerOfSkill-GDWB
@@ -292,29 +292,30 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 259. [play-test] loose pieces -- 1: 1 report(s) (g269-kaz), 0 not fixed at the source; GDLM 121 hellgate full
 260. [play-test] tier -- 1: 1 report(s) (g268-p56), 0 not fixed at the source; stepasked sweep
 261. [play-test] hazards -- 1: 1 report(s) (g270-880), 0 not fixed at the source; GDLM 121 hellgate full
-262. [thrown] seam in -- 0.9: 9% of 53242 seeds; wave 16%, my-mwzejbmf 15%, my-mwz7nxue 14%
-263. [thrown] needs deadend -- 0.8: 8% of 53242 seeds; stepspider 51%, flappy 17%, stepball 28%
-264. [thrown] needs portalflat -- 0.7: 7% of 53242 seeds; wave 21%, shipmoves 76%, smoothship 15%
-265. [thrown] lazy slide -- 0.7: 7% of 53242 seeds; my-mwz1s7po 21%, wave 10%, fly 53%
-266. [thrown] needs floating -- 0.6: 6% of 53242 seeds; my-mwz1s7po 35%, stepspider 39%, shipmoves 23%
-267. [thrown] flat flight -- 0.6: 6% of 53242 seeds; flappy 32%, shipmoves 35%, fly 41%
-268. [thrown] flies around -- 0.5: 5% of 53242 seeds; my-mwzejbmf 29%, opencube 31%, ball 6%
-269. [need] needs orbskip -- 0.5: 1 time(s), 1 in all; stepball 1
-270. [thrown] facing spikes -- 0.4: 4% of 53242 seeds; stepspider 26%, my-mwz1637w 8%, my-mwz7nxue 10%
-271. [thrown] top hug -- 0.4: 4% of 53242 seeds; wave 12%, flappy 12%, fly 19%
-272. [thrown] slide blocked -- 0.4: 4% of 53242 seeds; wave 10%, shipmoves 25%, my-mwz1s7po 10%
-273. [thrown] spam -- 0.3: 3% of 53242 seeds; wave 11%, smoothship 15%, smoothswing 31%
-274. [thrown] narrow corridor -- 0.3: 3% of 53242 seeds; wave 22%, shipmoves 3%, motifwave 5%
-275. [thrown] floor ride -- 0.3: 3% of 53242 seeds; flappy 19%, my-mwz1s7po 15%, shipmoves 3%
-276. [thrown] needs drops -- 0.1: 1% of 53242 seeds; my-mwz1637w 5%, staircase 11%, my-mwzejbmf 1%
-277. [thrown] needs landskip -- 0.1: 1% of 53242 seeds; my-mwz1637w 11%, staircase 3%, closecube 1%
-278. [thrown] fail -- 0.1: 1% of 53242 seeds; smoothswing 12%, smoothship 4%, my-mwz1s7po 2%
-279. [thrown] empty corridor -- 0.1: 1% of 53242 seeds; smoothship 17%, shipmoves 5%, fly 0%
-280. [thrown] too hard -- 0: 0% of 53242 seeds; my-mwz1s7po 4%
-281. [thrown] needs orbskip -- 0: 0% of 53242 seeds; stepball 3%, stepcube 3%, stepspider 1%
-282. [thrown] wave too open -- 0: 0% of 53242 seeds; motifwave 8%
+262. [play-test] pace -- 1: 1 report(s) (g276-3c4), 0 not fixed at the source; generator study 2026-12-24
+263. [thrown] seam in -- 0.9: 9% of 53242 seeds; wave 16%, my-mwzejbmf 15%, my-mwz7nxue 14%
+264. [thrown] needs deadend -- 0.8: 8% of 53242 seeds; stepspider 51%, flappy 17%, stepball 28%
+265. [thrown] needs portalflat -- 0.7: 7% of 53242 seeds; wave 21%, shipmoves 76%, smoothship 15%
+266. [thrown] lazy slide -- 0.7: 7% of 53242 seeds; my-mwz1s7po 21%, wave 10%, fly 53%
+267. [thrown] needs floating -- 0.6: 6% of 53242 seeds; my-mwz1s7po 35%, stepspider 39%, shipmoves 23%
+268. [thrown] flat flight -- 0.6: 6% of 53242 seeds; flappy 32%, shipmoves 35%, fly 41%
+269. [thrown] flies around -- 0.5: 5% of 53242 seeds; my-mwzejbmf 29%, opencube 31%, ball 6%
+270. [need] needs orbskip -- 0.5: 1 time(s), 1 in all; stepball 1
+271. [thrown] facing spikes -- 0.4: 4% of 53242 seeds; stepspider 26%, my-mwz1637w 8%, my-mwz7nxue 10%
+272. [thrown] top hug -- 0.4: 4% of 53242 seeds; wave 12%, flappy 12%, fly 19%
+273. [thrown] slide blocked -- 0.4: 4% of 53242 seeds; wave 10%, shipmoves 25%, my-mwz1s7po 10%
+274. [thrown] spam -- 0.3: 3% of 53242 seeds; wave 11%, smoothship 15%, smoothswing 31%
+275. [thrown] narrow corridor -- 0.3: 3% of 53242 seeds; wave 22%, shipmoves 3%, motifwave 5%
+276. [thrown] floor ride -- 0.3: 3% of 53242 seeds; flappy 19%, my-mwz1s7po 15%, shipmoves 3%
+277. [thrown] needs drops -- 0.1: 1% of 53242 seeds; my-mwz1637w 5%, staircase 11%, my-mwzejbmf 1%
+278. [thrown] needs landskip -- 0.1: 1% of 53242 seeds; my-mwz1637w 11%, staircase 3%, closecube 1%
+279. [thrown] fail -- 0.1: 1% of 53242 seeds; smoothswing 12%, smoothship 4%, my-mwz1s7po 2%
+280. [thrown] empty corridor -- 0.1: 1% of 53242 seeds; smoothship 17%, shipmoves 5%, fly 0%
+281. [thrown] too hard -- 0: 0% of 53242 seeds; my-mwz1s7po 4%
+282. [thrown] needs orbskip -- 0: 0% of 53242 seeds; stepball 3%, stepcube 3%, stepspider 1%
+283. [thrown] wave too open -- 0: 0% of 53242 seeds; motifwave 8%
 ```
-(2026-12-24 04:50 UTC, `node tools/genissues.js write`)
+(2026-12-24 06:43 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
 ## Short joins (2026-12-05, g110 with g100 / g102 / g105 / g108; tools/joinparts.js)
@@ -889,8 +890,12 @@ Open: three hard / insane spiders where no sweep fits near the end; balls still 
   2 of 6 Easy and Normal balls were 5-11 times too hard: one green orb in the middle of a sweep with a 71 ms window (an orb there
   keeps half the tier's window). Below Hard that orb must now keep all of it, or another move is taken; yellow and blue orbs stay as they
   were. Worst Easy ball 10.2 -> 3.8 times what was asked, worst Normal 4.9 -> 2.1. In tests/tierfit.js. Some Easy ends are still 1.2-1.4 s.
-- **Open (g277):** cubes at Easy and Normal .3-.4 (either .2-.3 or ~1.2: one tight press decides it, another tier value does not help;
-  too easy is the harmless side), easy balls about twice what is asked (more clicks, no single bad one).
+- **Easy and Normal cubes and robots as hard as asked (g277, follow-up).** Got / asked: Normal cube .49 -> 1.15 (8 seeds), Easy cube .34 -> .54,
+  Easy robot .62 -> .87, Normal robot .56 -> .74 (12 seeds). One press decides such a part, so the generator now makes sure there is one of the
+  tier's own size (a hazard at a jump or an orb with the tier's window, measured as a player has it, the press before free to move) and never one
+  below a floor: 96 ms at Normal, 142 ms in Easy cubes, 183 ms in Easy robots. For a robot take-off that window is min(200, early + 57) + late ms.
+  tests/tierfit.js holds it (average of 5 seeds). Hard robots come out the same as before.
+- **Left as it is:** Easy balls about twice what is asked (more clicks, no single bad one), Easy cubes about half (too easy is the harmless side).
 
 ## Robot free clicks: what was measured (2026-12-03, handoff)
 
