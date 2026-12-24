@@ -1,6 +1,7 @@
 // A wave taken by a teleport while it is still a wave: GD draws its trail as one bright line from where he left to where he lands, right across the
 // screen, for about two seconds (GD pictures of GDLM 133, 2026-12-24; the viewer does not draw it). The cure: another mode's portal a tick or two before the
-// teleport, and the wave portal ~24 units after the landing (tools/field/play.js `waveOut`).
+// teleport, and the wave portal ~24 units after the landing (tools/field/play.js `waveOut`). Not on a ledge he slides on: there GD killed him the tick he met
+// the ship portal (GDLM 133, tick 4965; not explained: three other levels change from a sliding wave and clear in GD). A short teleport into open air first.
 //   node tools/wavetele.js <level.gdlvl ...>        reads <level>.planned.json, else the saved route; exit 1 on any
 "use strict";
 const fs = require("fs"), { GD, readGdlvl } = require("./io.js");

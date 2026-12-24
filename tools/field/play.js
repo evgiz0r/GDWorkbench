@@ -39,7 +39,7 @@ const LEAD = per * 387.42, ENTRY = { x: 60, map: Array.from({ length: ROWS }, (_
 { let t = 0, v = 1; for (const w of WAY) { w.x0 = fx(w.f); w.xin = w.x0 - (w.pre ? LEAD : 0); w.from = t; w.len = LEN + (w.on ? COR : 0) + (w.pre ? LEAD : 0); const GATE = gateIn(w); t += (GATE / SPEED[v] + (w.len - GATE) / SPEED[w.v]) / (per * V1); v = w.v; w.to = t; w.edge = w.from + ((GATE / SPEED[v]) + (LEN - GATE + (w.pre ? LEAD : 0)) / SPEED[v]) / (per * V1); } }
 const q4 = b => Math.floor(b * 4 + 0.02) / 4, same = (a, b) => a && b && a.mode === b.mode && !a.mini === !b.mini && a.v === b.v && a.grav === b.grav;
 const winOf = k => { const w = WAY[k], n = WAY[k + 1]; if (w.on) return DOOR; if (!n) return [LO - 1.5, LO + 1.5]; return [n.in - 1.5, n.in + 1.5]; };
-const G = { pass: k => 100 + k, target: k => 140 + k, shut: k => 180 + k, on: k => 220 + k, lid: 260 };
+const G = { pass: k => 100 + k, target: k => 140 + k, shut: k => 180 + k, on: k => 220 + k, lid: 260, hop: k => 265 + k };
 const HOLE = [9, 3];                                                                // the third screen's hole in the floor: its first cell and its width; whoever falls out there comes in through a hatch in the roof
 const holeX = j => fx(2) + HOLE[0] * 30 + j;
 const tog = (g, on, x, y, q) => O(1049, x, y, { 51: String(g), 56: on ? "1" : "0", 36: "1", ...HIDE, ...q });
@@ -63,12 +63,14 @@ function alone(k, field, hall) { const w = WAY[k], p = WAY[k - 1] || w, x0 = w.x
   const set = { kA2: 0, kA3: p.mini ? 1 : 0, kA4: p.v > 1 ? 2 : 0, kA11: p.grav < 0 ? 1 : 0, kA36: 9990 }; let header = GD.DEFAULT_HEADER; for (const [q, v] of Object.entries(set)) { const re = new RegExp(`(^|,)${q},[^,]*`); header = re.test(header) ? header.replace(re, `$1${q},${v}`) : header + `,${q},${v}`; }
   const put = objs.map(o => ({ ...o, x: o.x - x0, props: { ...o.props, 2: String(o.x - x0) } }));   // a level always starts at x 0
   return { objs: put, header, t0: -w.from * per, leg: legOf({ ...w, x0: 0 }) }; }
-// GD draws a wave's trail as one line from where he left to where the teleport put him, right across the screen (GD pictures, 2026-12-24): he stops being a wave
-// a tick or two before the door takes him, and a wave that stays one is a ship until 24 units into the next screen. WAVE_X / WAVE_Y put him back on the same path.
-const WAVE_X = k => k > 20 ? 1.61 : 1.3, WAVE_Y = 10;
+// GD draws a wave's trail as one line from where he left to where the teleport put him, right across the screen (GD pictures, 2026-12-24). So he is no wave when the
+// door takes him: a hop of a few units lifts him off the ledge into the middle of the doorway (sliding on it he died in GD the tick he met the ship portal),
+// the next mode's portal stands there, then the real door. A wave that stays one is a ship until 24 units into the next screen.
+// WAVE_FIX: where the landing moves so that he is back on the planned path to the unit { crossing: [x, y] }.
+const WAVE_FIX = { 8: [9.09, 0], 9: [9.09, 0], 23: [9.69, 0], 24: [9.69, 0] }, HOP = 10;
 function waveOut(objs, w, n, cy, g) {
-  const q = { 11: "1", 36: "1", 135: "1", ...BP.FREE }, mid = n.mode === "wave" ? "ship" : n.mode;
-  objs.push(O(BP.ID[mid], w.x0 + LEN + 19.5, cy, { ...q, 57: g }));
+  const q = { 11: "1", 36: "1", 135: "1", ...BP.FREE }, mid = n.mode === "wave" ? "ship" : n.mode, X1 = w.x0 + LEN;
+  objs.push(O(2064, X1 + HOP, cy, { ...HIDE, 57: String(G.hop(w.k)) }), O(BP.ID[mid], X1 + HOP + 16, cy, { ...q, 57: g }), O(2902, X1 + HOP + 24, cy, { 11: "1", 36: "1", 350: "1", 116: "1", ...HIDE, 51: String(G.target(w.k + 1)), 57: g }));
   if (n.mode === "wave") for (const d of [-30, 0, 30]) objs.push(O(BP.ID.wave, n.xin + 24, row(n.in) + d, { ...q, 57: String(G.pass(n.k)) })); }
 function world(maps, only = []) {
   const [F, C] = [maps.fields, maps.halls], objs = [O(3801, 15, row(WAY[0].in) - 30, { 57: "9990", 135: "1", 155: "1" }), ...BP.strip(-60, X0, row(WAY[0].in) - 45, 1)], cs = []; { const E = cells(ENTRY.map, ENTRY.x, Y0); objs.push(...E.objs); }   // (level with the first door's floor: from a row up, a button held from the start flew into the wall over it)
@@ -86,8 +88,8 @@ function world(maps, only = []) {
     if (w.mode === "wave") F[w.f].forEach((l, i) => { if (l[l.length - 1] === "#") objs.push(O(1, w.x0 + l.length * 30 + 15, row(ROWS - 1 - i) + 15, { ...HIDE, 57: g }), O(1755, w.x0 + l.length * 30 + 15, row(ROWS - 1 - i) + 15, { ...HIDE, 57: g })); });
     if (w.on) { for (let y = row(6); y < row(12); y += 30) objs.push(tog(G.pass(k + 1), 1, X1 + 200, y, { 11: "1", 57: g })); continue; }
     const cy = row((a + b) / 2), hx = X1 + half(w) - 14.5;
-    for (const d of [-30, 0, 30]) { objs.push(O(1268, hx + 9, cy + d, { 11: "1", 36: "1", 51: String(G.on(k + 1)), 63: "0.1", ...HIDE, 57: g })); if (!d) objs.push(O(2902, hx + 15, cy, { 11: "1", 36: "1", 350: "1", 116: "1", ...HIDE, 51: String(G.target(k + 1)), 57: g })); }
-    objs.push(tog(G.pass(k + 1), 1, 6, Y0 - 160 - 30 * k, { 62: "1", 57: String(G.on(k + 1)) }), O(2064, n.xin - (w.mode === "wave" ? WAVE_X(k) : 0), row(n.in) - (w.mode === "wave" && n.mode === "wave" ? WAVE_Y : 0), { ...HIDE, 57: String(G.target(k + 1)) }));
+    for (const d of [-30, 0, 30]) { objs.push(O(1268, hx + 9, cy + d, { 11: "1", 36: "1", 51: String(G.on(k + 1)), 63: "0.1", ...HIDE, 57: g })); if (!d) objs.push(O(2902, hx + 15, cy, { 11: "1", 36: "1", 350: "1", 116: "1", ...HIDE, 51: String(w.mode === "wave" ? G.hop(k) : G.target(k + 1)), 57: g })); }
+    objs.push(tog(G.pass(k + 1), 1, 6, Y0 - 160 - 30 * k, { 62: "1", 57: String(G.on(k + 1)) }), O(2064, n.xin + (WAVE_FIX[k] || [0, 0])[0], row(n.in) + (WAVE_FIX[k] || [0, 0])[1], { ...HIDE, 57: String(G.target(k + 1)) }));
     if (w.mode === "wave") waveOut(objs, w, n, cy, g); }
   for (const h of only) objs.push(...guard(...h));
   { const X1 = fx(2) + LEN; for (const d of [-60, 0, 60]) objs.push(O(BP.ID["1x"], X1 + 80, row(LO) + d, { ...BP.QUIET })); objs.push(...BP.strip(X1 + 48, X1 + 48 + 30 * 60, row(1), 1), O(1, X1 + 1100, Y0 - 1000, HIDE)); }
@@ -105,7 +107,7 @@ const legsOf = (from = 0, to = WAY.length - 1) => WAY.slice(from, to + 1).map(w 
 const MAPS = () => JSON.parse(fs.readFileSync(path.join(__dirname, "../../specs/field/maps.json")));
 function text(map, pts, press, x0, y0 = Y0) { const N = map.length, g = Array.from({ length: N * 2 + 3 }, () => Array(map[0].length * 2 + 3).fill(" ")), cell = (x, y, c) => { const i = Math.floor((x - x0) / 15), j = Math.floor((y - y0) / 15) + 1, r = g[N * 2 + 1 - j]; if (r && i >= 0 && i < r.length) r[i] = c; };
   map.forEach((l, q) => [...l].forEach((c, i) => { if (c !== ".") for (const a of [4, 20]) for (const b of [4, 20]) cell(x0 + i * 30 + a, y0 + (N - 1 - q) * 30 + b, c); })); for (const p of pts) cell(p[0], p[1], "*"); for (const p of press) cell(p[0], p[1], "P"); return g.map(l => l.join("")).join("\n"); }
-module.exports = { ENTRY, gateX, alone, gates, GD, BP, RU, O, WAY, DOOR, winOf, G, HOLE, holePortals, floorSaws, slideIn, guard, world, HOW, legOf, legsOf, MAPS, text, row, TK, q4, fx, half, per, V1, SPEED, X0, Y0, T0, LEN, COR, COLS, CCOLS, ROWS, GATE };
+module.exports = { WAVE_FIX, ENTRY, gateX, alone, gates, GD, BP, RU, O, WAY, DOOR, winOf, G, HOLE, holePortals, floorSaws, slideIn, guard, world, HOW, legOf, legsOf, MAPS, text, row, TK, q4, fx, half, per, V1, SPEED, X0, Y0, T0, LEN, COR, COLS, CCOLS, ROWS, GATE };
 if (require.main === module) { const i = process.argv.indexOf("--to"), n = i > 0 ? +process.argv[i + 1] : WAY.length - 1, maps = MAPS(), W = world(maps), t = Date.now(); let ev, dead;
   try { const r = RU.search(GD, { objs: W.objs, header: W.header, legs: legsOf(0, n), t0: T0, period: per, keep: 150, from: 0 }); ev = r.events; } catch (e) { if (!e.beam) throw e; ev = e.beam[0].ev; dead = e.message; }
   const p = RU.play(GD, W.objs, W.header, ev, TK(WAY[n].to) - 6); console.log(((Date.now() - t) / 1000).toFixed(0) + " s", dead || "found", p.dead || "alive", (p.length / 240).toFixed(2));
