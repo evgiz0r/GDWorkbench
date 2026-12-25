@@ -120,4 +120,11 @@ const near = (a, b, e, m) => assert(Math.abs(a - b) <= e, `${m}: ${a}, wanted ${
     let n = 0; for (let t = 300; t < 350; t += 2) { const p = run(objs, [{ tick: t, type: "press" }]).path;
       if (p.some((s, k) => k && s.mode === "ship" && s.x > 560 && s.x < 900 && s.vy > 0.5 && s.y - p[k - 1].y > s.vy * 0.225 + 0.5)) n++; } return n; };
   assert(lifted("move") > 0, "a moved one lifts it"); assert.equal(lifted("area"), 0, "an area-moved one does not"); }
+{ // a spider takes a red orb at the ball's 1.34 (Golden Haze 151575889, tick 3729: 10.487)
+  const p = run([o(1331, 150, 45), o(35, 300, 2), o(1333, 400, 75), end], [{ tick: 305, type: "press" }]).path;
+  near(p.find(s => s.act === "red orb").vy, 10.487 - 0.13, 0.002, "its throw, a tick of gravity later"); }
+{ // a mini cube's jump on the first tick of a rising 2:1 slope takes a quarter of the slope's launch on top, whole (Discolite 152803582, tick 3728: 9.723 at 4x)
+  const objs = [o(101, 60, 45), o(1334, 100, 45), o(1339, 630, 15), end], jumps = [];
+  for (let t = 200; t < 330; t += 3) { const p = run(objs, [{ tick: t, type: "press" }]).path, i = p.findIndex((s, k) => k && s.act === "jump" && p[k - 1].onSlope); if (i > 0) jumps.push(p[i].vy); }
+  assert(jumps.some(v => Math.abs(v - 9.723) < 0.002), "4x: " + [...new Set(jumps)].join(" ")); }
 console.log("ok: the rules read off the main levels hold on small levels");
