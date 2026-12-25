@@ -1806,11 +1806,15 @@ real GD. State and scripts on the PC: `local/demons/run13_state.md`, `run13_befo
   of 225, demon ladder 7 of 16, top 1s 6 of 44.
 - **25 of 151 community routes broke on the slope rules**: 15 mended, 10 not (Death #5, Golden Haze, Cougar Ambush, Deadly ClubStep, Cursed #3,
   Stereo Demoness, Doom #1, Cataclysm, Nine Circles, ICE Carbon).
-- **The clean clears played in GD** (11 of 29 so far, the tick each died on): none cleared, and nearly every death named a rule the simulation had wrong.
-  Area-moved blocks (All the Marbles 8265, Celebration Station 2160, Vibrant Level 705, BIRTHDAY 1414, most likely WORLDWIDE 760), a jump off a moving
-  block (Mechanical Showdown 7128, Sidestep 6862), a ship thrown past its cap (Astro III 751), a rolling ball at a turned portal (Vertical Collab 2
-  152895958, 5435), an upside-down cube on a climbing slope (Half Past Twelve 8037). All five rules are in now, with tests (`tests/area_lab.js`,
-  `tests/gd_rules_ladder.js`); the levels have to be solved and played again on them. EXECUTION dies at tick 11 by its own trap, not by our rules.
+- **The clean clears played in GD** (22 of 29 so far): **The Diablo 110679874 and 27483789 clear in the real game**; nearly every other death named a
+  rule the simulation had wrong: area-moved blocks, a jump off a moving block, a ship thrown past its cap, a rolling ball at a turned portal, an
+  upside-down cube on a climbing slope (`tests/area_lab.js`, `tests/gd_rules_ladder.js`), how fast a ship and a wave turn (PHYSICS.md table).
+  On these rules six full routes now die where the game kills them (All the Marbles 8265, Celebration Station 705, Vibrant Level 2160, Astro III 751,
+  Sidestep 6862, Magic #2 8614); eleven others still clear in the simulation only: WORLDWIDE 760 (an orb under area triggers), Vertical Collab 2 5435
+  (a mini cube's launch off a slope), BIRTHDAY 1414, Mechanical Showdown 7128 (a spike 205), Half Past Twelve 8037, Sakupen Hell 2352, Impulse
+  13306 (a hazard 135), 8660411 2003 (spiked slopes), 32614529 13009, EXECUTION 11, Submerged 5640. 150410719 (21) and EXECUTION (11) die at the
+  very start on a spike the simulation takes as switched off. Replay a level with its WHOLE route for this: a GD log holds no press after the
+  death, so a route from the log dies a little later in any simulation.
 - **An orb takes a press one tick before the player's box reaches it**: 74 of 75 cases in the logs agree; WORLDWIDE 709 does not, and its orb stands
   under area triggers. Not a rule to change.
 - **Gaps still open, with the tick that shows each**: a gravity-toggle portal 2926 a tick early for a UFO (Finestra 152765343, 816); a rolling

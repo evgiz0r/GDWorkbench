@@ -104,10 +104,13 @@ const near = (a, b, e, m) => assert(Math.abs(a - b) <= e, `${m}: ${a}, wanted ${
   // (Hexagon Force, ticks 16817-16819)
   const p = run([o(35, 236, 2), o(1339, 330, 75), o(1339, 390, 75, {}, { flipX: true }), end]).path, i = p.findIndex((s, k) => k && s.x > 340 && p[k - 1].vy < -5 && s.vy > -4);
   near(p[i].y, 105, 0.01, "held at the top"); assert(p[i - 1].y < 105 && p[i - 1].y > 104, "the tick before it was in the slope, less than a unit deep, and still fell"); assert(p[i].onSlope && p[i].slopeRise === 0.5, "it stands on the rising side"); }
-{ // a ship's box turns towards its flight, 0.025 of the difference a tick, not at once (Geometrical Dominator 13903, ladder 27929950 at 3167, 3618, 4037)
+{ // a ship's box turns towards its flight, 0.0375 of the difference a tick, not at once (Geometrical Dominator 13903, ladder 27929950 at 3167, 3618, 4037)
   const p = run([o(13, 150, 45), end], [{ tick: 200, type: "press" }]).path, at = p.findIndex((s, i) => i > 200 && s.mode === "ship" && s.vy > 4);
   const flight = s => -Math.atan2(s.vy * 0.225, 1.2982) * 180 / Math.PI;
-  for (let i = at; i < at + 20; i++) near((p[i].rot - p[i - 1].rot) / (flight(p[i]) - p[i - 1].rot), 0.025, 0.002, "the share it turns in a tick"); }
+  for (let i = at; i < at + 20; i++) near((p[i].rot - p[i - 1].rot) / (flight(p[i]) - p[i - 1].rot), 0.0375, 0.002, "the share it turns in a tick"); }
+{ // a wave's square turns towards its flight too, 0.0625 of the difference a tick (ladder plays in GD, 2026-12-25)
+  const p = run([o(660, 150, 45), end], [{ tick: 200, type: "press" }]).path, at = p.findIndex((s, i) => i > 200 && s.mode === "wave" && s.vy > 0) + 1;
+  for (let i = at; i < at + 20; i++) near((p[i].rot - p[i - 1].rot) / (-45 - p[i - 1].rot), 0.0625, 0.001, "the share it turns in a tick"); }
 { // a wave takes a dash orb on a press inside it, never on a button already held; the hold still counts for the next mode (Crystal #4 36301959, tick 9195)
   const objs = [o(660, 150, 45), o(1704, 600, 195), end];
   const dashed = ev => run(objs, ev).path.some(s => s.dashing);

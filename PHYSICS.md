@@ -2236,7 +2236,7 @@ all 4 die, 3 of them further on, each a new rule (the sim then ends where GD did
 - The wave meets a portal turned off the grid with its square TURNED along its flight (45 degrees; half 4.75, mini 2.85 and
   63.4 degrees UNMEASURED): Deadlocked's 2x portal at 41 degrees and Fingerdash's 1x portals at 44 and 30 degrees and a mini
   portal at 38 were each taken a tick early or late by the upright square; a turned half of 4.65-4.85 fits all four (upright:
-  none; `GDLM_WAVEPORTAL=old`). Half 4.88 since 2026-12-24: the ship portal beside that 2x portal needs 4.87, and then
+  none; `GDLM_WAVEPORTAL=old`). (Since 2026-12-25 half 5, mini 3: the wave does not turn at once, table below.) Half 4.88 since 2026-12-24: the ship portal beside that 2x portal needs 4.87, and then
   Deadlocked's mini portal at 4283, which fitted neither, is met by the ship's box. Deadlocked 8 / 8 logs.
 - A size portal taken this tick does not grow the box the tick's other portals meet (Fingerdash 18531: a 1x portal beside a
   normal-size portal, taken a tick after the sim; `GDLM_PORTALSIZE=old`).
@@ -2452,7 +2452,8 @@ behaviour) in lib/physics.js:
 | an upside-down cube that flew over a ceiling slope's line, drawn on before its high end, while a flat block held it lower in the same tick, jumps with a quarter of the slope's launch on top (+0.497 at 2x on a 2:1 slope) | Hexagon Force, second player, 7742; tick 6030, 2 short of the line, has no bonus | `GDLM_SLOPETOUCH=0` |
 | a cube that comes down past the top of a rising slope a falling one starts from is held only once it is over 1 unit deep, and its jump takes a quarter of the rising slope's launch | Hexagon Force 16817-16819 (the route died of it at 17116) | `GDLM_CUBETIP=0` |
 | a cube that falls through the line of a falling slope lands on the slope, not on the last bit of a thin line that ends at the slope's top; one that walks along the line stays on it | Hexagon Force 5890 (walking: 7061) | `GDLM_FALLSLOPE=0` |
-| a ship's box turns towards its flight by 0.025 of the difference a tick; a turned portal is touched by that box | Geometrical Dominator 13903, Bonus #2 (27929950) 3167, 3618, 4037 | `GDLM_SHIPTURN=1` |
+| a ship's box turns towards its flight by 0.0375 of the difference a tick, at every speed and size (measured on 18,000 ticks of the ladder plays; 0.025 was a fit on four ticks); a turned portal is touched by that box | Geometrical Dominator 13903, Magic #2 (29416734) 7893, Submerged (57871639) 5211 | `GDLM_SHIPTURN=1` |
+| a wave's square turns the same way, 0.0625 a tick, a mini one 0.1 (4,000 ticks); with that its plain halves 5 and 3 fit every turned portal | Deadlocked 4282, Fingerdash 14937, 15411 | `GDLM_WAVETURN=0` |
 | a wave takes an orb on a press inside it, never on a button already held; the hold stays good for the next mode | Crystal #4 (36301959) 9188-9205 | `GDLM_WAVEBUFFER=1` |
 | a ship the same: no orb on a button already held | Blissful Anguish (150410719) 3362-3399, Golden Haze (151575889) 6049; tools/heldorbs.js over 2342 logs found no ship or wave that took one, and every cube, ball and robot with an unused hold did | `GDLM_SHIPBUFFER=1` |
 | a block an AREA move (3006) raised does not lift a rising flyer onto its top; one a move trigger raised does | 500 Cigarettes (137706235) 6404, 7552, The Other Side 7848 | `GDLM_AREAPUSH=1` |
@@ -2465,7 +2466,7 @@ behaviour) in lib/physics.js:
 | an upside-down mini cube meets a ceiling slope 9 / cos(angle) under its line | Future demoness (9229228) 1025-1046 | `GDLM_TIP2=0` |
 | a jump off a block a trigger moves starts from where the player stood: the block's own move of that tick is not added | Mechanical Showdown (27786218) 7128, Sidestep (18025697) 6862, upside down | `GDLM_CARRYJUMP=1` |
 | a ship thrown past its up cap (a red pad) and held comes back at 0.069 a tick, let go at 0.103 | Astro III (144922805) 116-122 | `GDLM_SHIPOVERUP=0` |
-| an upside-down cube thrown up at a ceiling slope that climbs away is on it once the line is nearer than its step of that tick; one landing | Half Past Twelve (40937291) 5331 | `GDLM_UDREACH=0` |
+| an upside-down cube thrown up at a ceiling slope that climbs away is on it once the line is nearer than one tick's way in x (first built four times too long, a tick early: fixed the same day) | Half Past Twelve (40937291) 5331 | `GDLM_UDREACH=0` |
 
 The search had to follow: how long a line has ridden a slope decides its launch, so `solveSweep` no longer merges two lines that differ only there
 (`GDLM_SLOPEKEY=0` = the old merge). Without it the search never found Hexagon Force's way through the two balls at block 664, which hand-placed presses did.
