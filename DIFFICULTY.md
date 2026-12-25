@@ -1806,8 +1806,15 @@ real GD. State and scripts on the PC: `local/demons/run13_state.md`, `run13_befo
   of 225, demon ladder 7 of 16, top 1s 6 of 44.
 - **25 of 151 community routes broke on the slope rules**: 15 mended, 10 not (Death #5, Golden Haze, Cougar Ambush, Deadly ClubStep, Cursed #3,
   Stereo Demoness, Doom #1, Cataclysm, Nine Circles, ICE Carbon).
+- **The clean clears played in GD** (11 of 29 so far, the tick each died on): none cleared, and nearly every death named a rule the simulation had wrong.
+  Area-moved blocks (All the Marbles 8265, Celebration Station 2160, Vibrant Level 705, BIRTHDAY 1414, most likely WORLDWIDE 760), a jump off a moving
+  block (Mechanical Showdown 7128, Sidestep 6862), a ship thrown past its cap (Astro III 751), a rolling ball at a turned portal (Vertical Collab 2
+  152895958, 5435), an upside-down cube on a climbing slope (Half Past Twelve 8037). All five rules are in now, with tests (`tests/area_lab.js`,
+  `tests/gd_rules_ladder.js`); the levels have to be solved and played again on them. EXECUTION dies at tick 11 by its own trap, not by our rules.
+- **An orb takes a press one tick before the player's box reaches it**: 74 of 75 cases in the logs agree; WORLDWIDE 709 does not, and its orb stands
+  under area triggers. Not a rule to change.
 - **Gaps still open, with the tick that shows each**: a gravity-toggle portal 2926 a tick early for a UFO (Finestra 152765343, 816); a rolling
-  ball at portals turned 45 degrees, up to 3 ticks late (Fire #1 27732941: the ball's own turn decides, and it is not in the logs); robot jump
+  ball at portals turned 45 degrees (Fire #1 27732941) has a rule now, to be replayed; robot jump
   off a rising slope 6.593 (Bonus #2 27929950, 6400); mini cube landing nudged 1 unit in x (Golden Haze 1600); solids on a moved group
   (BIRTHDAY 530, 1376); UFO leaving a 2:1 slope and a spider pad 2 ticks late (The Journey); a spider crossing in Crystal #3 (the simulation dies
   at 12824, GD lived to 18061); main level 20 runs 0.88 behind GD in x near tick 20476 (where that starts is not looked at).
