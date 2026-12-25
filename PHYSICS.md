@@ -872,14 +872,12 @@ complete. `node tools/labvs.js levels/lab/gdlm_80_orb_lab.probe.json` lays the l
 highest / lowest y from half a block before the object to the next station). **Agree (9):** the wave ignores the yellow /
 pink / red pad and the yellow orb; the swing ignores the black orb; the swing's yellow pad (100); the wave's spider pad and
 spider orb flip it to the roof (game 295, sim 290: the wave keeps 5 off a block roof in the game, our 10 is the band's
-clamp); the swing's blue orb (285). **Differ (8):**
-- swing yellow / pink / red orb: game peaks 73 / 45 / 126, sim ~100 for all three -- the game gives the orb's own launch
-  (pink < yellow < red), our sim does not scale it by the orb;
-- swing red pad: game 202, sim 100 (the sim treats it as the yellow pad);
+clamp); the swing's blue orb (285). **Fixed 2026-12-25 (4, `GDLM_SWINGORB`):** the swing's
+yellow / pink / red orb peak at 73 / 45 / 126 and its red pad at 202 in both. **Differ (4):**
 - black orb: cube 77 vs 67, ship 146 vs 137 (the highest point before the dive, ~10 higher in the game);
 - wave blue pad: game reaches the roof (290), sim stops at 251;
 - swing green orb: game 285, sim 245 (both end upside down).
-Not fixed yet: these rows are for the physics session (lib/physics.js orbs / pads in swing and wave).
+Not fixed yet: these four rows are for the physics session (lib/physics.js orbs / pads in swing and wave).
 
 ## Not in the sim yet (the game has it)
 
@@ -2454,10 +2452,11 @@ behaviour) in lib/physics.js:
 | an upside-down cube falling away in front of a ceiling slope's tip is put 15 / cos(angle) under the slope's line drawn on past the tip, its speed kept; measured on one fall, other modes left alone | Fingerdash 19637 (the route died of it at 19736) | `GDLM_TIPPUSH=0` |
 | an upside-down cube that flew over a ceiling slope's line, drawn on before its high end, while a flat block held it lower in the same tick, jumps with a quarter of the slope's launch on top (+0.497 at 2x on a 2:1 slope) | Hexagon Force, second player, 7742; tick 6030, 2 short of the line, has no bonus | `GDLM_SLOPETOUCH=0` |
 | a cube that comes down past the top of a rising slope a falling one starts from is held only once it is over 1 unit deep, and its jump takes a quarter of the rising slope's launch | Hexagon Force 16817-16819 (the route died of it at 17116) | `GDLM_CUBETIP=0` |
+| level blocks behind such a tip do not carry on from it: a cube that lands on them with its box still over the tip is thrown off at 1.989 | 25969464, tick 4049 | `GDLM_CUBETIPFLAT=0` |
 | a cube that falls through the line of a falling slope lands on the slope, not on the last bit of a thin line that ends at the slope's top; one that walks along the line stays on it | Hexagon Force 5890 (walking: 7061) | `GDLM_FALLSLOPE=0` |
 | a ship's box turns towards its flight by 0.0375 of the difference a tick, at every speed and size (measured on 18,000 ticks of the ladder plays; 0.025 was a fit on four ticks); a turned portal is touched by that box | Geometrical Dominator 13903, Magic #2 (29416734) 7893, Submerged (57871639) 5211 | `GDLM_SHIPTURN=1` |
 | a wave's square turns the same way, 0.0625 a tick, a mini one 0.1 (4,000 ticks); with that its plain halves 5 and 3 fit every turned portal | Deadlocked 4282, Fingerdash 14937, 15411 | `GDLM_WAVETURN=0` |
-| the green gravity portal (2926) is 23.8 wide, not 25; the spider pad (3005) 29 x 10.5, not 25 x 6 | 152765343 t814 and t1576, 152343286 t8662 and t8681; 114044570 t7247, 152343286 t8513, 152430888 t8683 | sizes in `lib/objects.js`, no switch |
+| the green gravity portal (2926) is 23.8 wide, not 25; the spider pad (3005) 29 x 10.5, not 25 x 6; the swing portal (1933) 33, not 34 | 152685340 t9152; 152765343 t814 and t1576, 152343286 t8662 and t8681; 114044570 t7247, 152343286 t8513, 152430888 t8683 | sizes in `lib/objects.js`, no switch |
 | the wave's plain box, not the wider one round its turned square, is the first thing a turned portal asks | 3013070, tick 12188 (a normal gravity portal turned 1 degree: 2 ticks later than the sim had it) | `GDLM_WAVEPBOX=0` |
 | a level with "dynamic level height" on (header kA37) is cut into cells 100 high as well: an object counts only while the player is in its cell or the one above / below, and a tick's walk goes column by column, then up; a spider's teleport search still sees every height | 152430888, 8389 (spider and 0.5x portals at the exit of a teleport 900 up wait a tick); 152343286 dies on GD's tick 8104 with it (was 8107) | `GDLM_YSEC=0` |
 | a wave takes an orb on a press inside it, never on a button already held; the hold stays good for the next mode | Crystal #4 (36301959) 9188-9205 | `GDLM_WAVEBUFFER=1` |
@@ -2506,6 +2505,7 @@ behaviour) in lib/physics.js:
 | speed, mode and size portals at a teleport's exit wait a tick, as pads and gravity portals do, unless GD's walk meets them after the teleporter | 35280911 tick 582, level 20 ticks 14903 and 15327, 34194741 tick 9940 | `GDLM_TPWAIT=0` |
 | a hold that "no auto jump" dropped reads as let go in every mode but the cube | 37188385, tick 2173 (a ship falls from its first tick) | `GDLM_NAJFLY=0` |
 | the options trigger that switches the controls off cuts the hold on the tick it fires | 113410989, tick 3137 | `GDLM_CTLNOW=0` |
+| controls switched back on with the button still down count from that same tick | 113410989, tick 3230 | `GDLM_CTLBACK=0` |
 | a HELD ship that comes in falling faster than its down cap is not caught at the cap, it climbs back at its held pull | 40937291 tick 6921, 152430888 tick 16992, 75191065 tick 8168 (all three such entries in the logs) | `GDLM_FALLHELD=0` |
 | with kA40 off a toggle orb takes a held button first: the orb on the same spot acts after that tick's move, not before it | Dash 9966 | `GDLM_CUSTOMFIRST` |
 | a cube falling slower than a falling slope goes down (5.77 on 45 degrees at 1x) is not caught by it until it falls faster | 32614529, from tick 2083 | `GDLM_SLOPESLOW=0` |
@@ -2513,6 +2513,9 @@ behaviour) in lib/physics.js:
 | a cube that lands level on a falling slope's high end stands there until its middle is past the end (before: 2 ticks) | 39853981, 25886024 | `GDLM_DESCHOLD=0` |
 | a pad taken while riding DOWN a slope starts from where gravity alone left the cube on that tick; going up, the slope's step stays | 28794068, tick 1774 (and 390, going up) | `GDLM_PADSLOPE=0` |
 | a rising cube is put on the top of a block that a trigger moves up under it, when that top is within 10 of its feet | 75191065, tick 1540 | `GDLM_CUBERISE=0` |
+| so is a rising robot | 152685340, tick 11583 (+8.15, vy kept) | `GDLM_ROBOTRISE=0` |
+| a gravity portal ends a robot's hover: one more tick without gravity, then it falls the new way | 152685340, ticks 12200-12202 (the one hovering flip in the plays) | `GDLM_HOVERFLIP=0` |
+| a swing's orbs throw it at 0.6 of the cube's, and a red orb or pad is not cut to the swing's own cap of 8 (the blue orb by the same rule is unmeasured) | 152685340, ticks 10100 and 11200; the orb lab of 2026-11-29 | `GDLM_SWINGORB=0` |
 | an H block touched on the same tick as its block already saves the head | 152755949, tick 2964 | `GDLM_HARMNOW=0` |
 | a spider orb or pad sends the player the way its arrow points (up, or down when it is turned 180 or flipped with key 5), whatever his gravity. NOT seen in GD yet: read from three levels that cannot be played otherwise | 151267978 tick 7215, 142831332 block 166, 151872047 block 483 | `GDLM_SPIDERARROW=0` |
 | an area trigger centred on an edge or corner of the screen (key 538 = -4 bottom left, -5 left, -6 top left, -7 bottom, -8 top, -9 bottom right, -10 right, -11 top right) counts from there: 284.5 beside and 160 over / under the camera's middle at zoom 1. NOT seen in GD yet, the height is a guess | 152894176: its floor drops in at the right edge, out at the left | `GDLM_AREAEDGE=0` |

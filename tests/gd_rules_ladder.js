@@ -287,8 +287,8 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 
 { // two sizes off the plays: the green gravity portal is narrower than the others (152765343, 814; 152343286, 8681), the spider pad bigger than the other pads (114044570, 7247)
   const box = id => { const b = GD.makeWorld([o(id, 600, 105), end], {}).items.find(q => q.o.id === id); return [(b.x1 - b.x0) / 2, (b.y1 - b.y0) / 2]; };
-  const [gw] = box(2926), [pw, ph] = box(3005);
-  assert(gw >= 11.78 && gw < 12, "green gravity portal: " + gw); assert(pw >= 14.21 && pw < 15.5 && ph >= 5.06 && ph < 5.4, "spider pad: " + pw + " x " + ph); }
+  const [gw] = box(2926), [pw, ph] = box(3005), [sw] = box(1933);   // and the swing portal narrower too (152685340, 9152)
+  assert(gw >= 11.78 && gw < 12, "green gravity portal: " + gw); assert(pw >= 14.21 && pw < 15.5 && ph >= 5.06 && ph < 5.4, "spider pad: " + pw + " x " + ph); assert(sw > 16.3 && sw < 17, "swing portal: " + sw); }
 
 // Run 14, 2026-12-25: three rules off the second lot of plays (PHYSICS.md, the same table)
 { // a press let go in the tick before the ball lands is no tap: it rolls on (76000416, 20105 and 341613, 16961; GDLM_BALLKEEP=1 flipped it)
@@ -340,5 +340,28 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   assert(plan[plan.length - 1].dead && plan.length === free.length, "the plan dies on the wall"); assert(game.length > d + 100 && game[d].grav === -1, "GD's is on the ceiling already");
   const a = go(tap(d - 40, 4), false), b = go(tap(d - 40, 4), true); assert(b[d - 40].grav === -1 && a[d - 40].grav === 1, "one tick apart");
   for (const k of [d - 39, d - 20, d + 60]) near(a[k].y, b[k].y, 1e-6, "the same from the press on"); }
+
+// Run 14, the fourth lot: 152685340 matches GD to its death with these
+{ // a swing's orb throws it at 0.6 of the cube's, a red one keeps its speed over the swing's own cap of 8 (152685340, 10100 and 11200; the orb lab; GDLM_SWINGORB)
+  const vy = id => { const p = run([o(1933, 150, 45), o(id, 400, 30)], [{ tick: 285, type: "press" }, { tick: 288, type: "release" }]).path, i = p.findIndex(s => / orb$/.test(s.act || "")); assert(i > 0, "it takes the orb " + id); return Math.max(...p.slice(i, i + 3).map(s => Math.abs(s.vy))); };
+  near(vy(36), 11.18 * 0.6, 0.3, "yellow"); assert(vy(1333) > 8.5, "red: " + vy(1333)); assert(vy(141) < vy(36) - 1, "pink is the weakest"); }
+
+{ // controls that come back on with the button still down count from that same tick (113410989, 3230; GDLM_CTLBACK)
+  const p = run([o(13, 100, 45), o(2899, 170, 300, { 165: "1" }), o(2899, 230, 300, { 165: "-1" })], tap(80, 2000)).path, a = p.findIndex(s => s.noCtl), i = p.findIndex((s, k) => k > a && !s.noCtl);
+  assert(a > 0 && i > a, "off, then on"); assert(p[i - 1].vy < p[i - 2].vy && p[i].vy > p[i - 1].vy, `down until then, up from that tick: ${[p[i - 2].vy, p[i - 1].vy, p[i].vy]}`); }
+
+{ // a rising robot is lifted by a block that comes up under it, as the cube is (152685340, 11583; GDLM_ROBOTRISE)
+  const objs = [o(745, 60, 45), o(35, 105, 2), o(901, 342, 300, { 51: "5", 28: "0", 29: "90", 10: "0.15", 30: "0" })]; for (let x = 150; x < 1200; x += 30) objs.push(o(1, x, 75, { 57: "5" }));
+  const p = run(objs, tap(262, 30)).path;
+  assert(p.some((s, i) => i > 264 && i < 330 && s.mode === "robot" && p[i - 1].vy > 1 && s.vy > 1 && s.y - p[i - 1].y > s.vy * 0.225 + 1), "it is put on the block's top on its way up"); }
+
+{ // a gravity portal ends a robot's hover: one more tick of it, then gravity pulls (152685340, 12200-12202; GDLM_HOVERFLIP)
+  const p = run([o(745, 60, 45), o(11, 330, 75)], [{ tick: 225, type: "press" }, { tick: 400, type: "release" }]).path, i = p.findIndex(s => s.grav === -1);
+  assert(i > 0 && p[i - 1].vy === p[i - 2].vy && p[i - 1].vy > 5, "it is hovering when it turns over"); near(p[i + 1].vy, p[i].vy, 1e-6, "one more tick of hover"); near(p[i + 2].vy - p[i].vy, 0.195, 0.025, "then gravity"); }
+
+{ // a cube that lands on level blocks with its box still over the tip of the slope before them is thrown off the tip (25969464, 4049; GDLM_CUBETIPFLAT)
+  let thrown = 0; for (let y = 90; y < 150; y += 3) { const objs = [o(747, 312, 45, { 54: String(y) }), o(1339, 330, 45)]; for (let x = 375; x < 900; x += 30) objs.push(o(1, x, 45));
+    const p = run(objs).path, i = p.findIndex(s => s.y === 75 && s.vy === 0); if (i > 0 && p[i].x > 354 && p[i].x < 374 && p[i + 1].vy > 1) thrown++; }
+  assert(thrown > 0, "thrown off the tip"); }
 
 console.log("ok");
