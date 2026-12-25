@@ -7,19 +7,24 @@
 // Files: knowledge/mains/gdruns/NN.tsv.gz (else local/mains/gdruns/): "# {json: level, outcome, tick, events}", then a row a tick
 // (tick x y vy mode gravity mini speed held). y is GD's (90 above ours); row n is the sim's step n - 1.
 // NN.p2.tsv.gz: the second player of a dual stretch (tick x y vy mode gravity mini ground), compared where the sim is dual too.
+// Community levels the same way: names instead of numbers, <id>.<route> (--ladder = all of them), their runs in local/ladder/gdruns/<name>.tsv.gz
+// (written on the PC, tools/probeparts.js) and the levels in local/community/<id>.gdlvl. Neither goes in git: other people's levels.
 // The levels themselves come from local/ (tools/difficulty_solve.js levelText), never from git.
 const fs = require("fs"), path = require("path"), zlib = require("zlib");
-const { GD } = require("./io.js");
+const { GD, readGdlvl } = require("./io.js");
 const ROOT = path.join(__dirname, "..");
 const DIRS = ["knowledge", "local"].map(d => path.join(ROOT, d, "mains", "gdruns"));
+const LADDER = path.join(ROOT, "local", "ladder", "gdruns"), isMain = n => /^\d{1,2}$/.test(String(n));
 const two = n => String(n).padStart(2, "0");
 
 function list() {
   return [...new Set(DIRS.flatMap(d => fs.existsSync(d) ? fs.readdirSync(d) : []).map(f => (/^(\d\d)\.tsv\.gz$/.exec(f) || [])[1]).filter(Boolean))].map(Number).sort((a, b) => a - b);
 }
 
+const ladder = () => fs.existsSync(LADDER) ? fs.readdirSync(LADDER).map(f => (/^(\d+\.\w+)\.tsv\.gz$/.exec(f) || [])[1]).filter(Boolean) : [];
+
 function load(n) {
-  const f = DIRS.map(d => path.join(d, two(n) + ".tsv.gz")).find(p => fs.existsSync(p));
+  const f = (isMain(n) ? DIRS : [LADDER]).map(d => path.join(d, two(n) + ".tsv.gz")).find(p => fs.existsSync(p));
   if (!f) return null;
   const L = zlib.gunzipSync(fs.readFileSync(f)).toString().split("\n");
   const head = JSON.parse(L[0].replace(/^# /, "")), rows = [];
@@ -51,7 +56,7 @@ function partings2(sim, run, jump = 0.3, all = false) {
 }
 
 function world(n) {
-  const L = GD.parseLevel(require("./difficulty_solve.js").levelText(n));
+  const L = isMain(n) ? GD.parseLevel(require("./difficulty_solve.js").levelText(n)) : readGdlvl(path.join(ROOT, "local", "community", String(n).split(".")[0] + ".gdlvl")).level;
   return GD.playWorld(GD.makeWorld(L.objects, L.header));
 }
 
@@ -89,12 +94,12 @@ function compare(n) {
   return { run, w, sim };
 }
 
-module.exports = { list, load, world, compare, partings, partings2 };
+module.exports = { list, ladder, load, world, compare, partings, partings2 };
 
 if (require.main === module) {
   const A = process.argv.slice(2), opt = k => { const i = A.indexOf("--" + k); return i < 0 ? undefined : A[i + 1]; };
-  const ns = []; for (const a of A) { if (a.startsWith("--")) break; ns.push(+a); }
-  for (const n of ns.length ? ns : list()) {
+  const ns = []; for (const a of A) { if (a.startsWith("--")) break; ns.push(isMain(a) ? +a : a); }
+  for (const n of ns.length ? ns : A.includes("--ladder") ? ladder() : list()) {
     const { run, sim } = compare(n);
     if (opt("at")) {
       const [a, b] = opt("at").split("-").map(Number);

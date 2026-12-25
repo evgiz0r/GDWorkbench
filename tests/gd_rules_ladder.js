@@ -110,4 +110,67 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // in a level with kA40 off a toggle orb takes a held button first: the orb on the same spot acts after that tick's move, not before it (Dash 9966); kA40 on, before
   const at = h => { const objs = [o(35, 150, 2), o(1594, 270, 130, { 51: "9", 504: "1" }), o(36, 270, 130)], w = GD.makeWorld(objs, h); const p = GD.run(w, [{ tick: 130, type: "press" }]).path, i = p.findIndex(s => /yellow orb/.test(s.act || "")); assert(i > 0, "taken"); return [i, p[i].y - p[i - 1].y, p[i - 1].y - p[i - 2].y]; };
   const on = at("kA4,0,kA40,1"), off = at("kA4,0,kA40,0"); assert.strictEqual(on[0], off[0]); assert(on[1] > on[2] + 0.5, "the orb's own speed at once " + on); assert(off[1] < off[2], "still the old flight on that tick " + off); }
+{ // a ball that comes up into a block from its side is not set under it when its head is already deep in; its middle dies there (39853981, 5348; GDLM_BALLSIDE)
+  let bumps = 0, sides = 0;
+  for (let dx = 0; dx < 90; dx += 3) {
+    const q = GD.run(GD.makeWorld([o(47, 100, 45), o(35, 300, 2), o(1, 330 + dx, 105)], "kA4,0,kA40,1"), []), p = q.path, i = p.findIndex(s => s.vy > 5); assert(i > 0, "the pad throws it");
+    for (let k = i + 1; k < p.length && p[k].x < 380 + dx; k++) if (p[k - 1].vy > 0 && p[k].y < p[k - 1].y - 1) { bumps++; assert(p[k - 1].y + 15 - 90 <= 10 + 4, "only a shallow head is stopped: " + (p[k - 1].y - 75)); }
+    if (q.end && /block/.test(q.why || q.end.why || "")) sides++; }
+  assert(bumps > 0, "from below it bumps"); assert(sides > 0, "from the side it dies"); }
+
+
+// the third lot of 2026-12-25: hazards' edges, what a teleport's exit does, holds that are taken away
+{ // a hazard's box only touched kills: the cube's top exactly at a spike's lowest edge (393159; GDLM_HAZEDGE)
+  const at = y => run([o(8, 300, y)], []); const hit = at(36), miss = at(36.01);
+  assert(hit.path.some(s => s.dead) && !miss.path.some(s => s.dead), "touched it dies, a hair off it lives"); }
+
+{ // a spiked slope on the floor side kills from behind its upright side as soon as the box is there, one on the head side only once the centre is past (8660411, 23262780; GDLM_SPIKEBACK)
+  const dies = (y, f) => { const p = run([o(1717, 300, y, {}, f)]).path, s = p[p.length - 1]; assert(s.dead, "it kills"); return s.x; };
+  near(dies(15, { flipX: true }), 285 - 15, 1.4, "from the floor side at its box"); assert(dies(39, { rot: 180 }) > 280, "from the head side not before the centre is there"); }
+
+{ // a speed portal at a teleport's exit, earlier in the level's list, slows the player on the tick after (35280911, 582; GDLM_TPWAIT)
+  const p = run([o(200, 305, 200), o(747, 300, 45, { 54: "155" })]).path, i = p.findIndex(s => /teleport/.test(s.act || "")); assert(i > 0, "it teleports");
+  const d = k => p[k].x - p[k - 1].x; near(d(i + 1), d(i - 1), 1e-3, "still 1x on the tick after the teleport's"); near(d(i + 3), d(i - 1) * 251.16 / 311.58, 0.01, "then 0.5x"); }
+
+{ // a hold that "no auto jump" dropped reads as let go in a ship too: it does not climb (37188385, 2173; GDLM_NAJFLY)
+  const objs = []; for (let x = 225; x < 420; x += 30) objs.push(o(1, x, 15), o(1813, x, 45)); objs.push(o(13, 440, 60));
+  const p = run(objs, [...tap(110), { tick: 170, type: "press" }]).path, i = p.findIndex(s => s.mode === "ship"); assert(i > 0, "it gets to the ship");
+  assert(p[i + 10].y <= p[i].y, `it does not climb, held or not: ${p[i].y} -> ${p[i + 10].y}`); }
+
+{ // controls switched off: a held ship falls from the tick the trigger fires in (113410989, 3137; GDLM_CTLNOW)
+  const p = run([o(13, 100, 45), o(2899, 170, 300, { 165: "1" })], tap(80, 2000)).path, i = p.findIndex(s => s.noCtl); assert(i > 0, "the trigger fires");
+  assert(p[i - 1].vy > p[i - 2].vy && p[i].vy < p[i - 1].vy, `up until then, down from that tick: ${[p[i - 2].vy, p[i - 1].vy, p[i].vy]}`); }
+
+{ // a held ship that comes in falling faster than its cap is not caught there, it climbs back at its held pull; let go it is caught (40937291, 6921; GDLM_FALLHELD)
+  const at = ev => { const p = run([o(747, 300, 45, { 54: "400" }), o(13, 400, 330, { 128: "1", 129: "3" })], ev).path, i = p.findIndex(s => s.mode === "ship"); assert(i > 0 && p[i - 1].vy < -12.8, "it falls in fast"); return [1, 2, 3].map(k => p[i + k].vy); };
+  const up = at([{ tick: 262, type: "press" }]), off = at([]); assert(up[0] < -6.4 && up[1] > up[0] && up[2] > up[1], "climbing back " + up); assert(off.every(v => v >= -6.4), "caught " + off); }
+
+// the fourth lot of 2026-12-25: falling slopes, a pad at a slope's side, a block that lifts, a head block met with its block
+{ // falling 45-degree slope at 1x, its speed down -5.77: a cube falling slower is not caught by it yet (32614529; GDLM_SLOPESLOW), a faster one is on the line
+  // as soon as its own step ends less than a unit over it (GDLM_SLOPENEAR)
+  let short = 0, seen = 0;
+  for (let up = 0; up <= 60; up += 1.5) {
+    const q = []; for (let i = 0; i < 9; i++) q.push(o(1338, 315 + 30 * i, 345 - 30 * i, {}, { flipX: true }));
+    const p = run([o(747, 330, 45, { 54: String(300 + up) }), ...q]).path, i = p.findIndex(s => s.onSlope); assert(i > 0, "it lands on the slope");
+    const a = p[i - 1], line = p[i + 3].x + p[i + 3].y, gap = a.y + a.vy * 0.225 + p[i].x - line; seen++;
+    assert(a.vy < -5.77, `caught while falling at ${a.vy.toFixed(2)}, slower than the slope`); assert(gap < 1.1, `caught ${gap.toFixed(2)} over the line`); if (gap > 0.3) short++; }
+  assert(seen > 30 && short > 10, `caught just over the line: ${short} of ${seen}`); }
+
+{ // landed level on a falling slope's high end the cube stands there until its middle is past it (25886024; GDLM_DESCHOLD)
+  const p = run([o(747, 250, 45, { 54: "124" }), ...[0, 1, 2, 3].map(i => o(1338, 315 + 30 * i, 105 - 30 * i, {}, { flipX: true }))]).path, g = p.findIndex(s => s.x > 270 && s.y === 135);
+  assert(g > 0 && p[g].x < 290, "it lands on the end"); let e = g; while (p[e].y === 135) e++; assert(p[e - 1].x > 298.6 && p[e].x < 303, "level up to the end, down after it: " + p[e].x); }
+
+{ // an H block touched on the same tick as its block already saves the head (152755949; GDLM_HARMNOW)
+  const dies = b => run([o(1, 300, 90), ...(b ? [o(1859, 300, 90)] : [])], tap(170)).path.some(s => s.dead);
+  assert(dies(false), "without it the block's front kills"); assert(!dies(true), "with it the cube goes on"); }
+
+{ // a rising cube is lifted by a block that comes up under it faster than it flies (75191065, 1540; GDLM_CUBERISE)
+  const objs = [o(35, 60, 2), o(901, 342, 300, { 51: "5", 28: "0", 29: "90", 10: "0.15", 30: "0" })]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 75, { 57: "5" }));
+  const p = run(objs, tap(262)).path; assert(!p.some(s => s.dead), "the block does not kill it");
+  assert(p.some((s, i) => i > 264 && i < 330 && p[i - 1].vy > 1 && s.vy > 1 && s.y - p[i - 1].y > s.vy * 0.225 + 1), "it is put on the block's top on its way up"); }
+
+{ // a pad taken while riding down a slope starts from where gravity alone left the cube on that tick, not from the slope's step (28794068, 1774; GDLM_PADSLOPE)
+  const objs = [o(747, 40, 45, { 54: "160" }), ...[0, 1, 2, 3].map(i => o(1339, 330 + 60 * i, 165 - 30 * i, {}, { flipX: true })), o(35, 450, 107)]; for (let x = 15; x < 300; x += 30) objs.push(o(1, x, 165));
+  const p = run(objs).path, i = p.findIndex(s => s.vy > 12); assert(i > 0 && p[i - 1].onSlope, "it rides onto the pad");
+  near(p[i - 1].y - p[i - 2].y, -0.649, 0.002, "the slope's step"); near(p[i].y - p[i - 1].y, -0.049, 0.002, "one tick of gravity from rest"); }
 console.log("ok");
