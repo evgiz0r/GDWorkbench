@@ -400,4 +400,13 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     for (let k = 225; k < 330 && p[k]; k++) if (p[k].vy > 1 && p[k - 1].vy > 1 && p[k].y - p[k - 1].y - p[k].vy * 0.225 > 1) { n++; break; } } return n; };
   assert.equal(lifted([], true), 0, "a still block lifts nobody"); assert(lifted([], false) > 0, "the cube is lifted"); assert(lifted([o(745, 100, 45)], false) > 0, "the robot is lifted"); }
 
+{ // a held jump down the steep side of a slope: the slope sets his height, his own speed goes on under gravity (27483789, 2905; GDLM_JUMPPIN=0 = the slope's speed)
+  const S = []; for (let k = 0; k < 4; k++) S.push(o(666, 345 + 30 * k, 345 - 60 * k, {}, { rot: 90, flipX: true, flipY: true }), o(1, 345 + 30 * k, 405 - 60 * k), o(1, 345 + 30 * k, 435 - 60 * k));
+  let pinned = 0;
+  for (let x = 190; x < 290; x += 6) { const p = run([o(202, 60, 45), o(101, 100, 45), o(11, x, 45), o(1, 3000, 900)].concat(S), tap(60, 2000)).path;
+    for (let k = 1; k + 5 < p.length; k++) if (p[k].grav === -1 && p[k].vy < -8 && p[k - 1].vy > -1 && Math.abs(p[k + 4].y - p[k].y + 4 * 3.2286) < 0.02) {
+      near(p[k + 4].vy - p[k].vy, 0.86, 0.01, "gravity goes on"); pinned++; break; } }
+  assert(pinned > 0, "a cube slid down the steep side");
+}
+
 console.log("ok");

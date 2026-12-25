@@ -1936,8 +1936,8 @@ outputs after a physics change.
   - growing on a surface, ball and robot: GD lifts them the same tick in some plays and a tick later in others (28179535 t14163, 213862 t9997 late)
 - **Fourth lot, evening** (`GDLM_SWINGORB`, `CTLBACK`, `ROBOTRISE`, `HOVERFLIP`, `CUBETIPFLAT`, the swing portal's width; PHYSICS.md table): 152685340 now
   goes with GD to its death without a parting; 25969464's first one moved from t4051 to t5709. Next to look at: 25969464 t5709 (cube, 0.57 off in x),
-  113410989 t8087 (an upside-down UFO on a slope 1744 pair turned 90: GD holds it at y 600), 27483789 t2918 (an upside-down cube slides down the side of
-  a slope turned 90 at -7.862, ours falls at -14.349).
+  113410989 t8087 (an upside-down UFO on a slope 1744 pair turned 90: GD holds it at y 600). (27483789 t2918, a cube sliding down the side of
+  a slope turned 90, is solved: `GDLM_JUMPPIN`.)
 - **GD clears since the first lot**: Like That (rated), FINAL DESTINATION and To the Grave (top 1). Clear in GD altogether: gauntlets 31, rated 8, demon ladder 4,
   top 1s 5 = 48. Six rated levels that cleared only in the simulation died there (the Dreams .. SAMMAN line above).
 - **Re-solved after the day's rules, clear in the simulation, not yet played in GD**: Fire #5 (27448202), Grave #1 (75214901), Nine Circles XII
