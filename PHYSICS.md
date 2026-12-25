@@ -2432,7 +2432,8 @@ behaviour) in lib/physics.js:
 | a block a trigger moves down onto a flyer (not the wave) already falling away pushes it along, at 1 a tick or more | Fingerdash 18067 | `GDLM_CEILPUSH=0` |
 | a rising flyer whose feet are within 6 under the top of a block a trigger moves is lifted onto it, its speed kept | Fingerdash 18160 | `GDLM_RISESNAP=0` |
 | a ball meets a turned portal with its box turned like the portal; one sample | Deadlocked 8997 | `GDLM_BALLPORTAL=old` |
-| a press inside a toggle orb (1594) goes to it first and is spent there; the dash orb under it does nothing (PlayerObject::pushButton) | Dash 10001 | `GDLM_CUSTOMFIRST=0` |
+| a press inside a toggle orb (1594) goes to it first; a fresh press in a level with header kA40 off is spent there, so the dash orb under it does nothing. With kA40 on, or on a button already held, the other orb is taken too (PlayerObject::pushButton; three runs, a lab would settle it) | Dash 10001 (spent); Cosmic Harmony 152755949, 1308 and Dash's full clear (both taken) | `GDLM_CUSTOMFIRST=1` (always spent), `=0` (one orb a press, as listed) |
+| the 0.5x speed portal is 35 wide, not 34 | Lava #2: 34.54 at least, Fire #3 10710: 35.08 at most; Ice #3 25969464 then dies on GD's tick 1719 | lib/objects.js 200 |
 | player 2 of a dual starts at player 1's WHOLE speed turned round, not the half a gravity flip leaves | Hexagon Force 12687 (the route died of it at 12847), Blast Processing 11819, Deadlocked 17095 | `GDLM_DUALVY=0` |
 | two balls of a dual with the same gravity bounce: the one in the air comes within half the two boxes + 5 of the one on a surface, is turned round and leaves at speed 2 (GJBaseGameLayer::checkRepellPlayer; lib/dual.js `repel`) | Hexagon Force 12791, 12868 (the route died of it at 12905) | `GDLM_BALLBOUNCE=0` |
 | an upside-down ball sliding down a ceiling slope is not caught by the block that carries on from its low end (as the cube, spider and ship); read from its twin below, NOT yet seen in GD | Hexagon Force, block 662 | `GDLM_BALLCARRY=0` |
@@ -2440,6 +2441,11 @@ behaviour) in lib/physics.js:
 | an upside-down cube that flew over a ceiling slope's line, drawn on before its high end, while a flat block held it lower in the same tick, jumps with a quarter of the slope's launch on top (+0.497 at 2x on a 2:1 slope) | Hexagon Force, second player, 7742; tick 6030, 2 short of the line, has no bonus | `GDLM_SLOPETOUCH=0` |
 | a cube that comes down past the top of a rising slope a falling one starts from is held only once it is over 1 unit deep, and its jump takes a quarter of the rising slope's launch | Hexagon Force 16817-16819 (the route died of it at 17116) | `GDLM_CUBETIP=0` |
 | a cube that falls through the line of a falling slope lands on the slope, not on the last bit of a thin line that ends at the slope's top; one that walks along the line stays on it | Hexagon Force 5890 (walking: 7061) | `GDLM_FALLSLOPE=0` |
+| a ship's box turns towards its flight by 0.025 of the difference a tick; a turned portal is touched by that box | Geometrical Dominator 13903, Bonus #2 (27929950) 3167, 3618, 4037 | `GDLM_SHIPTURN=1` |
+| a wave takes an orb on a press inside it, never on a button already held; the hold stays good for the next mode | Crystal #4 (36301959) 9188-9205 | `GDLM_WAVEBUFFER=1` |
+| a block an AREA move (3006) raised does not lift a rising flyer onto its top; one a move trigger raised does | 500 Cigarettes (137706235) 6404, 7552, The Other Side 7848 | `GDLM_AREAPUSH=1` |
+| a spider takes the red orb at 1.34 as the ball does, not 1.0 | Golden Haze (151575889) 3729 | `GDLM_SPIDERRED=1` |
+| a mini cube jumping off a rising slope takes the same quarter of the launch, not made smaller with its jump | Discolite (152803582) 3728, 9.723 | `GDLM_MINISLOPEJUMP=0` |
 
 The search had to follow: how long a line has ridden a slope decides its launch, so `solveSweep` no longer merges two lines that differ only there
 (`GDLM_SLOPEKEY=0` = the old merge). Without it the search never found Hexagon Force's way through the two balls at block 664, which hand-placed presses did.
