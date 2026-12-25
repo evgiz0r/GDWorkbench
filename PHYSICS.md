@@ -769,6 +769,12 @@ test: `node tests/rotated.js`.
   lifted the search flies through. Only Dash has 1914s among the mains: the other 21 saved routes replay the same.
   UNMEASURED: the zoom (GD divides the band by it), the band's own 119-tick animation, exit (110) and channel triggers.
   GDLM_STATICCAM=off = the old band. The Area Moves there (above) only shift blocks out of reach: still not in the sim.
+  **A target that a trigger moves (2026-12-25, IN the sim, band UNMEASURED in GD):** Spectral Mansion's 901 (x 16410, 1710 down over 8 s)
+  carries the object its camera (1914 at x 19785) aims at from y 3045 to 1335 before the camera is met. The sim read the target where
+  it was built, put the ship's band at 2895-3195 and let the route fly over the rest of the level: a false clear. Now the camera takes
+  the target's place as the player crosses the trigger (`staticAim`; a target moved later does not move the view, seen in GD, GDLM 84),
+  or goes with it when key 212 is set (GUESS: "follow"). What moves such a target counts as gameplay (markLive). `GDLM_STATICTGT=0` = as
+  built; `node tests/static_band.js`.
 - **Dash BEATEN in the sim (2026-12-01, 21:28 UTC):** with the static-camera band the resume went 780 -> 854 -> 904 -> 938
   -> 1049 (the tower) -> the end in about 2.5 h of solver time, restarted from its checkpoint after each 30 min watchdog stop
   (`difficulty_solve.js 22 --resume --no-traps`); one brief stall at block 877.7 passed on a back-off. Route: 178 inputs,
@@ -2083,14 +2089,19 @@ GD moves a flying / ball band by the camera offset (1916) and makes it taller wi
 
 **Area move** (lib/physics.js `areaOff`, `GDLM_AREA=0` = off; GJBaseGameLayer::processAreaMoveGroupAction): each object of
 the target group is moved by its distance to a centre -- P1 / P2 (538 = -1 / -2), the camera (-3, taken as the view's
-centre, player x + 79.7: UNCHECKED, the decompile stores the camera's target position), a centre group (71) or the
+centre, player x + 75: measured in GD, area lab station 18), a centre group (71) or the
 origin, shifted by Offset 220 / Offset Y 252. Direction 262: 1 = x only, 2 = y only, 0 = round. Behind the centre the
 distance is negative (x Mod Front 263; ahead x Mod Back 264), ratio = distance / length 222 (deadzone 282), clamped 0-1,
 inbound 276 flips it; when ratio < 1 the object moves (1 - ease(ratio)) x the move: Move Dist 218 at angle 231 (0 =
-down), or Move X / Y 237 / 239 in xy mode 241, or away from the centre (relative 287, faded by 288). Past the centre the
-In ease (242 / 243), else the Out ease (248 / 249). A later area move with the same effect id 225 replaces an older one.
+down), or Move X / Y 237 / 239 in xy mode 241, or away from the centre (relative 287, faded by 288). The In ease (242 /
+243) counts on BOTH sides of the centre (measured, see below); only key 261 brings the Out ease (248 / 249) in, a guess. A later area move with the same effect id 225 replaces an older one.
 Two directions 283 taken as "either side" (a guess). Not modelled: variances, duration 10 (fade-in), area rotate /
 scale / fade / tint and the edit-area triggers, the visible-section limit of the area pass.
+**Checked in GD 2026-12-25** (`tools/arealab.js`, 21 stations, one run; log `knowledge/labs/gdlm_area_lab_run1.jsonl.gz`, `node tests/area_lab.js`
+holds it): eases, two directions 283, inbound, deadzone, mod front / back, offsets, the camera's centre and two effects on one block, every logged
+place within 0.005 units. The sim had used the Out ease on one side, up to 15 units off, which is what killed Celebration Station, Vibrant Level
+and All the Marbles in GD (`GDLM_AREAEASE=old` = that rule). Open: on the tick the trigger fires, a marker already in reach is moved a tick
+earlier in GD (stations 14 and 18). `tools/fxvs.js` on this lab prints DIFF because it reads the log at another phase; use the test.
 
 **Collision sections** (`GDLM_SECTIONS=0` = off; GJBaseGameLayer's collision loop and addToSection): objects sit in
 100-unit x sections by their CENTRE; the player is tested only against sections xs-1 .. xs+1 of its own x, plus the
@@ -2431,7 +2442,7 @@ behaviour) in lib/physics.js:
 | on a tick the mode changes, the other portals are tested with the box of the old mode and of the new one, either touches | Fingerdash 17545, Geometrical Dominator 19321, Deadlocked 4283 | `GDLM_PORTALMODE=old` |
 | a block a trigger moves down onto a flyer (not the wave) already falling away pushes it along, at 1 a tick or more | Fingerdash 18067 | `GDLM_CEILPUSH=0` |
 | a rising flyer whose feet are within 6 under the top of a block a trigger moves is lifted onto it, its speed kept | Fingerdash 18160 | `GDLM_RISESNAP=0` |
-| a ball meets a turned portal with its box turned like the portal; one sample | Deadlocked 8997 | `GDLM_BALLPORTAL=old` |
+| the ball rolls, and meets a turned portal with its box turned that far: 2.5 degrees a tick on the ground at 1x, 3.11 at 2x, clockwise upright and the other way upside down; after a gravity change 1 / sqrt 2 of that until it lands; a player made a ball in the air does not turn until he lands. Mini 1.25 times, fitted on one crossing | Vertical Collab 2 (152895958) and WORLDWIDE (145352194), 2621 of 2623 ticks (`knowledge/labs/ball_spin_run13.txt.gz`); mini: Deadlocked 8997 | `GDLM_BALLSPIN=0`, `GDLM_BALLPORTAL=old` |
 | a press inside a toggle orb (1594) goes to it first; a fresh press in a level with header kA40 off is spent there, so the dash orb under it does nothing. With kA40 on, or on a button already held, the other orb is taken too (PlayerObject::pushButton; three runs, a lab would settle it) | Dash 10001 (spent); Cosmic Harmony 152755949, 1308 and Dash's full clear (both taken) | `GDLM_CUSTOMFIRST=1` (always spent), `=0` (one orb a press, as listed) |
 | the 0.5x speed portal is 35 wide, not 34 | Lava #2: 34.54 at least, Fire #3 10710: 35.08 at most; Ice #3 25969464 then dies on GD's tick 1719 | lib/objects.js 200 |
 | player 2 of a dual starts at player 1's WHOLE speed turned round, not the half a gravity flip leaves | Hexagon Force 12687 (the route died of it at 12847), Blast Processing 11819, Deadlocked 17095 | `GDLM_DUALVY=0` |
@@ -2452,6 +2463,9 @@ behaviour) in lib/physics.js:
 | an upside-down cube that lands under a falling ceiling slope stands on it: held, it jumps the tick after with the slope's quarter on top | Time #2 (32614529) 3388, -11.580 | `GDLM_TIP2=0` |
 | a ship held under a falling ceiling slope passes the ceiling slope that rises again from its low end | Jawbreaker (6939821) 2578-2584 | `GDLM_TIP2=0` |
 | an upside-down mini cube meets a ceiling slope 9 / cos(angle) under its line | Future demoness (9229228) 1025-1046 | `GDLM_TIP2=0` |
+| a jump off a block a trigger moves starts from where the player stood: the block's own move of that tick is not added | Mechanical Showdown (27786218) 7128, Sidestep (18025697) 6862, upside down | `GDLM_CARRYJUMP=1` |
+| a ship thrown past its up cap (a red pad) and held comes back at 0.069 a tick, let go at 0.103 | Astro III (144922805) 116-122 | `GDLM_SHIPOVERUP=0` |
+| an upside-down cube thrown up at a ceiling slope that climbs away is on it once the line is nearer than its step of that tick; one landing | Half Past Twelve (40937291) 5331 | `GDLM_UDREACH=0` |
 
 The search had to follow: how long a line has ridden a slope decides its launch, so `solveSweep` no longer merges two lines that differ only there
 (`GDLM_SLOPEKEY=0` = the old merge). Without it the search never found Hexagon Force's way through the two balls at block 664, which hand-placed presses did.
