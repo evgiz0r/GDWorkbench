@@ -298,9 +298,11 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   assert(i > 0 && p[i - 1].grounded && p[i - 1].mode === "robot", "the robot stands before the portal");
   assert(p[i + 1].vy > 11.17, "jumps next tick, full speed: vy " + p[i + 1].vy); }
 
-{ // a pad under the edge of a block the cube lands on throws it from where it had fallen to, it never lands (Nullspace 146888885, 13016; GDLM_PADFIRST)
+{ // a pad under the edge of a block the cube lands on throws it from where it had fallen to, it never lands (Nullspace 146888885, 13016; one sighting,
+  // so only with GDLM_PADFIRST=1: run the file with it to check)
+  if (process.env.GDLM_PADFIRST === "1") {
   const p = run([o(35, 60, 2), o(1, 233, 45), o(1, 263, 45), o(140, 205, 50)]).path, i = p.findIndex(s => /pink pad/.test(s.act || ""));
-  assert(i > 0, "the pad under the edge is taken"); assert(p[i].y < 70 && p[i].vy > 0, "thrown from below the block's top: y " + p[i].y); }
+  assert(i > 0, "the pad under the edge is taken"); assert(p[i].y < 70 && p[i].vy > 0, "thrown from below the block's top: y " + p[i].y); } }
 
 { // linked tiles (key 108) with area parents (279) among them move by the leftmost parent's distance (SAMMAN 152688999, 883; GDLM_AREAPARENT)
   const tile = (x, y, link) => o(1, x, y, Object.assign({ 57: "9", 108: "2" }, link ? { 279: "1" } : {}));

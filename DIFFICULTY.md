@@ -1914,7 +1914,7 @@ outputs after a physics change.
   - a ship killed by a 919 hazard on a rising block that lifts it in ours: 27448202 t2940; a ship launched at 6.33, GD 5.467: 29416734 t8433
   - a landing on something ours misses: 93878047 t1711 (y 525), 214523 t10594 (UFO on 105); a ship stopped at y 75: 17250385 t7064
   - a cube under the ground after a slope down: 39853981 t491, 25886024 t1990
-  - main's third round's six GD plays all died. Mirage (dual roof), Not water, SAMMAN (area moves), Nullspace (pad before landing) and Dreams (robot
+  - main's third round's six GD plays all died. Mirage (dual roof), Not water, SAMMAN (area moves), Nullspace (pad before landing: one sighting, so `GDLM_PADFIRST=1` is off by default) and Dreams (robot
     to cube, held) are explained and in the table (`GDLM_DUAL270` ... `GDLM_ROBOTCUBE`): 182 plays, same ending 112 -> 116. Next in them: Dreams
     t5937 (a slope or moving floor going down: GD stays on it, we leave it), Not water t3881 (we take a pink orb with the ball, GD does not),
     SAMMAN t4023 (GD turned the cube's gravity at x 5746 a tick before our yellow pad), Nullspace t13019 (our mini cube's 9 x 9 middle box is 0.54
