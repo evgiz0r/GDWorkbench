@@ -1967,7 +1967,7 @@ outputs after a physics change.
   2 ticks longer.
 - `GDLM_UDSTEEP`: an upside-down cube sliding from one ceiling slope into a steeper one takes the lower of the two lines (PHYSICS.md table).
 - `GDLM_SPAWNCARRY`, `GDLM_LIFTJUMP`: 152554545's looping platforms keep GD's time, and a cube they lift near the top of its jump can jump off them; the recorded play now runs like GD to its death on tick 1414 (was parted from 529).
-- `GDLM_SKYGD`, `GDLM_SHIPFRESH`, `GDLM_SPIDERDROP`: how high a recorded play may go (Time #2 now dies within a tick of GD), a fresh ship's box at turned portals and a spider on a black orb (37187779's shorter play now dies on GD's tick; its longer one, dead in GD on 18061, clears in the sim: open). Seen, not in: a spider teleported onto a pad falls one tick before the pad throws it (8493, 0.254 lower in GD).
+- `GDLM_SKYGD`, `GDLM_SHIPFRESH`, `GDLM_SPIDERDROP`: how high a recorded play may go (Time #2 now dies within a tick of GD), a fresh ship's box at turned portals and a spider on a black orb (37187779's shorter play now dies on GD's tick; its longer one: `GDLM_CENTREONE` below). Seen, not in: a spider teleported onto a pad falls one tick before the pad throws it (8493, 0.254 lower in GD).
 - `GDLM_FIRSTHOLD`: a cube held from the very first tick does not jump on it (75214901, tick 1). Next in that play, not built (one
   sample, no effect on the ending): a slope climbed into a slower speed portal (tick 204): the game lets go of the slope for one tick with
   0.4 of the launch, vy 2.962, and is back on it the next; the sim flies off it.
