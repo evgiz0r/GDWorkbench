@@ -1947,6 +1947,12 @@ outputs after a physics change.
 - **Two more routes followed to the end** (`GDLM_LOWLAND`, `NAJEDGE`, `TURNTOUCH`, `SINKSLOPE`; PHYSICS.md table): 151575889's first route never parts and dies on
   GD's tick, 152803582's second never parts. 35 of the recorded plays kept in the cloud now have no parting at all.
 - `GDLM_UFORIDE`: the UFO's speed on a floor slope is the ship's (75191065).
+- **Open, read off 137706235 (ticks 5633-5757)**: GD's floor of a flying band is not there at once, it slides in. The floor starts about 22 under its
+  place when the cube becomes a ship and eases in over 0.5 s (what is left goes as (1 - u)^2; the ship lies on it with its fall speed still
+  growing); the start is about the bottom of the view then. So a flyer that reaches the band's floor or roof in the first half second is up to a
+  block further out than in the sim. Needs GD's camera height at the portal; 0.6 units and no other death here, so not built.
+- **Open, 62995779 tick 4659**: the cube comes off a turning platform (467, two of them) while 2.4 units of it are still over the block; the sim holds it
+  2 ticks longer.
 - **GD clears since the first lot**: Like That (rated), FINAL DESTINATION and To the Grave (top 1). Clear in GD altogether: gauntlets 31, rated 8, demon ladder 4,
   top 1s 5 = 48. Six rated levels that cleared only in the simulation died there (the Dreams .. SAMMAN line above).
 - **Re-solved after the day's rules, clear in the simulation, not yet played in GD**: Fire #5 (27448202), Grave #1 (75214901), Nine Circles XII
