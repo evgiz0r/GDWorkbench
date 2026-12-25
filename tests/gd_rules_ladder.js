@@ -557,4 +557,11 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     if (up || down) near(p[i].vy, up ? -16.629 : -15, 1e-3, up ? "rising" : "falling"); near(p[i + 1].vy, -15, 1e-6, "then the cap"); }
   assert(seen.up && seen.down, "both ways: " + JSON.stringify(seen)); }
 
+{ // a ship held under a falling ceiling slope keeps the fall it came with, and one that falls away at the low end is thrown off that very tick
+  // (75191065, 8210-8213; GDLM_SHIPKEEP)
+  const p = run([o(13, 90, 45), o(1339, 560, 255, {}, { rot: -90 })], [{ tick: 60, type: "press" }, { tick: 410, type: "release" }, { tick: 418, type: "press" }]).path;
+  const i = p.findIndex((s, k) => k > 3 && s.x > 550 && p[k - 1].cslXe !== undefined && s.cslXe === undefined), a = p[i - 1], b = p[i];
+  assert(i > 0 && a.vy < -0.3, "held on the slope it still falls"); near(a.vy - p[i - 2].vy, 0.108, 0.002, "the button takes its share off the fall");
+  assert(b.vy < -3, "thrown off, not held: " + b.vy); near(b.y - a.y, (a.vy + 0.108) * 0.225, 0.02, "its own fall on that tick"); }
+
 console.log("ok");
