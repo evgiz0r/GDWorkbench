@@ -1128,7 +1128,8 @@ Lab v11 log (2026-11-26, same folder, 1057 steps): now matches every tick to the
 
 - **Options trigger 2899, key 165**: 1 = player 1's button does nothing (a press there does not jump), -1 = back on (the next
   press jumps as normal). A button pressed while off and still held when -1 fires counts as a press that tick (the game left
-  the ground at log tick 1539, the sim a tick later: the trigger acts from the next step). Key 199 left player 1 alone. IN the
+  the ground at log tick 1539, the sim a tick later: the trigger acts from the next step). Key 199 left player 1 alone (since
+  2026-12-25 it is player 2's button in the sim, unmeasured: `GDLM_CTL2`). IN the
   sim (lib/physics.js kind "options"; `GDLM_OPT165=0` = off); `tests/options165.js` replays the game's presses. Other 2899
   keys (161 hide ground, 195, 532, 573-575 ...) are not modelled; 165 came before 8 of the first 11 rated-ladder stops.
 - **Outline spikes 3034-3037** (gdh_spike_01..04, GD 2.2): hazards (they were decoration). 3037 killed at x 2518.6, one tick
@@ -2558,6 +2559,12 @@ behaviour) in lib/physics.js:
 | a slope a trigger takes down takes the player climbing it with it, on its line every tick (a press there jumps) | Discolite (152803582) 12000-12017 | `GDLM_SINKSLOPE=0` |
 | a UFO going up a floor slope has vy 2 while the button is down and 0 without, like the ship, and the block under the next slope does not lift it off the first | 75191065, ticks 3951-3964 and 4031; still open there: GD sets it a tick on the flat top of a small upside-down slope ahead and throws it off (3958, 3995), and catches it on a ceiling slope's line (3921). Upside down unmeasured | `GDLM_UFORIDE=0` |
 | an upside-down ball flying up past the foot of a rising floor slope, faster than the slope climbs, is lifted out of it the tick its box meets the slope: onto 9 x 1.414 (mini, 45 degrees) over the line carried on past the foot, speed kept | 28179535, tick 12292: y 183.792, the sim 182.970; the play then follows GD to its end; full size by the same rule, unmeasured | `GDLM_HEADPUSH=0` |
+| UNMEASURED: an orb, pad or portal with "multi activate" (key 99) works again for each new press / touch, one without it once | Imagine a place (143563955), from its design | `GDLM_MULTIACT=0` |
+| UNMEASURED: a cube that starts inside a floor slope at x 0 is put on the slope's line | Rever Au Fond (108855943): its start ramp | `GDLM_STARTRAMP=0` |
+| UNMEASURED: a wave armed by a D block is carried by a floor a trigger lifts faster than a unit a tick | Just Stuff Happening (137750763), block 144 | `GDLM_WAVELIFT=0` |
+| UNMEASURED: a teleport portal (747) that puts a player outside the flying band leaves him there; the band holds him again once he has been inside it | Rever Au Fond, block 319 (a static camera brings the band after him); keep it moving (152388952), block 17 (a spider falls back in from above) | `GDLM_TPBAND=0` |
+| UNMEASURED: a camera mode trigger (2925) with free mode (key 111) crossed inside a flying / ball / spider band opens the band; one without it brings the last portal's band back | LiniX Land (151872047), x 16335: blocks on pillars with orbs over them hang from above the band's roof | `GDLM_CAMMODE=0` |
+| UNMEASURED: the options trigger's key 199 is player 2's button as 165 is player 1's (1 off, -1 on); player 2 does not take over player 1's lock at the dual portal | Crystal drops (152750722), block 401: 165 off before the dual portal, both off after it, both on again | `GDLM_CTL2=0` |
 | not a game rule but the search's: a portal whose every touching spot is deadly (behind a spike row) is a picture and may be passed | 152275089 | `GDLM_FENCED=0` |
 
 The search had to follow: how long a line has ridden a slope decides its launch, so `solveSweep` no longer merges two lines that differ only there

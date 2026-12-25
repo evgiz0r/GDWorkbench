@@ -1260,7 +1260,7 @@ which should help every capped level, then re-run the capped ones with --cap 45.
   on the capped community levels is not measured yet.
 - **Rever Au Fond** (7.7%): the player spawns at x 0 inside an invisible steep ramp (four 1744 slopes, rot 90 + flip Y, group 2
   at alpha 0) that climbs to a floor at y 210; the sim walks under it on GD's ground into a funnel. Open: does GD carry a
-  player that starts inside a slope up it (a spawn / slope question, not a search one).
+  player that starts inside a slope up it (a spawn / slope question, not a search one). Since 2026-12-25 `GDLM_STARTRAMP` puts him on it: 66.8%.
 - **Clubslide** (7.9%): the ball dies on a vertical thin line (468 rot 90, 1.5 x 30) at x 1919 beside moving 919 hazards;
   open whether GD's thin line kills from the side and the 919 hitbox (already open).
 - Not looked at this round: oSiriS 5.5% and lost in a dream 21.6% (skipped portal), Remember 9.5%.
@@ -1980,6 +1980,19 @@ outputs after a physics change.
   onto that one's flat back the first tick it reaches it (3.0 and 3.3 units up), then thrown off as from the slope's top (vy 2.762 = 0.4 of the full launch,
   then 6.906 = full). At tick 3976 the same shape does not lift it (3.9 under the top; the next one stands in another 100-unit section than the slope ridden),
   and a cube (9229228, tick 480) is never lifted. Tried as a rule on 2026-12-25: the launches come out exact at 3958, but nothing measured says why 3976 is let through, so not built.
+- **Rated levels in the cloud, late evening** (`GDLM_MULTIACT`, `STARTRAMP`, `WAVELIFT`, `TPBAND`, `CAMMODE`, `CTL2`; read off the levels' own design, none played in GD):
+  19 levels again. Clear in the simulation: Not water, Honeycrisp, Mirage, Nullspace, Cougar Ambush, Remember, snow, SAMMAN and, new, Just Stuff
+  Happening (20.1% before). Further than before: Rever Au Fond 7.7 -> 66.8% (a ball falling up into a moved saw, block 487), keep it moving 1.7 -> 21.7%
+  (as before the cloud's later rules: its line there passes the gravity portal at x 7755 in the air; let run on with no press it lives to 66%). Stops: LiniX Land 89.2, Spectral Mansion 56.7, Crystal drops 45, Clubslide 43.7
+  (upside-down mini cube against static 1220 blocks at 10623, 374), Buzz Wave 43.1, Imagine a place 28.5 (damage circle at 9238, 2106), oSiriS 27.1, CHAOTIC 13.2.
+- **Which of those stops are the search's** (`tools/beamroute.js c<id>`: the saved route carried on by a beam of routes, 45 s each): past the stop, so the
+  way was there and the search lost it: LiniX Land 89.2 -> 91.4%, Clubslide 43.7 -> 63.0%, keep it moving 21.7 -> 30.1%, Crystal drops 45.0 -> 51.0% (player 2's
+  button stayed off for good, `GDLM_CTL2`). STUCK, look at the physics there first: CHAOTIC 13.2 (cube on the floor at y 435, spike at block 184.4), Spectral
+  Mansion 56.7 (ship, spike at block 721.1, y 1268), oSiriS 27.1 (spider falling after a black orb and a teleport, block 314), Rever Au Fond 66.6 (upside-down
+  ball, block 487). Crystal drops at 51.0% (x 13380-13640): one of its two mini cubes has to ride the green dash orb at (13515, 585) and the other one live
+  meanwhile; with a tap at tick 9010 player 2 takes the orb, but player 1 then runs into the block at x 13580.
+  Four levels whose solves had hit their time limit, 45 s of beam each: Swaggy 51.0 -> 62.0%, sky highway 25.5 -> 31.7%, Astro 31.8 -> 33.7%, Happy Land's
+  kept part 20.7 -> 50.4% (an older solve had 71.1%). So for a capped level try the beam before a longer cap.
 - **GD clears since the first lot**: Like That (rated), FINAL DESTINATION and To the Grave (top 1). Clear in GD altogether: gauntlets 31, rated 8, demon ladder 4,
   top 1s 5 = 48. Six rated levels that cleared only in the simulation died there (the Dreams .. SAMMAN line above).
 - **Re-solved after the day's rules, clear in the simulation, not yet played in GD**: Fire #5 (27448202), Grave #1 (75214901), Nine Circles XII
