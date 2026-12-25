@@ -425,11 +425,11 @@
     "dead": null
    },
    "blue orb": {
-    "eff": "up 44",
+    "eff": "up 31",
     "dead": null
    },
    "green orb": {
-    "eff": "down 45",
+    "eff": "down 35",
     "dead": null
    },
    "green dash": {
@@ -453,7 +453,7 @@
     "dead": null
    },
    "red pad": {
-    "eff": "up 67",
+    "eff": "up 112",
     "dead": null
    },
    "blue pad": {

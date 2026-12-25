@@ -1882,8 +1882,8 @@ simulation only, none of these rules has been seen in GD yet; the first GD play 
 - A teleport's force goes the way its exit faces, the flip counted (`GDLM_TPEXIT=0` = old). Crystal drops 152750722's 4.8% was the ball thrown
   down into the spikes instead of up onto the platform. The other level with a 747 that has a force is CHAOTIC 151677971 (past its stop).
 - Levels made with "dynamic level height" (kA37, most of the 2.2 ones) are cut into cells 100 high too (`GDLM_YSEC=0` = off), and a wave asks a
-  turned portal with its plain box first (`GDLM_WAVEPBOX=0`). Still open: a spider teleports on the press's own tick in GD, one before the sim
-  (152430888 dies at 10304 in the sim, GD went on to 17554; PHYSICS.md "Seventh GD replay").
+  turned portal with its plain box first (`GDLM_WAVEPBOX=0`). A spider teleports on the press's
+  own tick in GD, one before the sim: replays of recordings now do too (`GDLM_SPIDERNOW`; 152430888 follows GD to its death at 17554).
 - Three levels whose repaired route still died in GD on the same tick, each with its cause: **Fire #5** 27448202 (a ship was lifted onto a block that
   was sinking, `GDLM_RISEUP`), **Nine Circles XII** 13703326 (a fast block throws the player, `GDLM_BLOCKTHROW`), **Grave #1** 75214901 (a ball is thrown
   off a slope's top, `GDLM_BALLTIP`). The sim now dies there within a tick of GD; all three need a new route.
@@ -1925,11 +1925,21 @@ outputs after a physics change.
   - (27448202 t2940, a ship lifted by a sinking block in ours, is solved: `GDLM_RISEUP`); a ship launched at 6.33, GD 5.467: 29416734 t8433
   - a landing on something ours misses: 93878047 t1711 (y 525), 214523 t10594 (UFO on 105); a ship stopped at y 75: 17250385 t7064
   - a cube under the ground after a slope down: 39853981 t491, 25886024 t1990
-  - from the first GD plays of main's third round (none of the six clears): Dreams t2341 (robot to cube portal on the ground, button held: GD jumps a
-    tick sooner), Not water t2103 (a rising cube snapped up onto a moving block), Mirage t8081 (our mini ball flips, GD's does not; its spider orbs
-    before that go as `GDLM_SPIDERARROW` says), Nullspace t13016 (GD takes the pink pad, we land on the slab beside it first), apokalipszis t9758 (force
-    block 2069 takes the cube to -16.8, we stop at -15), SAMMAN t883 (a moving block 0.35 off)
+  - main's third round's six GD plays all died. Mirage (dual roof), Not water, SAMMAN (area moves), Nullspace (pad before landing: one sighting, so `GDLM_PADFIRST=1` is off by default) and Dreams (robot
+    to cube, held) are explained and in the table (`GDLM_DUAL270` ... `GDLM_ROBOTCUBE`): 182 plays, same ending 112 -> 116. Next in them: Dreams
+    t5937 (a slope or moving floor going down: GD stays on it, we leave it), Not water t3881 (we take a pink orb with the ball, GD does not),
+    SAMMAN t4023 (GD turned the cube's gravity at x 5746 a tick before our yellow pad), Nullspace t13019 (our mini cube's 9 x 9 middle box is 0.54
+    into a block's side, 0.06 blocks deep, GD's lives: the only such case in every log), apokalipszis t9769 (a force block's push on a ship is about half)
+  - 143564993 t776 and t813: GD passes a tile (467 at 915, 315; group 12, an area move) as if it were not there; we are lifted onto it
+  - a ship on the ground with the button held into a robot portal: main 19 t21706 jumps on the portal's own tick, we two later (one sighting)
+  - player 2: a grounded cube at a dual portal starts a gravity tick ahead in 25969464 and 8660411, not in main 16; 28255647 t11476, 75243812 t6675
   - growing on a surface, ball and robot: GD lifts them the same tick in some plays and a tick later in others (28179535 t14163, 213862 t9997 late)
+- **Fourth lot, evening** (`GDLM_SWINGORB`, `CTLBACK`, `ROBOTRISE`, `HOVERFLIP`, `CUBETIPFLAT`, the swing portal's width; PHYSICS.md table): 152685340 now
+  goes with GD to its death without a parting; 25969464's first one moved from t4051 to t5709. Next to look at: 25969464 t5709 (cube, 0.57 off in x),
+  113410989 t8087 (an upside-down UFO on a slope 1744 pair turned 90: GD holds it at y 600), 27483789 t2918 (an upside-down cube slides down the side of
+  a slope turned 90 at -7.862, ours falls at -14.349).
+- **GD clears since the first lot**: Like That (rated), FINAL DESTINATION and To the Grave (top 1). Clear in GD altogether: gauntlets 31, rated 8, demon ladder 4,
+  top 1s 5 = 48. Six rated levels that cleared only in the simulation died there (the Dreams .. SAMMAN line above).
 - **Re-solved after the day's rules, clear in the simulation, not yet played in GD**: Fire #5 (27448202), Grave #1 (75214901), Nine Circles XII
   (13703326), Magic #2 (Aquarius).
 - **A portal stretched tall only works near its middle** (`GDLM_YSEC`): GDLM 113's old RainbowRoad build has a size portal 2.8 times as tall as normal

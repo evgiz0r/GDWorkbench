@@ -38,13 +38,23 @@ function load(n) {
 
 function load2(n) {
   const f = DIRS.map(d => path.join(d, two(n) + ".p2.tsv.gz")).find(p => fs.existsSync(p));
-  if (!f) return null;
+  if (!f) return isMain(n) ? null : logP2(n);
   const rows = [];
   for (const l of zlib.gunzipSync(fs.readFileSync(f)).toString().split("\n")) {
     const c = l.split("\t");
     if (/^\d/.test(c[0])) rows[+c[0] - 1] = { x: +c[1], y: +c[2] - 90, vy: +c[3], mode: c[4], grav: +c[5] > 0 ? 1 : -1, mini: c[6] === "1" };
   }
   return rows;
+}
+
+// a community play's second player, out of its probe log (local/ladder/logs/, tools/ladderplay.js)
+function logP2(n) {
+  const f = path.join(ROOT, "local", "ladder", "logs", n + ".jsonl"); if (!fs.existsSync(f)) return null;
+  const rows = [];
+  for (const l of fs.readFileSync(f, "utf8").split("\n")) if (l.startsWith('{"t":"tick"') && l.includes('"p2":[')) {
+    const r = JSON.parse(l), p = r.p2; rows[r.n - 1] = { x: p[8], y: p[9] - 90, vy: p[2], mode: p[3], grav: p[4] ? -1 : 1, mini: p[6] < 1 };
+  }
+  return rows.length ? rows : null;
 }
 
 // the second player's partings, as `partings` counts the first's
@@ -105,7 +115,7 @@ const show = (p, [x, y] = [p.x, p.y]) => `${x.toFixed(2).padStart(9)} ${y.toFixe
 const showSim = p => show(p, GD.worldXY(p));
 
 function compare(n) {
-  const run = load(n), w = world(n), sim = GD.run(w, run.events);
+  const run = load(n), w = world(n), sim = GD.run(w, run.events, { asGame: true });   // (a spider's press, one tick earlier than a plan's)
   return { run, w, sim };
 }
 
