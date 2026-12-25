@@ -2351,7 +2351,7 @@ behaviour) in lib/physics.js:
 
 | rule | seen in | switch |
 |---|---|---|
-| an upside-down player flying into a floor slope dies within 15 / cos(angle) of its line, head first (mirror of the ceiling rule) | ToE 2, tick 9353 | `GDLM_FLIPHEAD=0` |
+| an upside-down player flying into a floor slope dies within 15 / cos(angle) of its line, head first (mirror of the ceiling rule); only one who came to the line, not one who stood on the slope and flipped off it (a ball's tap) | ToE 2, tick 9353 | `GDLM_FLIPHEAD=0` |
 | an upside-down wave meets a floor slope by the upright wave's rules, instead of passing through (NOT yet seen in GD: by symmetry) | the sim's own Geometrical Dominator route | `GDLM_FLIPWAVE=0` |
 | a block hidden behind a ceiling slope's own face does not catch an upside-down ball, cube or spider sliding down it | Blast Processing, tick 18565 | `GDLM_BEHINDSLOPE=0` |
 | a solid a trigger turns keeps an upright box | Dash's swinging platform | `GDLM_TURNEDSOLID=old` |
