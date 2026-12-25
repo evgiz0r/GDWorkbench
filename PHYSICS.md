@@ -2486,6 +2486,12 @@ behaviour) in lib/physics.js:
 | the options trigger that switches the controls off cuts the hold on the tick it fires | 113410989, tick 3137 | `GDLM_CTLNOW=0` |
 | a HELD ship that comes in falling faster than its down cap is not caught at the cap, it climbs back at its held pull | 40937291 tick 6921, 152430888 tick 16992, 75191065 tick 8168 (all three such entries in the logs) | `GDLM_FALLHELD=0` |
 | with kA40 off a toggle orb takes a held button first: the orb on the same spot acts after that tick's move, not before it | Dash 9966 | `GDLM_CUSTOMFIRST` |
+| a cube falling slower than a falling slope goes down (5.77 on 45 degrees at 1x) is not caught by it until it falls faster | 32614529, from tick 2083 | `GDLM_SLOPESLOW=0` |
+| a cube, robot, spider or UFO that falls faster than the slope is on its line as soon as its step ends less than a unit over it | 39853981 and the other falling slopes of the 59 plays compared on 12-25 | `GDLM_SLOPENEAR=0` |
+| a cube that lands level on a falling slope's high end stands there until its middle is past the end (before: 2 ticks) | 39853981, 25886024 | `GDLM_DESCHOLD=0` |
+| a pad taken while riding DOWN a slope starts from where gravity alone left the cube on that tick; going up, the slope's step stays | 28794068, tick 1774 (and 390, going up) | `GDLM_PADSLOPE=0` |
+| a rising cube is put on the top of a block that a trigger moves up under it, when that top is within 10 of its feet | 75191065, tick 1540 | `GDLM_CUBERISE=0` |
+| an H block touched on the same tick as its block already saves the head | 152755949, tick 2964 | `GDLM_HARMNOW=0` |
 
 The search had to follow: how long a line has ridden a slope decides its launch, so `solveSweep` no longer merges two lines that differ only there
 (`GDLM_SLOPEKEY=0` = the old merge). Without it the search never found Hexagon Force's way through the two balls at block 664, which hand-placed presses did.

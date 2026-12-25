@@ -1842,6 +1842,16 @@ First ticks where the rest still part (cube unless named; size in units):
 - 152430888: its teleports at t8389 and t15037 make the next mode / speed portal wait a tick though the walk says at once (68048356, main level 20 and
   34194741 go at once); 25969464 t10294 a wave portal 3 ticks early; the flying band under a camera that slides to a static target (Spectral Mansion, ~t9914)
 
+**Slopes and pads, 2026-12-25 evening.** 59 of the 100 plays compared again in the cloud (the ones that could be copied there): six more rules (the last six
+rows of PHYSICS.md's table), same ending 36 -> 37, never parting 21 -> 23, nothing worse. While a slope is ridden GD logs vy 0 where the
+simulation holds the slope's speed: x and y are what counts. Looked at and NOT coded, simulation against GD (each seen once, so no rule yet):
+- portals one tick apart, both ways: 3013070 t12187 (upside-down wave, gravity portal turned 359, GD later), 7485599 t5687 (mini UFO, gravity portal turned
+  12, GD earlier), 36301959 t6942 (cube portal, scale .82, GD later), 37187779 t6578 (1x portal turned 24, GD's speed earlier), 152765343 t3444 (GD later)
+- 3325797 t11488: a rising wave that becomes a cube over a block is put on the block on the entry tick; the simulation falls and lands a tick later
+- 27483789 t2925: upside-down mini cube off a ceiling slope: launched at -6.357 in GD, -8.921 here (GD's speed decays along the ride)
+- 7485599 t14756: at the end of a dual GD goes on with the other player, 4 ticks earlier; 137706235 t5735: a mini ship goes 0.6 past the band's floor
+- 113410989 t3230 held ship pulled one tick earlier; 62995779 t4659 a turning platform left 2 ticks earlier; 13081515 t873 an upside-down cube takes a teleport a tick earlier
+
 Next: the pads and the 2.2 slopes above (most levels each), then `difficulty_solve` on the levels whose route now dies where GD's does, then new levels.
 On the PC: worktrees `gdlm-probeparts` and `gdlm-ladder13`, `local/mains_probe`, `local/xfer/run13` can go once nobody needs the raw logs.
 
