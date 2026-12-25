@@ -1928,7 +1928,7 @@ outputs after a physics change.
   - from the first GD plays of main's third round (none of the six clears): Dreams t2341 (robot to cube portal on the ground, button held: GD jumps a
     tick sooner), Not water t2103 (a rising cube snapped up onto a moving block), Mirage t8081 (our mini ball flips, GD's does not; its spider orbs
     before that go as `GDLM_SPIDERARROW` says), Nullspace t13016 (GD takes the pink pad, we land on the slab beside it first), apokalipszis t9758 (force
-    block 2069 takes the cube to -16.8, we stop at -15), SAMMAN t883 (a moving block 0.35 off)
+    block 2069 took the cube past the fall cap: fixed, `GDLM_FORCECAP`; next t9768, its push on the ship is about half), SAMMAN t883 (a moving block 0.35 off)
   - growing on a surface, ball and robot: GD lifts them the same tick in some plays and a tick later in others (28179535 t14163, 213862 t9997 late)
 - **Re-solved after the day's rules, clear in the simulation, not yet played in GD**: Fire #5 (27448202), Grave #1 (75214901), Nine Circles XII
   (13703326), Magic #2 (Aquarius).

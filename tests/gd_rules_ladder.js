@@ -321,4 +321,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   // a ship that becomes a ball starts level
   p = run([o(13, 150, 45), o(47, 400, 100)], tap(150, 60)).path; i = p.findIndex(s => s.mode === "ball"); assert(i > 0 && p[i - 1].mode === "ship" && Math.abs(p[i - 1].rot) > 1, "a tilted ship"); near(p[i].rot, 0, 1e-6, "level as a ball"); }
 
+{ // a force block pushes past the fall cap: 15 + its push (143490003, 9759; Dash, 21514; GDLM_FORCECAP=0 = capped at 15)
+  const force = f => run([o(35, 105, 2), o(1330, 195, 105), o(2069, 215, 75, { 149: f }, { rot: 180 })], [{ tick: 125, type: "press" }, { tick: 300, type: "release" }]).path;
+  const low = p => Math.min(...p.map(s => s.vy)), none = low(force("0")), push = low(force("4"));
+  near(none, -15, 1e-6, "no push: the cap"); near(push, -15.9, 1e-3, "pushed past the cap"); }
+
 console.log("ok");
