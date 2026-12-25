@@ -1985,7 +1985,7 @@ outputs after a physics change.
   Happening (20.1% before). Further than before: Rever Au Fond 7.7 -> 66.8% (a ball falling up into a moved saw, block 487), keep it moving 1.7 -> 21.7%
   (as before the cloud's later rules: its line there passes the gravity portal at x 7755 in the air; let run on with no press it lives to 66%). Stops: LiniX Land 89.2, Spectral Mansion 56.7, Crystal drops 45, Clubslide 43.7
   (upside-down mini cube against static 1220 blocks at 10623, 374), Buzz Wave 43.1, Imagine a place 28.5 (damage circle at 9238, 2106), oSiriS 27.1, CHAOTIC 13.2.
-- **Which of those stops are the search's** (`tools/beamroute.js c<id>`: the saved route carried on by a beam of routes, 45 s each): past the stop, so the
+- **Which of those stops are the search's** (first look; the numbers and STUCK verdicts below are corrected in "night" further down) (`tools/beamroute.js c<id>`: the saved route carried on by a beam of routes, 45 s each): past the stop, so the
   way was there and the search lost it: LiniX Land 89.2 -> 91.4%, Clubslide 43.7 -> 63.0%, keep it moving 21.7 -> 30.1%, Crystal drops 45.0 -> 51.0% (player 2's
   button stayed off for good, `GDLM_CTL2`). STUCK, look at the physics there first: CHAOTIC 13.2 (cube on the floor at y 435, spike at block 184.4), Spectral
   Mansion 56.7 (ship, spike at block 721.1, y 1268), oSiriS 27.1 (spider falling after a black orb and a teleport, block 314), Rever Au Fond 66.6 (upside-down
@@ -1993,6 +1993,16 @@ outputs after a physics change.
   meanwhile; with a tap at tick 9010 player 2 takes the orb, but player 1 then runs into the block at x 13580.
   Four levels whose solves had hit their time limit, 45 s of beam each: Swaggy 51.0 -> 62.0%, sky highway 25.5 -> 31.7%, Astro 31.8 -> 33.7%, Happy Land's
   kept part 20.7 -> 50.4% (an older solve had 71.1%). So for a capped level try the beam before a longer cap.
+- **The rated levels in the cloud, night** (`GDLM_TPEDGE`, `BUMPTOUCH`, `COLLECT`; none of it played in GD). `tools/beamroute.js` tried presses only in the last
+  stretch before a death and threw away every run that later missed a portal, so its older STUCK verdicts said too much; it now looks back to the last hold
+  and cuts a run at the missed portal instead. Use `--back 600` or more: 400 missed presses that 600 found. New clears in the simulation, checked from
+  nothing with no portal skipped: Celebration Station (143564993), WORLDWIDE (145352194), LiniX Land (151872047), which makes 12 of the 19.
+  Further: Project Muse 10 -> 63%, sky highway 74 -> 81, Swaggy 68 -> 75, Clubslide 68 -> 73, Leisure 62, Spectral Mansion 57 -> 59, all night 48 -> 55, CHAOTIC 13 -> 26.
+  STUCK with this search, the place to look at: Happy Land 74.4 (151163186), Rever Au Fond 66.6 (ball rising into saw 1735, group 269, moved from x 13635), BIZARRO 63.6
+  (152602754), Crystal drops 51 (player 2 can take the dash orb at 13515, 585, player 1 dies on a block at 13575, 708), Astro 38, keep it moving 30.1 (ball into a saw at
+  10805, 1616), oSiriS 27.1 (spider falling into the block at 9465, 855), purple guy 26.5, Buzz Wave 22.1, Astro III 11.7, TurnOmori 10.1.
+- **For a GD lab: a mini spider on a yellow pad.** Artificial (139168426, 21.7%) wants the pad at (4650, 122) to throw him to the small green dash orb at (4725, 210); the
+  simulation's throw (7.68, 0.8 of the full size's) peaks about 12 units short.
 - **GD clears since the first lot**: Like That (rated), FINAL DESTINATION and To the Grave (top 1). Clear in GD altogether: gauntlets 31, rated 8, demon ladder 4,
   top 1s 5 = 48. Six rated levels that cleared only in the simulation died there (the Dreams .. SAMMAN line above).
 - **Re-solved after the day's rules, clear in the simulation, not yet played in GD**: Fire #5 (27448202), Grave #1 (75214901), Nine Circles XII

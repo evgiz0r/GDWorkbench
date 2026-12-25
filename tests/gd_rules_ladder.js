@@ -613,4 +613,22 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   assert.deepEqual(both([opt(300, { 199: "1" })], 420), [true, false], "199 is player 2's alone");
   assert.deepEqual(both([opt(300, { 199: "1" }), opt(350, { 199: "-1" })], 420), [true, true], "and back on"); }
 
+{ // a teleport that puts him inside the band, right against its edge too, leaves the band as it was (Project Muse 31912642, player 2 put exactly at
+  // the roof on tick 33; GDLM_TPEDGE)
+  const ys = up => run([o(13, 60, 45), o(747, 400, 45, { 54: String(up) }), o(1, 1500, 1500)], tap(280, 300)).path, p = ys(240), i = p.findIndex(s => s.y > 280);
+  assert(i > 0, "lifted"); near(p[i].y, 285, 1e-6, "put at the roof"); assert(Math.max(...p.slice(i).map(s => s.y)) <= 285.01, "and held there: " + Math.max(...p.slice(i).map(s => s.y))); }
+
+{ // a safe head (an H block) hits a block from below: the touch trigger that fills the block is met, though he is put back under it (CHAOTIC 151677971,
+  // block 178: the second one takes the spike ahead away; GDLM_BUMPTOUCH)
+  const objs = [o(1, 300, 105), o(1859, 300, 105), o(1049, 300, 105, { 51: "5", 56: "0", 11: "1" }), o(8, 700, 15, { 57: "5" })];
+  assert(run(objs).dead, "walked under: the spike stands"); const r = run(objs, tap(190)), top = Math.max(...r.path.map(s => s.y));
+  near(top, 75, 1e-6, "his head stops at the block"); assert(r.path.some(s => s.x > 900), "the spike is gone: " + r.path[r.path.length - 1].x); }
+
+{ // things to collect: a pixel item with 381 (2.1's key 1275 with 79 = 1) adds one to its item, a heart with 79 = 2 (382) switches its group, each once
+  // (Spectral Mansion 151331147, Project Muse 31912642; GDLM_COLLECT)
+  const past = objs => run([o(8, 700, 15, { 57: "5" }), ...objs]).path.some(s => s.x > 900), count = n => o(1811, 500, 300, { 80: "1", 77: String(n), 88: "0", 51: "5", 56: "0" });
+  assert(!past([count(1)]), "nothing taken"); assert(past([o(4440, 300, 15, { 80: "1", 381: "1" }), count(1)]), "one item"); assert(!past([o(4440, 300, 15, { 80: "1" }), count(1)]), "no pickup item");
+  assert(past([o(1275, 300, 15, { 80: "1", 79: "1" }), o(4440, 340, 15, { 80: "1", 381: "1" }), count(2)]), "two");
+  assert(past([o(1587, 300, 15, { 51: "5", 79: "2" })]), "a heart switches off"); assert(!past([o(1587, 300, 15, { 51: "5", 56: "1", 382: "1" })]), "or on"); }
+
 console.log("ok");
