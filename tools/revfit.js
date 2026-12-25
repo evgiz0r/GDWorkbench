@@ -27,7 +27,7 @@ const STEPS = [1, 4, 6, 11, 14], ANCHORS = [4, 6];
 // one level, measured once: world, path, actions, flight room; reverse spans (upside down outside the click-flip modes)
 function prepare(levelStr, events) {
   const L = GD.parseLevel(levelStr), w = GD.makeWorld(L.objects, L.header);
-  const d = DF.difficulty(w, { events: events.slice().sort((p, q) => p.tick - q.tick) }, {});
+  const d = DF.difficulty(w, { events: events.slice().sort((p, q) => p.tick - q.tick) }, { raw: true, route: false });
   const pth = GD.run(w, d.events).path, fly = DF.flyRoom(w, pth);
   const rev = pth.map(s => !!(s && s.grav < 0 && !REV_FREE.has(s.mode)));
   // the reverse stretches as world-x spans (a property of the level, not the route: tools/difficulty_fit_v2.js marks the cached

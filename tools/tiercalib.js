@@ -23,8 +23,9 @@ const ROOT = path.join(__dirname, ".."), OUT = path.resolve(arg("out", path.join
 // a calmer pace (the easy floor, GENERATOR_ISSUES "The easy end"), so -0.5 and -1 are on the grid
 const D_GRID = [-1, -0.5, 0, 0.35, 0.7, 1, 1.3, 1.6], SWEEP_D = (arg("d", "") || "").split(",").filter(Boolean).map(Number);
 const TIERS = { easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extreme: 1.4 }, NAMES = Object.keys(TIERS);
-// the score each tier aims at: the geometric middle of its v2 band (Easy under 0.25: 0.15; Demon over 3.4: 5)
-const TARGET = { easy: 0.15, normal: Math.sqrt(0.25 * 0.47), hard: Math.sqrt(0.47 * 0.7), harder: Math.sqrt(0.7 * 1.45), insane: Math.sqrt(1.45 * 3.4), extreme: 5 };
+// the score each tier aims at: the geometric middle of its v2 band (lib/difficulty.js CUTS; Easy 0.6 x its cut, Demon 1.47 x its floor)
+const CUT = require("../lib/difficulty.js").DIFF_V2.CUTS.map(c => c[0]), mid = i => Math.sqrt(CUT[i - 1] * CUT[i]);
+const TARGET = { easy: 0.6 * CUT[0], normal: mid(1), hard: mid(2), harder: mid(3), insane: mid(4), extreme: 1.47 * CUT[4] };
 const REF = 85;
 // --scale peak (2026-12-04, the ship / ufo study, tools/flystudy.js): the 85 s level scale charges every flown second (a ship
 // in a 7-row corridor, cost 0.007 a second, reads Hard as a level), so it pushed ship / ufo to numeric tier 0 for easy-hard
@@ -34,7 +35,10 @@ const REF = 85;
 // second) for its label; extreme = Demon.
 const SCALE = arg("scale", "level");
 // --scale blend: the geometric middle of the two (a section is neither a whole level's average nor its single hardest window)
-function targets() { if (SCALE === "level") return TARGET; const P = peakTargets(); if (SCALE === "peak") return P;
+// The targets in use stay (knowledge/tier_calib.json, tools/layoutstats.js blendTargets) unless --retarget asks for new ones; then
+// tools/flyphrases.js COST has to follow (tests/tierfit.js says so)
+function targets() { const now = require("../knowledge/tier_calib.json"); if (now.scale === SCALE && now.target && !process.argv.includes("--retarget")) return now.target;
+  if (SCALE === "level") return TARGET; const P = peakTargets(); if (SCALE === "peak") return P;
   const t = {}; for (const n of NAMES) t[n] = Math.sqrt(TARGET[n] * P[n]); return t; }
 function peakTargets() { const j = require("../knowledge/mains/hard.json").levels, by = {}, LBL = { easy: "Easy", normal: "Normal", hard: "Hard", harder: "Harder", insane: "Insane", extreme: "Demon" };
   for (const L of Object.values(j)) { const h = (L.sections || []).map(q => q.cost / ((q.to - q.from) || 5)); if (h.length) (by[L.label] = by[L.label] || []).push(Math.max(...h)); }

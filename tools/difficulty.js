@@ -46,7 +46,7 @@ function scoreOfficial(n, sigma) {
   if (!fs.existsSync(file)) return null;
   const sol = JSON.parse(fs.readFileSync(file, "utf8"));
   const levelStr = unpack(fs.readFileSync(path.join(SRC, n + ".txt"), "utf8")), L = GD.parseLevel(levelStr);
-  const w = GD.makeWorld(L.objects, L.header);
+  const w = GD.playWorld(GD.makeWorld(L.objects, L.header));
   // score the route the viewer shows: since main fd26076 that is the human route (difficulty_solve.js toViewer:
   // lib/natural.js + humanCost, PHYSICS.md "How the route is chosen"), so it is scored as it is -- no humanize,
   // no route choice of our own (humanCost already chose) -- and never written back over

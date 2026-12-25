@@ -648,6 +648,10 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 - **`tools/greedyroute.js <n> --from-tick T [--seed tick:hold]`** -- push a main level's saved route on one best press at a time from tick T (a seeded press takes a branch the sweep lost, e.g. Dominator's blue orb); `--write` then `difficulty_solve --resume --from X` (DIFFICULTY.md "Main levels kept current").
 - **`tools/mains_solvetime.sh [max_secs]`** -- a full solve (`--sweep`) of every main in two lanes, each recorded in knowledge/measurements.jsonl; the showcase cards show the newest as "solved in" (Evgeni 2026-11-29: "we will update it as it improves"). Progress in local/solvetime.log. `difficulty_solve.js` reads the level from local/official_NN.json when GD is not installed (cloud).
 - **`tools/mains.js` -- RobTop's 22 main levels kept solved** (`status`: which route fails and the cheapest fix; `run`: replans then resumes at heavy priority `urgent`; serve.js starts it after a pull that changes physics or route code; DIFFICULTY.md "Main levels kept current").
+- **The main levels' quirks** (Evgeni 2026-12-24: "all the human paths make sense, we don't have quirks anymore"): `tools/mainquirks.js <n ...>` counts what no person would play and lists the level's own tight timings and bait orbs apart; `tools/tight.js <n> --fix` mends them (tight presses, orbs passed by, flights, tap spacing; DIFFICULTY.md "What tight.js N --fix does to a route"). **`lib/calmfly.js`** -- a flying stretch searched whole for its calmest flight (fewest presses, no twitches, away from walls); `tools/mains.js mend <n ...>` = a route that dies on today's physics mended from its own presses, `levels <n ...>` = the levels' files; without GD installed the levels come from `local/levels` (tools/gdpaths.js). Tests `node tests/calmfly.js`, `node tests/mains_mend.js`, `node tests/mains_quirks.js`.
+- **`tools/gdruns.js [n] [--at a-b] [--all]`** -- the main levels as real GD played them (probe mod, 2026-12-24) against today's simulation, tick by tick, ~6 s for all; run it after every
+  physics change; test `node tests/gdruns.js` fails when the simulation moves away from the game (needs the GD levels and logs in `local/`). **`tools/probeparts.js <attempt.jsonl ...>`** -- the
+  same for any one probe log: every stretch where game and simulation part, with the ticks round it. PHYSICS.md "What the main levels played in GD showed".
 - **`tools/flystyle.js` -- how a route flies its ship / wave stretches** (presses a second, legs, near-wall ticks, wave inputs vs the corridor's turns: OFF PATTERN; `--replan` = today's plan beside the saved one). The wave planner in lib/natural.js flies one input per corridor leg (the user: "few holds and releases"); PHYSICS.md "The wave like a person".
 - **`tools/presslib.js` -- the press library: where good players press, learned from clears** (gdsolver's real-game plans,
   our routes, the user's attempts): a picture of what is ahead -> the share who pressed there; the solver plays a level by it
@@ -1229,6 +1233,9 @@ Confirmed:
   centre, even with an offset of 0: the full Hellgate's ship (portal at zoom 1, then 0.82 with an offset) climbed past its old roof in GD and
   died on tick 13359; Hellgate 1:34 v18's wave fits too. A zoom alone leaves the band (RainbowRoad v10). lib/physics.js offsetBand,
   `GDLM_BANDRETAKE=0` = old; `node tests/band_retake.js`; knowledge/camera_gd.md. So never plan a flight that leans on the band's edge.
+- 27 rules from the 22 main levels played in GD (2026-12-24: 5 routes died there, now the simulation dies on the same tick): portals, pads and orbs are walked by 100-unit section, a
+  landed cube eases into square and meets turned portals with its turned box, a player on a moving block goes with it, an upside-down player dies head first on a floor slope, a jump off
+  a slope takes a quarter of its launch on top, a turned solid keeps an upright box ... Table with switches: PHYSICS.md "What the main levels played in GD showed"; `node tests/gdruns.js`, `node tests/gd_rules_mains.js` (needs no GD data).
 - Flipping gravity halves vertical speed (blue orb and ceiling blue pad in the recording move at
   half the decompile's velocity). The decompile's ringJump alone does not show this.
 
@@ -1301,8 +1308,7 @@ The teleport trigger 3022 (to its target group's object, keys 354/345/346 as 290
 The teleport orb 3027 (a press while touching it moves the player to its group-51 object, as 3022) is simulated since 2026-12-10 (oSiriS 5.5% -> 27.1%; unchecked in GD; `GDLM_TPORB=0` = off; DIFFICULTY.md "Run 9").
 The area move trigger 3006 is simulated since 2026-12-09 (lib/physics.js `areaOff`, read from the 2.2081 decompile's processAreaMoveGroupAction: distance to P1 / camera / a centre group, length, deadzone, inbound, mod front / back, in / out easing, xy / angle / relative; unchecked in GD; `GDLM_AREA=0` = off; DIFFICULTY.md "The rated ladder"). Area tint / fade / scale / rotate and the edit-area triggers are not.
 Mirror and dual portals (2902 -> 2064 is a guess until GDLM 85 runs); follow and "move to target" triggers, and a player carried sideways by a moving
-block; speed-dependent ring scaling for ball/UFO; spike slopes (any slope skin that kills is
-treated as a plain slope -- unchecked).
+block; speed-dependent ring scaling for ball/UFO. Spike slopes kill since 2026-12-24 (measured for an upside-down UFO only).
 Simulated but checked only by the plans: mini size (gdsolver's measured values), move/toggle/spawn
 triggers (x-crossing, touch and spawn firing, GD's easings), ceiling slopes, turned hazard boxes.
 The viewer draws moving objects where they start.

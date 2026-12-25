@@ -34,7 +34,7 @@ ok(b.jumps >= 2, `with the button still held it jumps again off the ceiling (${b
 const c = ceilingRun(true, true);
 ok(c.flipAt && c.jumps === 1, `with 1813 (no auto jump) armed too, the held button is dropped: no jump off the ceiling (${c.jumps} jump)`);
 
-// the H block (1859, UNCHECKED in the game): the same low ceiling, the head bumps it instead of dying
+// the H block (1859; seen in GD 2026-12-24 on Dash): the same low ceiling, the head bumps it instead of dying
 { const objs = []; for (let x = 105; x < 600; x += 30) objs.push({ id: 1, x, y: 75, props: {} });
   objs.push({ id: 1, x: 1200, y: 300, props: {} }, { id: 1859, x: 105, y: 15, props: { "128": "3", "129": "3" } });
   const w = GD.makeWorld(objs, "kA4,0"), s = GD.startState(w);

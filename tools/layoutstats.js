@@ -55,13 +55,14 @@ function peakCuts() { if (PEAK) return PEAK; const j = require("../knowledge/mai
   for (let i = 0; i + 1 < LABELS.length; i++) if (m[i] != null && m[i + 1] != null) PEAK.push([Math.sqrt(m[i] * m[i + 1]), LABELS[i]]);
   return PEAK; }
 function peakLabel(rate) { for (const [c, l] of peakCuts()) if (rate < c) return l; return "Demon"; }
-// the BLEND scale (knowledge/tier_calib.json scale "blend", tools/tiercalib.js targets): per label the geometric middle of the
-// 85 s level band's middle and the mains' hardest-5 s median; a section gets the label whose target is nearest in log
+// the BLEND scale: what a second of a section of each tier costs (x 85 s), a section getting the label whose target is nearest in
+// log. The targets are the ones the generators were set to (knowledge/tier_calib.json `target`, his pick of 2026-12-04, last fitted
+// 12-10), not worked out again from the main levels: a better reading of the mains' own difficulty moves their labels, and must not
+// quietly change what "Hard" asks of every generator (2026-12-24: it would have asked Easy to be a third easier overnight).
+// `tools/tiercalib.js fit --retarget` sets new ones on purpose
 let BLEND = null;
-function blendTargets() { if (BLEND) return BLEND; const LT = [0.15, Math.sqrt(0.25 * 0.47), Math.sqrt(0.47 * 0.7), Math.sqrt(0.7 * 1.45), Math.sqrt(1.45 * 3.4), 5];
-  const j = require("../knowledge/mains/hard.json").levels, by = {};
-  for (const L of Object.values(j)) { const h = (L.sections || []).map(q => q.cost / ((q.to - q.from) || 5)); if (h.length) (by[L.label] = by[L.label] || []).push(Math.max(...h)); }
-  BLEND = LABELS.map((l, i) => [Math.sqrt(LT[i] * med(by[l] || []) * REF_SECS), l]); return BLEND; }
+function blendTargets() { if (BLEND) return BLEND; const T = require("../knowledge/tier_calib.json").target;
+  BLEND = LABELS.map(l => [T[l === "Demon" ? "extreme" : l.toLowerCase()], l]); return BLEND; }
 function blendLabel(rate) { const v = Math.log(Math.max(1e-4, rate * REF_SECS)); return blendTargets().reduce((b, t) => Math.abs(Math.log(t[0]) - v) < Math.abs(Math.log(b[0]) - v) ? t : b)[1]; }
 // how far a checked piece (layoutcheck's c, secs long) is from the tier asked, on that scale: { x: got / target, label }. NOT
 // c.label: that reads a 5-7 s piece as a whole level, so a piece right on its tier came out one or two tiers under it and typebuild
@@ -240,7 +241,7 @@ function summary(rows, total) {
   L.push("", "## Worst sections", "", ...bad.slice(0, 25), "");
   return L.join("\n");
 }
-module.exports = { run, section, genOpts, summary, labelOfRate, peakLabel, blendLabel, tierOff, MODES, TIERS };
+module.exports = { run, section, genOpts, summary, labelOfRate, peakLabel, blendLabel, blendTargets, tierOff, MODES, TIERS };
 
 if (require.main === module) {
   const OUT = path.resolve(arg("out", path.join(ROOT, "local", "layoutstats"))), RES = path.join(OUT, "results.jsonl"), SUM = path.join(OUT, "summary.md");

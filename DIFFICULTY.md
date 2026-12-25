@@ -339,7 +339,7 @@ What it showed first (FROSTBITE 2.66 vs Electrodynamix 2.65, same model):
   math is wrong." So `tools/balance.js` scores a second model, **v2**, beside the current one:
   - flying presses (ship, ufo, wave, swing) cost only the slip; the flight is scored by how open it is: per second,
     p = erf(slack / 2 / (FLY_SPREAD * sqrt2)), slack = free height around the player minus its size
-    (`lib/difficulty.js flyRoom`; FLY_SIZE ship/ufo/swing 30, wave 10, mini x0.6; FLY_SPREAD 12 units, ASSUMED);
+    (`lib/difficulty.js flyRoom`; FLY_SIZE ship/ufo/swing 30, wave 10, mini x0.6; FLY_SPREAD 12 units then, 28 now: "The flight room, measured again");
   - the after-portal cut only on a jumping press whose window opens after the portal and really closes;
   - gravity play (the user: "gravity play should be counted as increased difficulty slightly somehow"): a jumping press
     made upside down or within 1 s of a gravity flip has its chance x 0.99 (GRAV_PEN, ASSUMED; FROSTBITE: 20 presses,
@@ -431,11 +431,49 @@ So a long easy level read harder than a short hard one. Now:
   Madness 0.30, Dry Out 0.44, Base After Base 0.51, Cant Let Go 0.56, Blast Processing 0.81, xStep 0.90, Jumper 1.05, Time
   Machine 1.18, Geometrical Dominator 1.31, Cycles 1.35, Electroman 1.40, Dash 1.41 (scored on 17 s only), Electrodynamix
   1.54, Clutterfunk 1.83, ToE 3.06, Hexagon Force 3.24, ToE 2 3.46, Clubstep 3.62, Deadlocked 4.60.
-- **Label cuts** (v2): Easy < 0.25 < Normal < 0.47 < Hard < 0.7 < Harder < 1.45 < Insane < 3.4 < Demon. Stars =
-  8.44 + 9.41 log10(score), least squares on the mains (a reading aid only). Our levels' labels move with this: a brief's
+- **Label cuts** (v2, since 2026-12-24): Easy < 0.25 < Normal < 0.47 < Hard < 0.7 < Harder < 1.25 < Insane < 1.95 < Demon (before:
+  1.45 and 3.4, when the flight room read every ToE-like level double). Stars = 9.26 + 9.17 log10(score), least squares on the mains
+  (a reading aid only). Our levels' labels move with this: a brief's
   `difficulty.label` target is now read on the v2 scale (score.js gate "difficulty").
 - **Still off**: ToE reads too hard (his 11th, ours 17th: its UFO seconds at ~30 units of slack); xStep too easy for him
   (13th vs 8th); Polargeist just under Stereo Madness (his 3rd vs 2nd).
+
+### The flight room, measured again (2026-12-24)
+
+Evgeni: "that the difficulty makes sense. And anywhere where we are not great, we will use some reasoning and go deeper". The
+levels furthest from his ranking were ranked by the wrong seconds of flight: Theory of Everything's hardest second was its first
+ship, under a bare ceiling it can lean on, and Blast Processing's a ufo in a bare tube where nothing kills. Three things were wrong
+in `flyRoom` (lib/difficulty.js), tests in tests/mains_quirks.js:
+- **A wall he can lean on is not a danger.** A ship / ufo / swing slides along a flat or sloped wall; only a hazard, or the front
+  of a block where the wall steps in, kills. A wall with neither in the next 0.3 s is safe (`safeWalls`), and only the deadly side
+  counts. A wave dies on every wall, so nothing changes for it.
+- **Slopes are walls.** The room used to be measured through them.
+- **A second is all its ticks, not its narrowest one.** One spike passed in a wide hall read as a whole second between walls.
+  `slack` is now the constant room that would cost the same as the second did; `minSlack` keeps the narrowest tick.
+FLY_SPREAD stays 20 (the refit's plateau is 14-24 with every other weight where it was). Fit on the 22 mains with today's routes and
+physics (Spearman, `node tools/mainhard.js` for the scores): **his ranking 0.94, stars 0.91, his attempts 0.78**; on the same routes the
+old flight room gives 0.84 / 0.90 / 0.68. His step-ups hold (Stereo Madness < Dry Out < Can't Let Go < Clutterfunk < Clubstep).
+
+| label | mains, easiest first |
+|---|---|
+| Easy | Back On Track 0.13, Polargeist 0.15 |
+| Normal | Stereo Madness 0.26, Dry Out 0.27, Base After Base 0.35 |
+| Hard | Can't Let Go 0.56, Jumper 0.65 |
+| Harder | Blast Processing 0.77, xStep 1.04, Geometrical Dominator 1.07, Time Machine 1.22, Theory of Everything 1.23 |
+| Insane | Clutterfunk 1.31, Dash 1.45, Electroman 1.47, Cycles 1.68, Hexagon Force 1.81, Fingerdash 1.81 |
+| Demon | Theory of Everything 2 2.10, Clubstep 2.12, Electrodynamix 2.93, Deadlocked 4.36 |
+
+**The two that are still off**, looked at press by press (no weight was bent for them):
+- **Cycles reads too hard** (his 9th from the easiest, ours 17th). It turns gravity over 47 of its 112 presses, and each pays the same
+  fixed price for reading upside down. Its balls flip in an even rhythm he can feel; the score does not hear rhythm.
+- **Electrodynamix reads harder than Clubstep and ToE 2** (his ranking has it just under them). Its fast ship corridors really are
+  that narrow in the seconds measured, but they are short, and a ship at 2x / 3x is flown by feel once learned.
+What no window can say either: Fingerdash and Dash are hard the first time because every mechanic is new. Read a score as "once you know it".
+
+**The generators' targets did not move with this.** What "Hard" asks of a section is `target` in knowledge/tier_calib.json (his pick of
+12-04, fitted 12-10); tools/layoutstats.js `blendTargets` used to work it out again from the mains on every run, so a better reading of the
+mains asked Easy sections to be a third easier overnight. It now reads the stored target; `tools/tiercalib.js fit --retarget` sets new
+ones on purpose, and tests/tierfit.js checks that the flying walls (tools/flyphrases.js `COST`) are priced on the same ones.
 
 ### Route bugs are not difficulty (2026-11-28)
 
@@ -757,8 +795,8 @@ Mains for scale: Clubstep 3.51, Electrodynamix 2.65, ToE 2 2.35, Hexagon Force 2
      the plain level reaches block 85.5 like the copy below. Platinum Adventure and Blue Hell start as a ship too.
   2. With a ship portal put at the start (a copy, `local/tmp/demons/`): dies at block 85.5 (6.6%), a mini ship into a
      22-degree slope turned 90 degrees (id 311), next to a blue pad turned 119 degrees. Every state dies there (the solve
-     ends in 4 s), so physics, not the search: turned slopes and the ship on slopes are unchecked (CLAUDE.md "Not
-     simulated yet": spike slopes; slopes are checked only flat). 314 slopes and 123 gameplay objects turned off the
+     ends in 4 s), so physics, not the search: turned slopes and the ship on slopes were unchecked then (spike slopes and
+     ships on slopes are modelled since 2026-12-24: worth another try). 314 slopes and 123 gameplay objects turned off the
      grid in this level.
   No move / toggle / spawn triggers (only colour, pulse, alpha). So what blocks the extreme demons we have looked at
   is object geometry (turned slopes and pads, thin lines) and the header, not triggers.
@@ -1013,10 +1051,30 @@ more whose release has a player window under 60 ms. A person taps there, or hold
 jump through landings on one exact release tick. The coarse sweep grain (PR 76) and the sweep's front cap are suspects:
 compare `sweepgrain.js official:1 --every coarse,4` routes with it.
 
+**What `tight.js N --fix` does to a route (2026-12-24, Evgeni: "all the human paths make sense, we don't have quirks anymore").**
+In this order, each step kept only when the level still clears with no portal skipped:
+1. tight presses searched again (`easierRoute`), and every orb the route goes past (orbskip.js TOUCHED / NEAR) tried as a way:
+   an orb that makes the spot easier is taken, one that does not is kept as the level's bait (`solution.decoyOrbs`, tied to
+   exactly this route), so mainquirks.js does not count it. A changed route can pass other orbs, so new ones are tried again
+   (6 rounds at most). A tight press searched to the end with no easier way is **the level's own timing** (`solution.ownTight`,
+   tied to the route too): Stereo Madness's triple spike at 561 leaves 71 ms from flat ground whoever plays it. mainquirks.js
+   lists those apart and does not count them.
+2. every flying stretch flown again by **lib/calmfly.js**: the whole stretch searched at once on the real physics, a button choice
+   per 60 fps frame, for the flight that costs least: presses, legs under 150 ms (under 100 ms far more), time near a wall (a safe
+   ride or slide is free). An end that does not carry on is mended by seedsolve. Kept only when a hand that is a little late and a
+   little off (lib/flyhand.js) dies in it no more often. Hexagon Force's last ship went from 45 presses and 61 twitches to 11 and 0,
+   Deadlocked's last wave from 17 and 16 to 7 and 0. The old merger (natural.js mergeLegs) only gets what is left.
+3. two taps closer than a hand makes them (under 80 ms) move apart, even where the full spacing does not fit; jumps that do nothing
+   go. "Nothing" is measured from the floor the cube stands on: upside down, a jump onto a lower step of the roof climbs (Can't
+   Let Go at 634 was called an empty jump, and dies without it).
+4. taps a hold takes become the hold (`holdRoute`); `difficulty_solve.js --replan` folds them too since 2026-12-24.
+
 Standing rule (the user, 2026-11-24): RobTop's 22 main levels always have a current, human-like solve, and a main level
 whose route fails is the **highest priority** heavy job ("If we have it failed then its highest priority").
 - `node tools/mains.js status` (~10 s, no solving): each level's raw solve and human route replayed on today's sim, and
-  the cheapest job that makes it current: `ok` (the human route clears, every portal taken), `replan` (the raw solve
+  the cheapest job that makes it current: `ok` (the human route clears, every portal taken), `mend` (it dies, but its own
+  presses are mended where they die, then the route goes back to its old presses wherever the level still clears with them -- `comeBack`,
+  2026-12-24: one broken ball spot in Theory of Everything 2 had become 32 repairs and five quirks --: tools/seedsolve.js, seconds; tests/mains_mend.js), `replan` (the raw solve
   still clears: `difficulty_solve.js N --replan`, seconds to ~11 min -- Hexagon Force's is the long one), `resume`
   (the raw solve dies: `--resume` from a bit before the trouble, checkpointed every 30 s).
 - `node tools/mains.js run [n ...]`: does them one after another, replans first, at heavy priority `urgent` (above

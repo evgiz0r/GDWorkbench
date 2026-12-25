@@ -6,6 +6,7 @@ const quiet = f => { const l = console.log; console.log = () => {}; try { return
 let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) bad++; }, BPS = { "1x": 10.386, "2x": 12.914, "3x": 15.6 }, TIERS = ["easy", "normal", "hard", "harder", "insane", "extreme"];
 // the scale: each tier dearer than the one before, a second; a piece right on its tier's price reads as that tier whatever its length
 { const T = TIERS.map(t => FP.targetCost(SG.TIERS[t])); ok(T.every((v, i) => !i || v > T[i - 1]), "targetCost rises over the tiers: " + T.map(v => v.toFixed(3)).join(" "));
+  ok(LS.blendTargets().every(([v], i) => Math.abs(T[i] * 85 / v - 1) < 0.02), "the flying walls are priced on the same targets as everything else (tools/flyphrases.js COST = knowledge/tier_calib.json target)");
   for (const secs of [5, 20]) { const o = LS.tierOff({ cost: T[2] * secs }, "hard", secs); ok(o.label === "Hard" && o.x > 0.8 && o.x < 1.25, `a hard piece of ${secs} s reads as ${o.label}, ${o.x.toFixed(2)}x`); }
   ok(LS.tierOff({ cost: null }, "hard", 5) === null, "no cost, no verdict"); }
 // a ball at the top of a throw in the open is no ride; one that rolls along the roof is

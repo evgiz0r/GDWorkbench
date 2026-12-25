@@ -30,7 +30,7 @@ const ROOT = path.join(__dirname, ".."), OUT = path.join(ROOT, "local", "edits")
 const rel = f => path.relative(ROOT, f).replace(/\\/g, "/");
 const slug = s => String(s || "level").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
 const kindOf = o => (GD.objInfo(o.id) || {}).kind || "deco";
-const CUTS = [["Easy", 0, 0.3], ["Normal", 0.3, 0.8], ["Hard", 0.8, 1.5], ["Harder", 1.5, 2.5], ["Insane", 2.5, 4], ["Demon", 4, 6]];
+const V2CUTS = GD.DIFF_V2.CUTS, CUTS = [...V2CUTS.map(([hi, n], i) => [n, i ? V2CUTS[i - 1][0] : 0, hi]), ["Demon", V2CUTS[4][0], 1.8 * V2CUTS[4][0]]];
 const STARS = { 1: "Easy", 2: "Easy", 3: "Normal", 4: "Hard", 5: "Hard", 6: "Harder", 7: "Harder", 8: "Insane", 9: "Insane", 10: "Demon" };
 const tierOf = s => (CUTS.find(([, a, b]) => s >= a && s < b) || CUTS[CUTS.length - 1])[0];
 

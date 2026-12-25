@@ -135,7 +135,7 @@ function pageData(w) {
 
 if (require.main === module) {
   const Ls = load(), top = +(opt("--top") || 8);
-  const assumed = { SIGMA: D.SIGMA, FLY: DF.FLY_SPREAD, GRAV: 0.01, DUAL: 0.05 };
+  const assumed = { SIGMA: D.SIGMA, FLY: 12, GRAV: 0.01, DUAL: 0.05 };
   const f0 = fit(Ls, assumed), all = search(Ls), best = all[0];
   const fmt = r => `rho rank ${r.rank.toFixed(2)}  stars ${r.stars.toFixed(2)}  attempts ${r.att == null ? "-" : r.att.toFixed(2)}  -> ${r.obj.toFixed(3)}`;
   const v1 = { rank: spearman(Ls.map(L => L.v1), Ls.map(L => L.rank)), stars: spearman(Ls.map(L => L.v1), Ls.map(L => L.stars)), att: spearman(Ls.map(L => L.v1), Ls.map(L => L.att)) };

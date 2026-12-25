@@ -87,7 +87,7 @@ ok(hash(F61) === h0, "the original file is untouched by dry edits");
 const RT = require("../tools/retarget.js");
 ok(RT.target("easier", 0.365).name === "Easy" && RT.target("harder", 0.365).name === "Hard", "easier / harder = one tier");
 ok(RT.target("3", 2).name === "Normal" && RT.target("Harder", 0).name === "Harder" && RT.target("0.5", 0).lo === 0.45, "stars, tier names, a score");
-ok(RT.tierOf(0.2) === "Easy" && RT.tierOf(1.0) === "Hard", "tier cuts as DIFFICULTY.md");
+ok(RT.tierOf(0.2) === "Easy" && RT.tierOf(0.6) === "Hard" && RT.tierOf(1.0) === "Harder" && RT.tierOf(2) === "Demon", "tier cuts as DIFFICULTY.md");
 { const pth = route.path, i = pth.findIndex(q => q.x >= 37 * 30), a = { x: pth[i].x - 60, y: 15, tick: i, mode: "cube" };
   const ce = RT.candidates(L.level.objects, a, -1, pth), ch = RT.candidates(L.level.objects, a, 1, pth);
   ok(ce.some(c => /shorter/.test(c.why)) && ce.some(c => /later/.test(c.why)), "easier candidates at the pit before b37: " + ce.map(c => c.why).join("; "));

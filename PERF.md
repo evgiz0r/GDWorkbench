@@ -1342,3 +1342,18 @@ once ran out of memory. Two causes, both quadratic in the number of triggers, bo
 - `lib/vfx.js` sorted its queue again for every event: the level's own triggers are sorted once, only the spawned ones wait in a small queue.
 Checked: fires, events and posed objects hash the same before and after on 11 levels (Hellgate, House, Canvas Run, Rainbow Road ...).
 `tools/gaps.js` also starts only as many measures at once as fit the free memory (1.6 GB per MB-scale level).
+
+## The main levels replayed without their drawing (2026-12-24)
+
+The tools that search and judge the mains' routes (difficulty_solve, tight, mainquirks, orbskip, mainhard, mains, balance, difficulty)
+now run on `GD.playWorld(w)`: the same player tick for tick, without the triggers that only move deco. One replay of the saved route, ms:
+Can't Let Go 128 -> 76, Theory of Everything 137 -> 76, Clubstep 108 -> 62, Electrodynamix 131 -> 68, Hexagon Force 232 -> 95, ToE 2
+202 -> 82, Deadlocked 704 -> 550, Dash 6778 -> 1543; Fingerdash 1272 -> 1279, whose triggers nearly all move something solid. All results
+identical. A route that a physics change broke is now mended from its own presses (`node tools/mains.js mend <n>`: Blast Processing 1 s)
+where the runner used to search the level again for up to half an hour.
+
+### Groups with repeated triggers (2026-12-25)
+
+Dash's 21,695 ticks took 21 s: 53% of it copied the whole record of what has fired, once per tick for every group with a multi
+trigger (`groupOffset`). It now reads only the group's own triggers and their repeats: 2.1 s, `tickhash.js --against` all paths
+identical on 263 levels. The viewer's sliced replay (lib/runner.js) looks at the clock every 64 ticks (was 256): worst slice 40 ms.

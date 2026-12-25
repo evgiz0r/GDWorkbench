@@ -1,11 +1,11 @@
-// node tools/mainhard.js <levels.local.js> [--only "1,7,14"] [--out knowledge/mains/hard.json] [--win 5]
+// node tools/mainhard.js [levels.local.js] [--only "1,7,14"] [--out knowledge/mains/hard.json] [--win 5]
 // node tools/mainhard.js --level <level.gdlvl> [--route <route.json>]   (test on one of ours, prints only; default route = its .planned.json)
 //   Per main level: its difficulty on today's model (lib/difficulty.js v2: score, stars, label, parts) and its TWO
 //   HARDEST SECTIONS -- the two non-overlapping stretches of --win seconds (default 5) whose presses and flown seconds
 //   cost the most in that same v2 score -- with their time span, mode(s), presses, tightest window, the room in flight
 //   and their share of the level's score. Evgeni 2026-11-29, for the release: "two most difficult sections, time
 //   solved, difficulty". Reads the levels from a viewer levels.local.js (window.GD_LEVELS_LOCAL, the private build:
-//   tools/web.js --private), like tools/mainmoments.js: RobTop's levels never come from git. Numbers only out, stamped
+//   tools/web.js --private), or with none given from local/official_NN.json (the solver's own files), like tools/mainmoments.js: RobTop's levels never come from git. Numbers only out, stamped
 //   with the commits they were measured on, so the result may be committed. tools/showcase_mains.js puts them on the
 //   showcase cards. Runs after the human routes are re-planned (tools/mains.js replan), ~seconds to minutes a level.
 if (require.main === module) require("./heavy.js").claim();
@@ -17,7 +17,7 @@ const TPS = 240, FLY = /^(ship|wave|ufo|swing)$/;
 
 // cost items along the level: every press's v2 cost at its time, every flown second's cost at its middle
 function itemsOf(w, events) {
-  const d = DF.difficulty(w, { events }, {});
+  const d = DF.difficulty(w, { events }, { raw: true, route: false });   // the route as it is saved, as difficulty.js scores it
   const pth = GD.run(w, d.events).path;
   const v = DF.scoreV2(w, pth, d.actions, DF.flyRoom(w, pth), {});
   const at = t => pth[Math.max(0, Math.min(pth.length - 1, Math.round(t)))];
@@ -54,7 +54,7 @@ function hardest(items, seconds, total, pctAt, win = 5, k = 2) {
 }
 
 function measure(levelStr, events, opts = {}) {
-  const L = GD.parseLevel(levelStr), w = GD.makeWorld(L.objects, L.header);
+  const L = GD.parseLevel(levelStr), w = GD.playWorld(GD.makeWorld(L.objects, L.header));
   const r = itemsOf(w, events.slice().sort((p, q) => p.tick - q.tick));
   const total = r.items.reduce((s, i) => s + i.cost, 0);
   return { score: +r.v.score.toFixed(3), stars: r.v.stars != null ? +(+r.v.stars).toFixed(1) : null, label: r.v.label, parts: r.v.parts,
@@ -75,7 +75,10 @@ function main() {
     const t0 = Date.now(), m = measure(lv.levelStr, ev, { win });
     console.log(JSON.stringify(m, null, 1), (Date.now() - t0) / 1000 + " s"); return;
   }
-  global.window = global; require(path.resolve(a[0]));
+  global.window = global;
+  if (a[0] && !a[0].startsWith("--")) require(path.resolve(a[0]));
+  else window.GD_LEVELS_LOCAL = fs.readdirSync(path.join(ROOT, "local")).filter(f => /^official_\d+\.json$/.test(f)).sort()
+    .map(f => JSON.parse(fs.readFileSync(path.join(ROOT, "local", f), "utf8"))).map(o => ({ name: `official ${o.n}: ${o.name.replace(/^official \d+: /, "")}`, level: o.level, solution: o.solution }));
   const only = opt("only") ? opt("only").split(",").map(Number) : null, out = opt("out", path.join(ROOT, "knowledge", "mains", "hard.json"));
   const res = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, "utf8")) : { note: "tools/mainhard.js: numbers only", levels: {} };
   res.stamps = { physics: last(["lib/physics.js", "lib/dual.js", "lib/objects.js"]), difficulty: last(["lib/difficulty.js", "lib/windows.js"]), route: last(["lib/natural.js", "tools/difficulty_solve.js"]) };

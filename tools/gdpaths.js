@@ -49,6 +49,7 @@ function findSave() {
   return c.find(isDir) || null;
 }
 
+const CLOUD_LEVELS = path.join(__dirname, "..", "local", "levels");
 function resolve() {
   let saved = {}; try { saved = JSON.parse(fs.readFileSync(SAVED, "utf8")); } catch (e) {}
   const from = {};
@@ -58,7 +59,9 @@ function resolve() {
   if (!GAME) { GAME = findGame(); from.GAME = "search"; }
   if (!GAME) { GAME = DEFAULT_GAME; from.GAME = "not found"; }
   let LEVELS = process.env.GD_LEVELS; from.LEVELS = "env GD_LEVELS";
-  if (!LEVELS) { LEVELS = path.join(GAME, "Resources", "levels"); from.LEVELS = "GAME"; }
+  if (!LEVELS) { LEVELS = path.join(GAME, "Resources", "levels"); from.LEVELS = "GAME";
+    // no GD on this computer (a cloud session): the main levels written there from their staged routes (tools/mains.js levels)
+    if (!gameOk(GAME) && isDir(CLOUD_LEVELS)) { LEVELS = CLOUD_LEVELS; from.LEVELS = "local/levels"; } }
   LEVELS = LEVELS.replace(/[\\/]+$/, "") + "/";
   let SAVE = process.env.GD_SAVE; from.SAVE = "env GD_SAVE";
   if (!SAVE && saved.SAVE) { SAVE = saved.SAVE; from.SAVE = "local/gd_paths.json"; }
@@ -67,7 +70,7 @@ function resolve() {
   return { GAME, LEVELS, SAVE, from, found: { game: gameOk(GAME), save: isDir(SAVE) } };
 }
 const R = resolve();
-module.exports = { GAME: R.GAME, LEVELS: R.LEVELS, SAVE: R.SAVE, from: R.from, found: R.found, resolve, findGame, findSave, steamRoots, SAVED };
+module.exports = { GAME: R.GAME, LEVELS: R.LEVELS, SAVE: R.SAVE, from: R.from, found: R.found, CLOUD_LEVELS, resolve, findGame, findSave, steamRoots, SAVED };
 
 if (require.main === module) {
   if (process.argv.includes("--json")) console.log(JSON.stringify(R, null, 1));

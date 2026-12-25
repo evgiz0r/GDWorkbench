@@ -120,7 +120,7 @@ function mendOnly(file, o = {}) {
   keep(file, L, full, events, "the level's own route, repaired where it died (tools/routefix.js)");
   return { state: "repaired", ...at, repairs: sv.repairs, s: secs() };
 }
-module.exports = { fix, mend, fresh, tapped };
+module.exports = { fix, mend, fresh, tapped, seedsOf };
 
 if (require.main === module) {
   const args = process.argv.slice(2), num = n => { const i = args.indexOf(n); return i >= 0 ? +args[i + 1] : undefined; }, OUT = path.join(ROOT, "local", "routefix"), count = {};
