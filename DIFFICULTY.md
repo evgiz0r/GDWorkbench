@@ -1918,13 +1918,18 @@ outputs after a physics change.
   parting 63 -> 68, none worse. Never parting still counts slow drifts: `gdruns.js` now says "drifts from tick T" for those.
 - **Open, with the tick to look at** (game, not search; one or two sightings each, not coded):
   - a turned gravity portal acts 1-2 ticks early in the simulation: 3979721 (turned 62), 4259126 (64), 27399722 (-40), 35418014 (49), 7485599 (12),
-    27732941 (45), 3013070 (359), 27483789 t10256. Nine levels: the next rule to find
-  - a blue pad's throw: 13703326 t1194 (GD -15, ours 6.6), 68048356 t3263
+    27732941 (45), 27483789 t10256: the next rule to find. (3013070, a wave at a portal turned 359, is solved: `GDLM_WAVEPBOX`)
+  - a blue pad's throw: 68048356 t3263 (13703326 t1194 was a block that throws, solved: `GDLM_BLOCKTHROW`)
   - a held jump right after a yellow pad: 72282 t3641 (we jump, GD does not)
-  - a ship killed by a 919 hazard on a rising block that lifts it in ours: 27448202 t2940; a ship launched at 6.33, GD 5.467: 29416734 t8433
+  - (27448202 t2940, a ship lifted by a sinking block in ours, is solved: `GDLM_RISEUP`); a ship launched at 6.33, GD 5.467: 29416734 t8433
   - a landing on something ours misses: 93878047 t1711 (y 525), 214523 t10594 (UFO on 105); a ship stopped at y 75: 17250385 t7064
   - a cube under the ground after a slope down: 39853981 t491, 25886024 t1990
   - growing on a surface, ball and robot: GD lifts them the same tick in some plays and a tick later in others (28179535 t14163, 213862 t9997 late)
+- **Re-solved after the day's rules, clear in the simulation, not yet played in GD**: Fire #5 (27448202), Grave #1 (75214901), Nine Circles XII
+  (13703326), Magic #2 (Aquarius).
+- **A portal stretched tall only works near its middle** (`GDLM_YSEC`): GDLM 113's old RainbowRoad build has a size portal 2.8 times as tall as normal
+  (block 568.5), and its wave rolls along the floor two height cells under the portal's centre, so by GD's rule it stays small and dies at block 583. Of our
+  108 levels only that one (and its bare twin) loses its route. Stack portals instead of stretching them. Not checked in GD on this level.
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
