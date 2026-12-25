@@ -110,4 +110,12 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // in a level with kA40 off a toggle orb takes a held button first: the orb on the same spot acts after that tick's move, not before it (Dash 9966); kA40 on, before
   const at = h => { const objs = [o(35, 150, 2), o(1594, 270, 130, { 51: "9", 504: "1" }), o(36, 270, 130)], w = GD.makeWorld(objs, h); const p = GD.run(w, [{ tick: 130, type: "press" }]).path, i = p.findIndex(s => /yellow orb/.test(s.act || "")); assert(i > 0, "taken"); return [i, p[i].y - p[i - 1].y, p[i - 1].y - p[i - 2].y]; };
   const on = at("kA4,0,kA40,1"), off = at("kA4,0,kA40,0"); assert.strictEqual(on[0], off[0]); assert(on[1] > on[2] + 0.5, "the orb's own speed at once " + on); assert(off[1] < off[2], "still the old flight on that tick " + off); }
+{ // a ball that comes up into a block from its side is not set under it when its head is already deep in; its middle dies there (39853981, 5348; GDLM_BALLSIDE)
+  let bumps = 0, sides = 0;
+  for (let dx = 0; dx < 90; dx += 3) {
+    const q = GD.run(GD.makeWorld([o(47, 100, 45), o(35, 300, 2), o(1, 330 + dx, 105)], "kA4,0,kA40,1"), []), p = q.path, i = p.findIndex(s => s.vy > 5); assert(i > 0, "the pad throws it");
+    for (let k = i + 1; k < p.length && p[k].x < 380 + dx; k++) if (p[k - 1].vy > 0 && p[k].y < p[k - 1].y - 1) { bumps++; assert(p[k - 1].y + 15 - 90 <= 10 + 4, "only a shallow head is stopped: " + (p[k - 1].y - 75)); }
+    if (q.end && /block/.test(q.why || q.end.why || "")) sides++; }
+  assert(bumps > 0, "from below it bumps"); assert(sides > 0, "from the side it dies"); }
+
 console.log("ok");

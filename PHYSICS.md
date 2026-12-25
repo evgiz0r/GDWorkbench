@@ -2478,6 +2478,7 @@ behaviour) in lib/physics.js:
 | an orb turns the spin a tick after it turns the speed (120 of 124; Dash's yellow orb at 9871 did both at once); a pad does both at once | every Run 13 play with rotations | `GDLM_AIRSPIN=0` |
 | a cube that becomes a robot, a spider or a UFO is level from the entry tick on (GD then tilts a UFO a little by its path: not in the sim) | the same plays | `GDLM_ENTRYROT=0` |
 | a dashing cube is drawn at the dash's angle and turns on unseen; at the dash's end it shows that turn, 3.75-4.0 degrees a tick by its gravity (not the same each time; 3.85 used), and spins on from there | Dash 9757 and five more dash ends | `GDLM_DASHTURN=0` |
+| a ball's head is stopped under a block only when it is less than 10 in; one that comes in from the block's side is left alone and dies when its middle gets there | 39853981, ticks 5348 (13.8 deep, flies on) and 5355 (dies) | `GDLM_BALLSIDE=0` |
 | with kA40 off a toggle orb takes a held button first: the orb on the same spot acts after that tick's move, not before it | Dash 9966 | `GDLM_CUSTOMFIRST` |
 
 The search had to follow: how long a line has ridden a slope decides its launch, so `solveSweep` no longer merges two lines that differ only there
