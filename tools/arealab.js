@@ -1,4 +1,5 @@
-// node tools/arealab.js [--check] [--out levels/lab/gdlm_area_lab.gdlvl]
+// node tools/arealab.js [--turn] [--check] [--out levels/lab/gdlm_area_lab.gdlvl]
+//   --turn: GDLM area turn lab instead (levels/lab/gdlm_area_turn_lab.gdlvl): the area rotate (3007), by the angle of each marker.
 //   -> GDLM area lab (LABS.md, 2026-12-25): how GD 2.2's area move (3006) and area scale (3008) really place an object, one
 //   question per station. Three rated levels that clear in the sim die in GD beside area-moved blocks (All the Marbles,
 //   Celebration Station, Vibrant Level: spikes 5 units off, a slab under the cube's corner lower than ours), and
@@ -10,7 +11,7 @@
 //   --check: build in memory, print the stations and whether the zero-press run clears.
 const fs = require("fs"), path = require("path");
 const { GD, writeGdlvl, readGdlvl } = require("./io.js"), { build } = require("./make.js");
-const NAME = "GDLM area lab", W = 26, FIRE = 1, MID = 13;   // station width, its trigger's and its markers' column (blocks)
+const TURN = process.argv.includes("--turn"), NAME = TURN ? "GDLM area turn lab" : "GDLM area lab", W = 26, FIRE = 1, MID = 13;   // station width, its trigger's and its markers' column (blocks)
 const LEN = 300;                                            // the area's length: over before the next station's markers
 // the keys every area move of the three levels carries: duration 0.5, ease rates 2, both sides' factors 1, centre = the player
 const BASE = { 10: "0.5", 103: "1", 222: String(LEN), 243: "2", 249: "2", 263: "1", 264: "1", 538: "-1" };
@@ -34,6 +35,7 @@ function station(name, note, keys, markers, more) {
   col += W;
 }
 
+if (!TURN) {
 station("x only, in ease 1, out ease 0", "which of the two eases counts on which side of the player", Object.assign({ 262: "1", 242: "1" }, UP));
 station("x only, in ease 0, out ease 1", "the same with the eases swapped", Object.assign({ 262: "1", 248: "1" }, UP));
 station("x, two directions, in 1 / out 0", "key 283: Celebration Station's own keys", Object.assign({ 262: "1", 242: "1", 283: "1" }, UP));
@@ -63,6 +65,20 @@ station("two area moves on one block", "other effect ids add up, the same id rep
     area(c + FIRE, same, Object.assign({}, k, UP)); area(c + FIRE + 1, same, Object.assign({}, k, { 218: "-30", 225: String(effect) })); });
 station("area scale 2, x, two directions", "3008 with 233 / 235 = 2", null, [[0, 5]],
   (c, g) => area(c + FIRE, g, { 262: "1", 283: "1", 233: "2", 235: "2" }, 3008));
+} else {
+  const turn = (c, g, keys) => area(c, g, keys, 3007), X2 = { 262: "1", 283: "1" };
+  station("turn 90, x, two directions", "which way 270 turns, and about what", null, [[0, 5]], (c, g) => turn(c + FIRE, g, Object.assign({ 270: "90" }, X2)));
+  station("turn -270, round, in ease 1", "a big turn: the ratio times the angle, or the short way", null, [[0, 4], [4, 8]], (c, g) => turn(c + FIRE, g, { 270: "-270", 242: "1" }));
+  station("turn 90, x, inbound", "276: turned far off, straight at the player", null, [[0, 5]], (c, g) => turn(c + FIRE, g, { 270: "90", 262: "1", 276: "1" }));
+  station("turn and move, the same effect id", "does an effect id replace across kinds of trigger", null, [[0, 4]],
+    (c, g) => { turn(c + FIRE, g, Object.assign({ 270: "90" }, X2)); area(c + FIRE + 1, g, Object.assign({}, X2, UP, { 225: String(effect) })); });
+  station("turn, then turn again", "other effect ids add up, the same id replaces", null, [[0, 4]],
+    (c, g, newG) => { const same = newG(); block(c + MID, 8, same); turn(c + FIRE, g, Object.assign({ 270: "90" }, X2)); turn(c + FIRE + 1, g, Object.assign({ 270: "45" }, X2));
+      turn(c + FIRE, same, Object.assign({ 270: "90" }, X2)); turn(c + FIRE + 1, same, Object.assign({ 270: "45" }, X2, { 225: String(effect) })); });
+  station("turn on a moved block", "with a move of its own", null, [[0, 4]], (c, g) => { turn(c + FIRE, g, Object.assign({ 270: "90" }, X2)); move(c + 4, g, 0, 60, 1.5); });
+  station("turn on a turning block", "added to a rotate trigger's own turn", null, [[0, 4]],
+    (c, g) => { turn(c + FIRE, g, Object.assign({ 270: "90" }, X2)); trigger(1346, c + 4, { 51: String(g), 68: "90", 10: "1.5" }); });
+}
 
 function spec() {
   const roof = []; for (let c = stations[0].from; c < col; c++) roof.push(["block", c, 14]);   // so the markers are not near the sky's end
@@ -85,7 +101,7 @@ function make() {
 
 if (require.main === module) {
   const { B, r, watch } = make();
-  const out = process.argv.indexOf("--out"), OUT = path.join(__dirname, "..", out > 0 ? process.argv[out + 1] : "levels/lab/gdlm_area_lab.gdlvl");
+  const out = process.argv.indexOf("--out"), OUT = path.join(__dirname, "..", out > 0 ? process.argv[out + 1] : `levels/lab/gdlm_area_${TURN ? "turn_" : ""}lab.gdlvl`);
   for (const S of stations) console.log(`${String(S.n).padStart(2)} ${S.name.padEnd(42)} blocks ${S.from}-${S.to}  groups ${S.groups.join(",")}  ${S.note}`);
   console.log(r.done ? `the zero-press run clears (${((r.path.length - 1) / 240).toFixed(1)} s)` : `the zero-press run DIES at block ${(GD.progressX(r.end) / 30).toFixed(1)} (${r.why || ""})`);
   if (!r.done || process.argv.includes("--check")) process.exit(r.done ? 0 : 1);
