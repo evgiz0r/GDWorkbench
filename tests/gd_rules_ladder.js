@@ -194,7 +194,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 
 { // a UFO's press on a toggle orb goes on to the red orb on the same spot, kA40 off or on (75191065, 3841); a cube's is spent with it off (GDLM_UFOTOGGLE)
   const vy = (id, hdr) => { const p = run([o(id, 100, 45), o(1594, 300, 30, { 51: "9" }), o(1333, 300, 30)], tap(228), hdr).path; return Math.max(...p.slice(227, 232).map(s => s.vy)); };
-  near(vy(111, {}), 11.275, 0.01, "the UFO takes the red orb (a flap is 6.871)"); assert(vy(12, {}) < 11.6, "the cube only jumps: " + vy(12, {})); }
+  near(vy(111, {}), 11.275, 0.01, "the UFO takes the red orb (a flap is 6.871)"); assert(vy(12, {}) < 11.6, "the cube only jumps: " + vy(12, {}));
+  const low = (robot, hdr) => { const p = run([o(robot ? 745 : 12, 100, 45), o(1594, 300, 60, { 51: "9" }), o(1330, 300, 60)], [...tap(150, 30), ...tap(212)], hdr).path; return Math.min(...p.slice(212, 216).map(s => s.vy)); };
+  near(low(true, {}), -15, 0.2, "a robot's press goes on to the black orb (75191065, 8119)"); }
 
 { // a UFO's flap off a rising slope has a quarter of the slope's launch on top (75191065, 3361; GDLM_UFOSLOPEFLAP)
   const flap = slope => { const p = run([o(111, 60, 45), ...(slope ? [0, 1, 2, 3].map(i => o(1339, 315 + 60 * i, 15 + 30 * i)) : [])], tap(300)).path, i = p.findIndex(s => s.act === "flap"); assert(i > 0, "it flaps"); return p[i].vy; };
