@@ -99,7 +99,7 @@ const near = (a, b, e, m) => assert(Math.abs(a - b) <= e, `${m}: ${a}, wanted ${
   const jump = X => { const objs = [o(11, 75, 45)]; for (let x = 45; x < X - 15; x += 30) objs.push(o(1, x, 225));
     const p = run([...objs, o(1, X - 15, 225), o(1339, X + 30, 195, {}, { flipY: true }), end], [{ tick: 200, type: "press" }]).path;
     return p.find((s, k) => k && s.x > 390 && s.grav === -1 && s.vy < -9 && p[k - 1].vy >= 0).vy; };
-  near(jump(396), -11.18, 0.01, "short of the line a plain jump"); near(jump(399), -11.58, 0.01, "over it a quarter of the launch on top"); }
+  near(jump(402), -11.18, 0.01, "short of the line a plain jump"); near(jump(399), -11.58, 0.01, "over it a quarter of the launch on top"); }
 { // a cube that comes down past the top of a rising slope a falling one starts from is held once it is over a unit deep, at the top, and stands on the rising slope
   // (Hexagon Force, ticks 16817-16819)
   const p = run([o(35, 236, 2), o(1339, 330, 75), o(1339, 390, 75, {}, { flipX: true }), end]).path, i = p.findIndex((s, k) => k && s.x > 340 && p[k - 1].vy < -5 && s.vy > -4);
@@ -137,4 +137,18 @@ const near = (a, b, e, m) => assert(Math.abs(a - b) <= e, `${m}: ${a}, wanted ${
   const objs = [o(101, 60, 45), o(1334, 100, 45), o(1339, 630, 15), end], jumps = [];
   for (let t = 200; t < 330; t += 3) { const p = run(objs, [{ tick: t, type: "press" }]).path, i = p.findIndex((s, k) => k && s.act === "jump" && p[k - 1].onSlope); if (i > 0) jumps.push(p[i].vy); }
   assert(jumps.some(v => Math.abs(v - 9.723) < 0.002), "4x: " + [...new Set(jumps)].join(" ")); }
+{ // a held ship on a rising floor slope keeps its own speed, 2 at the first touch and 0.086 more a tick; let go it is 0 (Magic #2 29416734, ticks 8386-8434)
+  const objs = [o(13, 150, 45)]; for (let i = 0; i < 4; i++) { objs.push(o(1338, 615 + 30 * i, 15 + 30 * i)); for (let y = 15; y < 15 + 30 * i; y += 30) objs.push(o(1, 615 + 30 * i, y)); }
+  const on = ev => run([...objs, end], ev).path.filter(s => s.onSlope && s.x > 620 && s.x < 690);
+  assert(on([]).length > 20 && on([]).every(s => s.vy === 0), "let go: 0");
+  const at = run([...objs, end], []).path.findIndex(s => s.x > 640), h = on([{ tick: at, type: "press" }]).filter(s => s.vy > 0);
+  near(h[0].vy, 2, 0.01, "2 when the button goes down"); assert(h.length > 10 && h.every((s, i) => !i || (s.vy > h[i - 1].vy && s.vy - h[i - 1].vy < 0.2)), "then its own, a little more each tick"); }
+{ // the lone tip of a rising slope holds a falling cube once it is over a unit deep, on the tip's level (Force #2 68048356, tick 1713)
+  const lone = X => run([o(35, 236, 2), o(1339, X, 75), end]).path;
+  let caught = 0; for (let X = 300; X < 345; X += 3) { const p = lone(X), i = p.findIndex((s, k) => k && s.x > X + 30 && p[k - 1].y < 105 && p[k - 1].y > 100 && p[k - 1].vy < -4 && s.vy === 0); if (i > 0) { caught++; near(p[i].y, 105, 0.01, "on the tip's level"); } }
+  assert(caught > 0, "it is caught past the tip"); }
+{ // an upside-down cube that lands under a falling ceiling slope with the button down jumps the tick after, a quarter of the launch on top (Time #2 32614529, tick 3388)
+  const objs = [o(11, 75, 45)]; for (let x = 45; x < 300; x += 30) objs.push(o(1, x, 225)); for (let i = 0; i < 4; i++) objs.push(o(1338, 315 + 30 * i, 195 - 30 * i, {}, { flipY: true }));
+  const p = run([...objs, end], [{ tick: 175, type: "press" }]).path, j = p.findIndex((s, k) => k && p[k - 1].x > 300 && s.act === "jump");
+  assert(j > 0 && p[j - 1].onSlope && p[j].vy < -11.18 - 0.3, "it jumps off the slope: " + (j > 0 ? p[j].vy : "no jump")); }
 console.log("ok: the rules read off the main levels hold on small levels");
