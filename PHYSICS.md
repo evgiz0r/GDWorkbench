@@ -850,7 +850,7 @@ generators; test `node tests/orbmatrix.js`.
 | black orb | down | **nothing** | as yellow |
 | blue / green orb | flip | flip | flip |
 | dash orbs (1704, 1751) | dash | dash | dash |
-| spider orb (3004) | flip + teleport | flip + teleport | as blue |
+| spider orb (3004) | teleport the way its arrow points | teleport the way its arrow points | as blue |
 | yellow / pink / red pad | launch | **nothing** | launch |
 | blue / spider pad | flip | flip | flip |
 
@@ -2500,6 +2500,10 @@ behaviour) in lib/physics.js:
 | a pad taken while riding DOWN a slope starts from where gravity alone left the cube on that tick; going up, the slope's step stays | 28794068, tick 1774 (and 390, going up) | `GDLM_PADSLOPE=0` |
 | a rising cube is put on the top of a block that a trigger moves up under it, when that top is within 10 of its feet | 75191065, tick 1540 | `GDLM_CUBERISE=0` |
 | an H block touched on the same tick as its block already saves the head | 152755949, tick 2964 | `GDLM_HARMNOW=0` |
+| a spider orb or pad sends the player the way its arrow points (up, or down when it is turned 180 or flipped with key 5), whatever his gravity. NOT seen in GD yet: read from three levels that cannot be played otherwise | 151267978 tick 7215, 142831332 block 166, 151872047 block 483 | `GDLM_SPIDERARROW=0` |
+| an area trigger centred on an edge or corner of the screen (key 538 = -4 bottom left, -5 left, -6 top left, -7 bottom, -8 top, -9 bottom right, -10 right, -11 top right) counts from there: 284.5 beside and 160 over / under the camera's middle at zoom 1. NOT seen in GD yet, the height is a guess | 152894176: its floor drops in at the right edge, out at the left | `GDLM_AREAEDGE=0` |
+| a solid marked Passable (key 134) is gone through from the front and from below, and stood on from the side the player falls to, like the breakable 143; before, it did not collide at all. NOT seen in GD yet: read off SAMMAN (152688999), whose ball has no other way on at x 3375 | `GDLM_PASSLAND=0` |
+| not a game rule but the search's: a portal whose every touching spot is deadly (behind a spike row) is a picture and may be passed | 152275089 | `GDLM_FENCED=0` |
 
 The search had to follow: how long a line has ridden a slope decides its launch, so `solveSweep` no longer merges two lines that differ only there
 (`GDLM_SLOPEKEY=0` = the old merge). Without it the search never found Hexagon Force's way through the two balls at block 664, which hand-placed presses did.

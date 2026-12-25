@@ -214,4 +214,32 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const p = run([o(101, 60, 45), o(11, 100, 45), ...[0, 1, 2].map(i => o(1338, 315 + 30 * i, 195 - 30 * i, {}, { rot: 180, flipX: true })), ...[0, 1, 2].map(i => o(1338, 405 + 30 * i, 135 + 30 * i, {}, { rot: 180 })), ...[...Array(10)].map((_, i) => o(1, 15 + 30 * i, 225))]).path;
   const a = p.find(s => s.x > 340), b = p.find(s => s.x > 385); near(b.y - a.y, a.x - b.x, 0.02, "down the falling slope's line right to the point, not held off by the rising one"); assert(!p.some(s => s.dead && s.x < 440), "alive"); }
 
+{ // a portal shut in behind a spike row is a picture, not a requirement of the route; one a gap leads to is (Honeycrisp; GDLM_FENCED)
+  const row = gap => { const a = [o(13, 60, 45)]; for (let x = 180; x < 400; x += 30) if (!gap || x < 270 || x > 330) a.push(o(667, x, 7)); a.push(o(47, 300, -15, {}, { rot: 90 })); return a; };
+  const shut = gap => { const w = GD.makeWorld(row(gap), {}); return GD.fenced(w, w.items.find(b => b.d.mode === "ball"), { mini: false, floorY: 0, ceilY: 300 }); };
+  assert(shut(false), "behind the row: shut in"); assert(!shut(true), "a gap in the row: it can be taken");
+  assert(GD.solveSweep(GD.makeWorld(row(false), {}), {}).ok, "the ship flies on past the picture"); }
+
+{ // a spider orb or pad sends the way it points, not against the player's gravity (Mirage 7215, 142831332, 151872047; GDLM_SPIDERARROW)
+  const roof = []; for (let x = 15; x < 600; x += 30) roof.push(o(1, x, 165));
+  const jump = (up, ex) => { const p = run([...roof, ...(up ? [] : [o(11, 60, 45)]), o(3004, 230, up ? 40 : 110, {}, ex)], tap(175)).path; let m = 0; for (let k = 170; k < 185; k++) { const d = p[k + 1].y - p[k].y; if (Math.abs(d) > Math.abs(m)) m = d; } return m; };
+  assert(jump(true, {}) > 100, "on the floor, orb up: up"); assert(jump(false, { flipY: true }) < -100, "on the roof, orb down (key 5): down");
+  assert(jump(false, { rot: 180 }) < -100, "on the roof, orb down (turned): down"); assert(!(jump(false, {}) < -20), "on the roof, orb up: not down " + jump(false, {}));
+}
+
+{ // three object kinds the import had as killers: the half plank 1911 is stood on, heart / potion / skull are walked through (Nullspace 146888885, 2026-12-25)
+  const row = []; for (let x = 195; x < 700; x += 30) row.push(o(1911, x, 26));
+  const p = run(row, tap(120)).path; assert(p.some(s => s.x > 300 && s.x < 600 && s.grounded && s.y > 40), "the cube stands on the planks"); assert(!p.some(s => s.dead && s.x < 600), "and lives");
+  for (const id of [1587, 1589, 1598]) assert(!run([o(id, 200, 15)]).path.some(s => s.dead && s.x < 400), id + " kills nobody"); }
+
+{ // an area move centred on an edge of the screen moves what is near that edge, not what is near (0, 0) (Buzz Wave 152894176; GDLM_AREAEDGE)
+  const lift = c => { const w = GD.makeWorld([o(3006, 30, 300, { 51: "5", 538: String(c), 222: "100", 241: "1", 237: "0", 239: "90" }), o(1, 700, 75, { 57: "5" }), end], {}), p = GD.run(w, []).path;
+    const at = x => { const s = p.find(q => q.x >= x), b = GD.posedObjects(w, s).find(q => Math.abs(q.o.x - 700) < 1); return Math.abs((b ? b.o.y : 75) - 75); }; return { right: at(700 - 75 - 284.5), left: at(700 - 75 + 284.5), mid: at(625) }; };
+  const R = lift(-10), L = lift(-5); assert(R.right > 60 && R.left < 1 && R.mid < 1, "right edge " + JSON.stringify(R)); assert(L.left > 60 && L.right < 1 && L.mid < 1, "left edge " + JSON.stringify(L)); }
+
+{ // a solid marked "Passable" (key 134) is gone through from the front and from below, and stood on from the side the player falls to (SAMMAN 152688999; GDLM_PASSLAND)
+  const w = GD.makeWorld([o(1, 300, 15, { 134: "1" }), o(1, 330, 15, { 134: "1" }), o(1, 360, 15, { 134: "1" }), end], {});
+  const walk = GD.run(w, []).path; assert(!walk.some(s => s.dead && s.x < 600), "walks through the front"); assert(!walk.some(s => s.x > 300 && s.x < 360 && s.y > 16), "and stays on the ground");
+  const p = GD.run(w, tap(Math.round(200 / 1.298))).path; assert(p.some(s => s.x > 280 && s.x < 380 && s.grounded && s.y > 44), "a jump lands on top"); }
+
 console.log("ok");

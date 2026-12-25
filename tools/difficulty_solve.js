@@ -115,10 +115,14 @@ function keepClear(n, res) { if (res && res.ok && !COINS) try { fs.mkdirSync(OUT
 // for a skipped portal as the search is (lib/physics.js skipCheck): the states where the run first passes each portal and
 // the union of what it used are all skipCheck reads. Time #5 (2026-12-14): its no-press "clear" runs UNDER the ship portal
 // at x 285 -- a secret way the strict search rightly refuses; the first replay (PR 686) took it as a clear.
-function clearsLean(w, events) {
+// excused: the portals the search let the route pass when it found it (out of every route's reach, or a trap: res.excused).
+// Without it a replay is stricter than the search: lost in a dream's own clear was thrown away for a ship portal no route
+// comes near, and the search after it ran out of time (2026-12-25).
+function clearsLean(w, events, excused) {
+  const ignore = new Set(excused || []);
   const m = new Map(); for (const e of events) { if (typeof e === "number") { m.set(e, "press"); if (!m.has(e + 1)) m.set(e + 1, "release"); } else m.set(e.tick, e.type); }
   if (w.trig && w.trig.queue && w.trig.queue.rots && w.trig.queue.rots.length) {   // turned gameplay: skipCheckTurned wants the whole path
-    const r = GD.run(w, events); return r.done && !r.dead && (ASK.allowSkips || !GD.skipCheck(w, r.path, events));
+    const r = GD.run(w, events); return r.done && !r.dead && (ASK.allowSkips || !GD.skipCheck(w, r.path, events, ignore));
   }
   const xs = [...new Set(w.items.filter(b => ["mode", "gravity", "speed", "size", "teleport", "dual"].includes(b.kind)).map(b => (b.x0 + b.x1) / 2))].sort((a, b) => a - b);
   const cp = q => { const c = GD.cloneState(q); if (q.p2) c.p2 = { ...q.p2, used: (q.p2.used || []).slice() }; return c; };
@@ -132,7 +136,7 @@ function clearsLean(w, events) {
   if (!s.done || s.dead) return false;
   const end = cp(s); end.used = [...used]; if (end.p2) end.p2.used = [];
   lite.push(end);
-  return ASK.allowSkips || !GD.skipCheck(w, lite, events);
+  return ASK.allowSkips || !GD.skipCheck(w, lite, events, ignore);
 }
 // the level's last clearing route (its .clear.json, else its result file), then no presses at all, replayed on today's
 // physics before any search: a re-run of the ladder keeps a clear the search would not find again (Time #5, 35165900,
@@ -143,15 +147,15 @@ function oldRouteClears(n, opts) {
   const tries = [];
   for (const f of [clearFile(n), path.join(OUT, tag(n) + ".json")])
     try { const j = JSON.parse(fs.readFileSync(f, "utf8")); if (j.ok && Array.isArray(j.events) && !tries.some(t => JSON.stringify(t.events) === JSON.stringify(j.events)))
-      tries.push({ from: "its saved clear (physics " + j.physics + ")", events: j.events, clicks: j.clicks || [] }); } catch (e) { }
+      tries.push({ from: "its saved clear (physics " + j.physics + ")", events: j.events, clicks: j.clicks || [], excused: j.excused }); } catch (e) { }
   if (!tries.some(t => !t.events.length)) tries.push({ from: "no presses", events: [], clicks: [] });
   const level = levelText(n), L = GD.parseLevel(level), physics = physicsCommit(), t0 = Date.now();
   for (const t of tries) {
     const w = mkW(L);
-    if (!clearsLean(w, t.events)) continue;
+    if (!clearsLean(w, t.events, t.excused)) continue;
     console.log(`  (${t.from}: still clears on physics ${physics}, kept without a search)`);
     const res = { n, ok: true, sweep: false, mode: "replay", cpu: null, secs: (Date.now() - t0) / 1000, physics, solvedAt: new Date().toISOString(),
-      events: t.events, clicks: t.clicks, dieX: null, why: null, replayed: t.from, steps: 0, stepsPerCpuS: null, endX: w.endX };
+      events: t.events, clicks: t.clicks, excused: t.excused, dieX: null, why: null, replayed: t.from, steps: 0, stepsPerCpuS: null, endX: w.endX };
     fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, tag(n) + ".json"), JSON.stringify(res)); keepClear(n, res);
     toViewer(n, level, res); recordSolve(n, level, res);
     return res;
@@ -175,7 +179,7 @@ function solveOfficial(n, opts) {
   const res = {
     n, ok: r.ok, sweep: !!r.sweep, mode, cpu, secs: (Date.now() - t0) / 1000, physics, solvedAt: new Date().toISOString(),
     events: r.ok ? r.events : (r.trail || []),
-    clicks: r.ok ? r.clicks : [],
+    clicks: r.ok ? r.clicks : [], excused: r.ok ? r.excused : undefined,
     dieX: r.ok ? null : r.dieAt && GD.progressX(r.dieAt), why: r.ok ? null : r.why,
     // where the furthest state was and, for a "skipped a portal" stop, which portal (tools/wallwhy.js prints them)
     ...(r.ok || !r.dieAt ? {} : { dieY: +(+r.dieAt.y).toFixed(1), dieMode: r.dieAt.mode, dieGrav: r.dieAt.grav }),
@@ -356,4 +360,4 @@ if (require.main === module) {
     } catch (e) { console.log(`${n}: no stop picture (${e.message})`); }
   }
 }
-module.exports = { levelText, solveOfficial, resumeOfficial, continueFrom, toViewer, physicsCommit, SRC, OUT };
+module.exports = { levelText, clearsLean, solveOfficial, resumeOfficial, continueFrom, toViewer, physicsCommit, SRC, OUT };

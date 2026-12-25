@@ -40,6 +40,9 @@ const first = (r, act) => r.path.find(p => p.act === act);
   // far above the play (decoration, ClockWood's ball portal at y 675): not a requirement, named in outOfReach
   const d = GD.solveAny(GD.makeWorld(lvl(25)));
   check("no-skip: a portal far out of reach is not required", d.ok && (d.outOfReach || []).length === 1, d.ok ? "ok, out of reach: " + (d.outOfReach || []).join(", ") : d.why + " " + (d.skipped || ""));
+  // ... and a replay of the saved clear lets the same portal pass (lost in a dream's was thrown away for one, 2026-12-25)
+  const { clearsLean } = require("../tools/difficulty_solve.js"), w = GD.makeWorld(lvl(25));
+  check("no-skip: the clear replayed with its own list still counts, without it not", d.ok && clearsLean(w, d.events, d.excused) && !clearsLean(w, d.events), "list " + JSON.stringify(d.excused));
   // a long level: the portal is far behind at the end, out of the run's kept s.used, and still counts as taken
   // ten yellow pads after it fill s.used past 8, so step() trims the portal out of it
   const far = [{ id: 202, x: 400, y: 45 }, { id: 1, x: 9000, y: 15 }];

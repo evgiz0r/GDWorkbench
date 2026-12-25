@@ -1290,7 +1290,7 @@ swing. Each still wants a recording of the user's own play.
   counts 300 units above the highest object as a death; the exact height is not measured.
 
 Assumed (not yet checked):
-- Object keys 121 = No Touch and 134 = Passable (both make an object not collide). 121 is confirmed for portals (16 pictures of portals ignored in
+- Object keys 121 = No Touch and 134 = Passable (121 makes an object not collide; a Passable solid is only stood on from the side the player falls to, PHYSICS.md). 121 is confirmed for portals (16 pictures of portals ignored in
   GD, Hellgate full run 13, 2026-12-23), 134 is not.
 - Dash orbs: horizontal at the orb's angle while held; the props 586/588 on them are unknown.
 - "Click Between Steps" is OFF in the user's settings: presses land on a frame boundary, not any
