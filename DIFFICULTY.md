@@ -1944,6 +1944,8 @@ outputs after a physics change.
 - **Discolite's second route followed to its last part** (`GDLM_ROBOTDOWN`, `SECAFTER`, `SLOPEHIDES`, and `BEHINDSLOPE` for the robot; PHYSICS.md table):
   152803582 matches GD but for 0.4 in one wave stretch (t9494) and four ticks at 12000; 25886024's second route never parts; 28794068 parts first at 6707
   (a speed portal turned -27, one tick later in GD).
+- **Two more routes followed to the end** (`GDLM_LOWLAND`, `NAJEDGE`, `TURNTOUCH`, `SINKSLOPE`; PHYSICS.md table): 151575889's first route never parts and dies on
+  GD's tick, 152803582's second never parts. 35 of the recorded plays kept in the cloud now have no parting at all.
 - **GD clears since the first lot**: Like That (rated), FINAL DESTINATION and To the Grave (top 1). Clear in GD altogether: gauntlets 31, rated 8, demon ladder 4,
   top 1s 5 = 48. Six rated levels that cleared only in the simulation died there (the Dreams .. SAMMAN line above).
 - **Re-solved after the day's rules, clear in the simulation, not yet played in GD**: Fire #5 (27448202), Grave #1 (75214901), Nine Circles XII

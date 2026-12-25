@@ -2540,6 +2540,10 @@ behaviour) in lib/physics.js:
 | the 100-unit section whose solids count is the one the player stands in after the tick's move, not before it (one strip) | Discolite (152803582) 7749: down on the very tick he passes the line | `GDLM_SECAFTER=0` |
 | a robot turned upright under a falling ceiling slope he slides on goes on down its line, set to -2 at least, instead of dropping through | 28794068 6494-6498 | `GDLM_ROBOTDOWN=0` |
 | a solid wholly inside a floor slope, its top under the slope's face, does not catch a robot falling past it with his foot point over the slope: he lands on the slope (the cube by the same rule, not measured) | Discolite (152803582) 10260 | `GDLM_SLOPEHIDES=0` |
+| once he stands on one block, a second one whose top is lower is no longer touched in that tick: the jump snap neither compares with it nor remembers it | 151575889 1504, seen at the jump's landing 1599 (x a unit on) | `GDLM_LOWLAND=0` |
+| a "no auto jump" block (1813) set into the surface he lands on is touched edge on edge, so the held button is dropped there | 151575889 1855, an upside-down cube | `GDLM_NAJEDGE=0` |
+| a touch trigger turned off the grid fires when its turned box meets the player's turned box, not by the box as if it were not turned | Discolite (152803582) 11990-12000: a long move trigger at -27 degrees, 10 ticks later in GD | `GDLM_TURNTOUCH=0` |
+| a slope a trigger takes down takes the player climbing it with it, on its line every tick (a press there jumps) | Discolite (152803582) 12000-12017 | `GDLM_SINKSLOPE=0` |
 | not a game rule but the search's: a portal whose every touching spot is deadly (behind a spike row) is a picture and may be passed | 152275089 | `GDLM_FENCED=0` |
 
 The search had to follow: how long a line has ridden a slope decides its launch, so `solveSweep` no longer merges two lines that differ only there

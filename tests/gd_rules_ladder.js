@@ -465,4 +465,22 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     const i = p.findIndex((s, k) => s.x > 250 && (s.grounded || s.onSlope)); return i < 0 ? null : p[i]; };
   const s = at(614); assert(s && s.onSlope, "on the slope, not on the plank"); near(s.y, 180 - (s.x - 300) / 2 + 15 * Math.hypot(1, 0.5), 0.05, "on its line"); }
 
+{ // two tops he comes down on in one tick: once he stands on the higher, the lower is not the one remembered for the jump snap (151575889, 1504; GDLM_LOWLAND=0 = it is)
+  const objs = [o(747, 90, 45, { 54: "300" })]; for (let x = 30; x < 900; x += 30) objs.push(o(1, x, 134.9)); for (let x = 15; x < 900; x += 30) objs.push(o(468, x, 149.25));
+  const s = run(objs).path.find((q, i) => i > 75 && q.grounded && q.y > 100); assert.equal(s.y, 165, "stands on the higher top"); assert.equal(s.snapCx, 165, "and it is the one remembered"); }
+
+{ // a "no auto jump" block set into the ceiling he lands on, edge on edge, drops the held button (151575889, 1855; GDLM_NAJEDGE=0 = he jumps off again)
+  const objs = [o(11, 120, 45)]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 165), o(1813, x, 165));
+  const p = run(objs, tap(115, 585)).path, i = p.findIndex(s => s.grav === -1 && s.grounded); assert(i > 0, "lands under the ceiling, held");
+  for (let k = i; k < i + 200; k++) assert(p[k].grounded && p[k].y === 135, "and stays there, tick " + (k - i)); }
+
+{ // a touch trigger turned off the grid fires where its turned box is met (152803582, 11990-12000; GDLM_TURNTOUCH=0 = by the box as if not turned)
+  const at = rot => { const p = run([o(901, 400, 45, { 11: "1", 51: "5", 28: "0", 29: "90", 10: "0.1", 30: "0", 128: "4.6", 129: "0.33" }, { rot, sx: 4.6, sy: 0.33 }), o(1, 900, 15, { 57: "5" })]).path;
+    const s = p.find(q => q.fired && Object.keys(q.fired).length); return s ? s.x : null; };
+  near(at(-45), 334.95, 0.01, "rising to the right: its low end first"); near(at(45), 394.67, 0.01, "falling to the right: not before its middle"); assert.equal(at(0), null, "lying flat it is over his head"); }
+
+{ // a slope a trigger takes down takes the cube climbing it with it, on its line every tick (152803582, 12000-12016; GDLM_SINKSLOPE=0 = he comes off it)
+  const objs = [o(901, 345, 300, { 51: "5", 28: "0", 29: "-90", 10: "1", 30: "0" })]; for (let i = 0; i < 8; i++) objs.push(o(1339, 360 + 60 * i, 15 + 30 * i, { 57: "5" }));
+  const p = run(objs).path, i = p.findIndex(s => s.x > 348); for (let k = i; k < i + 60; k++) { assert(p[k].onSlope, "on it, tick " + (k - i)); near(p[k].y - p[k - 1].y, 0.6491 - 0.375, 0.001, "up the line, less what the slope sinks"); } }
+
 console.log("ok");
