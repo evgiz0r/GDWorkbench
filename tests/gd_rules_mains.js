@@ -102,4 +102,29 @@ const near = (a, b, e, m) => assert(Math.abs(a - b) <= e, `${m}: ${a}, wanted ${
   // (Hexagon Force, ticks 16817-16819)
   const p = run([o(35, 236, 2), o(1339, 330, 75), o(1339, 390, 75, {}, { flipX: true }), end]).path, i = p.findIndex((s, k) => k && s.x > 340 && p[k - 1].vy < -5 && s.vy > -4);
   near(p[i].y, 105, 0.01, "held at the top"); assert(p[i - 1].y < 105 && p[i - 1].y > 104, "the tick before it was in the slope, less than a unit deep, and still fell"); assert(p[i].onSlope && p[i].slopeRise === 0.5, "it stands on the rising side"); }
+{ // a ship's box turns towards its flight, 0.025 of the difference a tick, not at once (Geometrical Dominator 13903, ladder 27929950 at 3167, 3618, 4037)
+  const p = run([o(13, 150, 45), end], [{ tick: 200, type: "press" }]).path, at = p.findIndex((s, i) => i > 200 && s.mode === "ship" && s.vy > 4);
+  const flight = s => -Math.atan2(s.vy * 0.225, 1.2982) * 180 / Math.PI;
+  for (let i = at; i < at + 20; i++) near((p[i].rot - p[i - 1].rot) / (flight(p[i]) - p[i - 1].rot), 0.025, 0.002, "the share it turns in a tick"); }
+{ // a wave takes a dash orb on a press inside it, never on a button already held; the hold still counts for the next mode (Crystal #4 36301959, tick 9195)
+  const objs = [o(660, 150, 45), o(1704, 600, 195), end];
+  const dashed = ev => run(objs, ev).path.some(s => s.dashing);
+  const inOrb = run(objs, [{ tick: 318, type: "press" }]).path.findIndex(s => s.x > 595);
+  const held = run(objs, [{ tick: 318, type: "press" }]).path;
+  assert(held.some(s => Math.abs(s.x - 600) < 20 && Math.abs(s.y - 195) < 20), "the held wave flies through the orb");
+  assert(!dashed([{ tick: 318, type: "press" }]), "held on: nothing happens");
+  assert(dashed([{ tick: 318, type: "press" }, { tick: inOrb - 4, type: "release" }, { tick: inOrb, type: "press" }]), "pressed inside it: it dashes"); }
+{ // a block an AREA move (3006) raised does not lift a rising flyer onto its top, one a move trigger raised does (500 Cigarettes 137706235, tick 6404)
+  const lifted = by => { const objs = [o(13, 150, 45)]; for (let x = 600; x < 900; x += 30) objs.push(o(40, x, 105, { 57: "5" }));
+    objs.push(by === "move" ? o(901, 60, 300, { 51: "5", 28: "0", 29: "60", 10: "0" }) : o(3006, 60, 300, { 51: "5", 222: "5000", 223: "0", 241: "1", 237: "0", 239: "60", 538: "-1", 276: "1" }), end);
+    let n = 0; for (let t = 300; t < 350; t += 2) { const p = run(objs, [{ tick: t, type: "press" }]).path;
+      if (p.some((s, k) => k && s.mode === "ship" && s.x > 560 && s.x < 900 && s.vy > 0.5 && s.y - p[k - 1].y > s.vy * 0.225 + 0.5)) n++; } return n; };
+  assert(lifted("move") > 0, "a moved one lifts it"); assert.equal(lifted("area"), 0, "an area-moved one does not"); }
+{ // a spider takes a red orb at the ball's 1.34 (Golden Haze 151575889, tick 3729: 10.487)
+  const p = run([o(1331, 150, 45), o(35, 300, 2), o(1333, 400, 75), end], [{ tick: 305, type: "press" }]).path;
+  near(p.find(s => s.act === "red orb").vy, 10.487 - 0.13, 0.002, "its throw, a tick of gravity later"); }
+{ // a mini cube's jump on the first tick of a rising 2:1 slope takes a quarter of the slope's launch on top, whole (Discolite 152803582, tick 3728: 9.723 at 4x)
+  const objs = [o(101, 60, 45), o(1334, 100, 45), o(1339, 630, 15), end], jumps = [];
+  for (let t = 200; t < 330; t += 3) { const p = run(objs, [{ tick: t, type: "press" }]).path, i = p.findIndex((s, k) => k && s.act === "jump" && p[k - 1].onSlope); if (i > 0) jumps.push(p[i].vy); }
+  assert(jumps.some(v => Math.abs(v - 9.723) < 0.002), "4x: " + [...new Set(jumps)].join(" ")); }
 console.log("ok: the rules read off the main levels hold on small levels");
