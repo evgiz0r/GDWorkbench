@@ -1967,6 +1967,15 @@ outputs after a physics change.
   2 ticks longer.
 - `GDLM_UDSTEEP`: an upside-down cube sliding from one ceiling slope into a steeper one takes the lower of the two lines (PHYSICS.md table).
 - `GDLM_SPAWNCARRY`, `GDLM_LIFTJUMP`: 152554545's looping platforms keep GD's time, and a cube they lift near the top of its jump can jump off them; the recorded play now runs like GD to its death on tick 1414 (was parted from 529).
+- `GDLM_SKYGD`, `GDLM_SHIPFRESH`, `GDLM_SPIDERDROP`: how high a recorded play may go (Time #2 now dies within a tick of GD), a fresh ship's box at turned portals and a spider on a black orb (37187779's shorter play now dies on GD's tick; its longer one: `GDLM_CENTREONE` below). Seen, not in: a spider teleported onto a pad falls one tick before the pad throws it (8493, 0.254 lower in GD).
+- `GDLM_FIRSTHOLD`: a cube held from the very first tick does not jump on it (75214901, tick 1). Next in that play, not built (one
+  sample, no effect on the ending): a slope climbed into a slower speed portal (tick 204): the game lets go of the slope for one tick with
+  0.4 of the launch, vy 2.962, and is back on it the next; the sim flies off it.
+- `GDLM_CENTREONE`: turning about a parentless group of several objects has no centre (37187779's longer play now dies within 2 ticks of GD; 56 of the
+  59 recorded plays do). Open: the viewer (lib/vfx.js `groupObj`) still turns such deco about the group's first object, parents left out. Our levels that do it:
+  the towers (102, 105, 111, 89: pairs 10 units apart), Rainbow Road 113 (60 groups of 3, up to 415 apart), FamilyGuard 95 (8 groups), sunny streets 73 (one).
+  If a lab in GD agrees, give those groups a parent (274) and the viewer the rule.
+- `GDLM_UFOTOGGLE` for robots and `GDLM_SHIPKEEP`: a robot's press on a toggle orb also takes the orb on the same spot, and a ship held under a falling ceiling slope keeps its fall. With both, 75191065's second route dies on GD's tick (8399); 55 of the 59 plays in the cloud now end within 2 ticks of GD.
 - **Open, 75191065's second route, ticks 3958 / 3995**: a UFO climbing a floor slope past a 0.85 sized ceiling slope (673 turned 180) inside the ramp is lifted
   onto that one's flat back the first tick it reaches it (3.0 and 3.3 units up), then thrown off as from the slope's top (vy 2.762 = 0.4 of the full launch,
   then 6.906 = full). At tick 3976 the same shape does not lift it (3.9 under the top; the next one stands in another 100-unit section than the slope ridden),

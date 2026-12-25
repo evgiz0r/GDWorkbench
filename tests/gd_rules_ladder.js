@@ -194,7 +194,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 
 { // a UFO's press on a toggle orb goes on to the red orb on the same spot, kA40 off or on (75191065, 3841); a cube's is spent with it off (GDLM_UFOTOGGLE)
   const vy = (id, hdr) => { const p = run([o(id, 100, 45), o(1594, 300, 30, { 51: "9" }), o(1333, 300, 30)], tap(228), hdr).path; return Math.max(...p.slice(227, 232).map(s => s.vy)); };
-  near(vy(111, {}), 11.275, 0.01, "the UFO takes the red orb (a flap is 6.871)"); assert(vy(12, {}) < 11.6, "the cube only jumps: " + vy(12, {})); }
+  near(vy(111, {}), 11.275, 0.01, "the UFO takes the red orb (a flap is 6.871)"); assert(vy(12, {}) < 11.6, "the cube only jumps: " + vy(12, {}));
+  const low = (robot, hdr) => { const p = run([o(robot ? 745 : 12, 100, 45), o(1594, 300, 60, { 51: "9" }), o(1330, 300, 60)], [...tap(150, 30), ...tap(212)], hdr).path; return Math.min(...p.slice(212, 216).map(s => s.vy)); };
+  near(low(true, {}), -15, 0.2, "a robot's press goes on to the black orb (75191065, 8119)"); }
 
 { // a UFO's flap off a rising slope has a quarter of the slope's launch on top (75191065, 3361; GDLM_UFOSLOPEFLAP)
   const flap = slope => { const p = run([o(111, 60, 45), ...(slope ? [0, 1, 2, 3].map(i => o(1339, 315 + 60 * i, 15 + 30 * i)) : [])], tap(300)).path, i = p.findIndex(s => s.act === "flap"); assert(i > 0, "it flaps"); return p[i].vy; };
@@ -534,5 +536,44 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     const go = len => { const p = run(objs, tap(262, len)).path; return p.findIndex((s, i) => i > 270 && p[i - 1].vy > 0.5 && p[i - 1].vy < 4 && Math.abs(s.vy - 11.18) < 0.01); };
     if (go(200) > 0) { again++; assert(go(4) < 0, "not with the button up"); } }
   assert(again > 0, "it jumps off the block that lifts it"); }
+
+{ // a recorded play may go up to node y 2790, a search only to 300 above the highest object (Time #2 32614529, 4260; GDLM_SKYGD)
+  const w = GD.makeWorld([o(1, 9000, 75), o(11, 60, 45)], {}), hi = r => r.path[r.path.length - 1].y;
+  const g = GD.run(w, [], { asGame: true }), n = GD.run(w, []); assert.equal(g.why, "sky"); assert.equal(n.why, "sky");
+  assert(hi(g) > 2700 && hi(g) < 2704, "as GD: " + hi(g)); assert(hi(n) < 600, "a search: " + hi(n)); }
+
+{ // a cube a ship portal has just changed meets the next portals as a ship, by its straight box: a turned speed portal on the same spot counts on
+  // the same tick (37187779, 6578; GDLM_SHIPFRESH)
+  for (const [y, d, rot] of [[38, 60, -24], [44, 55, 24], [68, 50, -24]]) {
+    const objs = [o(200, 60, 45), o(101, 90, 45), o(13, 260, y, {}, { rot }), o(201, 260, y, {}, { rot })], p = run(objs, tap(249 - d, 4)).path;
+    const a = p.findIndex(s => s.mode === "ship"), b = p.findIndex((s, i) => i > 60 && s.x - p[i - 1].x > 1.29);   // (the first step at the new speed)
+    assert(a > 0, "it takes the ship portal"); assert.equal(b, a + 1, "both on one tick, y " + y); } }
+
+{ // a black orb throws a spider down at 16.5; rising until then it passes the fall cap for a tick (37187779, 8564), falling it does not
+  // (152430888, 13560; GDLM_SPIDERDROP)
+  const seen = { up: 0, down: 0 };
+  for (const x of [150, 220]) for (let t = 70; t < 200; t += 3) { const p = run([o(1331, 45, 15), o(35, 100, 2), o(1330, x, 90)], tap(t, 6)).path, i = p.findIndex(s => /black/.test(s.act || "")); if (i < 0) continue;
+    const up = p[i - 1].vy > 0.2, down = p[i - 1].vy < -0.2; seen[up ? "up" : down ? "down" : "top"]++;
+    if (up || down) near(p[i].vy, up ? -16.629 : -15, 1e-3, up ? "rising" : "falling"); near(p[i + 1].vy, -15, 1e-6, "then the cap"); }
+  assert(seen.up && seen.down, "both ways: " + JSON.stringify(seen)); }
+
+{ // a ship held under a falling ceiling slope keeps the fall it came with, and one that falls away at the low end is thrown off that very tick
+  // (75191065, 8210-8213; GDLM_SHIPKEEP)
+  const p = run([o(13, 90, 45), o(1339, 560, 255, {}, { rot: -90 })], [{ tick: 60, type: "press" }, { tick: 410, type: "release" }, { tick: 418, type: "press" }]).path;
+  const i = p.findIndex((s, k) => k > 3 && s.x > 550 && p[k - 1].cslXe !== undefined && s.cslXe === undefined), a = p[i - 1], b = p[i];
+  assert(i > 0 && a.vy < -0.3, "held on the slope it still falls"); near(a.vy - p[i - 2].vy, 0.108, 0.002, "the button takes its share off the fall");
+  assert(b.vy < -3, "thrown off, not held: " + b.vy); near(b.y - a.y, (a.vy + 0.108) * 0.225, 0.02, "its own fall on that tick"); }
+
+{ // a cube held from the very first tick does not jump on it: a ship portal there finds it standing (75214901, tick 1; GDLM_FIRSTHOLD)
+  const p = run([o(13, 0, 15)], [{ tick: 0, type: "press" }, { tick: 30, type: "release" }]).path;
+  assert.equal(p[1].mode, "ship"); near(p[1].vy, 0, 1e-9, "no jump in it"); near(p[2].vy, 0.108, 1e-6, "then the button's share");
+  const c = run([], [{ tick: 0, type: "press" }, { tick: 30, type: "release" }]).path; near(c[1].y, 15, 1e-9, "a tick on the ground"); assert(c[2].vy > 10, "then its jump"); }
+
+{ // a rotate about a group of several objects with no parent has no centre: each turns in place (37187779, tick 18061; GDLM_CENTREONE)
+  const turn = o(1346, 60, 300, { 10: "0", 51: "5", 68: "90", 71: "5" }, {}), two = extra => [o(8, 200, 200, { 57: "5" }), o(8, 260, 200, { 57: "5", ...extra })];
+  const at = extra => { const w = GD.makeWorld([turn, ...two(extra)], {}), p = GD.run(w, [], { until: 200, keepStates: true }).path; return GD.posedObjects(w, p[150]).filter(q => q.o.id === 8).map(q => [q.o.x, q.o.y]); };
+  const many = at({}), parent = at({ 274: "5" });
+  near(many[0][0], 200, 1e-6); near(many[1][0], 260, 1e-6, "no centre: the second stays where it is"); near(many[1][1], 200, 1e-6);
+  near(parent[1][0], 260, 1e-6, "a parent is the centre"); near(parent[0][0], 260, 1e-6, "the other goes round it"); assert(Math.abs(Math.abs(parent[0][1] - 200) - 60) < 1e-6); }
 
 console.log("ok");

@@ -6,7 +6,7 @@ const GD = Object.assign({}, require("../lib/objects.js"), require("../lib/physi
 const vid = [[8.3472,663],[8.3806,612],[8.4139,571],[8.4472,540],[8.4804,520],[8.5137,511],[8.5471,512],
              [8.5805,523],[8.6138,545],[8.6471,577],[8.6811,620],[8.7137,674],[8.7471,722]];
 const w = GD.makeWorld([{ id: 1, x: 3000, y: 300 }]);
-const r = GD.run(w, [0]);
+const r = GD.run(w, [1]);  // not 0: a press on the very first tick does not jump on it (GDLM_FIRSTHOLD)
 let best = null;
 for (let t0 = 8.30; t0 <= 8.347; t0 += 0.0005) {
   let e = 0;
