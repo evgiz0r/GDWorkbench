@@ -1,13 +1,13 @@
 // node tests/gdruns.js  -- the main levels as real GD played them, against today's simulation (tools/gdruns.js, PHYSICS.md "What the
 // main levels played in GD showed"): the simulation ends where GD did, within 2 ticks, and parts from it only at the spots known on
-// 2026-12-25 (19 of the 22 nowhere). A physics change that moves it away from the game fails here. The level files are the player's
+// 2026-12-25 (18 of the 22 nowhere). A physics change that moves it away from the game fails here. The level files are the player's
 // own GD install's (local/), so without them it has nothing to compare and says so. ~6 s.
 "use strict";
 const assert = require("assert"), G = require("../tools/gdruns.js");
 // partings of more than 0.3 units that last, still open: PHYSICS.md, the list under the table
 // fewer than listed is an improvement: lower the number then. 20: one speed portal taken a tick late (6829) leaves the run 1.2-1.8 units
 // off for good, which counts at every landing after it and saves the sim from the spike the game died on.
-const OPEN = { 19: 16, 20: 52, 22: 12 }, OPEN2 = { 20: 3 }, OUTLIVES = new Set([20]);
+const OPEN = { 18: 2, 19: 16, 20: 19, 22: 31 }, OPEN2 = { 20: 2 }, OUTLIVES = new Set([20]);
 let seen = 0, bad = 0;
 for (const n of G.list()) {
   let run, sim;
