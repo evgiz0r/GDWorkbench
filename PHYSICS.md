@@ -2486,6 +2486,9 @@ behaviour) in lib/physics.js:
 | a spider riding a slope into a teleport portal comes out at vy 0; other modes unmeasured | 28794068 4435 | `GDLM_TPSLOPE=0` |
 | an upright ball falling beside a falling ceiling slope is pushed down along it, 15 / cos(angle) under its line, and keeps its own speed | 114044570 4429-4432 (2:1) | `GDLM_BALLDOWN=0` |
 | an upside-down robot rides and leaves ceiling slopes on its foot point, as the spider | 28794068 6488; 25886024 9717-9731 (off a slope's end, then a jump, exact) | `GDLM_UDROBOT=0` |
+| a press let go in the tick before the ball lands is no tap, it rolls on (the orb's one tick of grace does not count, as for the spider and the UFO) | 76000416 20105, 341613 16961 | `GDLM_BALLKEEP=1` = it flips |
+| a robot's jump off a rising slope takes a quarter of the slope's launch on top, not halved with the jump (6.593 and 6.642, a flat one is 5.59) | 27929950 6400, 28270854 2240 | `GDLM_ROBOTSLOPE=0` |
+| a ship resting on a floor that grows is stood up in that tick too, also in the tick it lands | 75379535 19945, 76661488 11514 | `GDLM_GROWSHIP=0` = 6 deep in the floor |
 | two thin lines stacked closer than 10 units: a cube that lands on the lower one is lifted to the upper one the same tick | 151071450, 3555 | `GDLM_STACKLAND=0` |
 | a cube turned by a pad right under a ceiling stands on it the same tick | 151071450, 1053 | `GDLM_PADFLIPLAND=0` |
 | an orb turns the spin a tick after it turns the speed (120 of 124; Dash's yellow orb at 9871 did both at once); a pad does both at once | every Run 13 play with rotations | `GDLM_AIRSPIN=0` |
