@@ -45,7 +45,8 @@ function load2(n) {
 // the second player's partings, as `partings` counts the first's
 function partings2(sim, run, jump = 0.3, all = false) {
   if (!run.rows2) return [];
-  const two = { path: sim.path.map(s => s.p2 || null) };
+  // the simulation keeps one x (and one frame) for both players, on the first
+  const two = { path: sim.path.map(s => s.p2 ? Object.assign(GD.cloneState(s), s.p2, { x: s.p2.x === undefined ? s.x : s.p2.x }) : null) };
   return partings(two, Object.assign({}, run, { rows: run.rows2 }), jump, all);
 }
 

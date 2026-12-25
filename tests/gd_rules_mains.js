@@ -43,4 +43,15 @@ const near = (a, b, e, m) => assert(Math.abs(a - b) <= e, `${m}: ${a}, wanted ${
     if (post) objs.push(o(468, X, 45, {}, { rot: 90 }));
     return run([...objs, end], [60, 90, 115]).path.map(s => s.y.toFixed(3)).join(); };
   for (let X = 328; X < 358; X += 4) assert.equal(lev(true, X), lev(false, X), "the post at the slope's foot changes nothing, foot at x " + X); }
+{ // the flat underside of a floor slope is a ceiling for an upside-down player (Theory of Everything 2, tick 9343)
+  const objs = [o(11, 75, 45)];
+  for (let x = 45; x < 600; x += 30) objs.push(o(1, x, 225));
+  for (let x = 615; x < 735; x += 30) objs.push(o(1338, x, 225)); for (let x = 735; x < 1500; x += 30) objs.push(o(1, x, 225)); objs.push(end);
+  const on = run(objs).path.filter(s => s.x > 600 && s.x < 720);
+  assert(on.length > 10); for (const s of on) near(s.y, 195, 0.01, "held under the slope's flat side at x " + s.x.toFixed(1)); }
+
+{ // a press inside a toggle orb is spent there: the yellow orb under it does nothing (Dash, tick 10001)
+  const lev = tog => run([o(36, 300, 75), ...(tog ? [o(1594, 300, 75, { 51: "9" })] : []), end], [{ tick: 150, type: "press" }, { tick: 155, type: "release" }, { tick: 215, type: "press" }, { tick: 220, type: "release" }]);
+  const top = r => Math.max(...r.path.filter(s => s.x < 420).map(s => s.y));
+  assert(top(lev(false)) > 120, "without it the yellow orb throws the cube up"); near(top(lev(true)), 78.85, 0.05, "with it the cube only has its own jump"); }
 console.log("ok: the rules read off the main levels hold on small levels");

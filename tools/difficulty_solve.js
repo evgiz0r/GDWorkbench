@@ -194,14 +194,21 @@ function solveOfficial(n, opts) {
 }
 
 // the saved run replayed in the current physics: its states by tick, and where it ends
-function replay(w, events) {
-  const ev = new Map(events.map(e => [e.tick, e.type])), s = GD.startState(w), st = [GD.cloneState(s)];
+// keepFrom: keep a copy of the state only from that progress x on (null before it): GLUNGUS's 13 000 ticks of rooms ran a
+// --from resume out of its 4 GB keeping every tick (2026-12-18)
+function replay(w, events, keepFrom) {
+  // player 2's presses (p2: true, GLUNGUS's rooms under GDLM_ROOMS=1: knowledge/levels/glungus_rooms.md) go on their own button
+  const ev = new Map(events.filter(e => !e.p2).map(e => [e.tick, e.type])), ev2 = new Map(events.filter(e => e.p2).map(e => [e.tick, e.type]));
+  const s = GD.startState(w), st = [GD.cloneState(s)];
   const max = GD.maxTicksOf(w);
-  let held = false; const helds = [false];
+  let held = false, held2 = false; const helds = [false];
   while (!s.dead && !s.done && s.tick < max) {
     const e = ev.get(s.tick); let press = false;
     if (e === "press") { press = true; held = true; } if (e === "release") held = false;
-    GD.step(w, s, { press, held }); st.push(GD.cloneState(s)); helds.push(held);
+    const e2 = ev2.get(s.tick);
+    if (e2 || held2) { const p2press = e2 === "press"; if (p2press) held2 = true; if (e2 === "release") held2 = false; GD.step(w, s, { press, held, p2press, p2held: held2 }); }
+    else GD.step(w, s, { press, held });
+    st.push(keepFrom == null || GD.progressX(s) >= keepFrom ? GD.cloneState(s) : null); helds.push(held);
   }
   return { st, helds, end: s };
 }
@@ -223,7 +230,8 @@ function continueFrom(n, events, trouble, backs, opts, old) {
   const file = path.join(OUT, tag(n) + SUF + ".json"), physics = physicsCommit();
   const level = levelText(n);
   const L = GD.parseLevel(level), w = mkW(L), t0 = Date.now();
-  const rp = replay(w, events), endS = rp.end;
+  let rp = replay(w, events, trouble != null && backs.length === 1 ? trouble - backs[0] - 600 : null), endS = rp.end;
+  if (rp.st.includes(null) && old && (endS.done || (!endS.dead && endS.x >= w.endX))) { rp = replay(w, events); endS = rp.end; }
   const save = (r, evs, from) => {
     const res = { n, ok: r.ok, sweep: true, secs: (Date.now() - t0) / 1000, physics, solvedAt: new Date().toISOString(),
       events: evs, clicks: r.ok ? r.clicks || [] : [], dieX: r.ok ? null : r.dieX, why: r.ok ? null : r.why, endX: w.endX,
@@ -242,9 +250,9 @@ function continueFrom(n, events, trouble, backs, opts, old) {
   for (const back of backs) {
     const x0 = trouble - back;
     if (x0 <= 0) break;
-    let t = rp.st.findIndex(s => GD.progressX(s) >= x0); if (t < 0) t = rp.st.length - 1;
+    let t = rp.st.findIndex(s => s && GD.progressX(s) >= x0); if (t < 0) t = rp.st.length - 1;
     // start on a tick with the button released if one is near (nothing mid-hold)
-    for (let k = t; k > Math.max(0, t - 60); k--) if (!rp.helds[k]) { t = k; break; }
+    for (let k = t; k > Math.max(0, t - 60); k--) if (!rp.helds[k] && rp.st[k]) { t = k; break; }
     const start = rp.st[t], prefix = events.filter(e => e.tick < t);
     if (!opts.quiet) console.log(`  (solving from block ${(GD.progressX(start) / 30).toFixed(1)})`);
     const r = GD.solveFrom(w, start, { held: rp.helds[t], onCheckpoint: checkpointer(n, prefix, physics), fine: !!opts.fine, noTraps: !!opts.noTraps, ...ASK, ...DEADLINE() });
