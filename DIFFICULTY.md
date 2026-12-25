@@ -1892,6 +1892,29 @@ ball meets a wall of blocks (x 6045, y 300-330) in groups that area scale trigge
 not looked into; Crystal drops 4.8%: an unseen killer (216, key 135) carried by group 156; Cougar Ambush 56.4%: 919 hazards moved by area triggers,
 it cleared on 12-08; Rever Au Fond 7.7%.
 
+### Run 14: every saved clear replayed, mended and played in GD (2026-12-25, PC)
+
+Everything is streamed to `local/ladder/run14/` on the PC (local only). The way, each a tool:
+1. `tools/ladderreplay.js` replays every saved clear on today's physics and counts per list (clean = it finishes and takes every portal);
+2. `tools/laddermend.js` mends the dead ones, 15 min a level; 3. `tools/ladderplay.js` plays each clean clear once in GD;
+4. `tools/ladderbatch.sh` does solve, replay and GD play group by group for levels never solved; `tools/gdruns_cmp.js` compares two `gdruns.js --ladder`
+outputs after a physics change.
+
+- **Replay, before main's ten rules of the same day**: 163 levels with a route; 59 died, 32 of them mended. Clean in the simulation then: gauntlets 58 of 225,
+  rated 20 of 57, demon ladder 7 of 16, top 1s 7 of 44.
+- **GD, 82 clears played once: 45 clear, 37 die.** Clear in GD altogether: gauntlets 31, rated 7, demon ladder 4, top 1s 3.
+- **Three rules from those plays** (PHYSICS.md table: `GDLM_BALLKEEP`, `GDLM_ROBOTSLOPE`, `GDLM_GROWSHIP`), on 182 plays: same ending 104 -> 110, never
+  parting 63 -> 68, none worse. Never parting still counts slow drifts: `gdruns.js` now says "drifts from tick T" for those.
+- **Open, with the tick to look at** (game, not search; one or two sightings each, not coded):
+  - a turned gravity portal acts 1-2 ticks early in the simulation: 3979721 (turned 62), 4259126 (64), 27399722 (-40), 35418014 (49), 7485599 (12),
+    27732941 (45), 3013070 (359), 27483789 t10256. Nine levels: the next rule to find
+  - a blue pad's throw: 13703326 t1194 (GD -15, ours 6.6), 68048356 t3263
+  - a held jump right after a yellow pad: 72282 t3641 (we jump, GD does not)
+  - a ship killed by a 919 hazard on a rising block that lifts it in ours: 27448202 t2940; a ship launched at 6.33, GD 5.467: 29416734 t8433
+  - a landing on something ours misses: 93878047 t1711 (y 525), 214523 t10594 (UFO on 105); a ship stopped at y 75: 17250385 t7064
+  - a cube under the ground after a slope down: 39853981 t491, 25886024 t1990
+  - growing on a surface, ball and robot: GD lifts them the same tick in some plays and a tick later in others (28179535 t14163, 213862 t9997 late)
+
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
 Evgeni pointed to NaN GD's "CBF Window Counter" videos (e.g. GRIEF, youtu.be/ckMGJJhR3a8). The method (nandl.pages.dev):
