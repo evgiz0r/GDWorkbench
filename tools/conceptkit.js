@@ -69,7 +69,9 @@ function kit(o) {
   // ---- camera: where(t) -> centre of the view, zooms [[t, zoom, seconds, ease], ...] (the first = the start)
   const cams = []; let zooms = [[0, 0.8]];
   const camera = (where, zs, q = {}) => { zooms = zs; const S = q.step || STEP, M = hidden(), T1 = (P.length - 1) / TPS; at(0, FX.T.zoom(0, zs[0][1], 0)); at(CAM0 - 0.05, FX.T.zoom(0, zs[0][1], 0)); for (const [t, z, d = 0.6, e = 1] of zs.slice(1)) at(t, FX.T.zoomE(0, z, d, e));
-    for (let t = CAM0; t < T1 - 0.05; t += S) { const p = { ...where(Math.min(T1, t + S)) }, g = group(); if (!o.clock) p.x = Math.min(p.x, last.x - 8); cams.push([t, S, p.x, p.y]); put(K.obj(211, p.x, p.y, { groups: [M, g], props: { 135: "1" } })); at(t, K.trig(1914, 0, { 71: String(g), 10: String(S), 30: "0", 85: "2" })); } };
+    const cuts = [...(q.cuts || [])].sort((a, b) => a - b), hop = (t, S, w) => { const p = { ...where(w) }, g = group(); if (!o.clock) p.x = Math.min(p.x, last.x - 8); cams.push([t, S, p.x, p.y]); put(K.obj(211, p.x, p.y, { groups: [M, g], props: { 135: "1" } })); at(t, K.trig(1914, 0, { 71: String(g), 10: String(+S.toFixed(3)), 30: "0", 85: "2" })); };
+    // q.cuts: moments the view jumps instead of sliding (he is put somewhere else)
+    for (let t = CAM0; t < T1 - 0.05;) { const c = cuts.find(c => c > t + 1e-6), e = c && c < t + S + 0.05 ? c : t + S; hop(t, e - t, Math.min(T1, e === c ? c - 0.01 : e)); t = e; if (e === c && t < T1 - 0.05) { hop(t, 0, t + 0.02); t += 0.02; } } };
 
   // ---- the level: play objects hidden (unless marked show), a cover over the first moment, the quiet UI
   const header = extra => { const bg = o.bg || "#0b0b12", h = {}; for (const [ch, d] of Object.entries(chDef)) h[ch] = d; for (const c of [1000, 1001, 1009, 1002, 1013, 1014]) h[c] = { rgb: hex(bg) }; Object.assign(h, extra); return SG.header(K.channels(o.header, h), {}); };

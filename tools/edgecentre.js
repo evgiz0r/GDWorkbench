@@ -78,10 +78,10 @@ function centre(GD, w, events, o = {}) {
 // room for a hand at each input: how far it may move with the next `soon` seconds lived through (a tap moves as one)
 const SOON = 0.8, TAP = 4;
 function soonWindows(GD, w, events, o = {}) {
-  const ev = sortEv(events), R = o.range || 6, S = Math.round((o.soon || SOON) * 240), base = GD.run(w, ev).path, W = require("./winrun.js"), out = [];
+  const ev = sortEv(events), R = o.range || 6, S = Math.round((o.soon || SOON) * 240), base = o.path || GD.run(w, ev).path, W = require("./winrun.js"), out = [];
   for (let i = 0; i < ev.length; i++) {
     if (!base[ev[i].tick]) continue;
-    const tap = ev[i].type === "press" && ev[i + 1] && ev[i + 1].tick - ev[i].tick <= TAP; if (o.only && !o.only(base[ev[i].tick])) { if (tap) i++; continue; }
+    const tap = ev[i].type === "press" && ev[i + 1] && ev[i + 1].tick - ev[i].tick <= TAP; if (o.only && !o.only({ x: base[ev[i].tick].x, t: ev[i].tick })) { if (tap) i++; continue; }
     const j = tap ? i + 1 : i, prev = i ? ev[i - 1].tick : -1, next = ev[j + 1] ? ev[j + 1].tick : Infinity;
     const at = d => { if (ev[i].tick + d <= prev || ev[j].tick + d >= next) return null;
       const e2 = ev.map((e, k) => k === i || k === j ? { type: e.type, tick: e.tick + d } : e), last = ev[j].tick + Math.max(0, d), from = Math.max(0, ev[i].tick + Math.min(0, d) - 1);
@@ -97,22 +97,30 @@ function soonWindows(GD, w, events, o = {}) {
 function ease(GD, w, events, t, o = {}) {
   const ev = sortEv(events), a = Math.max(1, ev.findIndex(e => e.tick >= (t - (o.before || 2)) * 240)); let b = ev.findIndex(e => e.tick > (t + (o.after || 2.5)) * 240); if (b < 0) b = ev.length - 1;
   const until = ev[b].tick + 240, near = e => e.filter(x => x.tick < until);
-  const score = e => { const h = near(e); if (GD.run(w, h, { until }).path.length < until - 1) return -1;
-    const q = soonWindows(GD, w, h, { range: 5, only: (p => p.x >= x0 && p.x <= x1) }).filter(x => x.i >= a && x.i <= b).map(x => Math.min(-x.lo, x.hi)); return q.length ? Math.min(...q) * 10 + q.reduce((s, v) => s + v, 0) / q.length : -1; };
-  const path = GD.run(w, ev).path, xs = path.slice(ev[a].tick, ev[b].tick + 1).map(p => p.x), x0 = Math.min(...xs) - 60, x1 = Math.max(...xs) + 60;   // (he may turn round or be teleported back in between)
-  let best = ev, bs = score(ev), seed = 7; const first = bs, rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, t0 = Date.now();
-  while (Date.now() - t0 < (o.ms || 15000) && bs < 50) { const e = best.map(x => ({ ...x }));
+  let path = GD.run(w, ev).path; const xs = path.slice(ev[a].tick, ev[b].tick + 1).map(p => p.x), x0 = Math.min(...xs) - 60, x1 = Math.max(...xs) + 60;   // (he may turn round or be teleported back in between)
+  // a try is played from the kept route's own state just before its first moved input, never from the start (1.2 s a try at the end of a 78 s level)
+  const played = e => { const i = e.findIndex((x, k) => x.tick !== best[k].tick); if (i < 0) return path; const T = Math.max(0, Math.min(e[i].tick, best[i].tick) - 1), out = path.slice(0, T + 1);
+    require("./winrun.js").resume(GD, w, { run: { path } }, e, T, s => { out.push(GD.cloneState(s)); return s.tick >= until; }); return out; };
+  const score = e => { const h = near(e), p = played(e); if (p.length < until - 1 || p[p.length - 1].dead) return -1;
+    const q = soonWindows(GD, w, h, { path: p, range: o.range || 5, only: (p => p.x >= x0 && p.x <= x1) }).filter(x => x.i >= a && x.i <= b).map(x => Math.min(-x.lo, x.hi)); return q.length ? Math.min(...q) * 10 + q.reduce((s, v) => s + v, 0) / q.length : -1; };
+  let best = ev; let bs = score(ev), seed = 7; const first = bs, rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, t0 = Date.now();
+  while (Date.now() - t0 < (o.ms || 15000) && bs < 10 * (o.range || 5)) { const e = best.map(x => ({ ...x }));
     for (let k = 1 + Math.floor(rnd() * 3); k > 0; k--) { const i = a + Math.floor(rnd() * (b - a + 1)), d = Math.round((rnd() - 0.5) * 16), tap = e[i].type === "press" && e[i + 1] && e[i + 1].tick - e[i].tick <= TAP; e[i].tick += d; if (tap) e[i + 1].tick += d; }
     if (e.some((x, i) => i && x.tick <= e[i - 1].tick)) continue;
-    const s = score(e); if (s > bs && clears(GD, w, e)) { bs = s; best = e; } }
+    const s = score(e); if (s > bs) { const r = GD.run(w, e); if (r.done && !r.dead) { bs = s; best = e; path = r.path; } } }
   return { events: best, from: Math.floor(first / 10), to: Math.floor(bs / 10) };
 }
 
 // every spot under `room` ticks eased, one after the other, for a builder that wants a fair route before it draws (tools/concepts/wrap.js, keep.js)
 function easeAll(GD, w, events, o = {}) {
-  const room = o.room || 3, left = ev => soonWindows(GD, w, ev).filter(x => Math.min(-x.lo, x.hi) < room), done = []; let ev = events;
-  for (let bad = left(ev); (bad = bad.filter(x => !done.some(d => Math.abs(d - x.tick / 240) < 1))).length; bad = left(ev)) { const t = bad[0].tick / 240; done.push(t); ev = ease(GD, w, ev, t, { before: 1, after: 1.2, ms: 6000, ...o }).events; }
-  return { events: ev, left: left(ev).map(x => +(x.tick / 240).toFixed(2)) };
+  // (the windows are looked at as far as `room` goes, and after a spot only the clicks near it are measured again: with a room over the usual
+  // 6 ticks every click counted as tight, and the field of GDLM 133 took over 12 minutes)
+  const room = o.room || 3, range = Math.max(6, room), done = []; let ev = sortEv(events), all = soonWindows(GD, w, ev, { range });
+  const tight = q => q.filter(x => Math.min(-x.lo, x.hi) < room);
+  for (let bad; (bad = tight(all).filter(x => !done.some(d => Math.abs(d - x.tick / 240) < 1))).length;) { const t = bad[0].tick / 240; done.push(t);
+    const e = ease(GD, w, ev, t, { before: 1, after: 1.2, ms: 6000, range: Math.max(5, room), ...o }).events; if (o.progress) o.progress(t, bad.length); if (e === ev) continue;
+    const a = (t - 3) * 240, b = (t + 3) * 240; ev = e; all = all.filter(x => x.tick < a || x.tick > b).concat(soonWindows(GD, w, ev, { range, only: q => q.t >= a && q.t <= b })).sort((x, y) => x.tick - y.tick); }
+  return { events: ev, left: tight(all).map(x => +(x.tick / 240).toFixed(2)) };
 }
 
 // rules.js "no room": the saved route's clicks a hand cannot make
