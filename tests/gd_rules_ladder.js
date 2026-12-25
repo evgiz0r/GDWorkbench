@@ -483,4 +483,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const objs = [o(901, 345, 300, { 51: "5", 28: "0", 29: "-90", 10: "1", 30: "0" })]; for (let i = 0; i < 8; i++) objs.push(o(1339, 360 + 60 * i, 15 + 30 * i, { 57: "5" }));
   const p = run(objs).path, i = p.findIndex(s => s.x > 348); for (let k = i; k < i + 60; k++) { assert(p[k].onSlope, "on it, tick " + (k - i)); near(p[k].y - p[k - 1].y, 0.6491 - 0.375, 0.001, "up the line, less what the slope sinks"); } }
 
+{ // a UFO going up a floor slope has 2 while the button is down and 0 without, and keeps the slope's line (75191065, 3951-3964; GDLM_UFORIDE=0 = the slope's speed)
+  const objs = [o(111, 60, 45)]; for (let i = 0; i < 12; i++) objs.push(o(1338, 315 + 30 * i, 15 + 30 * i));
+  const flap = run([...objs, o(1, 285, 15)], tap(170, 120)).path, i = flap.findIndex((s, k) => k > 175 && s.onSlope), let0 = flap.findIndex((s, k) => k > 292 && s.onSlope && s.vy === 0);
+  assert(i > 0 && i < 270, "comes down on it with the button down"); assert.equal(flap[i + 3].vy, 2, "held"); assert(let0 > 0, "let go"); near(flap[i + 3].y - flap[i + 2].y, flap[i + 3].x - flap[i + 2].x, 0.01, "on its line"); }
+
 console.log("ok");

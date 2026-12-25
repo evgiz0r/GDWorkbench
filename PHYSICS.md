@@ -2544,6 +2544,7 @@ behaviour) in lib/physics.js:
 | a "no auto jump" block (1813) set into the surface he lands on is touched edge on edge, so the held button is dropped there | 151575889 1855, an upside-down cube | `GDLM_NAJEDGE=0` |
 | a touch trigger turned off the grid fires when its turned box meets the player's turned box, not by the box as if it were not turned | Discolite (152803582) 11990-12000: a long move trigger at -27 degrees, 10 ticks later in GD | `GDLM_TURNTOUCH=0` |
 | a slope a trigger takes down takes the player climbing it with it, on its line every tick (a press there jumps) | Discolite (152803582) 12000-12017 | `GDLM_SINKSLOPE=0` |
+| a UFO going up a floor slope has vy 2 while the button is down and 0 without, like the ship, and the block under the next slope does not lift it off the first | 75191065, ticks 3951-3964 and 4031; still open there: GD sets it a tick on the flat top of a small upside-down slope ahead and throws it off (3958, 3995), and catches it on a ceiling slope's line (3921). Upside down unmeasured | `GDLM_UFORIDE=0` |
 | not a game rule but the search's: a portal whose every touching spot is deadly (behind a spike row) is a picture and may be passed | 152275089 | `GDLM_FENCED=0` |
 
 The search had to follow: how long a line has ridden a slope decides its launch, so `solveSweep` no longer merges two lines that differ only there
