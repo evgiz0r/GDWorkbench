@@ -150,6 +150,8 @@ bottom is at -90 (GD's clamp).
 - The follow camera keeps the player ~205 units from the view's left edge at zoom 1.
 In the sim: lib/vfx.js (statics with exit / x only, centresOf for camera locks under a held view), viewer/index.html,
 tools/sceneview.js; lib/physics.js staticBand ends a static band at an exit / x-only 1914 (the band after an exit is ASSUMED).
+- A target moved by a trigger BEFORE the camera is met: the view (and the flying band) goes to where it is by then; moved later, the view stays (GDLM 84), unless key 212 = 1
+  (a guess). In the sim since 2026-12-25 (`staticAim`, `GDLM_STATICTGT=0` = as built); the band is unmeasured in GD: Spectral Mansion is queued for it.
 
 ## A zoom + offset AFTER a wave portal moved GD's roof (Hellgate 1:34 v18 probe run, 2026-12-20)
 
