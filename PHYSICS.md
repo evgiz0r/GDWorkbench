@@ -744,7 +744,7 @@ test: `node tests/rotated.js`.
   16,000 units through empty space and back into the level's start, so the 856 -> 1249 progress was fake. Fixed (lib/physics.js:
   the target goes through toF into the frame). The honest stop is back at the maze, about block 650. Lesson: a big jump in
   progress after a teleport needs a look at the world x (tools/spotmap.js shows it at once).
-- **Area triggers (3006 Area Move, 3007 rotate, 3008 scale; NOT in the sim yet, 2026-12-01):** Dash uses them from about
+- **Area triggers (3006 Area Move, 3007 rotate, 3008 scale; all three in the sim since 2026-12-25 and checked in GD, LABS.md; this note is from 2026-12-01):** Dash uses them from about
   x 16485 (an Area Move on group 387, the ship's 3x corridor after the maze). Keys (flowvix.github.io/gd-info-explorer/props,
   names only): 51 target group, 222 length, 218 move distance (220 offset, 252 offset y, 231 move angle, 241 xy mode with 237 /
   239 move x / y), 242 / 243 ease type / rate, 261 ease out on with 248 / 249 its type / rate, 262 direction (0 all, 1
@@ -2478,6 +2478,13 @@ behaviour) in lib/physics.js:
 | an orb turns the spin a tick after it turns the speed (120 of 124; Dash's yellow orb at 9871 did both at once); a pad does both at once | every Run 13 play with rotations | `GDLM_AIRSPIN=0` |
 | a cube that becomes a robot, a spider or a UFO is level from the entry tick on (GD then tilts a UFO a little by its path: not in the sim) | the same plays | `GDLM_ENTRYROT=0` |
 | a dashing cube is drawn at the dash's angle and turns on unseen; at the dash's end it shows that turn, 3.75-4.0 degrees a tick by its gravity (not the same each time; 3.85 used), and spins on from there | Dash 9757 and five more dash ends | `GDLM_DASHTURN=0` |
+| a ball's head is stopped under a block only when it is less than 10 in; one that comes in from the block's side is left alone and dies when its middle gets there | 39853981, ticks 5348 (13.8 deep, flies on) and 5355 (dies) | `GDLM_BALLSIDE=0` |
+| a hazard's plain box kills when it is only touched, edge on edge; turned boxes and round saws as before | 393159, tick of its death (a ball rolling with its top exactly at y 558) | `GDLM_HAZEDGE=0` |
+| a spiked slope on the player's floor side kills from behind its upright side as well, one on the head side only once the centre is past that side; the wave is caught 4 early whatever its gravity; the line runs on past the thin end | 8660411, 23262780 (each now dies on GD's tick) | `GDLM_SPIKEBACK=0` |
+| speed, mode and size portals at a teleport's exit wait a tick, as pads and gravity portals do, unless GD's walk meets them after the teleporter | 35280911 tick 582, level 20 ticks 14903 and 15327, 34194741 tick 9940 | `GDLM_TPWAIT=0` |
+| a hold that "no auto jump" dropped reads as let go in every mode but the cube | 37188385, tick 2173 (a ship falls from its first tick) | `GDLM_NAJFLY=0` |
+| the options trigger that switches the controls off cuts the hold on the tick it fires | 113410989, tick 3137 | `GDLM_CTLNOW=0` |
+| a HELD ship that comes in falling faster than its down cap is not caught at the cap, it climbs back at its held pull | 40937291 tick 6921, 152430888 tick 16992, 75191065 tick 8168 (all three such entries in the logs) | `GDLM_FALLHELD=0` |
 | with kA40 off a toggle orb takes a held button first: the orb on the same spot acts after that tick's move, not before it | Dash 9966 | `GDLM_CUSTOMFIRST` |
 
 The search had to follow: how long a line has ridden a slope decides its launch, so `solveSweep` no longer merges two lines that differ only there
