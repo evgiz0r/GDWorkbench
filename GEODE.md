@@ -371,6 +371,10 @@ attempt in GD: `tools/deathroute.js` writes them, `probe.js play ... --events <f
 plays a release level from file under a "GDLM " name for the run only (the mod plays only GDLM names; nothing is saved).
 Needs a build (tools\geode_build.cmd, then `node tools/geode_pack.js --install`, GD closed). Test `node tests/deathroute.js`.
 
+**v0.13.0 (2026-12-25; not built yet):** every tick row also has `"rot":[after the step, as the step's collision check saw it]`, the player's turn
+in degrees. A turned portal, orb or hazard is tested against the player's turned box; the ball at turned portals is still up to 3 ticks off
+(DIFFICULTY.md "Run 13") and needs this to settle.
+
 ## Frame and load times (v0.12.0, 2026-12-13; not built yet)
 
 For the many-seeds tower lag test (RANDOM_LAYOUTS.md "Lag stress"): PlayLayer::init is timed (steady clock) and its object count

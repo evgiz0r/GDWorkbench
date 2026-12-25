@@ -1792,6 +1792,13 @@ real GD. State and scripts on the PC: `local/demons/run13_state.md`, `run13_befo
 - **Tried and dropped: the wave at an unturned portal with the cube's box** (Fire #3 27732740, ticks 10080 and 10711 suggest it). Ten unturned wave
   crossings in the main levels' GD runs fit the wave's own small box (half 5, mini 3), and with the big box two cleared routes die (level 20 at
   tick 831, level 21 at 19093). Look there for a mode change or teleport just before.
+- **Slopes, fixed from 52 more plays**: a ship carried up a slope keeps its own speed; the lone tip of a slope; upside-down cubes (full size and
+  mini) at ceiling slopes; a ship over the dip between two ceiling slopes (PHYSICS.md rule table, `GDLM_SHIPRIDE`, `GDLM_TIP2`). Seven of our own
+  older routes leaned on the old ship rule and were mended with `tools/routefix.js` (GDLM 44 long, 76, 78, 80 twice, 89, design themes).
+- **More gaps, each with its tick**: a ball falling on a slope's tip with a level block behind it is held a tick and thrown at 2.222 as off a lone
+  tip (Grave #1); a red orb press by a ship missed (Golden Haze 151575889, 5969); a moving block's height a tick off (Cosmic Harmony 2964, Fire #5
+  27448202); a blue pad's throw (Nine Circles XII 13703326, 1194); a black orb and a toggle orb on one spot, kA40 off, GD takes the black one (Spooky
+  #1 75191065, 8121); GD dies and the simulation lives (Cursed #5 8660411, 2003); a swinging cube made mini on a slope (Dash 5190).
 - **Gaps still open, with the tick that shows each**: a gravity-toggle portal 2926 a tick early for a UFO (Finestra 152765343, 816); a rolling
   ball at portals turned 45 degrees, up to 3 ticks late (Fire #1 27732941: the ball's own turn decides, and it is not in the logs); robot jump
   off a rising slope 6.593 (Bonus #2 27929950, 6400); mini cube landing nudged 1 unit in x (Golden Haze 1600); solids on a moved group

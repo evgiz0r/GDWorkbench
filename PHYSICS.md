@@ -2447,6 +2447,11 @@ behaviour) in lib/physics.js:
 | a block an AREA move (3006) raised does not lift a rising flyer onto its top; one a move trigger raised does | 500 Cigarettes (137706235) 6404, 7552, The Other Side 7848 | `GDLM_AREAPUSH=1` |
 | a spider takes the red orb at 1.34 as the ball does, not 1.0 | Golden Haze (151575889) 3729 | `GDLM_SPIDERRED=1` |
 | a mini cube jumping off a rising slope takes the same quarter of the launch, not made smaller with its jump | Discolite (152803582) 3728, 9.723 | `GDLM_MINISLOPEJUMP=0` |
+| a ship carried up a rising floor slope keeps its own speed: 0 let go, 2 from the first touch and 0.086 more a tick held; the flat block that carries on from the slope's high end does not catch it while it rides | Magic #2 (29416734) 8386-8434, Magic #4 (39853981) 3609-3665, Geometrical Dominator 6114 | `GDLM_SHIPRIDE=0` |
+| the lone tip of a rising slope, nothing carrying on from it, holds a falling cube once it is over 1 unit deep | Force #2 (68048356) 1713 | `GDLM_TIP2=0` |
+| an upside-down cube that lands under a falling ceiling slope stands on it: held, it jumps the tick after with the slope's quarter on top | Time #2 (32614529) 3388, -11.580 | `GDLM_TIP2=0` |
+| a ship held under a falling ceiling slope passes the ceiling slope that rises again from its low end | Jawbreaker (6939821) 2578-2584 | `GDLM_TIP2=0` |
+| an upside-down mini cube meets a ceiling slope 9 / cos(angle) under its line | Future demoness (9229228) 1025-1046 | `GDLM_TIP2=0` |
 
 The search had to follow: how long a line has ridden a slope decides its launch, so `solveSweep` no longer merges two lines that differ only there
 (`GDLM_SLOPEKEY=0` = the old merge). Without it the search never found Hexagon Force's way through the two balls at block 664, which hand-placed presses did.

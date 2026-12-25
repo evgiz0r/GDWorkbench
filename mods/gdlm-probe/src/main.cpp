@@ -149,6 +149,8 @@ bool g_openNext = false;       // the next entry opens when the level's edit pag
 bool g_menuSeen = false;
 bool g_ccSeen = false;         // checkCollisions ran for player 1 in this step
 float g_ccX = 0.f, g_ccY = 0.f;
+// the player's turn as the collision check sees it
+float g_ccR = 0.f;
 
 void applyMute() {
     if (!g_play.loaded || g_play.done || !g_play.mute) return;
@@ -820,6 +822,9 @@ class $modify(ProbeBase, GJBaseGameLayer) {
         std::snprintf(b, sizeof b, ",\"cam\":[%.3f,%.3f]",
             m_gameState.m_cameraPosition.x, m_gameState.m_cameraPosition.y);
         o += b;
+        // the player's turn in degrees after the step, and as the collision check of this step saw it (v0.13.0: a turned portal, orb
+        // or hazard is tested against the player's turned box)
+        if (m_player1) { std::snprintf(b, sizeof b, ",\"rot\":[%.3f,%.3f]", m_player1->getRotation(), g_ccSeen ? g_ccR : m_player1->getRotation()); o += b; }
         if (g_ccSeen) { std::snprintf(b, sizeof b, ",\"cc\":[%.4f,%.4f]", g_ccX, g_ccY); o += b; }
         o += "}\n";
         if (g_play.active) {
@@ -841,7 +846,7 @@ class $modify(ProbeBase, GJBaseGameLayer) {
 
     // the player's position as the collision check of this step sees it (the per-step position, if m_position is per frame)
     int checkCollisions(PlayerObject* p, float dt, bool ignoreDamage) {
-        if (g_att.active && p && p == m_player1 && !g_ccSeen) { g_ccSeen = true; g_ccX = p->m_position.x; g_ccY = p->m_position.y; }
+        if (g_att.active && p && p == m_player1 && !g_ccSeen) { g_ccSeen = true; g_ccX = p->m_position.x; g_ccY = p->m_position.y; g_ccR = p->getRotation(); }
         return GJBaseGameLayer::checkCollisions(p, dt, ignoreDamage);
     }
 
