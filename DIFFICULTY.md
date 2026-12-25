@@ -1906,13 +1906,18 @@ outputs after a physics change.
 - **Three rules from those plays** (PHYSICS.md table: `GDLM_BALLKEEP`, `GDLM_ROBOTSLOPE`, `GDLM_GROWSHIP`), on 182 plays: same ending 104 -> 110, never
   parting 63 -> 68, none worse. Never parting still counts slow drifts: `gdruns.js` now says "drifts from tick T" for those.
 - **Open, with the tick to look at** (game, not search; one or two sightings each, not coded):
-  - a turned gravity portal acts 1-2 ticks early in the simulation: 3979721 (turned 62), 4259126 (64), 27399722 (-40), 35418014 (49), 7485599 (12),
-    27732941 (45), 3013070 (359), 27483789 t10256. Nine levels: the next rule to find
+  - turned portals: most were the player's own spin (fixed the same evening, `GDLM_SPINKEEP`, `GDLM_LEVEL0`: 182 plays, same ending 110 -> 112).
+    Left: the UFO tilts up to ~9 degrees in GD and is upright in ours (57066554 t4361, 7485599 t5687; no formula found, the log has every tick), and a
+    ball's spin off by a constant in 4259126 (t7627)
   - a blue pad's throw: 13703326 t1194 (GD -15, ours 6.6), 68048356 t3263
   - a held jump right after a yellow pad: 72282 t3641 (we jump, GD does not)
   - a ship killed by a 919 hazard on a rising block that lifts it in ours: 27448202 t2940; a ship launched at 6.33, GD 5.467: 29416734 t8433
   - a landing on something ours misses: 93878047 t1711 (y 525), 214523 t10594 (UFO on 105); a ship stopped at y 75: 17250385 t7064
   - a cube under the ground after a slope down: 39853981 t491, 25886024 t1990
+  - from the first GD plays of main's third round (none of the six clears): Dreams t2341 (robot to cube portal on the ground, button held: GD jumps a
+    tick sooner), Not water t2103 (a rising cube snapped up onto a moving block), Mirage t8081 (our mini ball flips, GD's does not; its spider orbs
+    before that go as `GDLM_SPIDERARROW` says), Nullspace t13016 (GD takes the pink pad, we land on the slab beside it first), apokalipszis t9758 (force
+    block 2069 takes the cube to -16.8, we stop at -15), SAMMAN t883 (a moving block 0.35 off)
   - growing on a surface, ball and robot: GD lifts them the same tick in some plays and a tick later in others (28179535 t14163, 213862 t9997 late)
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09

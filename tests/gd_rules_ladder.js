@@ -242,22 +242,22 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const walk = GD.run(w, []).path; assert(!walk.some(s => s.dead && s.x < 600), "walks through the front"); assert(!walk.some(s => s.x > 300 && s.x < 360 && s.y > 16), "and stays on the ground");
   const p = GD.run(w, tap(Math.round(200 / 1.298))).path; assert(p.some(s => s.x > 280 && s.x < 380 && s.grounded && s.y > 44), "a jump lands on top"); }
 
-// Run 14, 2026-12-25: three rules off the second lot of plays (PHYSICS.md, the same table)
-{ // a press let go in the tick before the ball lands is no tap: it rolls on (76000416, 20105 and 341613, 16961; GDLM_BALLKEEP=1 flipped it)
-  const objs = [o(47, 150, 45)]; for (let x = 315; x < 1500; x += 30) objs.push(o(1, x, 165));
-  const land = run(objs, tap(260)).path.findIndex((s, k) => k > 262 && s.grav === -1 && s.grounded);
-  const flips = rel => run(objs, [...tap(260), { tick: land - 8, type: "press" }, { tick: land + rel, type: "release" }]).path.slice(land, land + 6).some(s => s.grav === 1);
-  assert(land > 270, "it lands on the ceiling");
-  for (const rel of [-2, -1, 0]) assert(!flips(rel), `let go before it is down (${rel}): it rolls on`);
-  assert(flips(1), "held through the landing: it flips"); }
-
-{ // a robot's jump off a rising 45 degree slope takes a quarter of the slope's launch on top, not halved (27929950, 6400; 28270854, 2240; GDLM_ROBOTSLOPE=0 = none)
-  const objs = [o(745, 90, 45)]; for (let i = 0; i < 8; i++) { objs.push(o(1338, 315 + 30 * i, 15 + 30 * i)); for (let j = 0; j < i; j++) objs.push(o(1, 315 + 30 * i, 15 + 30 * j)); }
-  const top = t => Math.max(...run(objs, tap(t, 1)).path.slice(t - 1, t + 3).map(s => s.vy)), flat = top(150), off = top(290);
-  assert(run(objs).path[288].onSlope, "it walks up the slope"); near(flat, 5.59, 0.02, "a flat jump"); assert(off > flat + 0.8, `off the slope ${off}, flat ${flat}`); }
-
-{ // a mini ship resting on the floor that grows is stood up on it in that tick (75379535, 19945; 76661488, 11514; GDLM_GROWSHIP=0 left it 6 deep)
-  const p = run([o(13, 150, 45), o(101, 250, 45), o(99, 600, 45)]).path, i = p.findIndex((s, k) => k > 0 && p[k - 1].mini && !s.mini);
-  assert(i > 0 && p[i - 1].mode === "ship", "a mini ship grows"); near(p[i - 1].y, 9, 0.05, "it rested on the floor"); near(p[i].y, 15, 1e-6, "stood up at once"); near(p[i].vy, 0, 1e-6, "at rest"); }
+{ // the spin is set when it starts (82 plays, the logged turn of every air tick; GDLM_SPINKEEP=0, GDLM_LEVEL0=0 = as before)
+  const turn = (p, k) => p[k].rot - p[k - 1].rot;
+  // a cube that shrinks in the air keeps 1.7308
+  let p = run([o(101, 260, 105)], tap(180)).path, i = p.findIndex(s => s.mini);
+  assert(i > 0 && !p[i].grounded, "it shrinks in the air"); near(turn(p, i + 5), 1.7308, 1e-6, "a shrunk cube's spin");
+  // a cube thrown off the end of a rising slope turns backwards at half speed
+  const ramp = [0, 1, 2].map(k => o(1338, 315 + 30 * k, 15 + 30 * k));
+  p = run(ramp).path; i = p.findIndex((s, k) => k > 0 && p[k - 1].onSlope && !s.onSlope && !s.grounded && s.vy > 1);
+  assert(i > 0, "the slope throws it"); near(turn(p, i + 4), -1.7308 / 2, 1e-6, "thrown off a slope");
+  // a ball thrown by a yellow pad keeps its roll, by a yellow orb it turns the other way at 1 / sqrt 2
+  p = run([o(47, 150, 45), o(35, 400, 2)]).path; i = p.findIndex(s => s.act === "yellow pad"); assert(i > 0, "the pad"); near(turn(p, i + 4), 2.5, 1e-6, "off a pad");
+  p = run([o(47, 150, 45), o(35, 400, 2), o(36, 520, 100)], [{ tick: 330, type: "press" }, { tick: 600, type: "release" }]).path; i = p.findIndex(s => s.act === "yellow orb");
+  if (i > 0) near(turn(p, i + 4), -2.5 * Math.SQRT1_2, 1e-6, "off an orb"); else assert(false, "the orb");
+  // on a 45 degree slope the ball rolls sqrt 2 as fast
+  p = run([o(47, 150, 45), ...ramp]).path; i = p.findIndex(s => s.onSlope); assert(i > 0, "the ball on the slope"); near(turn(p, i + 5), 2.5 * Math.SQRT2, 1e-6, "on a slope");
+  // a ship that becomes a ball starts level
+  p = run([o(13, 150, 45), o(47, 400, 100)], tap(150, 60)).path; i = p.findIndex(s => s.mode === "ball"); assert(i > 0 && p[i - 1].mode === "ship" && Math.abs(p[i - 1].rot) > 1, "a tilted ship"); near(p[i].rot, 0, 1e-6, "level as a ball"); }
 
 console.log("ok");

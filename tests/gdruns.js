@@ -10,7 +10,9 @@ const assert = require("assert"), G = require("../tools/gdruns.js");
 // late, had hidden part of it. It now slows on GD's own tick (20482).
 // 20's second player: 3 since portals at a teleport's exit wait a tick (GDLM_TPWAIT, seen in this very run at 14903 and 15327): the first player is
 // 0.03 nearer to GD at 17094 and so misses the dual portal's edge by a hair, one tick late.
-const OPEN = { 16: 3, 18: 10, 19: 11, 20: 39, 22: 82 }, OPEN2 = { 16: 5, 20: 3 };
+// 16: 3 and 5 before GDLM_SPINKEEP. Its second player lands on a slope a tick early at 7822 and stands 1.97 off GD from 7874; with the right spin
+// he then meets the turned gravity portal at 8013 a tick early (the wrong spin had hidden it). To fix: the landing at 7822.
+const OPEN = { 16: 9, 18: 10, 19: 11, 20: 39, 22: 82 }, OPEN2 = { 16: 10, 20: 3 };
 let seen = 0, bad = 0;
 for (const n of G.list()) {
   let run, sim;
