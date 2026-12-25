@@ -1,0 +1,15 @@
+#!/bin/sh
+# sh tools/ladderbatch.sh <ids file> <gauntlets|rated> <out dir> [cap min 15] [levels a group 10]   (PC only)
+# Community levels never solved, group by group: tools/demonladder.js (2 at once), the clears judged by tools/ladderreplay.js (every
+# portal taken), and each clean new one played once in the real game by tools/ladderplay.js before the next group starts.
+# Everything streams to <out dir>; a group already in <out dir>/groups_done.txt is left out, so a stopped batch carries on.
+ids=$1 list=$2 out=$3 cap=${4:-15} n=${5:-10}; mkdir -p "$out"; touch "$out/groups_done.txt"
+tr -s ' \r\n' '\n' < "$ids" | grep . | xargs -n "$n" | tr ' ' ',' | while read -r g; do
+  grep -qx "$g" "$out/groups_done.txt" && continue
+  echo "GROUP $(date -u +%H:%M) $g"
+  GDLM_HEAVY_NOSYNC=1 node tools/demonladder.js --list "$list" --only "$g" --cap "$cap" --jobs 2 --out "$out" </dev/null 2>&1 | grep -E 'CLEAR|capped|dies|not fetched|Error' | sed 's/  -- .*//'
+  node tools/ladderreplay.js --ids "$g" </dev/null > "$out/replay_last.txt" 2>&1; grep -E '^[0-9]+/[0-9]+ .* (clean|skips)' "$out/replay_last.txt"
+  node tools/ladderplay.js --new </dev/null 2>&1 | grep -E 'GD CLEARED|GD died|no log|stopped'
+  echo "$g" >> "$out/groups_done.txt"
+done
+echo "BATCH DONE"
