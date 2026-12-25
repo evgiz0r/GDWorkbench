@@ -6,6 +6,14 @@ How to profile any tool: `NODE_OPTIONS="--cpu-prof --cpu-prof-dir=<dir>" node to
 `.cpuprofile` per node process (children too). Read them with `node tools/profsum.js <dir or files> [--by fn|file|incl]
 [--under <function>]`: self + total time per function by default, `--by file`, or `--under <fn>` for the time under each of its callees.
 
+## The size of stepOne (2026-12-25)
+
+V8 never optimizes a function of more than 61,440 bytes of bytecode (`--max-optimized-bytecode-size`): it stays in the baseline
+compiler for good. `stepOne` (lib/physics.js) had grown to 60,945; ten more rules made it 62,071, and every simulated tick went from
+~4 us to ~8.5 us, so every solve, window measure and test took twice as long with nothing in a profile to show why. The speed by mode,
+the drawn turn and the coin checks are functions of their own now (`speedOf`, `turnOf`, `coinsMissed`): 55,582 bytes, 4.0-4.3 us again,
+same play. `node tests/fast_states.js` fails once stepOne passes 60,000. When it does, move another self-contained part out.
+
 ## Where the solver and cleanup work stands (2026-12-24, end of the thread "Improve the solver and clean up code")
 
 Done, PRs 839-904, each in its own section below or in GENERATOR_ISSUES.md: one section of a built level swapped in ~1 min; a new 45-48 s
