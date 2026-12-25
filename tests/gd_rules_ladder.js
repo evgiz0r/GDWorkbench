@@ -41,4 +41,73 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   near(turn(200), 2.5, 1e-6, "rolling on the floor");
   const f = p.findIndex(s => s.grav === -1), l = p.findIndex((s, k) => k > f && s.grounded);
   assert(l > f + 5, "it flies to the ceiling"); near(turn(f + 3), 2.5 * Math.SQRT1_2, 1e-6, "on its way up"); near(turn(l + 2), -2.5, 1e-6, "rolling along the ceiling"); }
+
+// Run 13, 2026-12-25, the second lot (PHYSICS.md "What the main levels played in GD showed"); each number is GD's own rule, the old way named beside it
+
+{ // an upside-down mini cube stays 9 / cos(45) under the falling ceiling slope it landed on (Future demoness 9229228, ticks 556-559; GDLM_RIDE3)
+  const p = run([o(101, 60, 45), o(11, 200, 45), o(343, 320.5, 195, {}, { flipX: true, flipY: true, rot: 90 }), o(343, 350.5, 195, {}, { flipX: true, flipY: true, rot: 270 })]).path;
+  const i = p.findIndex(s => s.grav === -1 && s.vy === 0 && s.x > 290);
+  assert(i > 0, "it lands under the slope");
+  for (let k = i + 1; k < i + 20; k++) { near(p[k].y - p[k - 1].y, -(p[k].x - p[k - 1].x), 0.01, "down the line, tick " + k); near(p[k].vy, 0, 1e-6, "vy, tick " + k); } }
+
+{ // a held ship is thrown off on the tick its own step passes the top (Jawbreaker 6939821, tick 2528), one let up to the very point is held there first (GDLM_RIDE3)
+  const p = run([o(13, 60, 45), ...[0, 1, 2, 3].map(i => o(1338, 300 + 30 * i, 15 + 30 * i))], [{ tick: 240, type: "press" }]).path;
+  const i = p.findIndex((s, k) => k > 5 && p[k - 1].onSlope && !s.onSlope && s.y > 100);
+  assert(i > 0, "it leaves the slope"); near(p[i].y - p[i - 1].y, p[i - 1].vy * 0.225, 0.03, "its own step, not the slope's top");
+  assert(p[i].vy < p[i - 1].vy, "the launch is on that tick"); }
+
+{ // a mini cube's jump off a slope at 0.5x has the launch's quarter on top (152895958, tick 4389: 9.093 = 8.496 + 0.597; GDLM_RIDE3)
+  const p = run([o(200, 30, 45), o(101, 60, 45), ...[0, 1, 2, 3, 4, 5].map(i => o(1338, 300 + 30 * i, 15 + 30 * i))], tap(330)).path, j = p.find(s => s.act === "jump");
+  assert(j && j.vy > 8.6, "more than a flat jump's 8.496: " + (j && j.vy)); }
+
+{ // a pad thrown off a sinking block: the block's move of that tick is not added (Force #2 68048356, tick 2996; GDLM_RIDE3)
+  const at = sinks => { const objs = [o(35, 60, 2)]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 75, { 57: "5" })); objs.push(o(35, 520, 92, { 57: "5" }));
+    if (sinks) objs.push(o(901, 250, 300, { 51: "5", 28: "0", 29: "-90", 10: "1", 30: "0" }));
+    const p = run(objs).path, i = p.findIndex((s, k) => k > 255 && s.vy > 10); assert(i > 0, "the pad throws it"); return p[i].y - p[i - 1].y; };
+  near(at(false), 0, 0.06, "off a block that stands"); near(at(true), at(false), 1e-6, "off one that sinks"); }
+
+{ // a pad turned off the grid is met by its turned box, not by the box around it (Spectral Mansion 151331147; GDLM_PADOBB)
+  const at = rot => run([o(35, 200, 2, {}, { rot })]).path.findIndex(s => s.vy > 10);
+  assert(at(-20) > at(0), `turned 20 degrees it is reached later: ${at(-20)}, ${at(0)}`); }
+
+{ // the cube turns 1.7308 degrees a tick in the air, a mini one 2.25, and back to square by 0.13125 x the speed's factor of the rest (GDLM_AIRSPIN, GDLM_LANDEASE)
+  for (const [mini, spin] of [[false, 1.7308], [true, 2.25]]) for (const [id, f] of [[200, 0.7], [201, 0.9], [202, 1.1], [203, 1.3]]) {
+    const p = run([...(mini ? [o(101, 60, 45)] : []), o(id, 90, 30)], tap(200)).path, j = p.findIndex((s, k) => k > 100 && !s.grounded), l = p.findIndex((s, k) => k > j && s.grounded);
+    near(p[j + 5].rot - p[j + 4].rot, spin, 1e-6, "in the air");
+    const q = Math.round(p[l].rot / 90) * 90; near((q - p[l + 3].rot) / (q - p[l + 2].rot), 1 - 0.13125 * f, 1e-6, "on the ground, factor " + f); } }
+
+{ // a button held into a toggle orb is not spent there: the orb behind it still takes it (Dash, tick 9967; GDLM_TOGGLEKEEP)
+  const p = run([o(35, 150, 2), o(1594, 270, 130, { 51: "9", 504: "1", 128: "1.6", 129: "1.6" }), o(36, 285, 130)], [{ tick: 130, type: "press" }]).path;
+  assert(p.some(s => /yellow orb/.test(s.act || "")), "the yellow orb is taken"); }
+{ // two thin lines 6 apart on one spot: a cube 4 to 10 under the lower top stands on the upper one the same tick, whatever their order in the level (151071450, 3555; GDLM_STACKLAND)
+  let seen = 0;
+  for (const low1st of [true, false]) for (let Y = 48; Y < 59; Y++) {
+    const objs = [o(35, 90, 2)];
+    for (let i = 0; i < 6; i++) { const two = [o(468, 262 + 30 * i, Y + 7.25), o(1202, 262 + 30 * i, Y + 12.5)]; objs.push(...(low1st ? two : two.reverse())); }
+    const p = run(objs).path, i = p.findIndex((s, k) => k > 100 && s.x + 15 >= 247); assert(p[i].grounded, "it lands, Y " + Y);
+    seen++; near(p[i].y - 15, Y + 14, 1e-6, "on the upper line, Y " + Y); }
+  assert.strictEqual(seen, 22); }
+
+{ // a blue pad under a block that is already a little into the cube's head: he hangs on it on the pad's own tick (151071450, 1053; GDLM_PADFLIPLAND)
+  let seen = 0;
+  for (let dx = 0; dx < 40; dx += 2) {
+    const p = run([o(67, 250 + dx, 63), ...Array.from({ length: 12 }, (_, i) => o(1, 250 + dx + 30 * i, 103))], tap(120)).path;
+    const i = p.findIndex(s => s.grav === -1), over = i > 0 ? p[i - 1].y + 15 - 88 : 0; if (over < 1 || over > 9) continue;
+    seen++; assert(p[i].grounded && p[i].vy === 0, "it stands at once"); near(p[i].y, 73, 1e-6, "under the block"); }
+  assert(seen > 0, "a cube with its head in the block"); }
+
+{ // an orb turns the spin a tick after it turns the speed, a pad on the same tick; robot, spider and ufo come in level (120 orbs, 2026-12-25; GDLM_ENTRYROT)
+  const at = objs => run(objs, [...tap(200), ...tap(258)]).path, turn = (p, k) => Math.sign(p[k].rot - p[k - 1].rot);
+  const p = at([o(11, 300, 60), o(36, 335, 145)]), i = p.findIndex(s => /yellow orb/.test(s.act || ""));
+  assert(i > 0 && p[i].grav === -1, "the orb is taken upside down"); const before = turn(p, i - 1);
+  assert.strictEqual(before, 1, "a gravity portal leaves the turn alone"); assert.strictEqual(turn(p, i), before, "still the old way on the orb's tick"); assert.strictEqual(turn(p, i + 1), -before, "the other way a tick later");
+  for (const id of [745, 1331, 111]) { const q = run([o(id, 200, 45)], tap(100)).path, i = q.findIndex((s, k) => k && s.mode !== "cube"); assert(i > 0 && q[i - 1].rot !== 0, "it goes in turned"); near(q[i].rot, 0, 1e-9, "level on the entry tick"); near(q[i + 5].rot, 0, 1e-9, "and after"); } }
+{ // a dash holds the dash's angle; at its end the cube shows the turn it made unseen, 3.85 degrees a tick by its gravity, and spins on (Dash 9757; GDLM_DASHTURN)
+  const p = run([o(35, 150, 2), o(1704, 270, 130)], [{ tick: 130, type: "press" }, { tick: 230, type: "release" }]).path, i = p.findIndex(s => s.dashing), j = p.findIndex((s, k) => k > i && !s.dashing);
+  assert(i > 0 && j - i > 20, "a dash"); for (let k = i; k < j; k++) assert.strictEqual(p[k].rot, 0, "level through the dash");
+  near(p[j].rot, 3.85 * (j - i), 1e-6, "the turn shown at its end"); near(p[j + 1].rot - p[j].rot, 1.7308, 1e-6, "and on from there"); }
+
+{ // in a level with kA40 off a toggle orb takes a held button first: the orb on the same spot acts after that tick's move, not before it (Dash 9966); kA40 on, before
+  const at = h => { const objs = [o(35, 150, 2), o(1594, 270, 130, { 51: "9", 504: "1" }), o(36, 270, 130)], w = GD.makeWorld(objs, h); const p = GD.run(w, [{ tick: 130, type: "press" }]).path, i = p.findIndex(s => /yellow orb/.test(s.act || "")); assert(i > 0, "taken"); return [i, p[i].y - p[i - 1].y, p[i - 1].y - p[i - 2].y]; };
+  const on = at("kA4,0,kA40,1"), off = at("kA4,0,kA40,0"); assert.strictEqual(on[0], off[0]); assert(on[1] > on[2] + 0.5, "the orb's own speed at once " + on); assert(off[1] < off[2], "still the old flight on that tick " + off); }
 console.log("ok");
