@@ -569,4 +569,11 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   assert.equal(p[1].mode, "ship"); near(p[1].vy, 0, 1e-9, "no jump in it"); near(p[2].vy, 0.108, 1e-6, "then the button's share");
   const c = run([], [{ tick: 0, type: "press" }, { tick: 30, type: "release" }]).path; near(c[1].y, 15, 1e-9, "a tick on the ground"); assert(c[2].vy > 10, "then its jump"); }
 
+{ // a rotate about a group of several objects with no parent has no centre: each turns in place (37187779, tick 18061; GDLM_CENTREONE)
+  const turn = o(1346, 60, 300, { 10: "0", 51: "5", 68: "90", 71: "5" }, {}), two = extra => [o(8, 200, 200, { 57: "5" }), o(8, 260, 200, { 57: "5", ...extra })];
+  const at = extra => { const w = GD.makeWorld([turn, ...two(extra)], {}), p = GD.run(w, [], { until: 200, keepStates: true }).path; return GD.posedObjects(w, p[150]).filter(q => q.o.id === 8).map(q => [q.o.x, q.o.y]); };
+  const many = at({}), parent = at({ 274: "5" });
+  near(many[0][0], 200, 1e-6); near(many[1][0], 260, 1e-6, "no centre: the second stays where it is"); near(many[1][1], 200, 1e-6);
+  near(parent[1][0], 260, 1e-6, "a parent is the centre"); near(parent[0][0], 260, 1e-6, "the other goes round it"); assert(Math.abs(Math.abs(parent[0][1] - 200) - 60) < 1e-6); }
+
 console.log("ok");
