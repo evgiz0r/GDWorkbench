@@ -769,6 +769,12 @@ test: `node tests/rotated.js`.
   lifted the search flies through. Only Dash has 1914s among the mains: the other 21 saved routes replay the same.
   UNMEASURED: the zoom (GD divides the band by it), the band's own 119-tick animation, exit (110) and channel triggers.
   GDLM_STATICCAM=off = the old band. The Area Moves there (above) only shift blocks out of reach: still not in the sim.
+  **A target that a trigger moves (2026-12-25, IN the sim, band UNMEASURED in GD):** Spectral Mansion's 901 (x 16410, 1710 down over 8 s)
+  carries the object its camera (1914 at x 19785) aims at from y 3045 to 1335 before the camera is met. The sim read the target where
+  it was built, put the ship's band at 2895-3195 and let the route fly over the rest of the level: a false clear. Now the camera takes
+  the target's place as the player crosses the trigger (`staticAim`; a target moved later does not move the view, seen in GD, GDLM 84),
+  or goes with it when key 212 is set (GUESS: "follow"). What moves such a target counts as gameplay (markLive). `GDLM_STATICTGT=0` = as
+  built; `node tests/static_band.js`.
 - **Dash BEATEN in the sim (2026-12-01, 21:28 UTC):** with the static-camera band the resume went 780 -> 854 -> 904 -> 938
   -> 1049 (the tower) -> the end in about 2.5 h of solver time, restarted from its checkpoint after each 30 min watchdog stop
   (`difficulty_solve.js 22 --resume --no-traps`); one brief stall at block 877.7 passed on a back-off. Route: 178 inputs,
