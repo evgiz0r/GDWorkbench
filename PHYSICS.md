@@ -2434,7 +2434,12 @@ behaviour) in lib/physics.js:
 | a ball meets a turned portal with its box turned like the portal; one sample | Deadlocked 8997 | `GDLM_BALLPORTAL=old` |
 | a press inside a toggle orb (1594) goes to it first and is spent there; the dash orb under it does nothing (PlayerObject::pushButton) | Dash 10001 | `GDLM_CUSTOMFIRST=0` |
 | player 2 of a dual starts at player 1's WHOLE speed turned round, not the half a gravity flip leaves | Hexagon Force 12687 (the route died of it at 12847), Blast Processing 11819, Deadlocked 17095 | `GDLM_DUALVY=0` |
+| two balls of a dual with the same gravity bounce: the one in the air comes within half the two boxes + 5 of the one on a surface, is turned round and leaves at speed 2 (GJBaseGameLayer::checkRepellPlayer; lib/dual.js `repel`) | Hexagon Force 12791, 12868 (the route died of it at 12905) | `GDLM_BALLBOUNCE=0` |
+| an upside-down ball sliding down a ceiling slope is not caught by the block that carries on from its low end (as the cube, spider and ship); read from its twin below, NOT yet seen in GD | Hexagon Force, block 662 | `GDLM_BALLCARRY=0` |
 | an upside-down cube falling away in front of a ceiling slope's tip is put 15 / cos(angle) under the slope's line drawn on past the tip, its speed kept; measured on one fall, other modes left alone | Fingerdash 19637 (the route died of it at 19736) | `GDLM_TIPPUSH=0` |
+
+The search had to follow: how long a line has ridden a slope decides its launch, so `solveSweep` no longer merges two lines that differ only there
+(`GDLM_SLOPEKEY=0` = the old merge). Without it the search never found Hexagon Force's way through the two balls at block 664, which hand-placed presses did.
 
 Open, from the same runs:
 - Deadlocked 6829: size, speed and mode portals met on one tick: GD takes the size at once and the 1x speed a tick later, so x stays a little ahead.

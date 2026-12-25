@@ -71,4 +71,21 @@ const near = (a, b, e, m) => assert(Math.abs(a - b) <= e, `${m}: ${a}, wanted ${
   const on = p.filter((s, i) => s.x > X - 30 && s.x < X - 22 && i && p[i - 1].y < 210 && s.vy < -5);
   assert(on.length >= 1, "it is in front of the tip while it falls away: " + on.length);
   for (const s of on) assert(s.y <= 210 - (s.x - X + 15) - 15 / Math.cos(Math.PI / 4) + 0.01, "under the line at x " + s.x.toFixed(1) + ": " + s.y); }
+{ // two balls of a dual bounce off each other: the one in the air comes within 23 (mini) / 35 of the one on a surface with the same gravity, is
+  // turned round and leaves at speed 2 (Hexagon Force, ticks 12791 and 12868)
+  const w = GD.makeWorld([o(47, 90, 45), o(286, 330, 45), end], {}), p = GD.run(w, [{ tick: 330, type: "press" }, { tick: 332, type: "release" }]).path;
+  const i = p.findIndex((s, k) => k > 332 && s.p2 && Math.abs(s.vy) === 2 && Math.abs(p[k - 1].vy) > 2 || k > 332 && s.p2 && Math.abs(s.p2.vy) === 2 && p[k - 1].p2 && Math.abs(p[k - 1].p2.vy) > 2);
+  assert(i > 0, "the two balls bounce"); const gap = Math.abs(p[i].y - p[i].p2.y), before = Math.abs(p[i - 1].y - p[i - 1].p2.y);
+  assert(gap < 35 && before >= 35, `at the first tick closer than 35: ${before.toFixed(1)} then ${gap.toFixed(1)}`);
+  assert(p[i].grav !== p[i].p2.grav, "only the one in the air is turned"); }
+{ // an upside-down ball sliding down a ceiling slope is not caught by the block that carries on from the slope's low end: it leaves as if the
+  // block were not there (Hexagon Force's dual balls, block 662: its twin on the floor below leaves at the full launch)
+  const lev = carry => { const X = 1215, objs = [o(47, 60, 45), o(11, 150, 45)];
+    for (let x = 45; x < X - 15; x += 30) objs.push(o(1, x, 225));
+    for (let i = 0; i < 3; i++) objs.push(o(1338, X + 30 * i, 195 - 30 * i, {}, { flipY: true }));
+    if (carry) objs.push(o(1, X + 90, 135));
+    return run([...objs, end]).path.filter(s => s.x > X && s.x < X + 135); };
+  const a = lev(true), b = lev(false);
+  assert(a.some(s => s.mode === "ball" && s.grav === -1 && s.vy < -5), "the ball leaves the slope at speed");
+  assert.equal(a.map(s => s.y).join(), b.map(s => s.y).join(), "the block at the low end changes nothing"); }
 console.log("ok: the rules read off the main levels hold on small levels");
