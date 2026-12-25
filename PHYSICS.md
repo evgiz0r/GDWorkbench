@@ -2443,6 +2443,7 @@ behaviour) in lib/physics.js:
 | a cube that falls through the line of a falling slope lands on the slope, not on the last bit of a thin line that ends at the slope's top; one that walks along the line stays on it | Hexagon Force 5890 (walking: 7061) | `GDLM_FALLSLOPE=0` |
 | a ship's box turns towards its flight by 0.025 of the difference a tick; a turned portal is touched by that box | Geometrical Dominator 13903, Bonus #2 (27929950) 3167, 3618, 4037 | `GDLM_SHIPTURN=1` |
 | a wave takes an orb on a press inside it, never on a button already held; the hold stays good for the next mode | Crystal #4 (36301959) 9188-9205 | `GDLM_WAVEBUFFER=1` |
+| a ship the same: no orb on a button already held | Blissful Anguish (150410719) 3362-3399, Golden Haze (151575889) 6049; tools/heldorbs.js over 2342 logs found no ship or wave that took one, and every cube, ball and robot with an unused hold did | `GDLM_SHIPBUFFER=1` |
 | a block an AREA move (3006) raised does not lift a rising flyer onto its top; one a move trigger raised does | 500 Cigarettes (137706235) 6404, 7552, The Other Side 7848 | `GDLM_AREAPUSH=1` |
 | a spider takes the red orb at 1.34 as the ball does, not 1.0 | Golden Haze (151575889) 3729 | `GDLM_SPIDERRED=1` |
 | a mini cube jumping off a rising slope takes the same quarter of the launch, not made smaller with its jump | Discolite (152803582) 3728, 9.723 | `GDLM_MINISLOPEJUMP=0` |

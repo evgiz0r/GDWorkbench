@@ -116,6 +116,14 @@ const near = (a, b, e, m) => assert(Math.abs(a - b) <= e, `${m}: ${a}, wanted ${
   assert(held.some(s => Math.abs(s.x - 600) < 20 && Math.abs(s.y - 195) < 20), "the held wave flies through the orb");
   assert(!dashed([{ tick: 318, type: "press" }]), "held on: nothing happens");
   assert(dashed([{ tick: 318, type: "press" }, { tick: inOrb - 4, type: "release" }, { tick: inOrb, type: "press" }]), "pressed inside it: it dashes"); }
+{ // a ship the same (Blissful Anguish 150410719, tick 3362)
+  const objs = [o(13, 150, 45), o(1704, 600, 105), end];
+  const go = ev => run(objs, ev).path, inOrb = s => Math.abs(s.x - 600) < 25 && Math.abs(s.y - 105) < 25;
+  let flown = 0, fresh = 0;
+  for (let t = 300; t < 420; t += 4) { const p = go([{ tick: t, type: "press" }]), i = p.findIndex(inOrb); if (i < t + 4) continue;
+    flown++; assert(!p.some(s => s.dashing), "held on: nothing happens");
+    if (go([{ tick: t, type: "press" }, { tick: i, type: "release" }, { tick: i + 2, type: "press" }]).some(s => s.dashing)) fresh++; }
+  assert(flown > 3 && fresh === flown, "pressed inside it: it dashes"); }
 { // a block an AREA move (3006) raised does not lift a rising flyer onto its top, one a move trigger raised does (500 Cigarettes 137706235, tick 6404)
   const lifted = by => { const objs = [o(13, 150, 45)]; for (let x = 600; x < 900; x += 30) objs.push(o(40, x, 105, { 57: "5" }));
     objs.push(by === "move" ? o(901, 60, 300, { 51: "5", 28: "0", 29: "60", 10: "0" }) : o(3006, 60, 300, { 51: "5", 222: "5000", 223: "0", 241: "1", 237: "0", 239: "60", 538: "-1", 276: "1" }), end);
