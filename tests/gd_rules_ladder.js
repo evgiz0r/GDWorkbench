@@ -184,8 +184,8 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   near(at(objs), 1.5, 1e-6, "on a block: at once"); near(at([o(1331, 60, 45), o(12, 400, 45)]), 0, 1e-6, "on the ground: a tick later"); }
 
 { // floor strips 360 wide: one with its centre right on a 100-unit line is lost a section sooner (152803582, 7749; GDLM_SECEDGE)
-  const lost = c => { const p = run([o(747, 40, 45, { 54: "120" }), o(1, 105, 105, { 128: "5", 129: "1" }), o(468, c, 119.25, { 128: "12", 129: "1" })]).path; const i = p.findIndex(s => s.x > c && s.y < 134.9); return p[i].x; };
-  const on = lost(300), past = lost(301); assert(on > 399 && on < 404, "centre on the line: lost at " + on); assert(past > 480, "centre past it: kept to its end, " + past); }
+  const lost = c => { const p = run([o(747, 40, 45, { 54: "120" }), o(1, 105, 105, { 128: "5", 129: "1" }), o(468, c, 119.25, { 128: "12", 129: "1" })]).path; const i = p.findIndex(s => s.x > c && s.y < 134.999); return p[i].x; };
+  const on = lost(300), past = lost(301); assert(on > 400 && on < 400 + 1.299, "centre on the line: lost on the very tick he passes 400 (GDLM_SECAFTER=0 = a tick later): " + on); assert(past > 480, "centre past it: kept to its end, " + past); }
 
 { // a spider that rides a slope into a teleport portal comes out at rest (28794068, 4435; GDLM_TPSLOPE)
   const objs = [o(747, 40, 45, { 54: "170" }), o(1331, 150, 220), ...[0, 1, 2, 3].map(i => o(1339, 330 + 60 * i, 165 - 30 * i, {}, { flipX: true })), o(747, 440, 105, { 54: "200" })]; for (let x = 15; x < 300; x += 30) objs.push(o(1, x, 165));
@@ -448,5 +448,44 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const p = run(objs, tap(188, 2000)).path, at = y => p.findIndex((s, i) => i > 188 && s.grounded && !p[i - 1].grounded && s.y === y), a = at(315), b = at(285);
   near(p[a].x - p[a - 1].x, 2.047, 0.01, "the first landing is snapped a unit on"); near(p[a].x, 645.898, 0.01, "off the block at 615");
   assert.equal(p[a].snapCx, 645, "the block under him is remembered"); near(p[b].x - p[b - 1].x, 1.047, 0.01, "the next landing is not snapped"); }
+
+{ // an upside-down robot sliding down ceiling slopes: turned upright there it goes on down the slope's line, off at -2 (28794068, 6494; GDLM_ROBOTDOWN=0 = let through)
+  const lid = n => { const objs = [o(745, 60, 45), o(11, 120, 45)]; for (let x = 105; x < 330; x += 30) objs.push(o(1, x, 165));
+    for (let i = 0; i < n; i++) objs.push(o(1339, 360 + 60 * i, 135 - 30 * i, {}, { flipY: true })); return objs; };
+  const p = run(lid(3).concat(o(10, 420, 100))).path, i = p.findIndex(s => s.x > 330 && s.grav === 1); assert(i > 0 && p[i].x < 480, "turned upright on the slopes");
+  const line = s => 150 - (s.x - 330) / 2 - 15 * Math.hypot(1, 0.5);
+  near(p[i + 1].vy, -2, 0.001, "sets off at -2"); near(p[i + 2].vy, -2.194, 0.002, "then gravity");
+  for (let k = i; k < i + 4; k++) near(p[k].y, line(p[k]), 0.02, "still on the slope's line, tick " + (k - i));
+  // and a thin block hidden behind the low end of a slope does not catch it (25886024, 13395; GDLM_BEHINDSLOPE=0 = it does)
+  const q = run(lid(2).concat(o(1202, 448.5, 105, { 6: "90" }, { rot: 90 }))).path.filter(s => s.x > 400 && s.x < 446); assert(q.length > 20, "it gets there");
+  for (const s of q) near(s.y, line(s), 0.05, "on the line past the hidden block at x " + s.x.toFixed(1)); }
+
+{ // a plank hidden in the high end of a falling slope does not catch a robot who falls past it: he lands on the slope (152803582, 10260; GDLM_SLOPEHIDES=0 = he stands on the plank)
+  const at = up => { const p = run([o(745, 60, 45), o(747, 100, 45, { 54: String(up) }), o(1339, 330, 165, {}, { flipX: true }), o(468, 300.8, 100, { 6: "90", 128: "5.24" }, { rot: 90, sx: 5.24 })]).path;
+    const i = p.findIndex((s, k) => s.x > 250 && (s.grounded || s.onSlope)); return i < 0 ? null : p[i]; };
+  const s = at(614); assert(s && s.onSlope, "on the slope, not on the plank"); near(s.y, 180 - (s.x - 300) / 2 + 15 * Math.hypot(1, 0.5), 0.05, "on its line"); }
+
+{ // two tops he comes down on in one tick: once he stands on the higher, the lower is not the one remembered for the jump snap (151575889, 1504; GDLM_LOWLAND=0 = it is)
+  const objs = [o(747, 90, 45, { 54: "300" })]; for (let x = 30; x < 900; x += 30) objs.push(o(1, x, 134.9)); for (let x = 15; x < 900; x += 30) objs.push(o(468, x, 149.25));
+  const s = run(objs).path.find((q, i) => i > 75 && q.grounded && q.y > 100); assert.equal(s.y, 165, "stands on the higher top"); assert.equal(s.snapCx, 165, "and it is the one remembered"); }
+
+{ // a "no auto jump" block set into the ceiling he lands on, edge on edge, drops the held button (151575889, 1855; GDLM_NAJEDGE=0 = he jumps off again)
+  const objs = [o(11, 120, 45)]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 165), o(1813, x, 165));
+  const p = run(objs, tap(115, 585)).path, i = p.findIndex(s => s.grav === -1 && s.grounded); assert(i > 0, "lands under the ceiling, held");
+  for (let k = i; k < i + 200; k++) assert(p[k].grounded && p[k].y === 135, "and stays there, tick " + (k - i)); }
+
+{ // a touch trigger turned off the grid fires where its turned box is met (152803582, 11990-12000; GDLM_TURNTOUCH=0 = by the box as if not turned)
+  const at = rot => { const p = run([o(901, 400, 45, { 11: "1", 51: "5", 28: "0", 29: "90", 10: "0.1", 30: "0", 128: "4.6", 129: "0.33" }, { rot, sx: 4.6, sy: 0.33 }), o(1, 900, 15, { 57: "5" })]).path;
+    const s = p.find(q => q.fired && Object.keys(q.fired).length); return s ? s.x : null; };
+  near(at(-45), 334.95, 0.01, "rising to the right: its low end first"); near(at(45), 394.67, 0.01, "falling to the right: not before its middle"); assert.equal(at(0), null, "lying flat it is over his head"); }
+
+{ // a slope a trigger takes down takes the cube climbing it with it, on its line every tick (152803582, 12000-12016; GDLM_SINKSLOPE=0 = he comes off it)
+  const objs = [o(901, 345, 300, { 51: "5", 28: "0", 29: "-90", 10: "1", 30: "0" })]; for (let i = 0; i < 8; i++) objs.push(o(1339, 360 + 60 * i, 15 + 30 * i, { 57: "5" }));
+  const p = run(objs).path, i = p.findIndex(s => s.x > 348); for (let k = i; k < i + 60; k++) { assert(p[k].onSlope, "on it, tick " + (k - i)); near(p[k].y - p[k - 1].y, 0.6491 - 0.375, 0.001, "up the line, less what the slope sinks"); } }
+
+{ // a UFO going up a floor slope has 2 while the button is down and 0 without, and keeps the slope's line (75191065, 3951-3964; GDLM_UFORIDE=0 = the slope's speed)
+  const objs = [o(111, 60, 45)]; for (let i = 0; i < 12; i++) objs.push(o(1338, 315 + 30 * i, 15 + 30 * i));
+  const flap = run([...objs, o(1, 285, 15)], tap(170, 120)).path, i = flap.findIndex((s, k) => k > 175 && s.onSlope), let0 = flap.findIndex((s, k) => k > 292 && s.onSlope && s.vy === 0);
+  assert(i > 0 && i < 270, "comes down on it with the button down"); assert.equal(flap[i + 3].vy, 2, "held"); assert(let0 > 0, "let go"); near(flap[i + 3].y - flap[i + 2].y, flap[i + 3].x - flap[i + 2].x, 0.01, "on its line"); }
 
 console.log("ok");

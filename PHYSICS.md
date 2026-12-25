@@ -2411,7 +2411,7 @@ behaviour) in lib/physics.js:
 |---|---|---|
 | an upside-down player flying into a floor slope dies within 15 / cos(angle) of its line, head first (mirror of the ceiling rule); only one who came to the line, not one who stood on the slope and flipped off it (a ball's tap) | ToE 2, tick 9353 | `GDLM_FLIPHEAD=0` |
 | an upside-down wave meets a floor slope by the upright wave's rules, instead of passing through (NOT yet seen in GD: by symmetry) | the sim's own Geometrical Dominator route | `GDLM_FLIPWAVE=0` |
-| a block hidden behind a ceiling slope's own face does not catch an upside-down ball, cube or spider sliding down it | Blast Processing, tick 18565 | `GDLM_BEHINDSLOPE=0` |
+| a block hidden behind a ceiling slope's own face does not catch an upside-down ball, cube, spider or robot sliding down it | Blast Processing, tick 18565; the robot: 25886024 13395 | `GDLM_BEHINDSLOPE=0` |
 | a solid a trigger turns keeps an upright box | Dash's swinging platform | `GDLM_TURNEDSOLID=old` |
 | the jump snap compares with where the last block is NOW, not where it was at the landing | Dash 484 | `GDLM_SNAPNOW=0` |
 | a player standing on a block a trigger moves goes with it, down too | Geometrical Dominator 5832 | `GDLM_CARRY=0` |
@@ -2482,7 +2482,7 @@ behaviour) in lib/physics.js:
 | an upside-down mini cube passes the point where a falling and a rising ceiling slope meet, as the big one does | Future demoness (9229228) 595 | `GDLM_UDVTIP=0` |
 | a UFO's flap off a rising slope takes a quarter of the slope's launch on top (8.000, a plain flap is 6.871; one flap) | 75191065 3361 | `GDLM_UFOSLOPEFLAP=0` |
 | a UFO let go under a falling ceiling slope follows it from vy -2 and is thrown down off its low end with the slope's launch, as the ship | 75191065 3522-3525 (-3.919), 114044570 3278 | `GDLM_UFOCEIL2=0` |
-| a solid with its centre right on a 100-unit line belongs to the section before it, so a strip wider than a section is lost 100 sooner (one strip) | Discolite (152803582) 7749; the simulation falls a tick late | `GDLM_SECEDGE=0` |
+| a solid with its centre right on a 100-unit line belongs to the section before it, so a strip wider than a section is lost 100 sooner (one strip) | Discolite (152803582) 7749 | `GDLM_SECEDGE=0` |
 | a spider riding a slope into a teleport portal comes out at vy 0; other modes unmeasured | 28794068 4435 | `GDLM_TPSLOPE=0` |
 | an upright ball falling beside a falling ceiling slope is pushed down along it, 15 / cos(angle) under its line, and keeps its own speed | 114044570 4429-4432 (2:1) | `GDLM_BALLDOWN=0` |
 | an upside-down robot rides and leaves ceiling slopes on its foot point, as the spider | 28794068 6488; 25886024 9717-9731 (off a slope's end, then a jump, exact) | `GDLM_UDROBOT=0` |
@@ -2537,6 +2537,14 @@ behaviour) in lib/physics.js:
 | at 0.5x a full-size cube's jump off a slope takes a quarter of the launch on top as at the other speeds (45 degrees: 11.217) | 25886024, 10150 | `GDLM_HALFJUMP=0` |
 | a cube landing where two rising slopes meet stands on the higher of their lines (the next one's drawn on before its foot) and jumps by that slope | 114044570, 9328-9329 | `GDLM_TWOSLOPES=0` |
 | two blocks landed on at once: once the first one's jump snap has moved the cube clear of the other, the other is neither compared nor remembered for the next snap | 3325797, 15331 and 15444; the play then clears in the simulation as it did in GD | `GDLM_SNAPOFF=0` |
+| the 100-unit section whose solids count is the one the player stands in after the tick's move, not before it (one strip) | Discolite (152803582) 7749: down on the very tick he passes the line | `GDLM_SECAFTER=0` |
+| a robot turned upright under a falling ceiling slope he slides on goes on down its line, set to -2 at least, instead of dropping through | 28794068 6494-6498 | `GDLM_ROBOTDOWN=0` |
+| a solid wholly inside a floor slope, its top under the slope's face, does not catch a robot falling past it with his foot point over the slope: he lands on the slope (the cube by the same rule, not measured) | Discolite (152803582) 10260 | `GDLM_SLOPEHIDES=0` |
+| once he stands on one block, a second one whose top is lower is no longer touched in that tick: the jump snap neither compares with it nor remembers it | 151575889 1504, seen at the jump's landing 1599 (x a unit on) | `GDLM_LOWLAND=0` |
+| a "no auto jump" block (1813) set into the surface he lands on is touched edge on edge, so the held button is dropped there | 151575889 1855, an upside-down cube | `GDLM_NAJEDGE=0` |
+| a touch trigger turned off the grid fires when its turned box meets the player's turned box, not by the box as if it were not turned | Discolite (152803582) 11990-12000: a long move trigger at -27 degrees, 10 ticks later in GD | `GDLM_TURNTOUCH=0` |
+| a slope a trigger takes down takes the player climbing it with it, on its line every tick (a press there jumps) | Discolite (152803582) 12000-12017 | `GDLM_SINKSLOPE=0` |
+| a UFO going up a floor slope has vy 2 while the button is down and 0 without, like the ship, and the block under the next slope does not lift it off the first | 75191065, ticks 3951-3964 and 4031; still open there: GD sets it a tick on the flat top of a small upside-down slope ahead and throws it off (3958, 3995), and catches it on a ceiling slope's line (3921). Upside down unmeasured | `GDLM_UFORIDE=0` |
 | not a game rule but the search's: a portal whose every touching spot is deadly (behind a spike row) is a picture and may be passed | 152275089 | `GDLM_FENCED=0` |
 
 The search had to follow: how long a line has ridden a slope decides its launch, so `solveSweep` no longer merges two lines that differ only there
