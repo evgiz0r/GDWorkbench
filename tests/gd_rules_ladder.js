@@ -184,8 +184,8 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   near(at(objs), 1.5, 1e-6, "on a block: at once"); near(at([o(1331, 60, 45), o(12, 400, 45)]), 0, 1e-6, "on the ground: a tick later"); }
 
 { // floor strips 360 wide: one with its centre right on a 100-unit line is lost a section sooner (152803582, 7749; GDLM_SECEDGE)
-  const lost = c => { const p = run([o(747, 40, 45, { 54: "120" }), o(1, 105, 105, { 128: "5", 129: "1" }), o(468, c, 119.25, { 128: "12", 129: "1" })]).path; const i = p.findIndex(s => s.x > c && s.y < 134.9); return p[i].x; };
-  const on = lost(300), past = lost(301); assert(on > 399 && on < 404, "centre on the line: lost at " + on); assert(past > 480, "centre past it: kept to its end, " + past); }
+  const lost = c => { const p = run([o(747, 40, 45, { 54: "120" }), o(1, 105, 105, { 128: "5", 129: "1" }), o(468, c, 119.25, { 128: "12", 129: "1" })]).path; const i = p.findIndex(s => s.x > c && s.y < 134.999); return p[i].x; };
+  const on = lost(300), past = lost(301); assert(on > 400 && on < 400 + 1.299, "centre on the line: lost on the very tick he passes 400 (GDLM_SECAFTER=0 = a tick later): " + on); assert(past > 480, "centre past it: kept to its end, " + past); }
 
 { // a spider that rides a slope into a teleport portal comes out at rest (28794068, 4435; GDLM_TPSLOPE)
   const objs = [o(747, 40, 45, { 54: "170" }), o(1331, 150, 220), ...[0, 1, 2, 3].map(i => o(1339, 330 + 60 * i, 165 - 30 * i, {}, { flipX: true })), o(747, 440, 105, { 54: "200" })]; for (let x = 15; x < 300; x += 30) objs.push(o(1, x, 165));
@@ -448,5 +448,21 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const p = run(objs, tap(188, 2000)).path, at = y => p.findIndex((s, i) => i > 188 && s.grounded && !p[i - 1].grounded && s.y === y), a = at(315), b = at(285);
   near(p[a].x - p[a - 1].x, 2.047, 0.01, "the first landing is snapped a unit on"); near(p[a].x, 645.898, 0.01, "off the block at 615");
   assert.equal(p[a].snapCx, 645, "the block under him is remembered"); near(p[b].x - p[b - 1].x, 1.047, 0.01, "the next landing is not snapped"); }
+
+{ // an upside-down robot sliding down ceiling slopes: turned upright there it goes on down the slope's line, off at -2 (28794068, 6494; GDLM_ROBOTDOWN=0 = let through)
+  const lid = n => { const objs = [o(745, 60, 45), o(11, 120, 45)]; for (let x = 105; x < 330; x += 30) objs.push(o(1, x, 165));
+    for (let i = 0; i < n; i++) objs.push(o(1339, 360 + 60 * i, 135 - 30 * i, {}, { flipY: true })); return objs; };
+  const p = run(lid(3).concat(o(10, 420, 100))).path, i = p.findIndex(s => s.x > 330 && s.grav === 1); assert(i > 0 && p[i].x < 480, "turned upright on the slopes");
+  const line = s => 150 - (s.x - 330) / 2 - 15 * Math.hypot(1, 0.5);
+  near(p[i + 1].vy, -2, 0.001, "sets off at -2"); near(p[i + 2].vy, -2.194, 0.002, "then gravity");
+  for (let k = i; k < i + 4; k++) near(p[k].y, line(p[k]), 0.02, "still on the slope's line, tick " + (k - i));
+  // and a thin block hidden behind the low end of a slope does not catch it (25886024, 13395; GDLM_BEHINDSLOPE=0 = it does)
+  const q = run(lid(2).concat(o(1202, 448.5, 105, { 6: "90" }, { rot: 90 }))).path.filter(s => s.x > 400 && s.x < 446); assert(q.length > 20, "it gets there");
+  for (const s of q) near(s.y, line(s), 0.05, "on the line past the hidden block at x " + s.x.toFixed(1)); }
+
+{ // a plank hidden in the high end of a falling slope does not catch a robot who falls past it: he lands on the slope (152803582, 10260; GDLM_SLOPEHIDES=0 = he stands on the plank)
+  const at = up => { const p = run([o(745, 60, 45), o(747, 100, 45, { 54: String(up) }), o(1339, 330, 165, {}, { flipX: true }), o(468, 300.8, 100, { 6: "90", 128: "5.24" }, { rot: 90, sx: 5.24 })]).path;
+    const i = p.findIndex((s, k) => s.x > 250 && (s.grounded || s.onSlope)); return i < 0 ? null : p[i]; };
+  const s = at(614); assert(s && s.onSlope, "on the slope, not on the plank"); near(s.y, 180 - (s.x - 300) / 2 + 15 * Math.hypot(1, 0.5), 0.05, "on its line"); }
 
 console.log("ok");
