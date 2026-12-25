@@ -535,4 +535,24 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     if (go(200) > 0) { again++; assert(go(4) < 0, "not with the button up"); } }
   assert(again > 0, "it jumps off the block that lifts it"); }
 
+{ // a recorded play may go up to node y 2790, a search only to 300 above the highest object (Time #2 32614529, 4260; GDLM_SKYGD)
+  const w = GD.makeWorld([o(1, 9000, 75), o(11, 60, 45)], {}), hi = r => r.path[r.path.length - 1].y;
+  const g = GD.run(w, [], { asGame: true }), n = GD.run(w, []); assert.equal(g.why, "sky"); assert.equal(n.why, "sky");
+  assert(hi(g) > 2700 && hi(g) < 2704, "as GD: " + hi(g)); assert(hi(n) < 600, "a search: " + hi(n)); }
+
+{ // a cube a ship portal has just changed meets the next portals as a ship, by its straight box: a turned speed portal on the same spot counts on
+  // the same tick (37187779, 6578; GDLM_SHIPFRESH)
+  for (const [y, d, rot] of [[38, 60, -24], [44, 55, 24], [68, 50, -24]]) {
+    const objs = [o(200, 60, 45), o(101, 90, 45), o(13, 260, y, {}, { rot }), o(201, 260, y, {}, { rot })], p = run(objs, tap(249 - d, 4)).path;
+    const a = p.findIndex(s => s.mode === "ship"), b = p.findIndex((s, i) => i > 60 && s.x - p[i - 1].x > 1.29);   // (the first step at the new speed)
+    assert(a > 0, "it takes the ship portal"); assert.equal(b, a + 1, "both on one tick, y " + y); } }
+
+{ // a black orb throws a spider down at 16.5; rising until then it passes the fall cap for a tick (37187779, 8564), falling it does not
+  // (152430888, 13560; GDLM_SPIDERDROP)
+  const seen = { up: 0, down: 0 };
+  for (const x of [150, 220]) for (let t = 70; t < 200; t += 3) { const p = run([o(1331, 45, 15), o(35, 100, 2), o(1330, x, 90)], tap(t, 6)).path, i = p.findIndex(s => /black/.test(s.act || "")); if (i < 0) continue;
+    const up = p[i - 1].vy > 0.2, down = p[i - 1].vy < -0.2; seen[up ? "up" : down ? "down" : "top"]++;
+    if (up || down) near(p[i].vy, up ? -16.629 : -15, 1e-3, up ? "rising" : "falling"); near(p[i + 1].vy, -15, 1e-6, "then the cap"); }
+  assert(seen.up && seen.down, "both ways: " + JSON.stringify(seen)); }
+
 console.log("ok");
