@@ -1357,3 +1357,17 @@ where the runner used to search the level again for up to half an hour.
 Dash's 21,695 ticks took 21 s: 53% of it copied the whole record of what has fired, once per tick for every group with a multi
 trigger (`groupOffset`). It now reads only the group's own triggers and their repeats: 2.1 s, `tickhash.js --against` all paths
 identical on 263 levels. The viewer's sliced replay (lib/runner.js) looks at the clock every 64 ticks (was 256): worst slice 40 ms.
+
+## Sweep memory on a trigger-heavy level (2026-12-18, GLUNGUS after its rooms)
+A `--from` resume of GLUNGUS ran out of its 4 GB within 3-11 minutes. Measured on the start state:
+- The prefix replay kept a copy of every tick's state (13 000 ticks): `difficulty_solve.js replay(w, events, keepFrom)` now
+  keeps them only from 600 units before the resume point.
+- s.fired had 12 963 keys, 1 329 of them for gameplay triggers. The sweep fires only those (GAMEONLY), so a start state is
+  cut to them (sweepOnce0).
+- fireTriggers copied s.fired before every fire attempt, even one that writes nothing. It now copies only on a write.
+- Every searched node kept its state through the parent chain: 485 front states had used 1.7 GB, with ~20 kB a state. An
+  expanded node now drops its state (routes are read back from the nodes' held flags); nodes in a snap and the furthest
+  dead one keep theirs.
+Same routes and times before and after on 5 of our levels (solveSweep, md5 of the events). With these in, the resume got
+1 000 units further (to progress 18 330) before running out again at 16 min. Next lever: the snaps (a full front every 480
+ticks), or a bigger heap for this one level.

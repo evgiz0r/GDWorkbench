@@ -43,4 +43,63 @@ const near = (a, b, e, m) => assert(Math.abs(a - b) <= e, `${m}: ${a}, wanted ${
     if (post) objs.push(o(468, X, 45, {}, { rot: 90 }));
     return run([...objs, end], [60, 90, 115]).path.map(s => s.y.toFixed(3)).join(); };
   for (let X = 328; X < 358; X += 4) assert.equal(lev(true, X), lev(false, X), "the post at the slope's foot changes nothing, foot at x " + X); }
+{ // the flat underside of a floor slope is a ceiling for an upside-down player (Theory of Everything 2, tick 9343)
+  const objs = [o(11, 75, 45)];
+  for (let x = 45; x < 600; x += 30) objs.push(o(1, x, 225));
+  for (let x = 615; x < 735; x += 30) objs.push(o(1338, x, 225)); for (let x = 735; x < 1500; x += 30) objs.push(o(1, x, 225)); objs.push(end);
+  const on = run(objs).path.filter(s => s.x > 600 && s.x < 720);
+  assert(on.length > 10); for (const s of on) near(s.y, 195, 0.01, "held under the slope's flat side at x " + s.x.toFixed(1)); }
+
+{ // a press inside a toggle orb is spent there: the yellow orb under it does nothing (Dash, tick 10001)
+  const lev = tog => run([o(36, 300, 75), ...(tog ? [o(1594, 300, 75, { 51: "9" })] : []), end], [{ tick: 150, type: "press" }, { tick: 155, type: "release" }, { tick: 215, type: "press" }, { tick: 220, type: "release" }]);
+  const top = r => Math.max(...r.path.filter(s => s.x < 420).map(s => s.y));
+  assert(top(lev(false)) > 120, "without it the yellow orb throws the cube up"); near(top(lev(true)), 78.85, 0.05, "with it the cube only has its own jump"); }
+{ // player 2 of a dual starts at player 1's whole speed turned round (Hexagon Force 12687, Blast Processing 11819, Deadlocked 17095)
+  const w = GD.makeWorld([o(286, 330, 45), end], {}), p = GD.run(w, [{ tick: 190, type: "press" }, { tick: 195, type: "release" }]).path;
+  const i = p.findIndex(s => s.p2); assert(i > 0 && Math.abs(p[i].vy) > 1, "the dual starts in the jump");
+  const step = p[i].vy - p[i - 1].vy; near(p[i].p2.vy, -p[i].vy, 2 * Math.abs(step) + 0.01, "player 2's speed is player 1's turned round"); }
+
+{ // an upside-down cube falling away from a higher ceiling in front of a ceiling slope's tip is put 15 / cos(angle) under the slope's line drawn on past the tip,
+  // its speed kept (Fingerdash, tick 19637)
+  const X = 1215, objs = [o(11, 75, 45)];
+  for (let x = 45; x < X - 30; x += 30) objs.push(o(1, x, 285));
+  for (let i = 0; i < 3; i++) objs.push(o(1338, X + 30 * i, 195 - 30 * i, {}, { flipY: true }));
+  objs.push(end);
+  const flat = run(objs).path, t = flat.findIndex(s => s.x > X - 66);
+  assert(flat[t].grav === -1 && flat[t].grounded, "the cube runs along the ceiling");
+  const p = run(objs, [{ tick: t, type: "press" }, { tick: t + 5, type: "release" }]).path;
+  const on = p.filter((s, i) => s.x > X - 30 && s.x < X - 22 && i && p[i - 1].y < 210 && s.vy < -5);
+  assert(on.length >= 1, "it is in front of the tip while it falls away: " + on.length);
+  for (const s of on) assert(s.y <= 210 - (s.x - X + 15) - 15 / Math.cos(Math.PI / 4) + 0.01, "under the line at x " + s.x.toFixed(1) + ": " + s.y); }
+{ // two balls of a dual bounce off each other: the one in the air comes within 23 (mini) / 35 of the one on a surface with the same gravity, is
+  // turned round and leaves at speed 2 (Hexagon Force, ticks 12791 and 12868)
+  const w = GD.makeWorld([o(47, 90, 45), o(286, 330, 45), end], {}), p = GD.run(w, [{ tick: 330, type: "press" }, { tick: 332, type: "release" }]).path;
+  const i = p.findIndex((s, k) => k > 332 && s.p2 && Math.abs(s.vy) === 2 && Math.abs(p[k - 1].vy) > 2 || k > 332 && s.p2 && Math.abs(s.p2.vy) === 2 && p[k - 1].p2 && Math.abs(p[k - 1].p2.vy) > 2);
+  assert(i > 0, "the two balls bounce"); const gap = Math.abs(p[i].y - p[i].p2.y), before = Math.abs(p[i - 1].y - p[i - 1].p2.y);
+  assert(gap < 35 && before >= 35, `at the first tick closer than 35: ${before.toFixed(1)} then ${gap.toFixed(1)}`);
+  assert(p[i].grav !== p[i].p2.grav, "only the one in the air is turned"); }
+{ // an upside-down ball sliding down a ceiling slope is not caught by the block that carries on from the slope's low end: it leaves as if the
+  // block were not there (Hexagon Force's dual balls, block 662: its twin on the floor below leaves at the full launch)
+  const lev = carry => { const X = 1215, objs = [o(47, 60, 45), o(11, 150, 45)];
+    for (let x = 45; x < X - 15; x += 30) objs.push(o(1, x, 225));
+    for (let i = 0; i < 3; i++) objs.push(o(1338, X + 30 * i, 195 - 30 * i, {}, { flipY: true }));
+    if (carry) objs.push(o(1, X + 90, 135));
+    return run([...objs, end]).path.filter(s => s.x > X && s.x < X + 135); };
+  const a = lev(true), b = lev(false);
+  assert(a.some(s => s.mode === "ball" && s.grav === -1 && s.vy < -5), "the ball leaves the slope at speed");
+  assert.equal(a.map(s => s.y).join(), b.map(s => s.y).join(), "the block at the low end changes nothing"); }
+{ // a cube that falls through the line of a falling slope lands on the slope, not on the last bit of the thin line that ends at its top (Hexagon Force, tick 5890)
+  const at = X => { const p = run([o(35, 150, 2), o(468, X - 15, 59.2), o(1339, X + 30, 45, {}, { flipX: true }), end]).path, i = p.findIndex((s, k) => k && s.x > X - 20 && p[k - 1].vy < -5 && s.vy > -4); return [p[i], p[i + 6]]; };
+  const [a, later] = at(285); near(a.y, 74.52, 0.01, "it lands on the slope"); near(later.y, 70.62, 0.01, "and slides down it");
+  near(at(288)[1].y, 74.95, 0.01, "further from the end it lands on the line and walks along it"); }
+{ // an upside-down cube back on a flat ceiling whose fall crossed the line of the ceiling slope ahead jumps with a quarter of the slope's launch (Hexagon Force, second player,
+  // tick 7742)
+  const jump = X => { const objs = [o(11, 75, 45)]; for (let x = 45; x < X - 15; x += 30) objs.push(o(1, x, 225));
+    const p = run([...objs, o(1, X - 15, 225), o(1339, X + 30, 195, {}, { flipY: true }), end], [{ tick: 200, type: "press" }]).path;
+    return p.find((s, k) => k && s.x > 390 && s.grav === -1 && s.vy < -9 && p[k - 1].vy >= 0).vy; };
+  near(jump(396), -11.18, 0.01, "short of the line a plain jump"); near(jump(399), -11.58, 0.01, "over it a quarter of the launch on top"); }
+{ // a cube that comes down past the top of a rising slope a falling one starts from is held once it is over a unit deep, at the top, and stands on the rising slope
+  // (Hexagon Force, ticks 16817-16819)
+  const p = run([o(35, 236, 2), o(1339, 330, 75), o(1339, 390, 75, {}, { flipX: true }), end]).path, i = p.findIndex((s, k) => k && s.x > 340 && p[k - 1].vy < -5 && s.vy > -4);
+  near(p[i].y, 105, 0.01, "held at the top"); assert(p[i - 1].y < 105 && p[i - 1].y > 104, "the tick before it was in the slope, less than a unit deep, and still fell"); assert(p[i].onSlope && p[i].slopeRise === 0.5, "it stands on the rising side"); }
 console.log("ok: the rules read off the main levels hold on small levels");

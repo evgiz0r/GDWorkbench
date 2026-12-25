@@ -45,7 +45,8 @@ function load2(n) {
 // the second player's partings, as `partings` counts the first's
 function partings2(sim, run, jump = 0.3, all = false) {
   if (!run.rows2) return [];
-  const two = { path: sim.path.map(s => s.p2 || null) };
+  // the simulation keeps one x (and one frame) for both players, on the first
+  const two = { path: sim.path.map(s => s.p2 ? Object.assign(GD.cloneState(s), s.p2, { x: s.p2.x === undefined ? s.x : s.p2.x }) : null) };
   return partings(two, Object.assign({}, run, { rows: run.rows2 }), jump, all);
 }
 
@@ -55,7 +56,7 @@ function world(n) {
 }
 
 // the two runs on one tick, both in the level's own coordinates (Dash turns its gameplay): [dx, dy], sim - game
-const END = 45;   // a cleared run's last ticks are GD's end animation, which the sim does not play
+const END = 50;   // a cleared run's last ticks are GD's end animation, which the sim does not play
 function gapAt(sim, run, t) {
   const p = sim.path[t], g = run.rows[t];
   if (!p || !g || (run.outcome !== "died" && t > sim.path.length - END)) return null;

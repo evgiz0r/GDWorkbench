@@ -45,7 +45,10 @@ function why(n) {
   if (fs.existsSync(fp) && (!fs.existsSync(f) || fs.statSync(fp).mtimeMs > fs.statSync(f).mtimeMs)) f = fp;
   if (!fs.existsSync(f)) return { n, err: "no saved solve " + f };
   const sol = JSON.parse(fs.readFileSync(f, "utf8")), r = G.run(W, sol.events || []), e = r.end;
-  const out = { n, ok: !!sol.ok, x: +e.x.toFixed(1), block: +(e.x / 30).toFixed(1), pct: +(100 * e.x / W.endX).toFixed(1), y: +e.y.toFixed(1),
+  // block / % from the run's progress (G.progressX): in a level that teleports or turns its gameplay (2900) the world x is
+  // elsewhere (GLUNGUS 2026-12-17: world x 19714 = block 657 "37%", while the solver's stop was progress block 458, 25.9%)
+  const px = G.progressX(e);
+  const out = { n, ok: !!sol.ok, x: +e.x.toFixed(1), progress: +px.toFixed(1), block: +(px / 30).toFixed(1), pct: +(100 * px / W.endX).toFixed(1), y: +e.y.toFixed(1),
     mode: e.mode + (e.mini ? " mini" : "") + (e.dual ? " dual" : ""), grav: e.grav, why: r.why || (r.done ? "clears" : "alive at the end of the events"), tick: r.path.length };
   const desc = o => { const i = O.objInfo(o.id) || {}; return { id: o.id, name: i.name || "?", kind: i.kind || "?", x: Math.round(o.x), y: Math.round(o.y), rot: o.rot || 0, keys: o.props || {} }; };
   // which triggers target a group (key 51; 71 = the second group of some): modelled or not
@@ -81,7 +84,7 @@ if (require.main === module) {
     try { w = why(n); } catch (err) { console.log(`== ${n}: ${err.message}`); continue; }
     if (json) { console.log(JSON.stringify(w)); continue; }
     if (w.err) { console.log(`== ${n}: ${w.err}`); continue; }
-    console.log(`== ${n}: ${w.ok ? "CLEARS" : "dies"} at x ${w.x} (block ${w.block}, ${w.pct}%), y ${w.y}, ${w.mode}, gravity ${w.grav}, why ${w.why}, tick ${w.tick}`);
+    console.log(`== ${n}: ${w.ok ? "CLEARS" : "dies"} at block ${w.block} (${w.pct}%, progress x ${w.progress}; world x ${w.x}), y ${w.y}, ${w.mode}, gravity ${w.grav}, why ${w.why}, tick ${w.tick}`);
     if (w.skip) console.log(`   strict sweep's furthest state: x ${w.skip.x}, y ${w.skip.y}, ${w.skip.mode}; skipped ${w.skip.skipped || "(not saved: re-solve)"}`);
     for (const p of w.portals || []) console.log(`   portal ${p.name} at ${p.x},${p.y} (h ${p.h})${p.trap ? " trap" : ""}${p.groups.length ? " groups " + p.groups.join(".") : ""}` +
       (p.triggers.length ? ` -- ${p.triggers.map(t => `${t.id}${t.modelled ? "" : " (not modelled)"} on ${t.group} at x ${t.x}`).join("; ")}` : ""));

@@ -454,14 +454,17 @@ FLY_SPREAD stays 20 (the refit's plateau is 14-24 with every other weight where 
 physics (Spearman, `node tools/mainhard.js` for the scores): **his ranking 0.94, stars 0.91, his attempts 0.78**; on the same routes the
 old flight room gives 0.84 / 0.90 / 0.68. His step-ups hold (Stereo Madness < Dry Out < Can't Let Go < Clutterfunk < Clubstep).
 
-| label | mains, easiest first |
+| label | mains, easiest first (2026-12-25, on the routes mended against real GD) |
 |---|---|
 | Easy | Back On Track 0.13, Polargeist 0.15 |
-| Normal | Stereo Madness 0.26, Dry Out 0.27, Base After Base 0.35 |
-| Hard | Can't Let Go 0.56, Jumper 0.65 |
-| Harder | Blast Processing 0.77, xStep 1.04, Geometrical Dominator 1.07, Time Machine 1.22, Theory of Everything 1.23 |
-| Insane | Clutterfunk 1.31, Dash 1.45, Electroman 1.47, Cycles 1.68, Hexagon Force 1.81, Fingerdash 1.81 |
-| Demon | Theory of Everything 2 2.10, Clubstep 2.12, Electrodynamix 2.93, Deadlocked 4.36 |
+| Normal | Stereo Madness 0.26, Dry Out 0.27, Base After Base 0.33 |
+| Hard | Can't Let Go 0.54, Jumper 0.56 |
+| Harder | Blast Processing 0.70, Fingerdash 0.77, xStep 0.82, Dash 0.97, Geometrical Dominator 1.01, Clutterfunk 1.04, Time Machine 1.09, Theory of Everything 1.11, Electroman 1.17 |
+| Insane | Cycles 1.32, Hexagon Force 1.44, Theory of Everything 2 1.85 |
+| Demon | Clubstep 1.98, Electrodynamix 2.83, Deadlocked 3.13 |
+
+The weights were tried again on these routes (a grid over FLY_SPEED, FLY_SPREAD, GRAV_PEN and SIGMA, all 22 mains each time): today's
+values sit on the top of the plateau, so nothing was refitted. Calmer flights are why the upper half came down since 12-24.
 
 **The two that are still off**, looked at press by press (no weight was bent for them):
 - **Cycles reads too hard** (his 9th from the easiest, ours 17th). It turns gravity over 47 of its 112 presses, and each pays the same
@@ -1547,6 +1550,226 @@ Branch claude/solve7. Evgeni (2026-12-14): "if things are stuck, we obviously ne
 | Imagine a place | 143563955 | 9.8% | 9.8% | physics? |
 | apokalipszis | 143490003 | 88.8% | 88.8% | search? |
 | Monday October 26th | 151297066 | 18.5% | **clear** |  |
+
+Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18 rows, 4 had nothing new to solve): 1 clear.
+
+| level | id | Run 12 | stop |
+|---|---|---|---|
+| Magic #4 | 39853981 | **clear** |  |
+| Monster #1 | 43908596 | 34% | search? (capped) |
+| Spooky #2 | 64856159 | 37.7% | search? (capped) |
+| Water #3 | 81764520 | 28.4% | search? (spike) |
+| Acid #4 | 105524765 | 26.2% | physics? (block) |
+| Power #1 | 91791295 | 60.8% | search? (capped) |
+| Halloween #4 | 97472588 | 11.2% | physics? (skipped a portal) |
+| Inferno #5 | 49941534 | 31.6% | search? (capped) |
+| Strange #2 | 41092171 | 16.2% | search? (spike) |
+| Christmas #1 | 41429267 | 47.9% | search? (capped) |
+| Christmas #2 | 66057230 | 54.1% | search? (capped) |
+| Christmas #4 | 58968008 | 29% | search? (capped) |
+| Cyborg #1 | 82261821 | 5.7% | search? (capped) |
+| Castle #3 | 64302902 | 9.4% | search? (capped) |
+| Universe #2 | 83025300 | 74.2% | search? (skipped a portal) |
+| Discord #1 | 89521875 | 65.9% | search? (capped) |
+| Split #1 | 90459731 | 80.1% | search? (capped) |
+| Split #5 | 90475473 | 23.2% | search? (capped) |
+
+- **GLUNGUS from its video** (Evgeni 2026-12-15: "once you have a video or showcase, you can know how to play the level ...
+  rather than keeping a solver for 1 million years stuck at some wall"). The method: download the showcase (yt-dlp, into
+  local/video/community/, never committed), read the flying stretch's holds off it (`tools/vidholds.py`: the icon's screen y
+  per frame, the sign of its acceleration = the button), replay them in the sim, and play both the solver's route and the
+  video's presses in GD with the probe (`probe.js play file:<lvl> --events <runs file>`, one run per attempt), then compare
+  tick by tick. The video read the ship after the 3022 teleport (video 26.7-31.5 s; the video's time is the level's, the
+  ball portal at 6.8 s in both): with its 6 holds the sim's ship flew ~300 units above the video's band from the first hold.
+  The GD run (Evgeni's go, 2026-12-15 23:12Z, 2 attempts) found the first wrong thing much earlier: both died at tick 3528
+  (14.7 s, robot) on a spike the sim had 22 units to the right -- **lock to camera X with a mod** (901 + 141, 143 = -0.05,
+  duration -1: a parallax layer of spikes, group 1058), which the sim did not read. Now modelled (`GDLM_CAMLOCK`,
+  PHYSICS.md): the sim dies on GD's tick on the same object. probeagree --all: 201 -> 203 of 708 (the 2 = these runs),
+  0 lost. 168 of 788 downloaded levels use a camera-X lock (5081 triggers, 5405 locks with a mod, 2142 locked for good).
+  Re-solve (`local/demons/glungus6`, 1M states, 13 min): **14.9%** (block 264), past the parallax spikes for real (the old
+  17% went through them). GD run 2 (2026-12-16 07:40Z, that route): both attempts died at tick 5564 on the robot stairs
+  (x 6406) where the sim lived -- two force blocks touched at once, neither with a force ID (530), add up in GD (-0.04 a
+  tick), the sim had counted all ID-0 blocks once (PHYSICS.md "Force ID 0 is no ID"); fixed, the sim dies on GD's tick,
+  probeagree +2, 0 lost. Re-solve after it: from the start it ran out of memory at 7.3% (block 128); seeded with the
+  route GD confirmed to tick 5380 (`local/demons/glungus8`, 6 min): 14.9% again, now stopping at block 263.6 in the ship
+  just after the 3022 teleport, the stretch the video says the sim flies wrong. Next: GD run 3 there (route + the video's
+  holds, `local/demons/glungus_video/runs3.events.json`).
+  GD run 3 (2026-12-16 10:00Z): both died ~27.5 s in that ship. Two more sim bugs, fixed: the 3022 there keeps the player's x
+  (352 ignore X), and the force block's direction is its rotation X (131); probeagree +1, 0 lost. Re-solve from the route GD
+  confirmed to tick 6370 (`local/demons/glungus9`): 14.8%, stops at once on a saw past the steep slope the ship slides down
+  at x 7470-7500, the open slope mismatch in PHYSICS.md (GD falls slower there). Next: fix that from run 3's log.
+  Fixed from run 3's log (it was a ceiling slope: PHYSICS.md "A released ship under a ceiling slope"); the sim then matches
+  run 3 tick for tick to its death. Re-solve from GD's route to tick 6560 (`local/demons/glungus10`, 5 min): **15.5%**
+  (block 274, spike, classed search?). Next: GD run 4 there (`runs4.events.json`: the new route + the video's holds).
+  GD run 4 (2026-12-16 20:36Z): both died ~27.8 s; the launch off that slope SETS vy (-7.891) whatever it was; with it both
+  attempts die on GD's tick in the sim. Re-solve from run 4's route (`glungus11` 25 min capped at block 316, `glungus12`
+  4 min): **18.7%** (block 330, spike, search?). Next: GD run 5 on the new route (`runs5.events.json`).
+  GD run 5 (2026-12-16 21:22Z): the sim follows the game tick for tick (no parting after 6376) but GD dies at tick 7003
+  (29.2 s) on a moving saw 1707 (group 89.83, turned by rotate triggers about group 83) that the sim passes at 32.1 from its
+  centre (fix radius on: kills under 15 + 12 = 27). GD's death log puts the saw 33.6 from the player, so either its radius
+  here is bigger or GD collides with a "real position" off the logged one. The room-mover lab passed a 1707 at 29.2, so the
+  radius 12 holds there. Next: a GD run with the probe watching that saw's group, to see where GD has it.
+  Run 6 (watching): GD turns the ring about group 83's parent (key 274); fixed, the sim dies on GD's tick 7003.
+  Re-solve from run 5's route to tick 6900 (`glungus13`, 25 min cap): **19.2%**, capped while still searching.
+  **Hand-off (2026-12-16, thread closed by the one-day rule).** State: 19.2%, checkpoint in
+  `local/difficulty/c138615726.part.json` (the PC's shared local/), route `c138615726.json`. GD runs 1-6 found 7 sim fixes
+  (camera-X lock, force ID 0, teleport ignore X, force rotation X, ceiling-slope fall + ship force + over-cap pull, slope
+  launch sets vy, group parent centre), all in PR 797, probeagree +9 overall, 0 lost. Method that worked: play the solver's
+  route in GD from file (`probe.js play file:local/community/138615726.gdlvl --events <runs.json>`, his go each time), diff
+  the probe log against the sim per tick (first tick they part), read the decompile there; add a probe `watch` block for
+  moving objects. Seed the checkpoint with the GD-confirmed route before re-solving (the from-scratch solve runs out of
+  memory at 7%). Next: `demonladder.js --list ids --only 138615726 --max-states 700000 --cap 25` (resumes), then a GD run
+  at the next wall. Then the other open item: wall-stuck levels of batch 2 (Treasure #4 first).
+  Resume 2026-12-17 (main merged in, `local/demons/glungus14`, 16 min, not capped): **25.9%** (progress block 458.1, tick
+  9611 = 40.0 s), spike, classed search?. The wall: mini UFO, spike 216 at world (19725, 3763) rot 180 in groups 412 / 413,
+  moved by an area move 3006 on 413 at world x 19635 (modelled, GDLM_AREA), beside a rotate-gameplay 2900 (same x); its
+  neighbours move too. Nothing unmodelled affects play there (3010 area tint, 3009 fade, 1611 count, 2068 advanced random
+  before it). `wallwhy.js` gave block 657 "37.1%" for it: it took the world x, which in a level with 38 teleports and a
+  2900 is not progress; now it prints progress block / % (G.progressX) and the world x apart. Next: GD run 7 on the new
+  route, watching groups 412 / 413 / 341 (`local/demons/glungus_video/runs7.events.json`, 2 attempts, 194 events to
+  tick 9424): `node tools/probe.js play file:local/community/138615726.gdlvl --events local/demons/glungus_video/runs7.events.json`
+  (his go first), then diff the probe log against the sim at the area move.
+  GD run 7 (his go, 2026-12-17 15:50Z, 2 attempts): both died at tick 7728 (32.2 s, ship) on a turning 1705 (group 105),
+  long before the wall. The presses GD played are the route's exactly, and the player matches the sim to 0.015 units, but
+  GD's saw reaches ~0.5-1 unit further: the sim kills 2 ticks later (7730), so probeagree counts it as agreement, and the
+  route's release at 7728 lets the sim's ship through. Not the radius alone (PHYSICS.md "Fix Radius Collision", open item).
+  Run 7's logs were 928 MB an attempt (the watch block); probe.js now reads logs in chunks. Next: GD run 8 watching group
+  105 (`runs8.events.json`, 1 attempt to tick 7800): `node tools/probe.js play file:local/community/138615726.gdlvl
+  --events local/demons/glungus_video/runs8.events.json --launch`.
+  GD run 8 (his go, 16:20Z, watching groups 105 / 35): the same death; GD collides with moving objects at their place on
+  the frame's first tick, the 918 mover runs 2 ticks late in the sim, and the 1705 / 918 radii look off by ~0.4-0.5
+  (PHYSICS.md "Fix Radius Collision", run 8). Not in the sim yet: each piece alone breaks another attempt; the three
+  together need a broader probeagree pass before the re-solve.
+  Fitted (2026-12-17): the 918's lag is a move on a group a rotate also turns starting with the rotate's 2-tick lag (an exact
+  match on the 918), but the same rule breaks run 6's group 83, so it stays a switch (`GDLM_MOVEROTLAG`, off); the
+  frame-held collision place (`GDLM_DYNFRAME`) alone breaks tick 4485, off. **1705's radius is 32.7** (on by default, since 2026-12-25 for scaled ones only: a normal-size one is 32.52 at most;
+  probeagree --all: 719 attempts, 0 lost, 1 more exact), and probeagree now flags a death 2 steps off as "near"
+  (`--strict` counts it out). Re-solve: the ladder's resume got stuck behind the saw at its 300 / 900 / 2700 backs and fell
+  back to a solve from scratch (out of memory at 6.8%, writing a bad checkpoint: both moved to
+  `local/difficulty/aside_20261217/`); `difficulty_solve.js c138615726 --resume --from 9800` (16 min) got past it:
+  **25.9%** again (block 458.1, tick 9611, the area-moved spike of the morning), past the 1705 at 62.67 (GD kills under
+  ~62.3). Next: GD run 9 on that route, watching groups 105 (the saw) and 412 / 413 (the wall):
+  `node tools/probe.js play file:local/community/138615726.gdlvl --events local/demons/glungus_video/runs9.events.json --launch`.
+  GD run 9 (his go, 21:15Z): **past the 1705 in GD** (the 32.7 radius holds), then died at tick 9074 (37.8 s, UFO) on a
+  3610 damage square, before the sim's wall. The sim parts from GD at tick 8664: both land at feet y 4402.7, then GD
+  stays grounded and sinks ~0.2 a tick (riding a block down) while the sim's UFO lifts off and falls. The block that sinks
+  at that rate is a 467 of group 382 (four plain 901 moves, the last -150 over 1.5 s, ease 2; no rotate, so not the
+  move-lag rule), but in the sim its top is ~6 above the player's feet: GD has it elsewhere, or carries the player down
+  with it. probeagree marks the run as a mismatch (sim dies 9172). Next: GD run 10 watching groups 382 / 84 to tick 9100
+  (`runs10.events.json`): `node tools/probe.js play file:local/community/138615726.gdlvl --events
+  local/demons/glungus_video/runs10.events.json --launch`.
+  GD run 10 (his go, 22:16Z, watching 382 / 84): the same death; the 467 is where the sim has it (within ~0.2), and GD
+  **carries the grounded UFO down with the sinking block** (vy 0, the block's 0.2 a tick) where the sim let it fall. Now
+  modelled (`GDLM_CARRY`, on: a player grounded on a moving solid that moves away below it moves with it; the sim then
+  matches GD to 0.001 there and runs 9 / 10 die 1 tick from GD; probeagree --all 721 attempts, 0 lost, +2). Re-solve
+  (`--resume --from 11600`, out of memory after 9 min with a checkpoint at 25.4%; `--resume --max-states 500000`, 38 s):
+  **25.9%** (block 458.1, tick 9611), the area-moved spike in mini UFO again, now on GD-checked physics up to there.
+  Next: GD run 11 on that route watching groups 412 / 413 (`runs11.events.json`): `node tools/probe.js play
+  file:local/community/138615726.gdlvl --events local/demons/glungus_video/runs11.events.json --launch`.
+  **Hand-off (2026-12-18, thread closed by the one-day rule).** State: **25.9%** (block 458.1, tick 9611), route in
+  `local/difficulty/c138615726.json` on the PC's shared local/ (no part.json; older checkpoints in
+  `local/difficulty/aside_20261217/`), physics 7c780c80+. The wall: mini UFO, spike 216 of groups 412 / 413 moved by an
+  area move 3006 at world x 19635 (beside a 2900); GD has not played it yet. Today's GD runs 7-10 gave: 1705 r 32.7 (on),
+  carried down by a sinking block (on), probe.js reads watch logs of any size, probeagree flags deaths 2 steps off
+  ("near", `--strict`), wallwhy.js reports progress (teleport / 2900 levels). Switches left off, each breaking another
+  attempt alone: `GDLM_MOVEROTLAG` (a move on a group a rotate turns starts 2 ticks late: exact on the 918 of group 35,
+  wrong on run 6's group 83), `GDLM_DYNFRAME` (collide at the frame-start place), `GDLM_SAWPAD` / `GDLM_SAWRK`; and the
+  918's radius (GD: under 23.35, table 24). Next: GD run 11 (`runs11.events.json`, his typed go, GD closed, no other
+  thread using GD), diff with probe_frames.js steps, fix where they part, then `difficulty_solve.js c138615726 --resume
+  --from <x a few blocks back>` (the ladder's resume falls back to a scratch solve that runs out of memory at ~7%; with
+  an out-of-memory crash, resume from its checkpoint with `--max-states 500000`). PR 797 holds all of it.
+  **GD run 11 (2026-12-18, his standing go): the 25.9% wall is not a wall in GD -- the level has a random minigame hub
+  there.** GD and the sim agree to tick 9549 (39.8 s). At x 13665 an advanced random trigger (2068, 257 / 258 / 259 at 10
+  each) picks one of three teleports into minigame rooms far above the run (target groups 185 / 163 / 205; 280 is a 4th
+  room). Run 11 drew 259 -> room 205 (16995, 6404), as the sim's seed did. GD then went 205 -> 220 (a wave spot, 4 ticks)
+  -> back to 205, and held the player still at x 16995 (cube, grounded, no press left in the route) for 670 ticks until a
+  spike (8) at its spot killed it at tick 10227 -- the minigame's "lose" with no input. The sim instead runs the room's
+  whole spawn chain (touch spawn 1268 at 16995 6389, group 213, `441` = spawn ordered) in that one tick: teleports 220,
+  163, 185, 280, then the room-280 exit to group 338 at (19635, 3795) -- the "25.9% wall" is that wrong place. Tried (off,
+  `GDLM_SPAWNORD=1`): spawn-ordered firing by x and toggles acting at once inside a chain: the sim then ping-pongs between
+  rooms every tick; still not GD. Debug knobs kept: `GDLM_TPTRACE=1` (each teleport), `GDLM_FIRETRACE=a,b` (every trigger
+  fired in ticks a..b). **What it means:** past 39.8 s GLUNGUS is a set of minigames picked at random per attempt, each a
+  scripted room (spawn loops with delays, collision triggers 1815, item counters, a held player). No fixed press list beats
+  it every attempt, and the sim models none of the room machinery (repeated spawns with delays, the hold). Going on needs
+  either a study of each room in GD (watch runs that log groups 213 / 1235 and take inputs in the room) and a model of its
+  machinery, or stopping GLUNGUS at 39.8 s (25.9% of the level's length, sim and GD agreeing). probeagree marks run 11 as
+  a mismatch (sim 9610 vs GD 10227), as it should.
+  **Study plan for the minigame rooms (Evgeni 2026-12-18 chose "Study the minigame rooms"; for the next thread).**
+  The hub (entered at tick 9550, x 13665): advanced random 2068 at (13665, 3795), key 152 "257.10.258.10.259.10" ->
+  3022s at x 13665 (y 3765 / 3735 / 3705) -> rooms by target group: **185** at (14835, 6465), **163** at (15900, 6391),
+  **205** at (16995, 6404); a 4th, **280** at (18150, 6472), is reached from inside the rooms (3022s at x 15525 / 16605 /
+  17835 / 16785 / 15423, y 5700-10200, spawn-triggered, grouped per room: 261-264 / 137, 265-269 / 165, 270-274 / 213,
+  335-337, 1097 / 1180 / 1283 / 1500). Leaving: room 280's touch spawn 1268 at (18159, 6467) -> group 282 -> 3022 at
+  (19500, 5985) -> group 338 at (19635, 3795), the run again (2900 rotated gameplay beside it). Done rooms are switched off
+  by 1049 toggles (no 56 = off) on 272 / 273 / 274 / 336 (at x 16035 / 15045, y 5775-5805; 17775 / 16725), so each
+  attempt plays the rooms in a random order, each once. Rough census per room band (y 6000-8000): 185: 57 collision
+  triggers 1815 + 63 collision blocks 1816, 53 toggles, 15 stops, 1 item compare 3620; 163: 17 spawns, 10 teleports, 10
+  1815, 6 pickups 1817, 2 2068 + 3 1912; 205: 11 teleports, 12 1816, 5 item compares 3620, 34 toggles; 280: 38 collision
+  blocks, 1 random. Each room has a static camera 1914 and an options 2899 on arrival.
+  What the sim lacks (from run 11's trace, `GDLM_FIRETRACE=9548,9551`): (1) spawn chains with delays as GD runs them --
+  the sim runs a teleport / random / pickup the moment it is spawned even when its spawn has a delay, and a toggle only
+  after the whole tick, so triggers a toggle switches off earlier in the same chain still fire; (2) "spawn ordered" (441,
+  on the room's touch spawn): GD's order inside a spawned group (x order is a guess, `GDLM_SPAWNORD`); (3) the held player:
+  GD kept the cube at x 16995 for 670 ticks -- find what holds it (a teleport loop on a repeated spawn? the 3022 keys 345 /
+  350, unknown; options 2899 / player control); (4) collision triggers 1815 / 1816 driving the minigame (the sim has them
+  as listeners, STORYFIGHT.md, unchecked here); (5) item compares 3620 on the room's counters.
+  GD runs needed (each on Evgeni's go or a standing go, GD closed, no other thread on GD; probe mod watch logs are ~1 GB,
+  probe.js reads them): **force a room** with a fixed-roll copy -- a local copy of the level (local/community/, never
+  committed) with the 2068's 152 cut to one group ("257.10", "258.10" or "259.10"); a small `tools/fixroll.js <lvl>
+  <trigger x,y> <group>` that writes it is the first tool to make (also for any random level); same for the 1912s
+  inside a room when the next room must be fixed. Per room: (a) a hands-off run (the GLUNGUS route to tick 9528, then
+  nothing) watching the room's groups (205: 213, 1235, 220, 157; 163: 270-274, 137; 185: 261-264; 280: 282, 336) with
+  `every: 1` -- what moves, what holds the player, what kills; (b) runs that press in the room (a tap every 0.25 s, a
+  hold, taps on what (a) shows) to learn what the minigame wants; (c) after the model, a replay of a press list that clears
+  the room, checked with probe_frames.js steps (frame ticks only: `grep "\*"`).
+  Order of work: 1 `tools/fixroll.js` + fixed copies for 257 / 258 / 259; 2 room 205 first (run 11 already shows its start:
+  205 -> 220 for 4 ticks -> 205, held, spike at 10227), run (a), model the hold and its chain, probeagree --all 0 lost;
+  3 rooms 163, 185, 280 the same way; 4 the hand-over between rooms (toggles 272-274 / 336 and the 1912s picking the
+  next) and the exit to 338; 5 the solver: a route per room order is a branch (the sim's `rseed` picks it,
+  tools/randbranch.js runs a route under several seeds), so the solve goes room by room with `--resume --from`, and
+  "beaten" means a route that clears every room order (or a report per order); 6 one full GD run on a fixed-roll copy,
+  then on the real level. Keep the per-room findings in PHYSICS.md (a "GLUNGUS minigame rooms" section) and this hand-off.
+  **Rooms studied (2026-12-18, knowledge/levels/glungus_rooms.md: each trick with how it works, GD's evidence, the sim's
+  status).** Tools: `tools/roommap.js` (a box's triggers, `--chain G`, `--who G`), `tools/fixroll.js` (a copy with a random
+  fixed or a twin target taken out), `tools/roomsim.js` (a run in the sim beside a probe log). 18 + 18 GD runs on forced
+  copies (`local/demons/glungus_rooms/`). What GD showed: every room ends on its own ordered-spawn timeline (441: trigger
+  x / 311.58 s, decompile) and losing switches on a hidden spike under the player (fishing +600 ticks, duel +406, hockey
+  ~+674); each room's teleport target group has a twin (a 2-player variant) and GD lands in either at random; fishing,
+  hockey and rhythm read P1's and P2's buttons separately through touch triggers (198 = 1 / 2) in this 1-player level;
+  hockey's goalie is a dual P2 mini wave left alone in a corridor (hold = down); fishing is P1 taps raising a marker, then one P2 press in the green zone; the duel is catching the cat's bullet with your body (jump into it when it hops)
+  ; hockey's and the duel's result depends on GD's random picks. In the sim (`GDLM_ROOMS=1`, off by default):
+  ordered-spawn delays, delayed instant triggers, toggles at once. In GD (batch 3): one
+  attempt won fishing (P1 taps + P2 at tick 9805, a ~10-tick window), the duel and hockey's 2-player twin, and died 644 ticks
+  into the rhythm room (it can be lost); hockey won once with a 60-tick hold. Evgeni chose (2026-12-18): "Model the rooms in the sim".
+  **The rooms in the sim (2026-12-18 evening, `GDLM_ROOMS=1`).** Modelled from the decompile and checked on the GD runs:
+  player 2's button (`{tick, type, p2: true}`), touch triggers that keep listening until a stop trigger (oldest first),
+  spawn on activate (touch / collision 56 / count 1611), spawning an off group does nothing, a delayed trigger checks its
+  groups when it fires, reverse 1917, a P1 teleported out of the dual band leaving P2 its band and controls, the sequence
+  trigger 3607. probeagree --all on 722 real attempts: the same 217 agree with the switch off and on (before 3607 went in).
+  Against GD: fishing loses on the game's tick and leaves on the game's tick after a catch, hockey's arrival matches tick
+  for tick, 5 of 6 duel runs end the same way. **`tools/roomsolve.js`** plays each room as a person would from the route's
+  arrival (fishing: tap the marker every 30 ticks, P2 the tick the catch listener appears; duel: hold; hockey: nothing on
+  the sim's roll; rhythm: each column's button when its hit listener appears) and comes out at Chapter 2 (x 20008, ~54 s:
+  past the 39.8 s stop). Random rolls: the sim's come from the level's seed, so a route answers one set of rolls
+  (`--seed N` another); what carries to GD is the play per room, not the ticks. The saved route before the rooms is in
+  local/difficulty/aside_20261218/. **Then:** `GDLM_ROOMS=1 difficulty_solve.js c138615726 --resume --from 17100` (--from is in progress units, GD.progressX, not x: the rooms run back and teleport, so the rhythm exit at x 19635 is progress ~17020; its
+  replay now carries P2's presses).
+  **The solve on from Chapter 2 (2026-12-18 21:00Z):** it starts (block 570, past the rhythm exit) but the sweep moved 10
+  progress units in 11 min and then ran out of its 4 GB: Chapter 2 opens with a rotated-gameplay trigger (2900, 166 = 2),
+  a static camera, an area move and options triggers on one spot, and each sweep state carries the rooms' trigger state
+  (listeners, off groups, sequences) on an 82k-object level. The route still dies at x 20008 (spike), ~54 s.
+  **Later the same night (2026-12-18 22:00-22:30Z):** the 722-attempt check with 3607 in: the same 217 agree (0 lost).
+  The memory was the solver, not Chapter 2 (PERF.md "Sweep memory on a trigger-heavy level"): fixed without changing any
+  route. Chapter 2 opens with a touch rotate-gameplay (2900) that sets the player going right again after the rooms' reverse
+  walls (glungus_rooms.md #17, in the sim under `GDLM_ROOMS=1`). **GD checked the rhythm room:** a copy sent straight there
+  with its note rolls fixed: no input, GD and the sim both die on tick 10197; the sim's presses 8-10 ticks into each note
+  win it in GD too and both die on Chapter 2's first spike on tick 10981. The solve then went on past that spike: progress
+  18 330 at 16 min (out of 4 GB), then 19 120 by 22:30Z with a 7 GB heap (checkpoints in local/difficulty/, every 30 s).
+  **Next:** (1) let the solve run on (`GDLM_ROOMS=1 NODE_OPTIONS=--max-old-space-size=7000 node tools/difficulty_solve.js
+  c138615726 --resume`; its watchdog stops it at 30 min, a rerun carries on from the checkpoint while lib/physics.js is
+  unchanged); (2) the snaps' memory (a full front every 480 ticks) so 4 GB is enough; (3) twin targets (#2); (4) probeagree
+  reading the logs' P2 presses; (5) difficulty: price each room by the reaction it asks (the catch window ~10 ticks, a note
+  ~22 ticks, the duel's jump after the draw), not by the memorised ticks.
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
