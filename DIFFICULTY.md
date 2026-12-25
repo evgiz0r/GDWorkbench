@@ -431,8 +431,9 @@ So a long easy level read harder than a short hard one. Now:
   Madness 0.30, Dry Out 0.44, Base After Base 0.51, Cant Let Go 0.56, Blast Processing 0.81, xStep 0.90, Jumper 1.05, Time
   Machine 1.18, Geometrical Dominator 1.31, Cycles 1.35, Electroman 1.40, Dash 1.41 (scored on 17 s only), Electrodynamix
   1.54, Clutterfunk 1.83, ToE 3.06, Hexagon Force 3.24, ToE 2 3.46, Clubstep 3.62, Deadlocked 4.60.
-- **Label cuts** (v2): Easy < 0.25 < Normal < 0.47 < Hard < 0.7 < Harder < 1.45 < Insane < 3.4 < Demon. Stars =
-  8.44 + 9.41 log10(score), least squares on the mains (a reading aid only). Our levels' labels move with this: a brief's
+- **Label cuts** (v2, since 2026-12-24): Easy < 0.25 < Normal < 0.47 < Hard < 0.7 < Harder < 1.25 < Insane < 1.95 < Demon (before:
+  1.45 and 3.4, when the flight room read every ToE-like level double). Stars = 9.26 + 9.17 log10(score), least squares on the mains
+  (a reading aid only). Our levels' labels move with this: a brief's
   `difficulty.label` target is now read on the v2 scale (score.js gate "difficulty").
 - **Still off**: ToE reads too hard (his 11th, ours 17th: its UFO seconds at ~30 units of slack); xStep too easy for him
   (13th vs 8th); Polargeist just under Stereo Madness (his 3rd vs 2nd).
@@ -449,16 +450,30 @@ in `flyRoom` (lib/difficulty.js), tests in tests/mains_quirks.js:
 - **Slopes are walls.** The room used to be measured through them.
 - **A second is all its ticks, not its narrowest one.** One spike passed in a wide hall read as a whole second between walls.
   `slack` is now the constant room that would cost the same as the second did; `minSlack` keeps the narrowest tick.
-With those the spread that fits best is FLY_SPREAD 28 (was 20). Fit on the 22 mains (Spearman): his ranking FITRANK, stars FITSTARS,
-his attempts FITATT; on the same routes the old flight room gives 0.84 / 0.90 / 0.68. His step-ups hold (Stereo Madness < Dry Out <
-Can't Let Go < Clutterfunk < Clubstep).
+FLY_SPREAD stays 20 (the refit's plateau is 14-24 with every other weight where it was). Fit on the 22 mains with today's routes and
+physics (Spearman, `node tools/mainhard.js` for the scores): **his ranking 0.94, stars 0.91, his attempts 0.78**; on the same routes the
+old flight room gives 0.84 / 0.90 / 0.68. His step-ups hold (Stereo Madness < Dry Out < Can't Let Go < Clutterfunk < Clubstep).
 
-LADDER
+| label | mains, easiest first |
+|---|---|
+| Easy | Back On Track 0.13, Polargeist 0.15 |
+| Normal | Stereo Madness 0.26, Dry Out 0.27, Base After Base 0.35 |
+| Hard | Can't Let Go 0.56, Jumper 0.65 |
+| Harder | Blast Processing 0.77, xStep 1.04, Geometrical Dominator 1.07, Time Machine 1.22, Theory of Everything 1.23 |
+| Insane | Clutterfunk 1.31, Dash 1.45, Electroman 1.47, Cycles 1.68, Hexagon Force 1.81, Fingerdash 1.81 |
+| Demon | Theory of Everything 2 2.10, Clubstep 2.12, Electrodynamix 2.93, Deadlocked 4.36 |
 
-**Still under his ranking: Fingerdash and Dash** (levels 21 and 22, his 15th and 17th from the easiest). Looked at press by press: most of their clicks leave
-150-400 ms, and no stretch is tight for long. What makes them hard for him is seeing each new mechanic for the first time (dash orbs,
-the robot, turned gameplay, 3x) and reading where the play goes, which a score made from windows and room cannot see. No weight was
-bent for two levels; read their score as "once you know it".
+**The two that are still off**, looked at press by press (no weight was bent for them):
+- **Cycles reads too hard** (his 9th from the easiest, ours 17th). It turns gravity over 47 of its 112 presses, and each pays the same
+  fixed price for reading upside down. Its balls flip in an even rhythm he can feel; the score does not hear rhythm.
+- **Electrodynamix reads harder than Clubstep and ToE 2** (his ranking has it just under them). Its fast ship corridors really are
+  that narrow in the seconds measured, but they are short, and a ship at 2x / 3x is flown by feel once learned.
+What no window can say either: Fingerdash and Dash are hard the first time because every mechanic is new. Read a score as "once you know it".
+
+**The generators' targets did not move with this.** What "Hard" asks of a section is `target` in knowledge/tier_calib.json (his pick of
+12-04, fitted 12-10); tools/layoutstats.js `blendTargets` used to work it out again from the mains on every run, so a better reading of the
+mains asked Easy sections to be a third easier overnight. It now reads the stored target; `tools/tiercalib.js fit --retarget` sets new
+ones on purpose, and tests/tierfit.js checks that the flying walls (tools/flyphrases.js `COST`) are priced on the same ones.
 
 ### Route bugs are not difficulty (2026-11-28)
 
@@ -780,8 +795,8 @@ Mains for scale: Clubstep 3.51, Electrodynamix 2.65, ToE 2 2.35, Hexagon Force 2
      the plain level reaches block 85.5 like the copy below. Platinum Adventure and Blue Hell start as a ship too.
   2. With a ship portal put at the start (a copy, `local/tmp/demons/`): dies at block 85.5 (6.6%), a mini ship into a
      22-degree slope turned 90 degrees (id 311), next to a blue pad turned 119 degrees. Every state dies there (the solve
-     ends in 4 s), so physics, not the search: turned slopes and the ship on slopes are unchecked (CLAUDE.md "Not
-     simulated yet": spike slopes; slopes are checked only flat). 314 slopes and 123 gameplay objects turned off the
+     ends in 4 s), so physics, not the search: turned slopes and the ship on slopes were unchecked then (spike slopes and
+     ships on slopes are modelled since 2026-12-24: worth another try). 314 slopes and 123 gameplay objects turned off the
      grid in this level.
   No move / toggle / spawn triggers (only colour, pulse, alpha). So what blocks the extreme demons we have looked at
   is object geometry (turned slopes and pads, thin lines) and the header, not triggers.

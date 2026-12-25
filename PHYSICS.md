@@ -811,11 +811,11 @@ their dumps on Dash; code in lib/physics.js, objects in lib/objects.js; `node te
 - **2866 flip on head hit:** while armed, a head that reaches a solid flips gravity and the player stands on that
   ceiling (y = face - half, on the ground at once; GD: Dash t=2,748 -> 2,749). **1813 no auto jump** ("J block"): armed
   with it, that flip also drops the held button -- no jump off the ceiling until it is released (s.najHold). Fingerdash
-  has 11 1813s and no 2866: nothing changes there. Dash has one of each in group 59 at (3735, 165), which a move trigger
+  has 11 1813s and no 2866: there a LANDING on one drops the hold (GD 2026-12-24, `NAJLAND`). Dash has one of each in group 59 at (3735, 165), which a move trigger
   locks to the player for 2 s from x 3735: a red pad throws the mini cube into the ceiling at x ~3790 and it lands on
   it upside down (before this the sim killed it there: block ~127). OPEN (gdsolver): GD flips 42 ticks after arming,
   where the counter says 2 -- there is a second reader of the arm in collidedWithObjectInternal not modelled.
-- **1755 D block and 1859 H block** (2026-11-28, UNCHECKED in the game; what they do is from GD Creator School: D "let the
+- **1755 D block and 1859 H block** (2026-11-28; H seen in GD on Dash 2026-12-24, D's slides on Hellgate 2026-12-23; what they do is from GD Creator School: D "let the
   player safely touch blocks when in the wave gamemode", H "touch the underside of blocks in the Cube/Robot/Spider
   gamemodes"): armed the same way (s.dArm, s.hArm). With D armed the wave neither dies sliding off a block's end ("block
   edge") nor flying head-on into a slope (it slides the slope); its tiny kill box inside a block still kills. With H armed
@@ -881,7 +881,7 @@ Modes/portals: mirror. Teleport portals (747) are in, unchecked: same x, speed k
 scale, follow, on death, collision blocks, area triggers, gravity trigger. Others:
 keys and user coins (collectables only), start positions (levels always start at x 0), practice
 checkpoints, speed portals touched mid-air at a slant, force blocks, platformer mode, dash orbs'
-unknown props 586/588, spike slopes.
+unknown props 586/588.
 
 OPEN, found by the community demon study (2026-11-25, DIFFICULTY.md "Community demons"):
 - **An upside-down wave on the band floor meeting a floor slope goes UNDER the ground.** Problematic (7116121), dual
@@ -2344,9 +2344,9 @@ switched on for the way back all play in GD as in the sim, rewind and waterline 
 
 ## What the main levels played in GD showed (2026-12-24, measured)
 
-21 of the 22 main levels (not Fingerdash) were played in GD by the probe mod on their saved human routes, start to end where the route held, and laid
+All 22 main levels were played in GD by the probe mod on their saved human routes, start to end where the route held, and laid
 beside the sim tick by tick with **`node tools/gdruns.js [n] [--at a-b] [--jump]`** (~3 s for all; logs in local/mains/gdruns/). Before: 16, 18, 19, 20 and 22
-died in GD where the sim cleared. Now the sim dies where GD does, within two ticks, on every one, and the other 16 clear in both (`node tests/gdruns.js` keeps it so). Each rule has its switch (the old
+died in GD where the sim cleared. Now the sim dies where GD does, within two ticks, on every one, and the rest clear in both (`node tests/gdruns.js` keeps it so). Each rule has its switch (the old
 behaviour) in lib/physics.js:
 
 | rule | seen in | switch |
@@ -2359,7 +2359,7 @@ behaviour) in lib/physics.js:
 | a player standing on a block a trigger moves goes with it, down too | Geometrical Dominator 5832 | `GDLM_CARRY=0` |
 | a landed cube eases into square, 0.12 of the rest a tick, and its box turns with it for turned portals | Dash 773 | `GDLM_LANDEASE=0` |
 | a cube in the air meets a turned portal with its turned box | Deadlocked's 747 at -46 degrees | `GDLM_PORTALSPIN=0` |
-| the wave's turned square against a turned portal is 4.88, not 4.75 | Deadlocked 4282 | `GDLM_WAVEPK` |
+| the wave's turned square against a turned portal is 4.92, not 4.75 (4.88 at first; Fingerdash and Dash set it) | Deadlocked 4282 | `GDLM_WAVEPK` |
 | portals, pads and orbs are walked by 100-unit section, then object order (a pad then a gravity portal: -16 halved to -8) | Deadlocked 7273 | `GDLM_RESTORDER=0` |
 | the round force block (3645) pushes inside a circle, weaker off its middle; FITTED on one pass | Dash 2133-2152 | `GDLM_FORCECIRCLE=0` |
 | a jump off a rising slope takes a quarter of the slope's launch on top at EVERY speed (2x: 12.341) | Hexagon Force 6345 | `GDLM_SLOPEJUMPRIDE=0` |
@@ -2369,13 +2369,25 @@ behaviour) in lib/physics.js:
 | on GD's own ground a pad or gravity portal starts from the ground's height; on a block the tick's gravity step (0.049) is kept | all 32 yellow pads and 24 gravity changes taken standing | `GDLM_FLOORSTEP=0` |
 | the ball by the cube's pad rules, and blue pads too: taken before the landing, the gravity step kept | Cycles 9129, xStep 6853, Clubstep 7055 | `GDLM_BALLPAD=0` |
 | an orb is touched when the boxes only share an edge | Base After Base 5568 | `GDLM_ORBEDGE=0` |
+| in a dual with "Fix Gravity Bug" off, both players count as falling only past 2g downwards | Hexagon Force 8483 | `GDLM_DUALFALL=0` |
+| landing on a "no auto jump" block (1813) drops the held button; not with a flip on head hit (2866) armed beside it | Fingerdash 7412, Dash 3192 | `GDLM_NAJLAND=0` |
+| under an H block (1859) the head stops where the BOX meets the underside (a mini cube 9 under it) | Dash 2627 | `GDLM_HHEAD=0` |
+| an upside-down ship or ball coming down to the point between two ceiling slopes is not lifted onto the rising one early | Hexagon Force 8714 | `GDLM_VTIP=0` |
+| a spawn trigger's group remap (1268 key 442, "old.new..."; 441 = stop remaps from above) | Dash 6206 | `GDLM_REMAP=0` |
+| spike slopes (363, 364, 366, 367, 1717, 1718, 1723, 1724) kill within half / cos(angle) of their line, 4 units of landing reach added on the side gravity pulls to; seen for one upside-down UFO, other modes and floor ones by the same rule | ToE 2 3815 | `GDLM_HAZSLOPE=0` |
+| the upside-down swing rides a ceiling slope 15 / cos(angle) under its line | Dash 5165-5188 | `GDLM_SWINGRIDE=0` |
+| an upright UFO let down by a falling ceiling slope follows it at the same distance, its own fall speed kept | Geometrical Dominator 15049 | `GDLM_UFOCEIL=0` |
+| a thin line on its end (468) at the foot of a rising slope is not landed on, the slope takes the player | Geometrical Dominator 14916, 15179 | `GDLM_THINPOST=0` |
 
 Open, from the same runs:
-- Deadlocked 8991: a flipped MINI BALL takes a 1x portal turned 53 degrees 6 ticks later in GD. That needs the ball's box turned to within ~7 degrees of
-  the portal; our ball's drawn spin gives one tick. GD's ball spin is not known, so a 1.5 unit x offset stays until the end.
-- Geometrical Dominator 13901: a UFO takes a UFO portal turned 15 degrees a tick later in GD (0.8 units): most likely the UFO's own tilt, as above.
-- Dash 2036: a spider's teleport a tick later than GD's, on the tick it enters the ball portal (0.25 units after).
-- Everything else, 19 of 21 runs, agrees at every tick to under 0.02 units (round two, 2026-12-24: 2, 11, 13, 17 cleared in GD; 16, 18 and 19 died
-  on the slope rules above, and the sim now dies on the same tick).
+- Deadlocked 6829: size, speed and mode portals met on one tick: GD takes the size at once and the 1x speed a tick later, so x stays a little ahead.
+- Deadlocked 8991: a flipped MINI BALL takes a 1x portal turned 53 degrees 2+ ticks later in GD. That needs the ball's own spin, which is not known.
+- Geometrical Dominator 13902: a UFO takes a UFO portal turned 15 degrees a tick later in GD: most likely the UFO's own tilt, as above.
+- Geometrical Dominator 21706: a ship into a robot portal on a floor slope: GD's robot already rises at 4.472 on the portal's tick, ours launches at 5.59 later,
+  so it lands 8 ticks after GD's.
+- Dash 5190: a swing into a cube portal, then a mini portal, upside down on a ceiling slope: GD's mini cube leaves the slope at once at -6.906, ours a
+  tick later at -4.651.
+- Everything else agrees at every tick to under 0.02 units. `tests/gdruns.js` holds the ticks still apart per level: 19 has 16, 20 has 52 (3 for player 2),
+  22 has 12, every other level none.
 - Whether the slope jump's extra grows with a long ride (the ball's does) was not seen: every jump off a slope came on its first ticks.
-- The logs have no rotation, and player 2 of a dual is not logged.
+- The logs have no rotation. Player 2 of a dual is compared too.

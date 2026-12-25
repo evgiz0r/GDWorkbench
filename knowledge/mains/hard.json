@@ -860,21 +860,21 @@
   },
   "16": {
    "name": "Hexagon Force",
-   "at": "2026-12-24T23:36:36.960Z",
+   "at": "2026-12-25T00:23:56.588Z",
    "win": 5,
-   "score": 1.751,
-   "stars": 11.5,
+   "score": 1.807,
+   "stars": 11.6,
    "label": "Insane",
    "parts": {
-    "slips": 0.125,
-    "timing": 0.0362,
+    "slips": 0.1365,
+    "timing": 0.0295,
     "settle": 0.0828,
-    "grav": 0.4124,
-    "dual": 0.4507,
+    "grav": 0.4299,
+    "dual": 0.4682,
     "flight": 0.5877,
-    "react": 0.0557
+    "react": 0.0721
    },
-   "itemsTotal": 1.751,
+   "itemsTotal": 1.807,
    "seconds": 87.4,
    "complete": true,
    "sections": [
@@ -887,33 +887,33 @@
       "ship",
       "cube"
      ],
-     "presses": 8,
+     "presses": 7,
      "flown": 3.8,
-     "tightestMs": 179,
+     "tightestMs": 213,
      "minRoom": 73,
-     "cost": 0.271,
-     "share": 0.155
+     "cost": 0.282,
+     "share": 0.156
     },
     {
-     "from": 54.75,
-     "to": 59.75,
-     "pctFrom": 64.1,
-     "pctTo": 70.3,
+     "from": 53,
+     "to": 58,
+     "pctFrom": 61.9,
+     "pctTo": 68.1,
      "modes": [
       "ship",
       "ball"
      ],
-     "presses": 7,
-     "flown": 3.8,
+     "presses": 8,
+     "flown": 1.8,
      "tightestMs": 213,
      "minRoom": 65,
-     "cost": 0.246,
-     "share": 0.141
+     "cost": 0.278,
+     "share": 0.154
     }
    ],
    "stamps": {
-    "physics": "21ee2981",
-    "difficulty": "dbf149e1",
+    "physics": "7b1a0b63",
+    "difficulty": "7b1a0b63",
     "route": "af86c917"
    }
   },
@@ -1213,21 +1213,21 @@
   },
   "22": {
    "name": "Dash",
-   "at": "2026-12-24T23:36:56.184Z",
+   "at": "2026-12-25T00:24:05.910Z",
    "win": 5,
-   "score": 1.428,
+   "score": 1.453,
    "stars": 10.7,
    "label": "Insane",
    "parts": {
-    "slips": 0.2075,
-    "timing": 0.4431,
+    "slips": 0.2069,
+    "timing": 0.461,
     "settle": 0,
-    "grav": 0.6493,
+    "grav": 0.658,
     "dual": 0,
-    "flight": 0.0969,
-    "react": 0.031
+    "flight": 0.0965,
+    "react": 0.0301
    },
-   "itemsTotal": 1.428,
+   "itemsTotal": 1.453,
    "seconds": 90.4,
    "complete": true,
    "sections": [
@@ -1242,39 +1242,39 @@
      ],
      "presses": 12,
      "flown": 0,
-     "tightestMs": 146,
+     "tightestMs": 154,
      "minRoom": null,
-     "cost": 0.348,
-     "share": 0.244
+     "cost": 0.324,
+     "share": 0.223
     },
     {
-     "from": 6.25,
-     "to": 11.25,
-     "pctFrom": 8.2,
-     "pctTo": 14.1,
+     "from": 5.25,
+     "to": 10.25,
+     "pctFrom": 6.9,
+     "pctTo": 12.8,
      "modes": [
       "spider",
       "cube",
       "ball"
      ],
-     "presses": 8,
+     "presses": 9,
      "flown": 0,
      "tightestMs": 92,
      "minRoom": null,
-     "cost": 0.262,
-     "share": 0.184
+     "cost": 0.259,
+     "share": 0.179
     }
    ],
    "stamps": {
-    "physics": "21ee2981",
-    "difficulty": "dbf149e1",
+    "physics": "7b1a0b63",
+    "difficulty": "7b1a0b63",
     "route": "af86c917"
    }
   }
  },
  "stamps": {
-  "physics": "21ee2981",
-  "difficulty": "dbf149e1",
+  "physics": "7b1a0b63",
+  "difficulty": "7b1a0b63",
   "route": "af86c917"
  }
 }

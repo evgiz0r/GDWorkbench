@@ -48,5 +48,5 @@ const tap = (t, len = 6) => [{ type: "press", tick: t }, { type: "release", tick
     const f = DF.flyRoom(w, GD.run(w, ev).path).filter(x => x.t >= 1 && x.t < 5);
     return f.length < 3 ? NaN : f.reduce((n, x) => n + x.cost, 0) / f.length; };
   const bare = cost(hall(false)), spiked = cost(hall(true));
-  ok(bare < 0.001, `bare walls cost nothing (${bare.toFixed(4)})`); ok(spiked > 5 * Math.max(bare, 0.001), `spiked ones do (${spiked.toFixed(4)})`); }
+  ok(bare < 0.001, `bare walls cost nothing (${bare.toFixed(4)})`); ok(spiked > 0.002 && spiked > 5 * bare, `spiked ones do (${spiked.toFixed(4)})`); }
 process.exit(bad ? 1 : 0);

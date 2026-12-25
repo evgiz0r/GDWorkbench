@@ -1232,9 +1232,9 @@ Confirmed:
   centre, even with an offset of 0: the full Hellgate's ship (portal at zoom 1, then 0.82 with an offset) climbed past its old roof in GD and
   died on tick 13359; Hellgate 1:34 v18's wave fits too. A zoom alone leaves the band (RainbowRoad v10). lib/physics.js offsetBand,
   `GDLM_BANDRETAKE=0` = old; `node tests/band_retake.js`; knowledge/camera_gd.md. So never plan a flight that leans on the band's edge.
-- Twelve rules from the main levels played in GD (2026-12-24: 5 of 21 routes died there, now the simulation dies on the same tick): portals, pads and orbs are walked by 100-unit section, a
+- 27 rules from the 22 main levels played in GD (2026-12-24: 5 routes died there, now the simulation dies on the same tick): portals, pads and orbs are walked by 100-unit section, a
   landed cube eases into square and meets turned portals with its turned box, a player on a moving block goes with it, an upside-down player dies head first on a floor slope, a jump off
-  a slope takes a quarter of its launch on top, a turned solid keeps an upright box ... Table with switches: PHYSICS.md "What the main levels played in GD showed"; `node tests/gdruns.js`.
+  a slope takes a quarter of its launch on top, a turned solid keeps an upright box ... Table with switches: PHYSICS.md "What the main levels played in GD showed"; `node tests/gdruns.js`, `node tests/gd_rules_mains.js` (needs no GD data).
 - Flipping gravity halves vertical speed (blue orb and ceiling blue pad in the recording move at
   half the decompile's velocity). The decompile's ringJump alone does not show this.
 
@@ -1307,8 +1307,7 @@ The teleport trigger 3022 (to its target group's object, keys 354/345/346 as 290
 The teleport orb 3027 (a press while touching it moves the player to its group-51 object, as 3022) is simulated since 2026-12-10 (oSiriS 5.5% -> 27.1%; unchecked in GD; `GDLM_TPORB=0` = off; DIFFICULTY.md "Run 9").
 The area move trigger 3006 is simulated since 2026-12-09 (lib/physics.js `areaOff`, read from the 2.2081 decompile's processAreaMoveGroupAction: distance to P1 / camera / a centre group, length, deadzone, inbound, mod front / back, in / out easing, xy / angle / relative; unchecked in GD; `GDLM_AREA=0` = off; DIFFICULTY.md "The rated ladder"). Area tint / fade / scale / rotate and the edit-area triggers are not.
 Mirror and dual portals (2902 -> 2064 is a guess until GDLM 85 runs); follow and "move to target" triggers, and a player carried sideways by a moving
-block; speed-dependent ring scaling for ball/UFO; spike slopes (any slope skin that kills is
-treated as a plain slope -- unchecked).
+block; speed-dependent ring scaling for ball/UFO. Spike slopes kill since 2026-12-24 (measured for an upside-down UFO only).
 Simulated but checked only by the plans: mini size (gdsolver's measured values), move/toggle/spawn
 triggers (x-crossing, touch and spawn firing, GD's easings), ceiling slopes, turned hazard boxes.
 The viewer draws moving objects where they start.
