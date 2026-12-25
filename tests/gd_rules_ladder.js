@@ -271,4 +271,13 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const p = run([o(47, 60, 45), o(747, 250, 45, { 54: "60" }), o(1338, 306, 15)]).path, i = p.findIndex(s => s.x > 300 && s.y === 45 && s.vy === 0); assert(i > 0, "held on the top");
   assert(p[i - 1].vy < -5, "it was falling"); near(p[i + 1].vy, 2.222, 1e-3, "thrown off"); assert(p[i + 2].y > 45.2, "and up"); }
 
+{ // a wave meets a portal turned off the grid with its plain box first, not with the wider box round its turned square (3013070, 12188; GDLM_WAVEPBOX)
+  const w = GD.makeWorld([o(660, 60, 45), o(11, 420, 100, {}, { rot: 1 }), end], {}), b = w.items.find(q => q.o.x === 420), p = GD.run(w, tap(255, 400)).path;
+  const i = p.findIndex(s => s.x > 200 && s.grav < 0); assert(i > 0, "it takes the portal"); assert(p[i].x + 5 >= b.x0 - 1e-6, "not before its box is there: " + (b.x0 - p[i].x)); }
+
+{ // a level with "dynamic level height" (kA37) is cut into cells 100 high too: an object two cells away does nothing (152430888, 8389; GDLM_YSEC)
+  const wall = (hdr, y, ex) => run([o(1, 300, y, { 128: "1", 129: "20", ...ex })], [], hdr).path.some(s => s.dead && s.x < 400);
+  assert(wall({}, 300), "off: a tall wall kills"); assert(!wall("kA37,1", 300), "on: its centre is two cells up, walked through");
+  assert(wall("kA37,1", 200), "one cell up: it kills"); assert(wall("kA37,1", 300, { 511: "1" }), "key 511: it kills from anywhere"); }
+
 console.log("ok");

@@ -1881,6 +1881,9 @@ simulation only, none of these rules has been seen in GD yet; the first GD play 
 - A platform a trigger raised keeps its rider when another trigger starts to scale it (`GDLM_SCALERIDE=0` = old; Leisure 149517742).
 - A teleport's force goes the way its exit faces, the flip counted (`GDLM_TPEXIT=0` = old). Crystal drops 152750722's 4.8% was the ball thrown
   down into the spikes instead of up onto the platform. The other level with a 747 that has a force is CHAOTIC 151677971 (past its stop).
+- Levels made with "dynamic level height" (kA37, most of the 2.2 ones) are cut into cells 100 high too (`GDLM_YSEC=0` = off), and a wave asks a
+  turned portal with its plain box first (`GDLM_WAVEPBOX=0`). Still open: a spider teleports on the press's own tick in GD, one before the sim
+  (152430888 dies at 10304 in the sim, GD went on to 17554; PHYSICS.md "Seventh GD replay").
 - Three levels whose repaired route still died in GD on the same tick, each with its cause: **Fire #5** 27448202 (a ship was lifted onto a block that
   was sinking, `GDLM_RISEUP`), **Nine Circles XII** 13703326 (a fast block throws the player, `GDLM_BLOCKTHROW`), **Grave #1** 75214901 (a ball is thrown
   off a slope's top, `GDLM_BALLTIP`). The sim now dies there within a tick of GD; all three need a new route.

@@ -2256,6 +2256,9 @@ the sixth's 6832: a new route), Fingerdash 17253 (sixth: 19735). Rules:
 - Sending spider-teleport presses a tick later (sixth replay) killed Fingerdash at 17253: the route's last teleport there
   needs GD's early one. Playback sends every press as planned again (`GDLM_SPIDERPLAY=1` = the shift). Open: the sim should
   teleport the spider on the tick GD does (a look-ahead at the next tick's press), so routes are planned with GD's timing.
+  Seen again 2026-12-25: 152430888, tick 10304: GD's spider is already gone when the wall 0.1 ahead is asked, the sim's dies there. Every
+  spider press in the ladder plays checked (28794068, 37187779, 151575889, 152430888) is that one tick apart, and nothing else differs. A fix goes in
+  `run()` AND its copy in lib/runcache.js.
 
 ## A cube's head in a ceiling slope (the full Hellgate in GD, 2026-12-23)
 
@@ -2454,6 +2457,8 @@ behaviour) in lib/physics.js:
 | a cube that falls through the line of a falling slope lands on the slope, not on the last bit of a thin line that ends at the slope's top; one that walks along the line stays on it | Hexagon Force 5890 (walking: 7061) | `GDLM_FALLSLOPE=0` |
 | a ship's box turns towards its flight by 0.0375 of the difference a tick, at every speed and size (measured on 18,000 ticks of the ladder plays; 0.025 was a fit on four ticks); a turned portal is touched by that box | Geometrical Dominator 13903, Magic #2 (29416734) 7893, Submerged (57871639) 5211 | `GDLM_SHIPTURN=1` |
 | a wave's square turns the same way, 0.0625 a tick, a mini one 0.1 (4,000 ticks); with that its plain halves 5 and 3 fit every turned portal | Deadlocked 4282, Fingerdash 14937, 15411 | `GDLM_WAVETURN=0` |
+| the wave's plain box, not the wider one round its turned square, is the first thing a turned portal asks | 3013070, tick 12188 (a normal gravity portal turned 1 degree: 2 ticks later than the sim had it) | `GDLM_WAVEPBOX=0` |
+| a level with "dynamic level height" on (header kA37) is cut into cells 100 high as well: an object counts only while the player is in its cell or the one above / below, and a tick's walk goes column by column, then up; a spider's teleport search still sees every height | 152430888, 8389 (spider and 0.5x portals at the exit of a teleport 900 up wait a tick); 152343286 dies on GD's tick 8104 with it (was 8107) | `GDLM_YSEC=0` |
 | a wave takes an orb on a press inside it, never on a button already held; the hold stays good for the next mode | Crystal #4 (36301959) 9188-9205 | `GDLM_WAVEBUFFER=1` |
 | a ship the same: no orb on a button already held | Blissful Anguish (150410719) 3362-3399, Golden Haze (151575889) 6049; tools/heldorbs.js over 2342 logs found no ship or wave that took one, and every cube, ball and robot with an unused hold did | `GDLM_SHIPBUFFER=1` |
 | a block an AREA move (3006) raised does not lift a rising flyer onto its top; one a move trigger raised does | 500 Cigarettes (137706235) 6404, 7552, The Other Side 7848 | `GDLM_AREAPUSH=1` |
