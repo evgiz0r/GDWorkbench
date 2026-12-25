@@ -505,6 +505,12 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const objs = [o(11, 100, 45)]; for (let i = 0; i < 4; i++) objs.push(o(1339, 330 + 60 * i, 165 + 30 * i, {}, { rot: 180 })); for (let x = 15; x < 300; x += 30) objs.push(o(1, x, 165));
   const p = run(objs).path.filter(s => s.x > 360 && s.x < 480); assert(p.length > 40, "it gets there");
   for (let i = 1; i < p.length; i++) near(p[i].y - p[i - 1].y, 0.649, 0.01, "up along the 2:1 slope at x " + p[i].x); }
+{ // an upside-down cube sliding down a ceiling slope into a steeper one takes the steeper line as soon as that is the lower of the two
+  // (28794068, 1166-1169; GDLM_UDSTEEP)
+  const objs = [o(11, 100, 45), o(1339, 330, 135, {}, { rot: 180, flipX: true }), o(1338, 375, 105, {}, { flipY: true })]; for (let x = 15; x < 300; x += 30) objs.push(o(1, x, 165));
+  const p = run(objs).path.filter(s => s.x > 325 && s.x < 375); assert(p.length > 30, "it gets there"); let steep = 0;
+  for (const s of p) { const a = 150 - (s.x - 300) / 2 - 15 * Math.hypot(1, 0.5), b = 120 - (s.x - 360) - 15 * Math.SQRT2; if (b < a) steep++; near(s.y, Math.min(a, b), 0.001, "on the lower line at x " + s.x); }
+  assert(steep > 10, "some of it on the steep one before its foot point is there"); }
 { // ...past its high end it is carried on until its centre is level with the slope's top, held there a tick, then thrown on at 0.9 of its climbing
   // speed (43537990, 6842-6889; 44063088, 812; GDLM_UDEXT)
   const objs = [o(11, 100, 45), o(1339, 390, 165, {}, { rot: 180 })]; for (let x = 15; x < 360; x += 30) objs.push(o(1, x, 165));
@@ -515,5 +521,18 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const objs = [o(47, 60, 45), o(11, 120, 45), o(35, 420, 163, {}, { flipY: true })]; for (let x = 15; x < 900; x += 30) objs.push(o(1, x, 180));
   const at = run(objs).path.findIndex(s => /yellow pad/.test(s.act || "")); assert(at > 0, "the ceiling pad is taken");
   for (const d of [0, 1, 2]) { const p = run(objs, tap(at + d, 30)).path, i = p.findIndex(s => /yellow pad/.test(s.act || "")); if (i > 0) assert.equal(p[i + 2].grav, -1, "no flip after the pad, press " + d); } }
+
+{ // a spawn loop keeps the part of a tick its delay leaves over, hop after hop: 0.144425 s is 34.662 ticks, not 35 (152554545, 46-1375; GDLM_SPAWNCARRY)
+  const objs = [o(1, 900, 75, { 57: "5" }), o(1268, 60, 300, { 51: "15" }), o(1268, 60, 330, { 57: "15", 51: "15", 62: "1", 87: "1", 63: "0.144425" }),
+    o(901, 60, 360, { 57: "15", 51: "5", 62: "1", 87: "1", 28: "1", 29: "0", 10: "0" })];
+  const f = Object.values(GD.firedAll(run(objs).path.pop().fired)), at = [...new Set(f)].filter(Number.isInteger).sort((a, b) => a - b); assert(at.length > 20, "it loops: " + at.length);
+  for (let i = 1; i < 21; i++) near(at[i] - at[0], 34.662 * i, 1.01, "lap " + i); }
+
+{ // a cube near the top of its jump that a block lifts from under its feet stands on it: a held button jumps again (152554545, 1375; GDLM_LIFTJUMP)
+  let again = 0; for (let x = 330; x < 420; x += 6) {
+    const objs = [o(35, 60, 2), o(901, x, 300, { 51: "5", 28: "0", 29: "120", 10: "0.15", 30: "0" })]; for (let q = 105; q < 1200; q += 30) objs.push(o(1, q, 75, { 57: "5" }));
+    const go = len => { const p = run(objs, tap(262, len)).path; return p.findIndex((s, i) => i > 270 && p[i - 1].vy > 0.5 && p[i - 1].vy < 4 && Math.abs(s.vy - 11.18) < 0.01); };
+    if (go(200) > 0) { again++; assert(go(4) < 0, "not with the button up"); } }
+  assert(again > 0, "it jumps off the block that lifts it"); }
 
 console.log("ok");

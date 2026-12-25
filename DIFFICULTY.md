@@ -1965,6 +1965,12 @@ outputs after a physics change.
   block further out than in the sim. Needs GD's camera height at the portal; 0.6 units and no other death here, so not built.
 - **Open, 62995779 tick 4659**: the cube comes off a turning platform (467, two of them) while 2.4 units of it are still over the block; the sim holds it
   2 ticks longer.
+- `GDLM_UDSTEEP`: an upside-down cube sliding from one ceiling slope into a steeper one takes the lower of the two lines (PHYSICS.md table).
+- `GDLM_SPAWNCARRY`, `GDLM_LIFTJUMP`: 152554545's looping platforms keep GD's time, and a cube they lift near the top of its jump can jump off them; the recorded play now runs like GD to its death on tick 1414 (was parted from 529).
+- **Open, 75191065's second route, ticks 3958 / 3995**: a UFO climbing a floor slope past a 0.85 sized ceiling slope (673 turned 180) inside the ramp is lifted
+  onto that one's flat back the first tick it reaches it (3.0 and 3.3 units up), then thrown off as from the slope's top (vy 2.762 = 0.4 of the full launch,
+  then 6.906 = full). At tick 3976 the same shape does not lift it (3.9 under the top; the next one stands in another 100-unit section than the slope ridden),
+  and a cube (9229228, tick 480) is never lifted. Tried as a rule on 2026-12-25: the launches come out exact at 3958, but nothing measured says why 3976 is let through, so not built.
 - **GD clears since the first lot**: Like That (rated), FINAL DESTINATION and To the Grave (top 1). Clear in GD altogether: gauntlets 31, rated 8, demon ladder 4,
   top 1s 5 = 48. Six rated levels that cleared only in the simulation died there (the Dreams .. SAMMAN line above).
 - **Re-solved after the day's rules, clear in the simulation, not yet played in GD**: Fire #5 (27448202), Grave #1 (75214901), Nine Circles XII

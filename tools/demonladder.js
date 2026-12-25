@@ -26,6 +26,7 @@
 const fs = require("fs"), path = require("path"), { spawn } = require("child_process");
 // --out <dir>: results, logs and summary there instead of local/demons (a re-solve of a few levels beside a running full
 // ladder must not rewrite its summary / jsonl; Run 11, 2026-12-13)
+if (require.main === module && process.argv.includes("--help")) { console.log(require("fs").readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).slice(0, 26).join("\n")); process.exit(0); }
 const _oi = process.argv.indexOf("--out");
 const ROOT = path.join(__dirname, ".."), OUT = _oi > 0 ? path.resolve(process.argv[_oi + 1]) : path.join(ROOT, "local", "demons");
 const LADDER = [
