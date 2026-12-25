@@ -1966,6 +1966,7 @@ outputs after a physics change.
 - **Open, 62995779 tick 4659**: the cube comes off a turning platform (467, two of them) while 2.4 units of it are still over the block; the sim holds it
   2 ticks longer.
 - `GDLM_UDSTEEP`: an upside-down cube sliding from one ceiling slope into a steeper one takes the lower of the two lines (PHYSICS.md table).
+- `GDLM_SPAWNCARRY`, `GDLM_LIFTJUMP`: 152554545's looping platforms keep GD's time, and a cube they lift near the top of its jump can jump off them; the recorded play now runs like GD to its death on tick 1414 (was parted from 529).
 - **Open, 75191065's second route, ticks 3958 / 3995**: a UFO climbing a floor slope past a 0.85 sized ceiling slope (673 turned 180) inside the ramp is lifted
   onto that one's flat back the first tick it reaches it (3.0 and 3.3 units up), then thrown off as from the slope's top (vy 2.762 = 0.4 of the full launch,
   then 6.906 = full). At tick 3976 the same shape does not lift it (3.9 under the top; the next one stands in another 100-unit section than the slope ridden),
