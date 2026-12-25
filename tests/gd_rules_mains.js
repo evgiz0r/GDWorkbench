@@ -88,4 +88,18 @@ const near = (a, b, e, m) => assert(Math.abs(a - b) <= e, `${m}: ${a}, wanted ${
   const a = lev(true), b = lev(false);
   assert(a.some(s => s.mode === "ball" && s.grav === -1 && s.vy < -5), "the ball leaves the slope at speed");
   assert.equal(a.map(s => s.y).join(), b.map(s => s.y).join(), "the block at the low end changes nothing"); }
+{ // a cube that falls through the line of a falling slope lands on the slope, not on the last bit of the thin line that ends at its top (Hexagon Force, tick 5890)
+  const at = X => { const p = run([o(35, 150, 2), o(468, X - 15, 59.2), o(1339, X + 30, 45, {}, { flipX: true }), end]).path, i = p.findIndex((s, k) => k && s.x > X - 20 && p[k - 1].vy < -5 && s.vy > -4); return [p[i], p[i + 6]]; };
+  const [a, later] = at(285); near(a.y, 74.52, 0.01, "it lands on the slope"); near(later.y, 70.62, 0.01, "and slides down it");
+  near(at(288)[1].y, 74.95, 0.01, "further from the end it lands on the line and walks along it"); }
+{ // an upside-down cube back on a flat ceiling whose fall crossed the line of the ceiling slope ahead jumps with a quarter of the slope's launch (Hexagon Force, second player,
+  // tick 7742)
+  const jump = X => { const objs = [o(11, 75, 45)]; for (let x = 45; x < X - 15; x += 30) objs.push(o(1, x, 225));
+    const p = run([...objs, o(1, X - 15, 225), o(1339, X + 30, 195, {}, { flipY: true }), end], [{ tick: 200, type: "press" }]).path;
+    return p.find((s, k) => k && s.x > 390 && s.grav === -1 && s.vy < -9 && p[k - 1].vy >= 0).vy; };
+  near(jump(396), -11.18, 0.01, "short of the line a plain jump"); near(jump(399), -11.58, 0.01, "over it a quarter of the launch on top"); }
+{ // a cube that comes down past the top of a rising slope a falling one starts from is held once it is over a unit deep, at the top, and stands on the rising slope
+  // (Hexagon Force, ticks 16817-16819)
+  const p = run([o(35, 236, 2), o(1339, 330, 75), o(1339, 390, 75, {}, { flipX: true }), end]).path, i = p.findIndex((s, k) => k && s.x > 340 && p[k - 1].vy < -5 && s.vy > -4);
+  near(p[i].y, 105, 0.01, "held at the top"); assert(p[i - 1].y < 105 && p[i - 1].y > 104, "the tick before it was in the slope, less than a unit deep, and still fell"); assert(p[i].onSlope && p[i].slopeRise === 0.5, "it stands on the rising side"); }
 console.log("ok: the rules read off the main levels hold on small levels");

@@ -454,14 +454,17 @@ FLY_SPREAD stays 20 (the refit's plateau is 14-24 with every other weight where 
 physics (Spearman, `node tools/mainhard.js` for the scores): **his ranking 0.94, stars 0.91, his attempts 0.78**; on the same routes the
 old flight room gives 0.84 / 0.90 / 0.68. His step-ups hold (Stereo Madness < Dry Out < Can't Let Go < Clutterfunk < Clubstep).
 
-| label | mains, easiest first |
+| label | mains, easiest first (2026-12-25, on the routes mended against real GD) |
 |---|---|
 | Easy | Back On Track 0.13, Polargeist 0.15 |
-| Normal | Stereo Madness 0.26, Dry Out 0.27, Base After Base 0.35 |
-| Hard | Can't Let Go 0.56, Jumper 0.65 |
-| Harder | Blast Processing 0.77, xStep 1.04, Geometrical Dominator 1.07, Time Machine 1.22, Theory of Everything 1.23 |
-| Insane | Clutterfunk 1.31, Dash 1.45, Electroman 1.47, Cycles 1.68, Hexagon Force 1.81, Fingerdash 1.81 |
-| Demon | Theory of Everything 2 2.10, Clubstep 2.12, Electrodynamix 2.93, Deadlocked 4.36 |
+| Normal | Stereo Madness 0.26, Dry Out 0.27, Base After Base 0.33 |
+| Hard | Can't Let Go 0.54, Jumper 0.56 |
+| Harder | Blast Processing 0.70, Fingerdash 0.77, xStep 0.82, Dash 0.97, Geometrical Dominator 1.01, Clutterfunk 1.04, Time Machine 1.09, Theory of Everything 1.11, Electroman 1.17 |
+| Insane | Cycles 1.32, Hexagon Force 1.44, Theory of Everything 2 1.85 |
+| Demon | Clubstep 1.98, Electrodynamix 2.83, Deadlocked 3.13 |
+
+The weights were tried again on these routes (a grid over FLY_SPEED, FLY_SPREAD, GRAV_PEN and SIGMA, all 22 mains each time): today's
+values sit on the top of the plateau, so nothing was refitted. Calmer flights are why the upper half came down since 12-24.
 
 **The two that are still off**, looked at press by press (no weight was bent for them):
 - **Cycles reads too hard** (his 9th from the easiest, ours 17th). It turns gravity over 47 of its 112 presses, and each pays the same
