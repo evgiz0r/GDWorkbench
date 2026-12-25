@@ -1787,11 +1787,16 @@ real GD. State and scripts on the PC: `local/demons/run13_state.md`, `run13_befo
 - **Rules fixed from those plays** (PR 920, PHYSICS.md rule table): the ship's box turns slowly, a held wave passes orbs, area-moved blocks do
   not lift flyers, the spider's red orb is 1.34, a mini cube's slope jump gets the slope's share.
 - **Recorded plays**: `knowledge/ladder/gdruns/` (path rows only, no level data), portal touches in `portals.json`.
-- **Gaps still open, with the tick that shows each**: blue orb and toggle orb on one spot, GD gives the blue orb the press (Cosmic Harmony
-  152755949, 1308; the other way round in Dash 10001); a gravity-toggle portal 2926 a tick early for a UFO (Finestra 152765343, 816); a rolling
-  ball at portals turned 45 degrees, up to 3 ticks late (Fire #1 27732941: the ball's own turn decides, and it is not in the logs); 0.5x portal a tick late
-  (Yellow Belly 152685340, 6769); robot jump off a rising slope 6.593 (Bonus #2 27929950, 6400); mini cube landing nudged 1 unit in x
-  (Golden Haze 1600); solids on a moved group (BIRTHDAY 530, 1376); UFO leaving a 2:1 slope and a spider pad 2 ticks late (The Journey).
+- **Fixed after PR 920**: the 0.5x portal is 35 wide (Ice #3 now dies on GD's tick 1719); a toggle orb with another orb on it takes both, except
+  on a fresh press in a level with kA40 off (Cosmic Harmony now matches GD to its death at 1426).
+- **Tried and dropped: the wave at an unturned portal with the cube's box** (Fire #3 27732740, ticks 10080 and 10711 suggest it). Ten unturned wave
+  crossings in the main levels' GD runs fit the wave's own small box (half 5, mini 3), and with the big box two cleared routes die (level 20 at
+  tick 831, level 21 at 19093). Look there for a mode change or teleport just before.
+- **Gaps still open, with the tick that shows each**: a gravity-toggle portal 2926 a tick early for a UFO (Finestra 152765343, 816); a rolling
+  ball at portals turned 45 degrees, up to 3 ticks late (Fire #1 27732941: the ball's own turn decides, and it is not in the logs); robot jump
+  off a rising slope 6.593 (Bonus #2 27929950, 6400); mini cube landing nudged 1 unit in x (Golden Haze 1600); solids on a moved group
+  (BIRTHDAY 530, 1376); UFO leaving a 2:1 slope and a spider pad 2 ticks late (The Journey); a spider crossing in Crystal #3 (the simulation dies
+  at 12824, GD lived to 18061); main level 20 runs 0.88 behind GD in x near tick 20476 (where that starts is not looked at).
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 

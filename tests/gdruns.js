@@ -6,7 +6,9 @@
 const assert = require("assert"), G = require("../tools/gdruns.js");
 // partings of more than 0.3 units that last, still open: PHYSICS.md, the list under the table
 // fewer than listed is an improvement: lower the number then. Most are landings and flips one tick apart after a small x offset.
-const OPEN = { 16: 15, 18: 12, 19: 16, 20: 37, 22: 91 }, OPEN2 = { 16: 15, 20: 2 };
+// 20: 43 since the 0.5x portal is 35 wide (was 37): the simulation runs 0.88 behind there from an earlier spot; the 34 wide portal, taken a tick
+// late, had hidden part of it. It now slows on GD's own tick (20482).
+const OPEN = { 16: 15, 18: 12, 19: 16, 20: 43, 22: 91 }, OPEN2 = { 16: 15, 20: 2 };
 let seen = 0, bad = 0;
 for (const n of G.list()) {
   let run, sim;
