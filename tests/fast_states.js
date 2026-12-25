@@ -51,5 +51,13 @@ ok(other === 0, `replay states are one hidden class (${other} of ${r.path.length
   for (let k = 0; k < 2; k++) GD.run(P, [{ tick: 40, type: "press" }, { tick: 44, type: "release" }]);   // what a run adds to a world counts too
   ok(isFast(W) && isFast(P) && P !== W && isFast(GD.playWorld(W)), "the world and its play world are fast objects");
   ok(P.items.every(b => isFast(b) && (!b._mv || isFast(b._mv))), "so are its objects"); }
+// (4) stepOne under V8's limit: over 61,440 bytes of bytecode a function is never optimized and every tick takes twice as long
+// (2026-12-25, PERF.md "The size of stepOne")
+{
+  const code = `const { GD, readGdlvl } = require(${JSON.stringify(path.join(ROOT, "tools", "io.js"))}); const L = readGdlvl(${JSON.stringify(path.join(ROOT, "levels", "archive", "gdlm_45_first_flight.gdlvl"))}); GD.run(GD.makeWorld(L.level.objects, L.level.header), []);`;
+  const r = require("child_process").spawnSync(process.execPath, ["--print-bytecode", "--print-bytecode-filter=stepOne", "-e", code], { encoding: "utf8", maxBuffer: 1 << 28, windowsHide: true });
+  const n = Math.max(0, ...[...(r.stdout || "").matchAll(/^Bytecode length: (\d+)/gm)].map(m => +m[1]));
+  ok(n > 10000 && n < 60000, `stepOne is ${n} bytes of bytecode (V8 stops optimizing at 61440; keep it under 60000)`);
+}
 console.log(fail ? fail + " failed" : "all ok");
 process.exit(fail ? 1 : 0);

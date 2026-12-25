@@ -1142,12 +1142,12 @@ Medium, then hard demons from Evgeni's save (B, HeLL, CastleMania, Still Life, E
 **The rated ladder (2026-12-08, cloud)** (Evgeni: "solve some more levels on the cloud, just slowly increasing the difficulty or covering more stuff"). 57 rated non-demon community levels his PC had fetched, Normal 3 -> Insane 9 (knowledge/levels/rated_ladder.json: id, name, creator, tier, length; the level files stay in local/community/, staged from the PC because boomlings is blocked in the cloud). `node tools/demonladder.js --list rated --jobs 2 --cap 15 --wall 0`: two solves at once, 15 min watchdog each, peek local/demons/rated_summary.md (+ rated.jsonl, rated_run.log). `node tools/mechanics.js --list rated` counts the unmodelled gameplay triggers over the set (which physics to add next, by how many levels need it). Walls found and fixed as general sim changes:
 - Dreams (Hard 5) died at 2.3% at once: its start teleports with a 3022 teleport TRIGGER (not 2902), which the sim did not have. lib/physics.js now fires 3022 (x / touch / spawn): the player goes to its target group's object, with 2902's keys 354 / 345 / 346 (`GDLM_TP3022=0` = off). UNCHECKED in GD (LABS.md wants a station). A spawned 3022 with a delay jumps at once (open).
 - 35 of 57 have an end trigger (3600): GD ends the level where it fires, with deco or a cut-scene past it, so "the last object's x + 90" was not the end. lib/physics.js now counts a fired 3600 as a clear (`GDLM_END3600=0` = off; UNCHECKED in GD).
-- Honeycrisp (Hard 4) 28.9%: the only route found skips a portal in a ship stretch (search?): open.
+- Honeycrisp (Hard 4) 28.9%: the only route found skips a portal in a ship stretch. Solved 2026-12-25: the portal is walled in, nobody can take it (`GDLM_FENCED`, "Third round" below).
 - The next physics gap by count (`tools/mechanics.js --list rated`): the area triggers, area move 3006 in 45 of 57 levels. Mostly deco, but Celebration Station (3.9%) moves its blocks with it: a 901 drops group 12 by 60 at x 15, then a 3006 (key 218 -60, 222 length 600, 538 -1) brings them in near the player; the sim applies only the 901, so the blocks stay low and kill. The maths (strength from the distance to the centre over Length, deadzone, mod front / back, MoveDist 10 units a block, angle 0 = down) is in uhdanke.github.io/gd_docs "Area mechanics" / "Area triggers"; the key numbers are not, so map them from levels (`tools/teleportkeys.js`-style census) and check in a GD lab before trusting it. abyssal shrine (Harder 6) dies on tick 2 inside a plain block 1 at (15, 15), no group, no trigger on it: the player spawns inside it. Avernus (Top 1 ladder) and ALL THE MARBLES (ship start, blocks at x -15 and 15, nothing moves or hides them) die the same way at tick 0-2, and Remember (a hidden spike 8 at (15, 15), key 135, moved off later by a 901 at x 75) and Golden Haze too: 5 levels. The keys on them (116 = no effects, 96 = no glow, 507 = no particles, by gdlib's key table) do not explain it. GD plays both, so it does something at spawn the sim does not (push up? no collision for the first ticks?): a GD lab station to settle, not a guess. Blissful Anguish (0.1%) dies because a 3620 item compare at x 3 spawns the toggle that turns its first spikes off (4 levels use 3620).
 Results (57/57, physics 4fc067a + 3022/3600, 15 min cap, 2 jobs, ~4.7 h in the cloud):
 - **Cleared 18**: The Journey (N3), 500 Cigarettes (H4), ColorBlast, WORLDWIDE, PASSING BY, Cougar Ambush (Hr6), The Other Side, Astro III, Vibrant Level, BIRTHDAY, Imagine a place (Hr7), Cosmic Harmony, Discolite, Like That, Finestra (I8), Yellow Belly, Pristine, EXECUTION (I9). Clears do not fall with tier: 3 of 9 Insane 9s clear.
 - **Capped 16 (search, still alive at 15 min)**: Dreams 31.8% (was 2.3% before 3022), TurnOmori 73.1, BIZARRO 33.9, Project Muse 19.7, Astro 23.7, Artificial level 27.4, CHAOTIC 57.1, Buzz Wave 37.8, Vertical Collab 2 90.1, Cycles 2k26 9.3, Just Stuff Happening 71.5, Swaggy 53.8, Spectral Mansion 61.4, keep it moving 68.7, oSiriS 44.7, Monday October 26th 78.5. A longer cap (`--cap 45`) is the cheap next try.
-- **Search walls 8** (died past the start, no unmodelled trigger before it): Honeycrisp 28.9 (portal skip), sky highway 59.3, Leisure 87, purple guy 35.2, Mirage 67, LiniX Land 76.4 (portal skip), Nullspace 43.8, Happy Land 56.9.
+- **Search walls 8** (died past the start, no unmodelled trigger before it): Honeycrisp 28.9 (portal skip), sky highway 59.3, Leisure 87, purple guy 35.2, Mirage 67, LiniX Land 76.4 (portal skip), Nullspace 43.8 (Honeycrisp, Mirage and Nullspace clear since 2026-12-25, "Third round"), Happy Land 56.9.
 - **Physics walls 15**: at 0-0.3% (the player spawned inside / on deco the sim calls solid or killing): abyssal shrine, ALL THE MARBLES, Remember, Golden Haze, snow, Blissful Anguish (3620 compare gates a toggle); Celebration Station 3.9 (3006 area move); Clubslide 7.9, Rever Au Fond 7.7, apokalipszis 18.1, SAMMAN 17.9 (sky), Not water 25.7 and lost in a dream 21.6 (portal skip), all night 26.6, Crystal drops 40.9 -- each wants `node tools/wallwhy.js c<id>` next.
 - **GD run of the starts (2026-12-08, LABS.md "rated ladder starts")**: GD kills none at spawn; 4 of them start the player at another height on tick 1 (the sim keeps y 15) and snow starts as a thrown ball -- the spawn rule is header kA36 (the level's spawn group: its 38xx marker gives the start y; lib/physics.js `spawnY`, `GDLM_SPAWNGROUP=0` = off, 20 of the 57 use it), and 3610 / 3611 (GD's damage square / circle, invisible killers in 30 of 57) are hazards now. With both the sim dies where GD does on 5 of the 6 starts (LABS.md).
 - **Old numbers of kA36 levels were played at the wrong height** (run 2): WORLDWIDE's earlier clear and TurnOmori's 73.1% were the ground floor under a level that spawns at y 3015 / 1515; from the real spawn they fall to 28.6% (WORLDWIDE: a 3610 scaled 30x, its only damage squares with key 18, meaning unknown) and 11.3% capped. GD uses only the marker's y: abyssal shrine's marker sits at x 105 and GD still starts at x ~0.
@@ -1852,8 +1852,45 @@ simulation holds the slope's speed: x and y are what counts. Looked at and NOT c
 - 7485599 t14756: at the end of a dual GD goes on with the other player, 4 ticks earlier; 137706235 t5735: a mini ship goes 0.6 past the band's floor
 - 113410989 t3230 held ship pulled one tick earlier; 62995779 t4659 a turning platform left 2 ticks earlier; 13081515 t873 an upside-down cube takes a teleport a tick earlier
 
+Second round, the same evening: ten more rules (PHYSICS.md's table, `GDLM_GROWSTAND` to `GDLM_UDROBOT`, and `GDLM_UFOTOGGLE`). The same 59 plays:
+same ending 37, never parting 23, both as before; the rules move the first parting later (28794068 from tick 4435 to 6494) but no whole play over
+the line. Still open, first tick each, looked at and not coded:
+- 28794068 t6493: an upside-down robot on a ceiling slope takes a normal gravity portal, GD's vy goes to -2.000 a tick later
+- the end of a 22 degree floor slope: a cube follows its line on past the end (114044570 t8583, 39853981 t490); GD launches at 1.989 (25969464 t4050)
+- 13703326 t1194: upside-down cube off a blue pad at -15.000; 25886024 t1990: cube 0.50 off for a while
+- 152803582 t7750, t9498: the simulation falls off a lost strip one tick late (`near` looks with the x of before the move)
+- not looked at: 152554545 t76, 151575889 t3021, 9229228 t968, 75191065 t3951, 113410989 t4433, 152343286 t8513
+Our own levels: two older Hellgate routes (gdlm_44_hellgate_full, _lives) leaned on the ball sinking into a block under a falling ceiling slope (`GDLM_BALLDOWN=0` brings it back); both mended with tools/routefix.js, no other saved route changed its ending.
+
 Next: the pads and the 2.2 slopes above (most levels each), then `difficulty_solve` on the levels whose route now dies where GD's does, then new levels.
 On the PC: worktrees `gdlm-probeparts` and `gdlm-ladder13`, `local/mains_probe`, `local/xfer/run13` can go once nobody needs the raw logs.
+
+**Third round, 2026-12-25 night (cloud): seven rated levels stuck on what the simulation had wrong, not on the search.** Clears in the
+simulation only, none of these rules has been seen in GD yet; the first GD play of Mirage and Buzz Wave decides them.
+- **Honeycrisp** (152275089, was 28.9%): the skip check wanted a portal that stands behind solid blocks on every side. A portal nobody can
+  reach is no longer asked for (`GDLM_FENCED=0` = old).
+- **Mirage** (151267978, was 67%), **Not water** (142831332): a spider orb (3004) teleports the way its arrow points, not always to the other
+  side (`GDLM_SPIDERARROW=0` = old).
+- **Nullspace** (146888885, was 43.8%): four objects the import had made killers are not: 1911 is a block, 1587 / 1589 / 1598 are the
+  collectible heart, potion and skull (lib/objects.js). Other levels that use them and may go further now: 25969464, 28179535, 29094196,
+  31912642, 36301959, 37187779, 39853981, 75191065.
+- **Area triggers centred on an edge or corner of the screen** (key 538 at -4 to -11) measure from that point, not from its middle
+  (`GDLM_AREAEDGE=0` = old; Buzz Wave 152894176 is built on it).
+- a solid marked Passable (key 134) can be stood on from the side the player falls to (`GDLM_PASSLAND=0` = old): **Dreams** 141079854
+  clears (was capped at 41.1%), so does **apokalipszis** 143490003 (was 65.3%), and **SAMMAN** 152688999 (was 17.9%).
+- A saved clear is replayed with the portals the search excused (`excused` in the result file). The replay used to be stricter than the search and
+  threw away lost in a dream's own clear for a ship portal no route comes near.
+
+The rated list the same day, 4 min cap, on main before this round: 19 of 57 clear in one pass (23 search?, 15 physics?): The Journey, 500 Cigarettes,
+Blissful Anguish, ColorBlast, abyssal shrine, PASSING BY, The Other Side, Vibrant Level, Discolite, Cosmic Harmony, lost in a dream, Vertical Collab 2,
+Golden Haze, Like That, Finestra, Pristine, Yellow Belly, EXECUTION, Monday October 26th. With this round's rules Honeycrisp, Mirage, Not water and
+Nullspace, Dreams, apokalipszis and SAMMAN clear too: 26.
+To play in GD next, in this order (they decide the new rules): Mirage 151267978, SAMMAN 152688999, Dreams 141079854, apokalipszis 143490003, Not water
+142831332, Honeycrisp 152275089, Nullspace 146888885, lost in a dream 146197533.
+Stops looked at and left open: LiniX Land 89.2% (was 77.5, dies on a block, search?); Leisure 26.5%: a
+ball meets a wall of blocks (x 6045, y 300-330) in groups that area scale triggers (3008) move, no line gets through (physics?); Clubslide 45.7%: ends as a mini cube at x ~10170 after the spider part,
+not looked into; Crystal drops 4.8%: an unseen killer (216, key 135) carried by group 156; Cougar Ambush 56.4%: 919 hazards moved by area triggers,
+it cleared on 12-08; Rever Au Fond 7.7%.
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
