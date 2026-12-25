@@ -1639,7 +1639,7 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
   together need a broader probeagree pass before the re-solve.
   Fitted (2026-12-17): the 918's lag is a move on a group a rotate also turns starting with the rotate's 2-tick lag (an exact
   match on the 918), but the same rule breaks run 6's group 83, so it stays a switch (`GDLM_MOVEROTLAG`, off); the
-  frame-held collision place (`GDLM_DYNFRAME`) alone breaks tick 4485, off. **1705's radius is 32.7** (on by default;
+  frame-held collision place (`GDLM_DYNFRAME`) alone breaks tick 4485, off. **1705's radius is 32.7** (on by default; (Scaled 1705s only since 2026-12-25: a normal-size one is 32.52 at most, PHYSICS.md.)
   probeagree --all: 719 attempts, 0 lost, 1 more exact), and probeagree now flags a death 2 steps off as "near"
   (`--strict` counts it out). Re-solve: the ladder's resume got stuck behind the saw at its 300 / 900 / 2700 backs and fell
   back to a solve from scratch (out of memory at 6.8%, writing a bad checkpoint: both moved to

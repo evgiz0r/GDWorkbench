@@ -54,4 +54,21 @@ const near = (a, b, e, m) => assert(Math.abs(a - b) <= e, `${m}: ${a}, wanted ${
   const lev = tog => run([o(36, 300, 75), ...(tog ? [o(1594, 300, 75, { 51: "9" })] : []), end], [{ tick: 150, type: "press" }, { tick: 155, type: "release" }, { tick: 215, type: "press" }, { tick: 220, type: "release" }]);
   const top = r => Math.max(...r.path.filter(s => s.x < 420).map(s => s.y));
   assert(top(lev(false)) > 120, "without it the yellow orb throws the cube up"); near(top(lev(true)), 78.85, 0.05, "with it the cube only has its own jump"); }
+{ // player 2 of a dual starts at player 1's whole speed turned round (Hexagon Force 12687, Blast Processing 11819, Deadlocked 17095)
+  const w = GD.makeWorld([o(286, 330, 45), end], {}), p = GD.run(w, [{ tick: 190, type: "press" }, { tick: 195, type: "release" }]).path;
+  const i = p.findIndex(s => s.p2); assert(i > 0 && Math.abs(p[i].vy) > 1, "the dual starts in the jump");
+  const step = p[i].vy - p[i - 1].vy; near(p[i].p2.vy, -p[i].vy, 2 * Math.abs(step) + 0.01, "player 2's speed is player 1's turned round"); }
+
+{ // an upside-down cube falling away from a higher ceiling in front of a ceiling slope's tip is put 15 / cos(angle) under the slope's line drawn on past the tip,
+  // its speed kept (Fingerdash, tick 19637)
+  const X = 1215, objs = [o(11, 75, 45)];
+  for (let x = 45; x < X - 30; x += 30) objs.push(o(1, x, 285));
+  for (let i = 0; i < 3; i++) objs.push(o(1338, X + 30 * i, 195 - 30 * i, {}, { flipY: true }));
+  objs.push(end);
+  const flat = run(objs).path, t = flat.findIndex(s => s.x > X - 66);
+  assert(flat[t].grav === -1 && flat[t].grounded, "the cube runs along the ceiling");
+  const p = run(objs, [{ tick: t, type: "press" }, { tick: t + 5, type: "release" }]).path;
+  const on = p.filter((s, i) => s.x > X - 30 && s.x < X - 22 && i && p[i - 1].y < 210 && s.vy < -5);
+  assert(on.length >= 1, "it is in front of the tip while it falls away: " + on.length);
+  for (const s of on) assert(s.y <= 210 - (s.x - X + 15) - 15 / Math.cos(Math.PI / 4) + 0.01, "under the line at x " + s.x.toFixed(1) + ": " + s.y); }
 console.log("ok: the rules read off the main levels hold on small levels");

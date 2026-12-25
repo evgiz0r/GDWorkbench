@@ -1235,7 +1235,7 @@ Confirmed:
   centre, even with an offset of 0: the full Hellgate's ship (portal at zoom 1, then 0.82 with an offset) climbed past its old roof in GD and
   died on tick 13359; Hellgate 1:34 v18's wave fits too. A zoom alone leaves the band (RainbowRoad v10). lib/physics.js offsetBand,
   `GDLM_BANDRETAKE=0` = old; `node tests/band_retake.js`; knowledge/camera_gd.md. So never plan a flight that leans on the band's edge.
-- 36 rules from the 22 main levels played in GD (2026-12-24: 5 routes died there, now the simulation dies on the same tick): portals, pads and orbs are walked by 100-unit section, a
+- Some 40 rules from the 22 main levels played in GD (2026-12-24/25: 20 of 22 routes clear there, where one dies now the simulation dies on the same tick): portals, pads and orbs are walked by 100-unit section, a
   landed cube eases into square and meets turned portals with its turned box, a player on a moving block goes with it, an upside-down player dies head first on a floor slope, a jump off
   a slope takes a quarter of its launch on top, a turned solid keeps an upright box ... Table with switches: PHYSICS.md "What the main levels played in GD showed"; `node tests/gdruns.js`, `node tests/gd_rules_mains.js` (needs no GD data).
 - Flipping gravity halves vertical speed (blue orb and ceiling blue pad in the recording move at

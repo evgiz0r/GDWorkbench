@@ -2034,6 +2034,7 @@ frame's first tick) and is held for the other 3 -- the one GD's death log report
 n-2), while the 1705's turn matches tick for tick. (3) **Radii**: with the held positions GD kills the ship 62.26 from the
 1.447 x 1705 (sim 15 + 46.74 = 61.74: base radius ~32.7, not 32.3) and passes 38.6 from the 918 (sim 15 + 24 = 39: its 24
 too big). Watch data: `local/tmp/glungus7/w8.json` (1705 per tick, 918 at 4470-4492); scripts beside it.
+**Scaled 1705s only since 2026-12-25**: GDLM 120 v10 in GD passes a normal-size 1705 at 47.52, so unscaled it is 32.52 at most (`tests/slope_launch.js`).
 Fitted the same day: **1705 r = 32.7** is now the default (`SAW_R` in lib/physics.js; GDLM_SAWR=off = OpenGD's 32.3;
 probeagree --all 0 lost of 719). Left as switches, off: `GDLM_MOVEROTLAG=1` (a move on a group a rotate turns gets the
 rotate's 2-tick lag: matches the 918 exactly, breaks run 6's group 83 at tick 7003) and `GDLM_DYNFRAME=1` (collide at
@@ -2432,6 +2433,8 @@ behaviour) in lib/physics.js:
 | a rising flyer whose feet are within 6 under the top of a block a trigger moves is lifted onto it, its speed kept | Fingerdash 18160 | `GDLM_RISESNAP=0` |
 | a ball meets a turned portal with its box turned like the portal; one sample | Deadlocked 8997 | `GDLM_BALLPORTAL=old` |
 | a press inside a toggle orb (1594) goes to it first and is spent there; the dash orb under it does nothing (PlayerObject::pushButton) | Dash 10001 | `GDLM_CUSTOMFIRST=0` |
+| player 2 of a dual starts at player 1's WHOLE speed turned round, not the half a gravity flip leaves | Hexagon Force 12687 (the route died of it at 12847), Blast Processing 11819, Deadlocked 17095 | `GDLM_DUALVY=0` |
+| an upside-down cube falling away in front of a ceiling slope's tip is put 15 / cos(angle) under the slope's line drawn on past the tip, its speed kept; measured on one fall, other modes left alone | Fingerdash 19637 (the route died of it at 19736) | `GDLM_TIPPUSH=0` |
 
 Open, from the same runs:
 - Deadlocked 6829: size, speed and mode portals met on one tick: GD takes the size at once and the 1x speed a tick later, so x stays a little ahead.
@@ -2442,8 +2445,13 @@ Open, from the same runs:
   tick later at -4.651.
 - Dash 8802: a spider beside turned steep slopes (1746) and H blocks slides down them at 2:1 in GD while its speed grows as in a fall; ours falls past.
 - Dash 6373 (a ball on a moving block, 0.8 off) and 6642 (x 0.84 off); ToE 2 12270 (a ball portal, vy 0.129 off).
-- Everything else agrees at every tick to under 0.02 units. `tests/gdruns.js` holds the ticks still apart per level: 18 has 2, 19 has 16, 20 has 19 (2 for
-  player 2), 22 has 31 (most of them follow from the four Dash spots above), every other level none.
+- Hexagon Force 5944, 6928, 12733, 12814 and most of Deadlocked's: GD lands a falling player one tick before the sim, then both agree. A
+  plain "falling slope reaches 1-4 units up" rule was tried (2026-12-25) and made Hexagon Force worse (4 partings -> 16-32), the others no better.
+- ToE 2 20517-20551: a cube goes down 26 units more than a fall within 35 ticks, 20601: gravity turned earlier than ours.
+- Dash: small x offsets (0.18 after 6643) make every spider flip and landing after them a tick apart, which is most of its count.
+- Everything else agrees at every tick to under 0.02 units. `tests/gdruns.js` holds the ticks still apart per level, on the routes played 2026-12-25:
+  16 has 4, 18 has 12, 19 has 16, 20 has 37 (2 for player 2), 22 has 91, every other level none. 20 of the 22 clear in GD on them; 16 and 21 died
+  there and the sim dies on the same tick.
 - Whether the slope jump's extra grows with a long ride (the ball's does) was not seen: every jump off a slope came on its first ticks.
 - The logs have no rotation. Player 2 of a dual is compared too.
 
