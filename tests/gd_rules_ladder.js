@@ -564,4 +564,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   assert(i > 0 && a.vy < -0.3, "held on the slope it still falls"); near(a.vy - p[i - 2].vy, 0.108, 0.002, "the button takes its share off the fall");
   assert(b.vy < -3, "thrown off, not held: " + b.vy); near(b.y - a.y, (a.vy + 0.108) * 0.225, 0.02, "its own fall on that tick"); }
 
+{ // a cube held from the very first tick does not jump on it: a ship portal there finds it standing (75214901, tick 1; GDLM_FIRSTHOLD)
+  const p = run([o(13, 0, 15)], [{ tick: 0, type: "press" }, { tick: 30, type: "release" }]).path;
+  assert.equal(p[1].mode, "ship"); near(p[1].vy, 0, 1e-9, "no jump in it"); near(p[2].vy, 0.108, 1e-6, "then the button's share");
+  const c = run([], [{ tick: 0, type: "press" }, { tick: 30, type: "release" }]).path; near(c[1].y, 15, 1e-9, "a tick on the ground"); assert(c[2].vy > 10, "then its jump"); }
+
 console.log("ok");
