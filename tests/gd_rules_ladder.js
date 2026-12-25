@@ -118,4 +118,30 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     if (q.end && /block/.test(q.why || q.end.why || "")) sides++; }
   assert(bumps > 0, "from below it bumps"); assert(sides > 0, "from the side it dies"); }
 
+
+// the third lot of 2026-12-25: hazards' edges, what a teleport's exit does, holds that are taken away
+{ // a hazard's box only touched kills: the cube's top exactly at a spike's lowest edge (393159; GDLM_HAZEDGE)
+  const at = y => run([o(8, 300, y)], []); const hit = at(36), miss = at(36.01);
+  assert(hit.path.some(s => s.dead) && !miss.path.some(s => s.dead), "touched it dies, a hair off it lives"); }
+
+{ // a spiked slope on the floor side kills from behind its upright side as soon as the box is there, one on the head side only once the centre is past (8660411, 23262780; GDLM_SPIKEBACK)
+  const dies = (y, f) => { const p = run([o(1717, 300, y, {}, f)]).path, s = p[p.length - 1]; assert(s.dead, "it kills"); return s.x; };
+  near(dies(15, { flipX: true }), 285 - 15, 1.4, "from the floor side at its box"); assert(dies(39, { rot: 180 }) > 280, "from the head side not before the centre is there"); }
+
+{ // a speed portal at a teleport's exit, earlier in the level's list, slows the player on the tick after (35280911, 582; GDLM_TPWAIT)
+  const p = run([o(200, 305, 200), o(747, 300, 45, { 54: "155" })]).path, i = p.findIndex(s => /teleport/.test(s.act || "")); assert(i > 0, "it teleports");
+  const d = k => p[k].x - p[k - 1].x; near(d(i + 1), d(i - 1), 1e-3, "still 1x on the tick after the teleport's"); near(d(i + 3), d(i - 1) * 251.16 / 311.58, 0.01, "then 0.5x"); }
+
+{ // a hold that "no auto jump" dropped reads as let go in a ship too: it does not climb (37188385, 2173; GDLM_NAJFLY)
+  const objs = []; for (let x = 225; x < 420; x += 30) objs.push(o(1, x, 15), o(1813, x, 45)); objs.push(o(13, 440, 60));
+  const p = run(objs, [...tap(110), { tick: 170, type: "press" }]).path, i = p.findIndex(s => s.mode === "ship"); assert(i > 0, "it gets to the ship");
+  assert(p[i + 10].y <= p[i].y, `it does not climb, held or not: ${p[i].y} -> ${p[i + 10].y}`); }
+
+{ // controls switched off: a held ship falls from the tick the trigger fires in (113410989, 3137; GDLM_CTLNOW)
+  const p = run([o(13, 100, 45), o(2899, 170, 300, { 165: "1" })], tap(80, 2000)).path, i = p.findIndex(s => s.noCtl); assert(i > 0, "the trigger fires");
+  assert(p[i - 1].vy > p[i - 2].vy && p[i].vy < p[i - 1].vy, `up until then, down from that tick: ${[p[i - 2].vy, p[i - 1].vy, p[i].vy]}`); }
+
+{ // a held ship that comes in falling faster than its cap is not caught there, it climbs back at its held pull; let go it is caught (40937291, 6921; GDLM_FALLHELD)
+  const at = ev => { const p = run([o(747, 300, 45, { 54: "400" }), o(13, 400, 330, { 128: "1", 129: "3" })], ev).path, i = p.findIndex(s => s.mode === "ship"); assert(i > 0 && p[i - 1].vy < -12.8, "it falls in fast"); return [1, 2, 3].map(k => p[i + k].vy); };
+  const up = at([{ tick: 262, type: "press" }]), off = at([]); assert(up[0] < -6.4 && up[1] > up[0] && up[2] > up[1], "climbing back " + up); assert(off.every(v => v >= -6.4), "caught " + off); }
 console.log("ok");

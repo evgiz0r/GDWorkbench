@@ -1824,6 +1824,27 @@ real GD. State and scripts on the PC: `local/demons/run13_state.md`, `run13_befo
   (BIRTHDAY 530, 1376); UFO leaving a 2:1 slope and a spider pad 2 ticks late (The Journey); a spider crossing in Crystal #3 (the simulation dies
   at 12824, GD lived to 18061); main level 20 runs 0.88 behind GD in x near tick 20476 (where that starts is not looked at).
 
+**Where Run 13 stands (hand-off, 2026-12-25).** 100 community plays recorded in real GD and compared tick by tick (`node tools/gdruns.js --ladder`,
+~1 min; runs and levels only in `local/`): the simulation ends the same way as the game, within 2 ticks, on **58 of 100**, and 34 never part at all.
+**21 community levels clear in real GD**, among them The Diablo 110679874, ALL THE MARBLES 152689181, Submerged 152765343 and Finestra 57871639.
+Some 41 rules came out of these plays, each with a switch and a test (`tests/gd_rules_ladder.js`, PHYSICS.md rule table). The list counts above
+(rated 19 / 57, gauntlets 58 / 225, demon ladder 7 / 16, top 1s 6 / 44) are older than the last ~20 rules: replay them before quoting them.
+
+First ticks where the rest still part (cube unless named; size in units):
+- slopes: 39853981 t357, 152895958 t4506 (moving), 32614529 t2083 (2:1), 28794068 t1169; 57871639 t4184 upside-down ball on a moving 2:1 slope
+- pads: 151331147 t2466 (6), 68048356 t3264 (blue, turned), 13703326 t1196 (blue)
+- flying: 18025697 t6113 ufo 1.34 (gravity portal and pad order), 150599400 t3874 ufo, 3013070 t12189 wave 3.9, 113410989 t4433 ship 7.8, 75214901 t3 ship 1.2,
+  152685340 t9153 swing .48
+- 37187779 t8369 spider 62.8 (solids with key 61 = 4), 151071450 t4648 spider 10, 27929950 t6409 robot, 27732941 t6447 and 27786218 t5954 ball, 145352194 t710 ball 2.9
+- 75191065 t1540 (7.6), 9229228 t595 (4.3), 143564993 t814, 144922805 t4802, 152554545 t530, 62995779 t4660, 152755949 t2964, 27483789 t2926, 25969464 t4051
+- deaths only one side has: 27448202 t2940 (GD kills a ship on a hazard 919 lying on a rising block, the simulation lifts it on), 27786218 t7128, 29416734
+  t8614, 19862531 (the simulation dies t4393). 150410719 and 151071450 start with groups as an earlier attempt left them: not comparable
+- 152430888: its teleports at t8389 and t15037 make the next mode / speed portal wait a tick though the walk says at once (68048356, main level 20 and
+  34194741 go at once); 25969464 t10294 a wave portal 3 ticks early; the flying band under a camera that slides to a static target (Spectral Mansion, ~t9914)
+
+Next: the pads and the 2.2 slopes above (most levels each), then `difficulty_solve` on the levels whose route now dies where GD's does, then new levels.
+On the PC: worktrees `gdlm-probeparts` and `gdlm-ladder13`, `local/mains_probe`, `local/xfer/run13` can go once nobody needs the raw logs.
+
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
 Evgeni pointed to NaN GD's "CBF Window Counter" videos (e.g. GRIEF, youtu.be/ckMGJJhR3a8). The method (nandl.pages.dev):
