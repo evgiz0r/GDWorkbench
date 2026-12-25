@@ -744,7 +744,7 @@ test: `node tests/rotated.js`.
   16,000 units through empty space and back into the level's start, so the 856 -> 1249 progress was fake. Fixed (lib/physics.js:
   the target goes through toF into the frame). The honest stop is back at the maze, about block 650. Lesson: a big jump in
   progress after a teleport needs a look at the world x (tools/spotmap.js shows it at once).
-- **Area triggers (3006 Area Move, 3007 rotate, 3008 scale; NOT in the sim yet, 2026-12-01):** Dash uses them from about
+- **Area triggers (3006 Area Move, 3007 rotate, 3008 scale; all three in the sim since 2026-12-25 and checked in GD, LABS.md; this note is from 2026-12-01):** Dash uses them from about
   x 16485 (an Area Move on group 387, the ship's 3x corridor after the maze). Keys (flowvix.github.io/gd-info-explorer/props,
   names only): 51 target group, 222 length, 218 move distance (220 offset, 252 offset y, 231 move angle, 241 xy mode with 237 /
   239 move x / y), 242 / 243 ease type / rate, 261 ease out on with 248 / 249 its type / rate, 262 direction (0 all, 1
