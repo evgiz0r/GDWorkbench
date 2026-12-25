@@ -2001,6 +2001,10 @@ outputs after a physics change.
   STUCK with this search, the place to look at: Happy Land 74.4 (151163186), Rever Au Fond 66.6 (ball rising into saw 1735, group 269, moved from x 13635), BIZARRO 63.6
   (152602754), Crystal drops 51 (player 2 can take the dash orb at 13515, 585, player 1 dies on a block at 13575, 708), Astro 38, keep it moving 30.1 (ball into a saw at
   10805, 1616), oSiriS 27.1 (spider falling into the block at 9465, 855), purple guy 26.5, Buzz Wave 22.1, Astro III 11.7, TurnOmori 10.1.
+- **Seven more ids in the cloud, 12-26** (5 min cap, no portal skipped, today's rules, not played in GD on these routes): all clear. Pureland 34194741 (29 s, the
+  first with collectables), Sanctuary of Light 37187779 (274 s), Crystal fusion 35280911 (437 s with 47k objects), Sidestep 18025697, dark drop 19862531,
+  Mechanical Showdown 27786218, Submerged 57871639. The cloud's clearing routes (inputs only) are kept in the project files, `solves/community-routes/c<id>.json`:
+  copy them to `local/difficulty/` on the PC before playing them with the probe mod. What is left unsolved in the cloud is the STUCK list above.
 - **For a GD lab: a mini spider on a yellow pad.** Artificial (139168426, 21.7%) wants the pad at (4650, 122) to throw him to the small green dash orb at (4725, 210); the
   simulation's throw (7.68, 0.8 of the full size's) peaks about 12 units short.
 - **GD clears since the first lot**: Like That (rated), FINAL DESTINATION and To the Grave (top 1). Clear in GD altogether: gauntlets 31, rated 8, demon ladder 4,
