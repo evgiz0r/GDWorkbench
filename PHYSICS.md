@@ -600,7 +600,7 @@ SoloPortal cases; PlayerObject `copyAttributes`):
 | gravity portals, blue/green orbs, gravity dash orbs, blue pads flip the other player too while both are in the same mode (they stay mirrored); ball taps, swing flips, spider teleports flip only their own | GJBaseGameLayer::flipGravity vs PlayerObject::flipGravity | yes | tests (portal) |
 | solo portal: the player that touched it goes on (player 1 copies player 2 when player 2 touched it) | toggleDualMode(false) | yes | tests |
 | in dual every mode has a floor and a roof | checkCollisions: `isFlyingMode = ... || m_isDualMode` | yes | - |
-| band in dual: centred on the DUAL PORTAL for the whole dual part (a mode portal in dual changes only its height); height ASSUMED the larger of the two players' bands, cube/robot 300 like the ship | processCameraObject: in dual the camera object is the dual portal (m_lastActivatedPortal2); updateDualGround's body is not in the decompile | yes | centre: Hexagon Force (re-centring on a player's ship portal opened a gap over its corridor at 432; the solve flew over the spike roof and died at 499); height NOT checked |
+| band in dual: centred on the DUAL PORTAL for the whole dual part (a mode portal in dual changes only its height); height the larger of the two players' bands: cube and ball 270 (GD, 2026-12-25, `GDLM_DUAL270`), robot 300 ASSUMED | processCameraObject: in dual the camera object is the dual portal (m_lastActivatedPortal2); updateDualGround's body is not in the decompile | yes | centre: Hexagon Force (re-centring on a player's ship portal opened a gap over its corridor at 432; the solve flew over the spike roof and died at 499); height: 7 stretches of community levels |
 | speed: shared (both players are at one x) | - | yes | - |
 | camera: centred on the band (animateInDualGroundNew, tween 0.4 s) | decompile | viewer only | - |
 Not modelled: two-player mode (level setting, separate buttons), start-in-dual (level setting), the
@@ -2494,6 +2494,13 @@ behaviour) in lib/physics.js:
 | a spider standing on a block that turns into a cube is at the cube's height the same tick, on the band's floor a tick later | 152343286 5867, 29416734 5437; 152430888 15020 (floor) | `GDLM_CUBESTAND=0` |
 | a standing spider's press teleports it at the end of the step before, before that step's blocks can stop or kill it; pads, orbs and portals at the new place act a tick later. Only replays of a GD recording do this (`GD.run(w, events, { asGame: true })`, tools/gdruns.js): plans and the solver keep the plain order, which is the same path from the press on and only stricter in the step before it | 152430888 10304 (went on to 17554), 151575889 3884 (dies on GD's tick) | `GDLM_SPIDERNOW=0` |
 | a force block's push comes after the tick's fall cap, so a cube falls at 15 + the push (16.800 and 15.945); a dash ignores it | 143490003 9756-9767, Dash 21511-21521 (and 2128-2141 for the dash) | `GDLM_FORCECAP=0` |
+| in dual a cube's or ball's band is 270 high (was 300 / 240, assumed); a ball's FLOOR still taken from its own 240 (one level, indirect: to be confirmed); robot not measured, left at 300 | 7 stretches of community levels (camera centre and player 2's roof), Mirage 151267978 8081; our dual lab's GD run fits both 270 and 300 | `GDLM_DUAL270=0` |
+| an upside-down full-size ship / UFO lands on and rides a floor slope, 15 / cos(angle) over its line, launched at its end | 4259126 27083 (player 2), 34447420 5038, 44063088 9717 | `GDLM_FLIPSHIP=0` |
+| a pad under the edge of the block a cube lands on throws it from where it had fallen to: it never lands (any depth, was under 10) | 146888885 13016 | `GDLM_PADFIRST=0` |
+| linked objects (key 108) with area parents (key 279) among them all move by the leftmost parent's distance in an area move | 152688999 883-885 (to 0.001), 144922805 5071 (then dies on GD's own tick) | `GDLM_AREAPARENT=0` |
+| a tile an AREA move lifts counts as rising for the cube going up beside it (the player's step belongs to it) | 142831332 2103, 152688999 3236 | `GDLM_AREARISE=0` |
+| a robot going up is put on a rising block's top like the cube; the reach is 10 plus the block's own rise | 152688999 3236, 26618473 3260, 152685340 11583, 28200611 8175, main 19 21708 | `GDLM_ROBOTRISE=0` |
+| a standing robot that turns into a cube with the button held jumps on the next tick at full speed | 141079854 2341, 26618473 3590, 35280911 17418 | `GDLM_ROBOTCUBE=0` |
 | two thin lines stacked closer than 10 units: a cube that lands on the lower one is lifted to the upper one the same tick | 151071450, 3555 | `GDLM_STACKLAND=0` |
 | a cube turned by a pad right under a ceiling stands on it the same tick | 151071450, 1053 | `GDLM_PADFLIPLAND=0` |
 | an orb turns the spin a tick after it turns the speed (120 of 124; Dash's yellow orb at 9871 did both at once); a pad does both at once | every Run 13 play with rotations | `GDLM_AIRSPIN=0` |
@@ -2513,7 +2520,6 @@ behaviour) in lib/physics.js:
 | a cube that lands level on a falling slope's high end stands there until its middle is past the end (before: 2 ticks) | 39853981, 25886024 | `GDLM_DESCHOLD=0` |
 | a pad taken while riding DOWN a slope starts from where gravity alone left the cube on that tick; going up, the slope's step stays | 28794068, tick 1774 (and 390, going up) | `GDLM_PADSLOPE=0` |
 | a rising cube is put on the top of a block that a trigger moves up under it, when that top is within 10 of its feet | 75191065, tick 1540 | `GDLM_CUBERISE=0` |
-| so is a rising robot | 152685340, tick 11583 (+8.15, vy kept) | `GDLM_ROBOTRISE=0` |
 | a gravity portal ends a robot's hover: one more tick without gravity, then it falls the new way | 152685340, ticks 12200-12202 (the one hovering flip in the plays) | `GDLM_HOVERFLIP=0` |
 | a swing's orbs throw it at 0.6 of the cube's, and a red orb or pad is not cut to the swing's own cap of 8 (the blue orb by the same rule is unmeasured) | 152685340, ticks 10100 and 11200; the orb lab of 2026-11-29 | `GDLM_SWINGORB=0` |
 | an H block touched on the same tick as its block already saves the head | 152755949, tick 2964 | `GDLM_HARMNOW=0` |

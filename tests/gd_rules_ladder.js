@@ -364,4 +364,38 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     const p = run(objs).path, i = p.findIndex(s => s.y === 75 && s.vy === 0); if (i > 0 && p[i].x > 354 && p[i].x < 374 && p[i + 1].vy > 1) thrown++; }
   assert(thrown > 0, "thrown off the tip"); }
 
+{ // an upside-down ship lands on a floor slope, 15 / cos(angle) over its line, its fall gone (4259126 P2, 27083; GDLM_FLIPSHIP=0 = through it)
+  const S = [];for (let k = 0; k < 6; k++) S.push(o(333, 420 + 60 * k, 165 - 30 * k, {}, { flipX: true }));
+  const p = run([o(13, 150, 45), o(11, 300, 255), o(1, 3000, 900)].concat(S), [{ tick: 60, type: "press" }]).path;
+  let hit = 0; p.forEach((q, k) => { if (q.grav === -1 && q.mode === "ship" && q.x > 400 && q.x < 660) { const line = 180 - (q.x - 390) / 2; assert(q.y >= line + 15 * Math.hypot(1, 0.5) - 0.01, "not in the slope at " + k + ": " + (q.y - line)); if (p[k - 1].vy < -1 && q.vy === 0) hit++; } });
+  assert(hit > 0, "it met the slope"); }
+
+{ // a cube's and a ball's band in dual is 270 high (7 of 7 stretches in GD; GDLM_DUAL270=0 = 300 / 240)
+  const roof = pre => { const p = run([o(286, 200, 45)].concat(pre), []).path; const q = p.find(z => z.p2 && z.x > 230); assert(q, "in dual"); return q.ceilY - q.floorY; };
+  assert.equal(roof([]), 270, "cube"); assert.equal(roof([o(47, 100, 45)]), 270, "ball"); assert.equal(roof([o(13, 100, 45)]), 300, "ship"); }
+
+{ // a standing robot that turns into a cube with the button held jumps on the next tick, at full speed (141079854, 2341; GDLM_ROBOTCUBE)
+  const p = run([o(745, 100, 45), o(12, 900, 45)], tap(140, 2000)).path, i = p.findIndex((s, k) => k > 200 && s.mode === "cube");
+  assert(i > 0 && p[i - 1].grounded && p[i - 1].mode === "robot", "the robot stands before the portal");
+  assert(p[i + 1].vy > 11.17, "jumps next tick, full speed: vy " + p[i + 1].vy); }
+
+{ // a pad under the edge of a block the cube lands on throws it from where it had fallen to, it never lands (Nullspace 146888885, 13016; GDLM_PADFIRST)
+  const p = run([o(35, 60, 2), o(1, 233, 45), o(1, 263, 45), o(140, 205, 50)]).path, i = p.findIndex(s => /pink pad/.test(s.act || ""));
+  assert(i > 0, "the pad under the edge is taken"); assert(p[i].y < 70 && p[i].vy > 0, "thrown from below the block's top: y " + p[i].y); }
+
+{ // linked tiles (key 108) with area parents (279) among them move by the leftmost parent's distance (SAMMAN 152688999, 883; GDLM_AREAPARENT)
+  const tile = (x, y, link) => o(1, x, y, Object.assign({ 57: "9", 108: "2" }, link ? { 279: "1" } : {}));
+  const area = o(3006, 45, 405, { 51: "9", 218: "450", 222: "390", 242: "0", 243: "2", 262: "1", 263: "1", 264: "1", 276: "0", 283: "1", 538: "-1" });
+  const at = parent => { const w = GD.makeWorld([area, tile(300, 300, false), tile(240, 300, parent), end], {}), p = GD.run(w, []).path;
+    const q = GD.posedObjects(w, p[100]); const y = x => q.find(e => w.objects[e.i].x === x).o.y; return [y(300), y(240)]; };
+  const own = at(false), par = at(true);
+  assert(Math.abs(own[0] - own[1]) > 5, "each by its own place without a parent"); near(par[0], par[1], 1e-6, "both by the parent"); near(par[1], own[1], 1e-6, "the parent by its own"); }
+
+{ // a rising cube / robot whose feet are less than 10 under the top of a tile an area move lifts is put on it, its speed kept (Not water 142831332,
+  // 2103; robot 152688999, 3236, 26618473, 3260; GDLM_AREARISE, GDLM_ROBOTRISE)
+  const area = o(3006, 15, 405, { 51: "9", 218: "60", 222: "480", 242: "12", 243: "2", 262: "1", 263: "1", 264: "1", 276: "1", 283: "0", 538: "-1" });
+  const lifted = (pre, still) => { let n = 0; for (let x = 330; x < 420; x += 4) { const p = run([area, ...pre, o(1, x, 45, still ? {} : { 57: "9" })], tap(220, 40)).path;
+    for (let k = 225; k < 330 && p[k]; k++) if (p[k].vy > 1 && p[k - 1].vy > 1 && p[k].y - p[k - 1].y - p[k].vy * 0.225 > 1) { n++; break; } } return n; };
+  assert.equal(lifted([], true), 0, "a still block lifts nobody"); assert(lifted([], false) > 0, "the cube is lifted"); assert(lifted([o(745, 100, 45)], false) > 0, "the robot is lifted"); }
+
 console.log("ok");

@@ -210,22 +210,22 @@ for (const hold of [true, false]) {
 {
   const DP = (x, y) => ({ id: 286, x, y }), SOLO = (x, y) => ({ id: 287, x, y });
   const runTo = (w, X, press) => { const s = GD.startState(w); while (!s.dead && s.x < X) GD.step(w, s, press && press(s) ? { press: true, held: true } : { press: false, held: false }); return s; };
-  // the portal spawns player 2 mirrored: it falls to the band's roof (300 units, ASSUMED for a cube)
+  // the portal spawns player 2 mirrored: it falls to the band's roof (270 units for a cube: 7 stretches of community levels in GD, 2026-12-25, GDLM_DUAL270)
   const w1 = GD.makeWorld([DP(300, 60), { id: 1, x: 1500, y: 15 }]);
   const a = runTo(w1, 900);
-  check("dual: player 2 spawns upside down and rides the roof", !a.dead && a.p2 && a.p2.grav === -1 && Math.abs(a.p2.y - 285) < 0.01 && a.y === 15, a.p2 ? `p1 ${a.y.toFixed(0)} p2 ${a.p2.y.toFixed(1)} grav ${a.p2.grav}` : a.why);
+  check("dual: player 2 spawns upside down and rides the roof", !a.dead && a.p2 && a.p2.grav === -1 && Math.abs(a.p2.y - 255) < 0.01 && a.y === 15, a.p2 ? `p1 ${a.y.toFixed(0)} p2 ${a.p2.y.toFixed(1)} grav ${a.p2.grav}` : a.why);
   // one button: a press jumps both, player 2 away from its roof
   let low = Infinity; const b = runTo(w1, 1000, s => { if (s.p2 && s.x > 850) low = Math.min(low, s.p2.y); return s.x > 900 && s.x < 905; });
-  check("dual: one press jumps both players, mirrored (p2 tops out a jump below the roof)", !b.dead && Math.abs(low - 221.2) < 0.5, `p2 lowest ${low.toFixed(0)}`);
+  check("dual: one press jumps both players, mirrored (p2 tops out a jump below the roof)", !b.dead && Math.abs(low - 191.2) < 0.5, `p2 lowest ${low.toFixed(0)}`);
   // either one dying is a death: a spike hanging from the roof kills player 2
-  const c = runTo(GD.makeWorld([DP(300, 60), { id: 8, x: 900, y: 285, flipY: true }, { id: 1, x: 1500, y: 15 }]), 1200);
+  const c = runTo(GD.makeWorld([DP(300, 60), { id: 8, x: 900, y: 255, flipY: true }, { id: 1, x: 1500, y: 15 }]), 1200);
   check("dual: player 2 dies on a roof spike", c.dead && /player 2/.test(c.why), c.dead ? c.why : "alive");
   // a mode portal switches only the player that touches it
   const d = runTo(GD.makeWorld([DP(300, 60), { id: 13, x: 600, y: 45 }, { id: 1, x: 1500, y: 15 }]), 700);
   check("dual: a ship portal low down switches only player 1", d.mode === "ship" && d.p2 && d.p2.mode === "cube", `${d.mode} / ${d.p2 && d.p2.mode}`);
   // a gravity portal flips the toucher, and the other one too while they share a mode (they stay mirrored)
   const e = runTo(GD.makeWorld([DP(300, 60), { id: 11, x: 600, y: 45 }, { id: 1, x: 1500, y: 15 }]), 900);
-  check("dual: a gravity portal keeps both mirrored", e.grav === -1 && e.p2 && e.p2.grav === 1 && Math.abs(e.y - 285) < 0.01 && e.p2.y === 15, `p1 ${e.grav} at ${e.y.toFixed(0)}, p2 ${e.p2 && e.p2.grav} at ${e.p2 && e.p2.y.toFixed(0)}`);
+  check("dual: a gravity portal keeps both mirrored", e.grav === -1 && e.p2 && e.p2.grav === 1 && Math.abs(e.y - 255) < 0.01 && e.p2.y === 15, `p1 ${e.grav} at ${e.y.toFixed(0)}, p2 ${e.p2 && e.p2.grav} at ${e.p2 && e.p2.y.toFixed(0)}`);
   // the solo portal: the player that touched it goes on (here player 2, on the roof)
   const f = runTo(GD.makeWorld([DP(300, 60), SOLO(900, 255), { id: 1, x: 1500, y: 15 }]), 1000);
   check("dual: the solo portal keeps the player that touched it", !f.p2 && !f.dualBand && f.grav === -1, `p2 ${!!f.p2}, grav ${f.grav}, y ${f.y.toFixed(0)}`);
