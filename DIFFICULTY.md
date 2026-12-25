@@ -1925,6 +1925,11 @@ outputs after a physics change.
     #3 at 64.3 %, Death #3 at 27 %. Open: Lava #5 28677296 t2055 (an upside-down cube lifted by a rising block, held: GD jumps the next tick at
     full speed, we do not; 75191065 t1540 looks the same and GD did NOT jump), Spike #3 34851342 t10624 (a cube on moving ground, 0.37 off)
   - Death #3 t553: GD is 1.0 further in x after a landing (jump snap)
+  - looked at, one sighting each: 68048356 t3262 (blue pads turned 178 degrees, group 29: GD flips one tick later than ours); 23262780 t3252 (a blue pad
+    just under a cube that took a mini portal the tick before: GD flips it at the BIG cube's 6.4, ours is already small and misses the pad); 145352194
+    t709 (a ball held, a yellow orb it is just leaving: ours takes it, GD does not); 152895958 t4504 (a mini cube rising at 0.4 past a 45-degree slope's
+    top corner: ours sits on it and jumps, GD flies on); 34851342 t10624 (a pink pad on moving ground: GD keeps the ground's whole step, 13 other
+    pads on moving ground do not)
   - 143564993 t776 and t813: GD passes a tile (467 at 915, 315; group 12, an area move) as if it were not there; we are lifted onto it
   - a ship on the ground with the button held into a robot portal: main 19 t21706 jumps on the portal's own tick, we two later (one sighting)
   - player 2: a grounded cube at a dual portal starts a gravity tick ahead in 25969464 and 8660411, not in main 16; 28255647 t11476, 75243812 t6675
