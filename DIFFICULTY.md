@@ -1924,7 +1924,6 @@ outputs after a physics change.
   - a held jump right after a yellow pad: 72282 t3641 (we jump, GD does not)
   - (27448202 t2940, a ship lifted by a sinking block in ours, is solved: `GDLM_RISEUP`); a ship launched at 6.33, GD 5.467: 29416734 t8433
   - a landing on something ours misses: 93878047 t1711 (y 525), 214523 t10594 (UFO on 105); a ship stopped at y 75: 17250385 t7064
-  - a cube under the ground after a slope down: 39853981 t491, 25886024 t1990
   - main's third round's six GD plays all died. Mirage (dual roof), Not water, SAMMAN (area moves), Nullspace (pad before landing: one sighting, so `GDLM_PADFIRST=1` is off by default) and Dreams (robot
     to cube, held) are explained and in the table (`GDLM_DUAL270` ... `GDLM_ROBOTCUBE`): 182 plays, same ending 112 -> 116. Next in them: Dreams
     t5937 (a slope or moving floor going down: GD stays on it, we leave it), Not water t3881 (we take a pink orb with the ball, GD does not),
@@ -1938,6 +1937,10 @@ outputs after a physics change.
   goes with GD to its death without a parting; 25969464's first one moved from t4051 to t5709. Next to look at: 25969464 t5709 (cube, 0.57 off in x),
   113410989 t8087 (an upside-down UFO on a slope 1744 pair turned 90: GD holds it at y 600). (27483789 t2918, a cube sliding down the side of
   a slope turned 90, is solved: `GDLM_JUMPPIN`.)
+- **Fifth lot, night** (`GDLM_JUMPPIN`, `SLOPEGROUND`, `UDSTICK`, `WAVELAND`, `HALFJUMP`, `TWOSLOPES`, `SNAPOFF`; PHYSICS.md table): 3325797's second route now clears
+  in the simulation as it did in GD; 27483789 and 9229228 never part. Next to look at: 25886024's second route t13395 (an upside-down robot sliding off
+  a ceiling slope is set by ours on a thin line block at the slope's end, GD rides the slope on), 3325797 t17247 (a cube turned ship on a slope, button
+  down), 62995779 t4659, 28179535 t12292 and 27399722 t3806 (ball), 37187779 t8460 (spider), 75191065 t3951 (UFO), 28794068 t6494 (robot).
 - **GD clears since the first lot**: Like That (rated), FINAL DESTINATION and To the Grave (top 1). Clear in GD altogether: gauntlets 31, rated 8, demon ladder 4,
   top 1s 5 = 48. Six rated levels that cleared only in the simulation died there (the Dreams .. SAMMAN line above).
 - **Re-solved after the day's rules, clear in the simulation, not yet played in GD**: Fire #5 (27448202), Grave #1 (75214901), Nine Circles XII

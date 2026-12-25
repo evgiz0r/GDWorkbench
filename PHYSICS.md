@@ -2134,7 +2134,7 @@ All three runs matched the sim to under 0.5 units until these points (Stereo Mad
   default (`GDLM_LBGRACE=1` = the old rule). This is Clubstep's death.
 - A jump while standing on a rising slope leaves faster: 45 deg 11.921 (+0.741), the 2:1 slope (1339) 11.58 (+0.400), at 1x
   (stations 1, 2: the seat tick and y were already right). Landing just before the foot (3) or past the top on the plateau (4)
-  is plain 11.18. TowerOfSkill's cube stood on the slope's foot (y 47.28), so the same +0.741. The Journey's 0.5x case: +0.21
+  is plain 11.18. TowerOfSkill's cube stood on the slope's foot (y 47.28), so the same +0.741. The Journey's 0.5x case: +0.21 (its piece is scaled to a third of the rise; a real 45-degree one at 0.5x gives +0.597, 2026-12-25)
   (one sample). In lib/physics.js `SLOPE_JUMP_ADD` per speed and rise; other speeds, mini and down slopes not measured (no
   change); `GDLM_SLOPEJUMP=0` = off. Why: a quarter of the slope launch at its 0.4 floor ("A ball tapped on a slope").
 
@@ -2531,6 +2531,12 @@ behaviour) in lib/physics.js:
 | a block that comes at a player at over 1.25 a tick and then slows or stops throws him on at its own speed (4 x its step, 20 at most); touching it is enough | 13703326, 1194 and 1198 (3.75 a tick, vy -15) | `GDLM_BLOCKTHROW=0` |
 | a normal-size ball falling past the top of a rising 45-degree slope is held there a tick, then thrown off at 2.222, a level block behind that top or not (the ship's is only without one). GD is 0.03 higher from the throw on | 75214901, 5008-5010 and 5075-5077 | `GDLM_BALLTIP=0` |
 | a held jump down the steep side of a slope: while the slope falls faster than the jump carries the cube, the slope sets where he is but his own speed goes on under gravity (-10.442, then +0.215 a tick), and he leaves with that speed | 27483789, 2905-2927, a mini upside-down cube under slope 666 turned 90; he then goes with GD to its death at 13421 | `GDLM_JUMPPIN=0` |
+| a full-size cube rolling down a slope that ends at ground level goes on down its line below the ground while x - 15 + 15 tan(angle / 2) is short of the slope's end, then stands at 15 with the slope's speed for one tick | 39853981, 490-499; 25886024, 1990-1997 (both 2:1) | `GDLM_SLOPEGROUND=0` |
+| a mini upside-down cube holds on to a climbing 2:1 ceiling slope, 9 / cos(angle) under its line with vy 0, until the flat ceiling after it | 9229228, 967-973 | `GDLM_UDSTICK=0` |
+| a wave turned cube or robot by a portal, its new feet within 10 inside a block's top, stands on the block the same tick; that tick's other portals are met with the wave's small box | 152803582, 9498; 3325797, 11489 | `GDLM_WAVELAND=0` |
+| at 0.5x a full-size cube's jump off a slope takes a quarter of the launch on top as at the other speeds (45 degrees: 11.217) | 25886024, 10150 | `GDLM_HALFJUMP=0` |
+| a cube landing where two rising slopes meet stands on the higher of their lines (the next one's drawn on before its foot) and jumps by that slope | 114044570, 9328-9329 | `GDLM_TWOSLOPES=0` |
+| two blocks landed on at once: once the first one's jump snap has moved the cube clear of the other, the other is neither compared nor remembered for the next snap | 3325797, 15331 and 15444; the play then clears in the simulation as it did in GD | `GDLM_SNAPOFF=0` |
 | not a game rule but the search's: a portal whose every touching spot is deadly (behind a spike row) is a picture and may be passed | 152275089 | `GDLM_FENCED=0` |
 
 The search had to follow: how long a line has ridden a slope decides its launch, so `solveSweep` no longer merges two lines that differ only there
