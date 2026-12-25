@@ -38,9 +38,9 @@ to confirm in the editor or a lab, **?** = unknown.
 | 87 | 82 | 1 | known: multi trigger |
 | 96 | 81 | 1 | known: no glow |
 | 352 | 81 | 1 | guess: "gravity" box on (comes with 354) |
-| 354 | 76 | 1 (69), 3 (4), 2 (3) | guess: gravity after the teleport, 1 normal / 2 flip / 3 toggle |
+| 354 | 76 | 1 (69), 3 (4), 2 (3) | gravity after the teleport: 1 normal / 2 flipped / 3 toggle |
 | 507 | 58 | 1 | ? |
-| 345 | 55 | 1 | guess: a checkbox (smooth ease / static force?) -- 346 is its value |
+| 345 | 55 | 1 | static force on: the player leaves at key 346 along the way the exit faces (PHYSICS.md, `GDLM_TPEXIT`); 443 = added to the speed |
 | 20 / 61 | 45 / 6 | layers | known: editor layers |
 | 128 / 129 | 27 / 30 | 2-4 | known: scale x / y (editor size only) |
 | 24 / 25 | 25 / 21 | 5, 2 | known: z layer / z order |

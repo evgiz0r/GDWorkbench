@@ -712,7 +712,7 @@ test: `node tests/rotated.js`.
   clamped to +-70, dy per x = sin a / |cos a| -- and the gravity plays no part (the old rule was sin, times the gravity: a 45
   degree orb climbed at 35 degrees, and DOWN when upside down). A teleport's key 354 sets the gravity after the move (1 normal,
   2 flipped, 3 toggle), key 345 a static force: the velocity SET to key 346 along (portal-like exit ? 180 : 90) - the exit's
-  rotation (443: added instead; 347 redirected force not modelled; 352 / 353 are ignore X / Y). In the mains only Dash has
+  rotation, plus 180 when the exit is flipped (since 2026-12-25, `GDLM_TPEXIT`) (443: added instead; 347 redirected force not modelled; 352 / 353 are ignore X / Y). In the mains only Dash has
   either: its 747 at block 434.5 (354 = 1, force 18) turns the upside-down cube to normal gravity going up at 18, to the yellow
   orb and the -45 degree green dash orb at 444 that carries it over the wall at 453; its 2902s at 518.5 / 525.7 (354 = 1) put
   it on top of the sky ledge at y 1800 and back down onto the ship + 3x portal. Before, every sweep rose past the room into
@@ -2504,6 +2504,7 @@ behaviour) in lib/physics.js:
 | an area trigger centred on an edge or corner of the screen (key 538 = -4 bottom left, -5 left, -6 top left, -7 bottom, -8 top, -9 bottom right, -10 right, -11 top right) counts from there: 284.5 beside and 160 over / under the camera's middle at zoom 1. NOT seen in GD yet, the height is a guess | 152894176: its floor drops in at the right edge, out at the left | `GDLM_AREAEDGE=0` |
 | a solid marked Passable (key 134) is gone through from the front and from below, and stood on from the side the player falls to, like the breakable 143; before, it did not collide at all. NOT seen in GD yet: read off SAMMAN (152688999), whose ball has no other way on at x 3375 | 152688999 | `GDLM_PASSLAND=0` |
 | a platform a trigger raised keeps its rider when another trigger starts to scale or turn it (a bug of ours, not a GD fact: the rebuilt block said it stood at its built height, so the cube fell the whole raise in one tick; Leisure 149517742, tick 4611) | 149517742 | `GDLM_SCALERIDE=0` |
+| A teleport's static force (345 / 346) goes the way the EXIT faces, its flip counted: (flipped ? 180 : 0) + (a portal ? 180 : 90) - rotation. A 747's exit half has its rotation and the opposite flip; a 2902 / 3022 / 3027 takes its target object's | decompile (teleportPlayer, PlayLayer::addObject); 152750722 dies without it; no GD play yet | `GDLM_TPEXIT` |
 | not a game rule but the search's: a portal whose every touching spot is deadly (behind a spike row) is a picture and may be passed | 152275089 | `GDLM_FENCED=0` |
 
 The search had to follow: how long a line has ridden a slope decides its launch, so `solveSweep` no longer merges two lines that differ only there

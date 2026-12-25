@@ -247,4 +247,12 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 15, { 57: "5" }));
   const p = run(objs).path.filter(s => s.x > 300 && s.x < 1000); assert(p.length > 400, "rides on"); for (const s of p) near(s.y, 106, 2, "stays on top at x " + Math.round(s.x)); }
 
+{ // a teleport's force goes the way its exit faces, the flip counted: a 747 turned -90 throws up, flipped as well it throws down;
+  // a 2902 throws along its TARGET, whatever way it is turned itself (Crystal drops 152750722: the ball thrown into the spikes; GDLM_TPEXIT)
+  const vy = objs => { const p = run([...objs, o(1, 900, 1200)]).path, i = p.findIndex(s => s.y > 200); assert(i > 0, "it teleports"); return p[i].vy; };
+  const F = { 54: "400", 345: "1", 346: "6" };
+  assert(vy([o(747, 300, 20, F, { rot: -90 })]) > 5, "turned -90: up"); assert(vy([o(747, 300, 20, F, { rot: -90, flipX: true })]) < -5, "flipped too: down");
+  const to = x => [o(2902, 300, 45, { 51: "7", 345: "1", 346: "6" }), o(2064, 330, 445, { 57: "7" }, x)];
+  assert(vy(to({ rot: 90 })) > 5, "a target turned 90: up"); assert(vy(to({ rot: -90 })) < -5, "a target turned -90: down"); }
+
 console.log("ok");

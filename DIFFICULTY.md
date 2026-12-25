@@ -1878,6 +1878,9 @@ simulation only, none of these rules has been seen in GD yet; the first GD play 
   (`GDLM_AREAEDGE=0` = old; Buzz Wave 152894176 is built on it).
 - a solid marked Passable (key 134) can be stood on from the side the player falls to (`GDLM_PASSLAND=0` = old): **Dreams** 141079854
   clears (was capped at 41.1%), so does **apokalipszis** 143490003 (was 65.3%), and **SAMMAN** 152688999 (was 17.9%).
+- A platform a trigger raised keeps its rider when another trigger starts to scale it (`GDLM_SCALERIDE=0` = old; Leisure 149517742).
+- A teleport's force goes the way its exit faces, the flip counted (`GDLM_TPEXIT=0` = old). Crystal drops 152750722's 4.8% was the ball thrown
+  down into the spikes instead of up onto the platform. The other level with a 747 that has a force is CHAOTIC 151677971 (past its stop).
 - A saved clear is replayed with the portals the search excused (`excused` in the result file). The replay used to be stricter than the search and
   threw away lost in a dream's own clear for a ship portal no route comes near.
 
@@ -1889,7 +1892,7 @@ To play in GD next, in this order (they decide the new rules): Mirage 151267978,
 142831332, Honeycrisp 152275089, Nullspace 146888885, lost in a dream 146197533.
 Stops looked at and left open: LiniX Land 89.2% (was 77.5, dies on a block, search?); Leisure 26.5%: a
 ball meets a wall of blocks (x 6045, y 300-330) in groups that area scale triggers (3008) move, no line gets through (physics?); Clubslide 45.7%: ends as a mini cube at x ~10170 after the spider part,
-not looked into; Crystal drops 4.8%: an unseen killer (216, key 135) carried by group 156; Cougar Ambush 56.4%: 919 hazards moved by area triggers,
+not looked into; Cougar Ambush 56.4%: 919 hazards moved by area triggers,
 it cleared on 12-08; Rever Au Fond 7.7%.
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
