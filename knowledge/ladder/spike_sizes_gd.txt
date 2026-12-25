@@ -1,0 +1,48 @@
+Spike sizes from the real game (GD logs of the probe mod, 2026-12-25). Numbers only.
+
+3269 logs read; 129 of them are on levels that have these spikes. Left out: logs whose level file is not on this PC. Skipped: objects marked no-touch.
+
+1. HAZARDS 135 / 1711, not turned or turned by 90s, inside 2 units of a 14.1 x 20 box
+   gap = distance from the player box to the hazard box, negative = overlap in that axis. Touching needs both below 0.
+   level | tick | id | mode | alive or dead | gap x | gap y | scale
+   GDLM Acheron | 41 | 135 | cube | alive | 1.07 | 1.989 | 1 x 1
+   GDLM Acheron | 164 | 135 | cube | alive | 1.385 | 1.989 | 1 x 1
+   c13081515 | 6719 | 135 | ball | alive | -2.101 | 1.33 | 1 x 1
+   c13081515 | 6719 | 135 | ball | alive | -11.999 | 1.33 | 1 x 1
+   c393159 | 6860 | 135 | cube | alive | -12.888 | 0.175 | 1 x 1
+   c393159 | 6867 | 135 | cube | alive | -0.023 | 0.364 | 1 x 1
+   c393159 | 13306 | 135 | ball | DEAD (tick before: 1.741, 0) | 0.442 | 0 | 1 x 1
+
+2. SPIKE SLOPES 363 364 366 367 1717 1718 1723 1724 (no group)
+   d = vertical distance from the centre to the slope line, positive on the open side.
+   c = d minus the reach of the player box corner (half + half x slope): below 0 = the corner is inside the triangle.
+   Smallest c while alive, only ticks where the player box overlaps the slope box:
+   ball mini slope 0.5 | n 1 | 15.304 (c18025697 t4777)
+   ball slope 0.5 | n 1 | 3.965 (c18025697 t6770)
+   cube mini slope 0.5 | n 5 | 3.185 (c18025697 t2490), 14.56 (c18025697 t439), 17.804 (c18025697 t2413), 21.924 (c18025697 t2413)
+   cube mini slope 1 | n 1 | 3.864 (c18025697 t1675)
+   cube slope 0.5 | n 1 | 24.562 (c18025697 t6340)
+   cube slope 1 | n 1 | 12.327 (c23262780 t223)
+   ship mini slope 0.5 | n 1 | 28.959 (c25706351 t6607)
+   ship mini slope 1 | n 4 | 19.419 (Theory of Everything 2 t9000), 19.781 (Theory of Everything 2 t9008), 21.932 (Theory of Everything 2 t8987), 28.924 (Theory of Everything 2 t9031)
+   ship slope 0.5 | n 16 | 5.764 (Theory of Everything 2 t17810), 5.996 (Blast Processing t18126), 15.083 (c25706351 t6819), 15.541 (c25706351 t6803)
+   ship slope 1 | n 8 | 7.278 (Blast Processing t18133), 16.315 (Blast Processing t18275), 16.754 (Hexagon Force t8795), 17.74 (Blast Processing t17989)
+   ship slope 2 | n 3 | 15.705 (Blast Processing t18156), 28.259 (Blast Processing t17977), 49.008 (Blast Processing t18169)
+   ufo mini slope 0.5 | n 1 | 27.641 (Hexagon Force t12447)
+   ufo mini slope 1 | n 6 | 11.777 (Theory of Everything 2 t5957), 13.866 (Theory of Everything 2 t6080), 17.234 (Theory of Everything 2 t5874), 18.731 (Theory of Everything 2 t5888)
+   ufo slope 1 | n 27 | 0.827 (c3013070 t3789), 3.229 (Theory of Everything 2 t3825), 4.695 (Theory of Everything 2 t4052), 7.054 (Theory of Everything 2 t4055)
+   wave slope 0.5 | n 1 | 13.238 (c3325797 t10181)
+   wave slope 1 | n 58 | 2.703 (c23262780 t2137), 3.372 (c23262780 t1919), 4.561 (c23262780 t2161), 8.158 (c23262780 t2209)
+
+   Deaths near a slope: level | tick | id turned | mode mini gravity speed vy | killer GD names | per tick: d, c; then left and right edge against the box
+   Theory of Everything 2 | 9318 | 366 turned 0 | ship 1 1 0.9 1.029 | -1 | 7.012, -10.988 > 5.991, -12.009 > 4.948, -13.052 > 3.881, -14.119 | left -13.725 right -25.725
+   Theory of Everything 2 | 8834 | 366 turned 0 | ship 0 0 0.9 3.334 | -1 | 27.195, -2.805 > 26.609, -3.391 > 26.042, -3.958 > 25.494, -4.506 | left 20.667 right 20.667
+   Theory of Everything 2 | 8834 | 366 turned 0 | ship 0 0 0.9 3.334 | -1 | 27.195, -2.805 > 26.609, -3.391 > 26.042, -3.958 > 25.494, -4.506 | left -9.333 right -9.333
+   Theory of Everything 2 | 9354 | 366 turned 0 | ship 1 1 0.9 -2.587 | -1 | 23.636, 5.636 > 21.801, 3.801 > 19.944, 1.944 > 18.064, 0.064 | left 3.55 right -8.45
+   Theory of Everything 2 | 3815 | 366 turned 270 | ufo 0 1 0.7 4.051 | -1 | 32.121, 2.121 > 30.201, 0.201 > 28.263, -1.737 > 26.305, -3.695 | left -2.576 right -2.576
+   Theory of Everything 2 | 3815 | 366 turned 270 | ufo 0 1 0.7 4.051 | -1 | 28.263, -1.737 > 26.305, -3.695 | left 27.424 right 27.424
+   Hexagon Force | 11343 | 367 turned 0 | ufo 1 0 0.9 -7.529 | -1 | 23.231, 9.731 > 20.888, 7.388 > 18.545, 5.045 > 16.201, 2.701 | left -7.809 right -49.809
+   c23262780 | 2352 | 363 turned 270 | wave 0 0 1.3 7.8 | -1 | 25.893, 15.893 > 21.993, 11.993 > 18.092, 8.092 > 14.192, 4.192 | left 1.79 right -18.21
+
+   -1 = GD names no object for the death, so the slope is only the nearest candidate.
+   c8660411 (slopes back to back) is left out of the alive list: its cubes stand on the solid backs.
