@@ -400,4 +400,53 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     for (let k = 225; k < 330 && p[k]; k++) if (p[k].vy > 1 && p[k - 1].vy > 1 && p[k].y - p[k - 1].y - p[k].vy * 0.225 > 1) { n++; break; } } return n; };
   assert.equal(lifted([], true), 0, "a still block lifts nobody"); assert(lifted([], false) > 0, "the cube is lifted"); assert(lifted([o(745, 100, 45)], false) > 0, "the robot is lifted"); }
 
+{ // a held jump down the steep side of a slope: the slope sets his height, his own speed goes on under gravity (27483789, 2905; GDLM_JUMPPIN=0 = the slope's speed)
+  const S = []; for (let k = 0; k < 4; k++) S.push(o(666, 345 + 30 * k, 345 - 60 * k, {}, { rot: 90, flipX: true, flipY: true }), o(1, 345 + 30 * k, 405 - 60 * k), o(1, 345 + 30 * k, 435 - 60 * k));
+  let pinned = 0;
+  for (let x = 190; x < 290; x += 6) { const p = run([o(202, 60, 45), o(101, 100, 45), o(11, x, 45), o(1, 3000, 900)].concat(S), tap(60, 2000)).path;
+    for (let k = 1; k + 5 < p.length; k++) if (p[k].grav === -1 && p[k].vy < -8 && p[k - 1].vy > -1 && Math.abs(p[k + 4].y - p[k].y + 4 * 3.2286) < 0.02) {
+      near(p[k + 4].vy - p[k].vy, 0.86, 0.01, "gravity goes on"); pinned++; break; } }
+  assert(pinned > 0, "a cube slid down the steep side");
+}
+
+{ // a cube rolling down a slope onto the ground goes on down its line, then stands up on it (39853981, 490-498; GDLM_SLOPEGROUND=0 = the ground stops it at once)
+  let seen = 0; const end = 420;
+  for (let k = 170; k < 205; k += 5) { const p = run([o(1, 345, 15), o(666, 390, 15, {}, { flipX: true })], tap(k)).path, i = p.findIndex(q => q.x > end - 8);
+    if (i < 0 || !(p[i].y > 15.5 && p[i].y < 25 && p[i].vy < -2)) continue;   // on the slope's line
+    const low = p.filter(q => q.y < 14.99 && q.x > end - 5), up = p.find(q => q.x > end + 11.46); seen++;
+    assert(low.length >= 4, "it goes below the ground: " + low.length);
+    near(low[low.length - 1].x, end + 11.46 - 0.65, 0.66, "until the foot point is past the end"); near(up.y, 15, 0.001, "then up on the ground"); near(up.vy, -2.597, 0.002, "with the slope's speed for a tick"); }
+  assert(seen > 0, "the cube rode down the slope");
+}
+
+{ // a mini upside-down cube holds on to a ceiling slope that climbs away over it, up to the level ceiling (9229228; GDLM_UDSTICK=0 = it lets go)
+  const objs = [o(101, 60, 45), o(11, 120, 45), o(1339, 360, 165, {}, { flipX: true, flipY: true }), o(1339, 420, 195, {}, { flipX: true, flipY: true })];
+  for (let x = 105; x < 330; x += 30) objs.push(o(1, x, 165)); for (let x = 465; x < 900; x += 30) objs.push(o(1, x, 225));
+  const p = run(objs).path, on = p.filter(s => s.x > 384 && s.x < 446); assert(on.length > 10, "it gets there");
+  for (const s of on) near(s.y, 150 + (s.x - 330) / 2 - 9 * Math.hypot(1, 0.5), 0.05, "on the slope's line at x " + s.x.toFixed(1)); }
+
+{ // a wave that turns into a cube with its new feet in a block's top stands on it the same tick (152803582, 9498; 3325797, 11489; GDLM_WAVELAND=0 = a tick later)
+  let stood = 0;
+  for (let k = 0; k < 40; k++) { const objs = [o(660, 60, 45), o(12, 370 + 2 * k, 60)]; for (let x = 315; x < 900; x += 30) objs.push(o(1, x, 15));
+    const p = run(objs, tap(60, 135)).path, i = p.findIndex((s, j) => j > 90 && s.mode === "cube" && p[j - 1].mode === "wave"); if (i < 0 || p[i].dead) continue;
+    if (p[i - 1].y < 44 && p[i - 1].y > 36 && p[i].y - p[i - 1].y > -1.5 && p[i - 1].vy < 0) { near(p[i].y, 45, 1e-6, "stands on the block"); assert(p[i].grounded && p[i].vy === 0, "landed"); stood++; } }
+  assert(stood > 0, "a wave met the portal just over the block"); }
+
+{ // at 0.5x a jump off a slope takes a quarter of the slope's launch on top as at every speed (25886024, 10150: 11.217 off 45 degrees; GDLM_HALFJUMP=0 = +0.21)
+  const objs = [o(200, 60, 45), o(1338, 405, 15), o(1338, 435, 45), o(1338, 465, 75)]; let n = 0;
+  for (let k = 350; k < 380; k++) { const p = run(objs, tap(k, 5)).path, i = p.findIndex((s, j) => j && s.vy > 5); if (i > 0 && p[i - 1].onSlope && p[i - 1].slT <= 1) { near(p[i].vy, 11.217 - 0.212, 0.003, "the jump, a tick of gravity gone"); n++; } }
+  assert(n > 0, "it jumped off the slope"); }
+
+{ // where two rising slopes meet, a cube landing on the first is put on the higher of their lines and jumps by that slope (114044570, 9328; GDLM_TWOSLOPES=0 = by the first)
+  const objs = [o(1338, 405, 15), o(1339, 450, 45), o(1, 435, 15), o(1, 465, 15)], p = run(objs, tap(113, 2000)).path, i = p.findIndex(s => s.onSlope);
+  near(p[i].x, 405.05, 0.01, "lands on the steep one"); near(p[i].y, 30 + (p[i].x - 420) / 2 + 7.5 * Math.sqrt(5), 0.01, "on the gentle one's line drawn on before its foot");
+  near(p[i + 1].vy, 11.58, 0.002, "jumps by the gentle one"); }
+
+{ // two blocks landed on at once: the one the jump snap has moved him off is not the one remembered for the next snap (3325797, 15331 and 15444; GDLM_SNAPOFF=0 = it is)
+  const objs = [o(200, 30, 45), o(747, 90, 45, { 54: "345" })]; for (let x = 15; x < 470; x += 30) objs.push(o(1, x, 345));
+  for (let c = 0; c < 8; c++) objs.push(o(1, 525 + 90 * c, 315 - 30 * c), o(1, 555 + 90 * c, 315 - 30 * c));
+  const p = run(objs, tap(188, 2000)).path, at = y => p.findIndex((s, i) => i > 188 && s.grounded && !p[i - 1].grounded && s.y === y), a = at(315), b = at(285);
+  near(p[a].x - p[a - 1].x, 2.047, 0.01, "the first landing is snapped a unit on"); near(p[a].x, 645.898, 0.01, "off the block at 615");
+  assert.equal(p[a].snapCx, 645, "the block under him is remembered"); near(p[b].x - p[b - 1].x, 1.047, 0.01, "the next landing is not snapped"); }
+
 console.log("ok");
