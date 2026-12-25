@@ -1947,6 +1947,7 @@ outputs after a physics change.
 - **Two more routes followed to the end** (`GDLM_LOWLAND`, `NAJEDGE`, `TURNTOUCH`, `SINKSLOPE`; PHYSICS.md table): 151575889's first route never parts and dies on
   GD's tick, 152803582's second never parts. 35 of the recorded plays kept in the cloud now have no parting at all.
 - `GDLM_UFORIDE`: the UFO's speed on a floor slope is the ship's (75191065).
+- `GDLM_HEADPUSH`: a ball flying up past a floor slope's foot is lifted out of it (28179535 now matches GD from start to end).
 - **Open, read off 137706235 (ticks 5633-5757)**: GD's floor of a flying band is not there at once, it slides in. The floor starts about 22 under its
   place when the cube becomes a ship and eases in over 0.5 s (what is left goes as (1 - u)^2; the ship lies on it with its fall speed still
   growing); the start is about the bottom of the view then. So a flyer that reaches the band's floor or roof in the first half second is up to a

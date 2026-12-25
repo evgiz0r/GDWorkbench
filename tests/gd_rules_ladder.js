@@ -488,4 +488,10 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const flap = run([...objs, o(1, 285, 15)], tap(170, 120)).path, i = flap.findIndex((s, k) => k > 175 && s.onSlope), let0 = flap.findIndex((s, k) => k > 292 && s.onSlope && s.vy === 0);
   assert(i > 0 && i < 270, "comes down on it with the button down"); assert.equal(flap[i + 3].vy, 2, "held"); assert(let0 > 0, "let go"); near(flap[i + 3].y - flap[i + 2].y, flap[i + 3].x - flap[i + 2].x, 0.01, "on its line"); }
 
+{ // an upside-down mini ball flying up past the foot of a rising floor slope is lifted out of it and flies on (28179535, 12292; GDLM_HEADPUSH=0 = it goes by)
+  const objs = [o(200, 30, 45), o(101, 60, 45), o(47, 90, 45), o(11, 200, 45)], free = run(objs).path.find(s => s.grav === -1 && s.y > 120), foot = free.x + 8.5, y0 = Math.ceil(free.y - 3);
+  const p = run([...objs, o(1338, foot + 15, y0 + 15)]).path, i = p.findIndex((s, k) => k > 100 && s.grav === -1 && s.y - p[k - 1].y > s.vy * 0.225 + 0.05);
+  assert(i > 0, "lifted"); const s = p[i]; near(s.y, y0 + (s.x - foot) + 9 * Math.SQRT2, 0.001, "onto the line carried on past the foot");
+  assert(s.x < foot && !s.grounded, "before the foot"); near(p[i + 1].y - s.y, p[i + 1].vy * 0.225, 0.001, "and flies on"); }
+
 console.log("ok");
