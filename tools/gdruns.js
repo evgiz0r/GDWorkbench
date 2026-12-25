@@ -86,6 +86,21 @@ function partings(sim, run, jump = 0.3, all = false) {
   return out;
 }
 
+// a gap that GROWS slowly: `partings` compares each tick with the one before, so a speed a little wrong (0.2 units a tick) never shows
+// there (Bonus #4 28270854, 2026-12-25: "no parting" with the robot 13 units off when GD died). The first tick from which the two are
+// more than `jump` apart for 5 ticks running, and the largest such gap; null = they really are together all the way.
+function drift(sim, run, jump = 0.3) {
+  let n = 0, first = null, max = 0, low = Infinity;
+  for (let t = 1; t < run.rows.length; t++) {
+    const d = gapAt(sim, run, t); if (!d) continue;
+    const g = Math.max(Math.abs(d[0]), Math.abs(d[1]));
+    if (g <= jump) { n = 0; low = Infinity; continue; }
+    low = Math.min(low, g);
+    if (++n >= 5) { if (first === null) first = t - 4; max = Math.max(max, n === 5 ? low : g); }
+  }
+  return first === null ? null : { t: first, max };
+}
+
 const show = (p, [x, y] = [p.x, p.y]) => `${x.toFixed(2).padStart(9)} ${y.toFixed(3).padStart(8)} ${String(+p.vy.toFixed(3)).padStart(7)} ${p.mode}${p.grav < 0 ? "^" : ""}${p.mini ? " mini" : ""}`;
 const showSim = p => show(p, GD.worldXY(p));
 
@@ -94,7 +109,7 @@ function compare(n) {
   return { run, w, sim };
 }
 
-module.exports = { list, ladder, load, world, compare, partings, partings2 };
+module.exports = { list, ladder, load, world, compare, partings, partings2, drift };
 
 if (require.main === module) {
   const A = process.argv.slice(2), opt = k => { const i = A.indexOf("--" + k); return i < 0 ? undefined : A[i + 1]; };
@@ -107,9 +122,9 @@ if (require.main === module) {
       for (let t = a; t <= b; t++) { const p = sim.path[t], g = run.rows[t]; console.log(`${t} ${g && g.held ? "#" : "."} | ${p ? showSim(p) + (p.act ? " (" + p.act + ")" : "") + (p.dead ? " DEAD " + p.why : "") : "-"} | ${g ? show(g) : "-"}`); }
       continue;
     }
-    const P = partings(sim, run, +(opt("jump") || 0.3), A.includes("--all")), f = P[0];
+    const P = partings(sim, run, +(opt("jump") || 0.3), A.includes("--all")), f = P[0], D = f ? null : drift(sim, run, +(opt("jump") || 0.3));
     console.log(`${two(n)}  game ${run.outcome}${run.outcome === "died" ? " " + run.tick : ""}, sim ${sim.dead ? "dies " + (sim.path.length - 1) : "clears"}; `
-      + (f ? `${P.length} partings, first at tick ${f.t} (block ${(f.gd.x / 30).toFixed(1)}, ${f.gd.mode}): ${f.dx.toFixed(2)}, ${f.dy.toFixed(2)}` : "no parting"));
+      + (f ? `${P.length} partings, first at tick ${f.t} (block ${(f.gd.x / 30).toFixed(1)}, ${f.gd.mode}): ${f.dx.toFixed(2)}, ${f.dy.toFixed(2)}` : D ? `no parting, but drifts from tick ${D.t} up to ${D.max.toFixed(1)}` : "no parting"));
     const Q = partings2(sim, run, +(opt("jump") || 0.3), A.includes("--all"));
     if (run.rows2) console.log(`    second player: ${Q.length ? `${Q.length} partings, first at tick ${Q[0].t}` : "no parting"}`);
     if (A.includes("--all")) for (const p of P.concat(Q)) console.log(`   ${p.t}  sim ${showSim(p.sim)} | game ${show(p.gd)}`);

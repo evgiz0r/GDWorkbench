@@ -1878,6 +1878,17 @@ simulation only, none of these rules has been seen in GD yet; the first GD play 
   (`GDLM_AREAEDGE=0` = old; Buzz Wave 152894176 is built on it).
 - a solid marked Passable (key 134) can be stood on from the side the player falls to (`GDLM_PASSLAND=0` = old): **Dreams** 141079854
   clears (was capped at 41.1%), so does **apokalipszis** 143490003 (was 65.3%), and **SAMMAN** 152688999 (was 17.9%).
+- A platform a trigger raised keeps its rider when another trigger starts to scale it (`GDLM_SCALERIDE=0` = old; Leisure 149517742).
+- A teleport's force goes the way its exit faces, the flip counted (`GDLM_TPEXIT=0` = old). Crystal drops 152750722's 4.8% was the ball thrown
+  down into the spikes instead of up onto the platform. The other level with a 747 that has a force is CHAOTIC 151677971 (past its stop).
+- Levels made with "dynamic level height" (kA37, most of the 2.2 ones) are cut into cells 100 high too (`GDLM_YSEC=0` = off), and a wave asks a
+  turned portal with its plain box first (`GDLM_WAVEPBOX=0`). Still open: a spider teleports on the press's own tick in GD, one before the sim
+  (152430888 dies at 10304 in the sim, GD went on to 17554; PHYSICS.md "Seventh GD replay").
+- Three levels whose repaired route still died in GD on the same tick, each with its cause: **Fire #5** 27448202 (a ship was lifted onto a block that
+  was sinking, `GDLM_RISEUP`), **Nine Circles XII** 13703326 (a fast block throws the player, `GDLM_BLOCKTHROW`), **Grave #1** 75214901 (a ball is thrown
+  off a slope's top, `GDLM_BALLTIP`). The sim now dies there within a tick of GD; all three need a new route.
+- **Leisure** 149517742: 71.5% (was 26.5), capped at 15 min at block 542. **Crystal drops** 152750722: 45.1% (was 4.8), block 402.9. Both "search?".
+- To confirm on the PC (cloud has no main levels): `node tests/dash_teleport.js` (`GDLM_TPEXIT`) and Fingerdash tick 18160, `node tools/gdruns.js 21` (`GDLM_RISEUP`).
 - A saved clear is replayed with the portals the search excused (`excused` in the result file). The replay used to be stricter than the search and
   threw away lost in a dream's own clear for a ship portal no route comes near.
 
@@ -1889,8 +1900,41 @@ To play in GD next, in this order (they decide the new rules): Mirage 151267978,
 142831332, Honeycrisp 152275089, Nullspace 146888885, lost in a dream 146197533.
 Stops looked at and left open: LiniX Land 89.2% (was 77.5, dies on a block, search?); Leisure 26.5%: a
 ball meets a wall of blocks (x 6045, y 300-330) in groups that area scale triggers (3008) move, no line gets through (physics?); Clubslide 45.7%: ends as a mini cube at x ~10170 after the spider part,
-not looked into; Crystal drops 4.8%: an unseen killer (216, key 135) carried by group 156; Cougar Ambush 56.4%: 919 hazards moved by area triggers,
+not looked into; Cougar Ambush 56.4%: 919 hazards moved by area triggers,
 it cleared on 12-08; Rever Au Fond 7.7%.
+
+### Run 14: every saved clear replayed, mended and played in GD (2026-12-25, PC)
+
+Everything is streamed to `local/ladder/run14/` on the PC (local only). The way, each a tool:
+1. `tools/ladderreplay.js` replays every saved clear on today's physics and counts per list (clean = it finishes and takes every portal);
+2. `tools/laddermend.js` mends the dead ones, 15 min a level; 3. `tools/ladderplay.js` plays each clean clear once in GD;
+4. `tools/ladderbatch.sh` does solve, replay and GD play group by group for levels never solved; `tools/gdruns_cmp.js` compares two `gdruns.js --ladder`
+outputs after a physics change.
+
+- **Replay, before main's ten rules of the same day**: 163 levels with a route; 59 died, 32 of them mended. Clean in the simulation then: gauntlets 58 of 225,
+  rated 20 of 57, demon ladder 7 of 16, top 1s 7 of 44.
+- **GD, 82 clears played once: 45 clear, 37 die.** Clear in GD altogether: gauntlets 31, rated 7, demon ladder 4, top 1s 3.
+- **Three rules from those plays** (PHYSICS.md table: `GDLM_BALLKEEP`, `GDLM_ROBOTSLOPE`, `GDLM_GROWSHIP`), on 182 plays: same ending 104 -> 110, never
+  parting 63 -> 68, none worse. Never parting still counts slow drifts: `gdruns.js` now says "drifts from tick T" for those.
+- **Open, with the tick to look at** (game, not search; one or two sightings each, not coded):
+  - turned portals (3013070, a wave, is solved by `GDLM_WAVEPBOX`): most were the player's own spin (fixed the same evening, `GDLM_SPINKEEP`, `GDLM_LEVEL0`: 182 plays, same ending 110 -> 112).
+    Left: the UFO tilts up to ~9 degrees in GD and is upright in ours (57066554 t4361, 7485599 t5687; no formula found, the log has every tick), and a
+    ball's spin off by a constant in 4259126 (t7627)
+  - a blue pad's throw: 68048356 t3263 (13703326 t1194 was a block that throws, solved: `GDLM_BLOCKTHROW`)
+  - a held jump right after a yellow pad: 72282 t3641 (we jump, GD does not)
+  - (27448202 t2940, a ship lifted by a sinking block in ours, is solved: `GDLM_RISEUP`); a ship launched at 6.33, GD 5.467: 29416734 t8433
+  - a landing on something ours misses: 93878047 t1711 (y 525), 214523 t10594 (UFO on 105); a ship stopped at y 75: 17250385 t7064
+  - a cube under the ground after a slope down: 39853981 t491, 25886024 t1990
+  - from the first GD plays of main's third round (none of the six clears): Dreams t2341 (robot to cube portal on the ground, button held: GD jumps a
+    tick sooner), Not water t2103 (a rising cube snapped up onto a moving block), Mirage t8081 (our mini ball flips, GD's does not; its spider orbs
+    before that go as `GDLM_SPIDERARROW` says), Nullspace t13016 (GD takes the pink pad, we land on the slab beside it first), apokalipszis t9758 (force
+    block 2069 takes the cube to -16.8, we stop at -15), SAMMAN t883 (a moving block 0.35 off)
+  - growing on a surface, ball and robot: GD lifts them the same tick in some plays and a tick later in others (28179535 t14163, 213862 t9997 late)
+- **Re-solved after the day's rules, clear in the simulation, not yet played in GD**: Fire #5 (27448202), Grave #1 (75214901), Nine Circles XII
+  (13703326), Magic #2 (Aquarius).
+- **A portal stretched tall only works near its middle** (`GDLM_YSEC`): GDLM 113's old RainbowRoad build has a size portal 2.8 times as tall as normal
+  (block 568.5), and its wave rolls along the floor two height cells under the portal's centre, so by GD's rule it stays small and dies at block 583. Of our
+  108 levels only that one (and its bare twin) loses its route. Stack portals instead of stretching them. Not checked in GD on this level.
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 

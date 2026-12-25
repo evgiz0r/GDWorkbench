@@ -28,8 +28,8 @@ ok(flat !== null && Math.abs(flat) < 0.01, `a level orb dashes level (dy/dx ${fl
 ok(steep !== null && Math.abs(steep - Math.tan(70 * Math.PI / 180)) < 0.05, `an -80 degree orb is held to 70 degrees (dy/dx ${steep && steep.toFixed(3)})`);
 
 // an upside-down cube rising into a 747 turned 90 with 354 = 1 and a static force 18 (Dash's at block 434.5): normal
-// gravity after, and going up at 18
-{ const objs = [{ id: 747, x: 300, y: 300, rot: 90, props: { "6": "90", "54": "-200", "354": "1", "345": "1", "346": "18" } }, { id: 1, x: 3000, y: 2000, props: {} }];
+// gravity after, and going up at 18 (flipped in x: turned 90 without the flip the exit points down)
+{ const objs = [{ id: 747, x: 300, y: 300, rot: 90, flipX: true, props: { "4": "1", "6": "90", "54": "-200", "354": "1", "345": "1", "346": "18" } }, { id: 1, x: 3000, y: 2000, props: {} }];
   const w = GD.makeWorld(objs, "kA4,0"), s = GD.startState(w);
   s.y = 300; s.grav = -1; s.grounded = false; s.vy = 0;
   let after = null;

@@ -712,7 +712,7 @@ test: `node tests/rotated.js`.
   clamped to +-70, dy per x = sin a / |cos a| -- and the gravity plays no part (the old rule was sin, times the gravity: a 45
   degree orb climbed at 35 degrees, and DOWN when upside down). A teleport's key 354 sets the gravity after the move (1 normal,
   2 flipped, 3 toggle), key 345 a static force: the velocity SET to key 346 along (portal-like exit ? 180 : 90) - the exit's
-  rotation (443: added instead; 347 redirected force not modelled; 352 / 353 are ignore X / Y). In the mains only Dash has
+  rotation, plus 180 when the exit is flipped (since 2026-12-25, `GDLM_TPEXIT`) (443: added instead; 347 redirected force not modelled; 352 / 353 are ignore X / Y). In the mains only Dash has
   either: its 747 at block 434.5 (354 = 1, force 18) turns the upside-down cube to normal gravity going up at 18, to the yellow
   orb and the -45 degree green dash orb at 444 that carries it over the wall at 453; its 2902s at 518.5 / 525.7 (354 = 1) put
   it on top of the sky ledge at y 1800 and back down onto the ship + 3x portal. Before, every sweep rose past the room into
@@ -2256,6 +2256,9 @@ the sixth's 6832: a new route), Fingerdash 17253 (sixth: 19735). Rules:
 - Sending spider-teleport presses a tick later (sixth replay) killed Fingerdash at 17253: the route's last teleport there
   needs GD's early one. Playback sends every press as planned again (`GDLM_SPIDERPLAY=1` = the shift). Open: the sim should
   teleport the spider on the tick GD does (a look-ahead at the next tick's press), so routes are planned with GD's timing.
+  Seen again 2026-12-25: 152430888, tick 10304: GD's spider is already gone when the wall 0.1 ahead is asked, the sim's dies there. Every
+  spider press in the ladder plays checked (28794068, 37187779, 151575889, 152430888) is that one tick apart, and nothing else differs. A fix goes in
+  `run()` AND its copy in lib/runcache.js.
 
 ## A cube's head in a ceiling slope (the full Hellgate in GD, 2026-12-23)
 
@@ -2441,7 +2444,7 @@ behaviour) in lib/physics.js:
 | the MINI wave's turned square against a turned portal is 2.952 | Fingerdash 15411 | `GDLM_WAVEPKM=3` |
 | on a tick the mode changes, the other portals are tested with the box of the old mode and of the new one, either touches | Fingerdash 17545, Geometrical Dominator 19321, Deadlocked 4283 | `GDLM_PORTALMODE=old` |
 | a block a trigger moves down onto a flyer (not the wave) already falling away pushes it along, at 1 a tick or more | Fingerdash 18067 | `GDLM_CEILPUSH=0` |
-| a rising flyer whose feet are within 6 under the top of a block a trigger moves is lifted onto it, its speed kept | Fingerdash 18160 | `GDLM_RISESNAP=0` |
+| a rising flyer whose feet are within 6 under the top of a block a trigger moves is lifted onto it, its speed kept, but not when the block sinks 0.2 a tick or more (it sank 0.26 in GD and did not lift; the cut is a guess) | Fingerdash 18160; 27448202 2940 | `GDLM_RISESNAP=0`; `GDLM_RISEUP=0` = whichever way the block goes |
 | the ball rolls, and meets a turned portal with its box turned that far: 2.5 degrees a tick on the ground at 1x, 3.11 at 2x, clockwise upright and the other way upside down; after a gravity change 1 / sqrt 2 of that until it lands; a player made a ball in the air does not turn until he lands. Mini 1.25 times, fitted on one crossing | Vertical Collab 2 (152895958) and WORLDWIDE (145352194), 2621 of 2623 ticks (`knowledge/labs/ball_spin_run13.txt.gz`); mini: Deadlocked 8997 | `GDLM_BALLSPIN=0`, `GDLM_BALLPORTAL=old` |
 | a press inside a toggle orb (1594) goes to it first; a fresh press in a level with header kA40 off is spent there, so the dash orb under it does nothing. With kA40 on, or on a button already held, the other orb is taken too, also when it is reached a tick or more later (`GDLM_TOGGLEKEEP=0` = the hold is spent; Dash 9966-9967) (PlayerObject::pushButton; three runs, a lab would settle it); a UFO's press goes on to the other orb with kA40 off too (75191065 3841, one press; `GDLM_UFOTOGGLE=0`) | Dash 10001 (spent); Cosmic Harmony 152755949, 1308 and Dash's full clear (both taken) | `GDLM_CUSTOMFIRST=1` (always spent), `=0` (one orb a press, as listed) |
 | the 0.5x speed portal is 35 wide, not 34 | Lava #2: 34.54 at least, Fire #3 10710: 35.08 at most; Ice #3 25969464 then dies on GD's tick 1719 | lib/objects.js 200 |
@@ -2454,6 +2457,9 @@ behaviour) in lib/physics.js:
 | a cube that falls through the line of a falling slope lands on the slope, not on the last bit of a thin line that ends at the slope's top; one that walks along the line stays on it | Hexagon Force 5890 (walking: 7061) | `GDLM_FALLSLOPE=0` |
 | a ship's box turns towards its flight by 0.0375 of the difference a tick, at every speed and size (measured on 18,000 ticks of the ladder plays; 0.025 was a fit on four ticks); a turned portal is touched by that box | Geometrical Dominator 13903, Magic #2 (29416734) 7893, Submerged (57871639) 5211 | `GDLM_SHIPTURN=1` |
 | a wave's square turns the same way, 0.0625 a tick, a mini one 0.1 (4,000 ticks); with that its plain halves 5 and 3 fit every turned portal | Deadlocked 4282, Fingerdash 14937, 15411 | `GDLM_WAVETURN=0` |
+| the green gravity portal (2926) is 23.8 wide, not 25; the spider pad (3005) 29 x 10.5, not 25 x 6 | 152765343 t814 and t1576, 152343286 t8662 and t8681; 114044570 t7247, 152343286 t8513, 152430888 t8683 | sizes in `lib/objects.js`, no switch |
+| the wave's plain box, not the wider one round its turned square, is the first thing a turned portal asks | 3013070, tick 12188 (a normal gravity portal turned 1 degree: 2 ticks later than the sim had it) | `GDLM_WAVEPBOX=0` |
+| a level with "dynamic level height" on (header kA37) is cut into cells 100 high as well: an object counts only while the player is in its cell or the one above / below, and a tick's walk goes column by column, then up; a spider's teleport search still sees every height | 152430888, 8389 (spider and 0.5x portals at the exit of a teleport 900 up wait a tick); 152343286 dies on GD's tick 8104 with it (was 8107) | `GDLM_YSEC=0` |
 | a wave takes an orb on a press inside it, never on a button already held; the hold stays good for the next mode | Crystal #4 (36301959) 9188-9205 | `GDLM_WAVEBUFFER=1` |
 | a ship the same: no orb on a button already held | Blissful Anguish (150410719) 3362-3399, Golden Haze (151575889) 6049; tools/heldorbs.js over 2342 logs found no ship or wave that took one, and every cube, ball and robot with an unused hold did | `GDLM_SHIPBUFFER=1` |
 | a block an AREA move (3006) raised does not lift a rising flyer onto its top; one a move trigger raised does | 500 Cigarettes (137706235) 6404, 7552, The Other Side 7848 | `GDLM_AREAPUSH=1` |
@@ -2481,6 +2487,11 @@ behaviour) in lib/physics.js:
 | a spider riding a slope into a teleport portal comes out at vy 0; other modes unmeasured | 28794068 4435 | `GDLM_TPSLOPE=0` |
 | an upright ball falling beside a falling ceiling slope is pushed down along it, 15 / cos(angle) under its line, and keeps its own speed | 114044570 4429-4432 (2:1) | `GDLM_BALLDOWN=0` |
 | an upside-down robot rides and leaves ceiling slopes on its foot point, as the spider | 28794068 6488; 25886024 9717-9731 (off a slope's end, then a jump, exact) | `GDLM_UDROBOT=0` |
+| a press let go in the tick before the ball lands is no tap, it rolls on (the orb's one tick of grace does not count, as for the spider and the UFO) | 76000416 20105, 341613 16961 | `GDLM_BALLKEEP=1` = it flips |
+| a robot's jump off a rising slope takes a quarter of the slope's launch on top, not halved with the jump (6.593 and 6.642, a flat one is 5.59) | 27929950 6400, 28270854 2240 | `GDLM_ROBOTSLOPE=0` |
+| a ship resting on a floor that grows is stood up in that tick too, also in the tick it lands | 75379535 19945, 76661488 11514 | `GDLM_GROWSHIP=0` = 6 deep in the floor |
+| the spin is set when it starts: a cube that changes size in the air keeps the spin it had; thrown off a rising slope it turns backwards at half speed (13 of 13); a ball thrown by a pad keeps its ground roll, by an orb it turns the other way at 1 / sqrt 2 of it; on a slope the ball rolls 1 / cos(angle) as fast | every air tick of 82 plays, the turn the probe logs (`rot`): wrong ticks 11,141 -> 1,908 | `GDLM_SPINKEEP=0` |
+| a ship, wave or UFO that becomes a cube or ball starts level, a ball that becomes a cube at 0 (180 upside down), a cube keeps its turn into the ball. With the row above, turned gravity portals act on GD's tick (27399722, 27732941) | 158 mode portals in the same plays | `GDLM_LEVEL0=0` |
 | two thin lines stacked closer than 10 units: a cube that lands on the lower one is lifted to the upper one the same tick | 151071450, 3555 | `GDLM_STACKLAND=0` |
 | a cube turned by a pad right under a ceiling stands on it the same tick | 151071450, 1053 | `GDLM_PADFLIPLAND=0` |
 | an orb turns the spin a tick after it turns the speed (120 of 124; Dash's yellow orb at 9871 did both at once); a pad does both at once | every Run 13 play with rotations | `GDLM_AIRSPIN=0` |
@@ -2502,7 +2513,11 @@ behaviour) in lib/physics.js:
 | an H block touched on the same tick as its block already saves the head | 152755949, tick 2964 | `GDLM_HARMNOW=0` |
 | a spider orb or pad sends the player the way its arrow points (up, or down when it is turned 180 or flipped with key 5), whatever his gravity. NOT seen in GD yet: read from three levels that cannot be played otherwise | 151267978 tick 7215, 142831332 block 166, 151872047 block 483 | `GDLM_SPIDERARROW=0` |
 | an area trigger centred on an edge or corner of the screen (key 538 = -4 bottom left, -5 left, -6 top left, -7 bottom, -8 top, -9 bottom right, -10 right, -11 top right) counts from there: 284.5 beside and 160 over / under the camera's middle at zoom 1. NOT seen in GD yet, the height is a guess | 152894176: its floor drops in at the right edge, out at the left | `GDLM_AREAEDGE=0` |
-| a solid marked Passable (key 134) is gone through from the front and from below, and stood on from the side the player falls to, like the breakable 143; before, it did not collide at all. NOT seen in GD yet: read off SAMMAN (152688999), whose ball has no other way on at x 3375 | `GDLM_PASSLAND=0` |
+| a solid marked Passable (key 134) is gone through from the front and from below, and stood on from the side the player falls to, like the breakable 143; before, it did not collide at all. NOT seen in GD yet: read off SAMMAN (152688999), whose ball has no other way on at x 3375 | 152688999 | `GDLM_PASSLAND=0` |
+| a platform a trigger raised keeps its rider when another trigger starts to scale or turn it (a bug of ours, not a GD fact: the rebuilt block said it stood at its built height, so the cube fell the whole raise in one tick; Leisure 149517742, tick 4611) | 149517742 | `GDLM_SCALERIDE=0` |
+| A teleport's static force (345 / 346) goes the way the EXIT faces, its flip counted: (flipped ? 180 : 0) + (a portal ? 180 : 90) - rotation. A 747's exit half has its rotation and the opposite flip; a 2902 / 3022 / 3027 takes its target object's | decompile (teleportPlayer, PlayLayer::addObject); 152750722 dies without it; no GD play yet | `GDLM_TPEXIT` |
+| a block that comes at a player at over 1.25 a tick and then slows or stops throws him on at its own speed (4 x its step, 20 at most); touching it is enough | 13703326, 1194 and 1198 (3.75 a tick, vy -15) | `GDLM_BLOCKTHROW=0` |
+| a normal-size ball falling past the top of a rising 45-degree slope is held there a tick, then thrown off at 2.222, a level block behind that top or not (the ship's is only without one). GD is 0.03 higher from the throw on | 75214901, 5008-5010 and 5075-5077 | `GDLM_BALLTIP=0` |
 | not a game rule but the search's: a portal whose every touching spot is deadly (behind a spike row) is a picture and may be passed | 152275089 | `GDLM_FENCED=0` |
 
 The search had to follow: how long a line has ridden a slope decides its launch, so `solveSweep` no longer merges two lines that differ only there
