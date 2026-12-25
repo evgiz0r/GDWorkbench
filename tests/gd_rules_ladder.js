@@ -576,4 +576,41 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   near(many[0][0], 200, 1e-6); near(many[1][0], 260, 1e-6, "no centre: the second stays where it is"); near(many[1][1], 200, 1e-6);
   near(parent[1][0], 260, 1e-6, "a parent is the centre"); near(parent[0][0], 260, 1e-6, "the other goes round it"); assert(Math.abs(Math.abs(parent[0][1] - 200) - 60) < 1e-6); }
 
+{ // an orb with "multi activate" (key 99) works for each new press, one without it once (GDLM_MULTIACT)
+  const two = props => { const p = run([o(200, 60, 45), o(35, 100, 2), o(36, 190, 95, props)], [...tap(188, 2), ...tap(194, 2)]).path; return p.filter(s => /yellow orb/.test(s.act || "")).length; };
+  assert.equal(two({}), 1, "once"); assert.equal(two({ 99: "1" }), 2, "each press"); }
+
+{ // a level that starts inside a ramp: the player is put on it (Rever Au Fond 108855943; GDLM_STARTRAMP)
+  const p = run([o(1338, -5, 15), o(1338, 25, 45), o(1, 55, 45), o(1, 85, 45)]).path;
+  near(p[0].y, 20 + 15 * Math.SQRT2, 1.5, "on the ramp's line"); near(run([]).path[0].y, 15, 1e-9, "no ramp, on the ground"); }
+
+{ // a wave with a D block on a floor that rises faster than a unit a tick goes up with it (Just Stuff Happening 137750763, block 144; GDLM_WAVELIFT)
+  const objs = [o(660, 60, 45), o(901, 480, 300, { 51: "5", 28: "0", 29: "120", 10: "0.12", 30: "2" })];
+  for (let x = 195; x < 1500; x += 30) objs.push(o(1, x, 15, { 57: "5" }), o(1755, x, 45, { 57: "5" }));
+  const p = run(objs, tap(50, 90)).path, last = p[p.length - 1]; assert(last.x > 700, "it lives: " + last.x + " " + last.why); near(p.find(s => s.x > 690).y, 155, 1, "on the floor, 120 up"); }
+
+{ // a teleport portal that puts a player outside the flying band leaves him there (Rever Au Fond 108855943, block 319, a camera brings the band
+  // after him; keep it moving 152388952, block 17, a spider falls back into it; GDLM_TPBAND)
+  const tp = o(747, 400, 45, { 54: "1000" }), up = p => { const i = p.findIndex(s => s.y > 900); assert(i > 0, "lifted"); return p[i + 1].y; };
+  assert(up(run([o(13, 60, 45), tp, o(8, 400, 1200, { 57: "9" }), o(1914, 386, 300, { 71: "9", 101: "2", 10: "0" }), o(1, 900, 1500)]).path) > 900, "the ship stays up");
+  const p = run([o(13, 60, 45), tp, o(1, 900, 1500)]).path, i = p.findIndex(s => s.y > 900); assert(p[i + 1].y > 900, "no camera: not pressed down");
+  const low = p.slice(i).findIndex(s => s.y + 15 <= s.ceilY); assert(low > 0, "it falls back in"); }
+
+{ // a camera mode trigger (2925) with free mode on opens the band a flying mode is in, without it the last portal's band is back (LiniX Land 151872047,
+  // x 16335; GDLM_CAMMODE)
+  const fly = cams => run([o(13, 60, 45), ...cams, o(1, 1500, 1500)], tap(50, 500)).path.filter(s => s.mode === "ship"), top = p => Math.max(...p.map(s => s.y));
+  const free = { 111: "1" }, closed = top(fly([])); assert(closed < 300, "the band holds it: " + closed);
+  assert(top(fly([o(2925, 200, 300, free)])) > closed + 100, "open: it flies on up");
+  const back = fly([o(2925, 200, 300, free), o(2925, 210, 300)]); near(top(back), closed, 1, "closed again"); }
+
+{ // the options trigger's key 199 is player 2's button, 165 only player 1's: player 2 is not locked by what player 1 had before the dual portal
+  // (Crystal drops 152750722, block 401; GDLM_CTL2)
+  const opt = (x, p) => o(2899, x, 600, p), both = (opts, t) => { const p = run([o(286, 200, 45), ...opts], tap(t, 4)).path, a = p[t], b = p[t + 20];
+    assert(a.p2 && b.p2, "two players"); return [Math.abs(b.y - a.y) > 20, Math.abs(b.p2.y - a.p2.y) > 20]; };
+  assert.deepEqual(both([], 420), [true, true], "both jump");
+  assert.deepEqual(both([opt(100, { 165: "1" })], 420), [false, true], "165 is player 1's alone");
+  assert.deepEqual(both([opt(100, { 165: "1" }), opt(300, { 165: "-1" })], 420), [true, true], "both again");
+  assert.deepEqual(both([opt(300, { 199: "1" })], 420), [true, false], "199 is player 2's alone");
+  assert.deepEqual(both([opt(300, { 199: "1" }), opt(350, { 199: "-1" })], 420), [true, true], "and back on"); }
+
 console.log("ok");
