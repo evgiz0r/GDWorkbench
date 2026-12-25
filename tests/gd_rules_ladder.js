@@ -242,4 +242,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const walk = GD.run(w, []).path; assert(!walk.some(s => s.dead && s.x < 600), "walks through the front"); assert(!walk.some(s => s.x > 300 && s.x < 360 && s.y > 16), "and stays on the ground");
   const p = GD.run(w, tap(Math.round(200 / 1.298))).path; assert(p.some(s => s.x > 280 && s.x < 380 && s.grounded && s.y > 44), "a jump lands on top"); }
 
+{ // a platform a trigger raised and another then starts to grow keeps its rider (Leisure 149517742, tick 4611: the cube fell the whole raise in one tick; GDLM_SCALERIDE)
+  const objs = [o(35, 60, 2), o(901, 10, 300, { 51: "5", 28: "0", 29: "60", 10: "0", 30: "0" }), o(2067, 500, 300, { 51: "5", 150: "1.1", 151: "1.1", 10: "2", 30: "0" })];
+  for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 15, { 57: "5" }));
+  const p = run(objs).path.filter(s => s.x > 300 && s.x < 1000); assert(p.length > 400, "rides on"); for (const s of p) near(s.y, 106, 2, "stays on top at x " + Math.round(s.x)); }
+
 console.log("ok");
