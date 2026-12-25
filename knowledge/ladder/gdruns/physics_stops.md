@@ -23,7 +23,7 @@ Ranked by how many levels each family blocks. The grouping is by what is nearby 
 | Future demoness | 9229228 | 1025 | small cube, upside down | 343 | leaves, vy 0.216 | stays, vy 5.77 |
 | Force #2 | 68048356 | 1713 | cube | near 1339 | lands at y 45 | falls on |
 | Time #2 | 32614529 | 3388 | cube, upside down, held | near 1744 | jumps at 3388 | does not jump |
-| Jawbreaker | 6939821 | 2578 | ship, straight dash | 651 turned | dash goes on | pushed 7.9 down, dash over |
+| Jawbreaker | 6939821 | 2578 | ship, held, sliding 45 degrees down | 651 turned | slides on to y 166 at 2583 | at y 166 already at 2578 |
 
 ## 3. Orbs (3 levels)
 | level | id | tick | mode | orb | GD | sim |
