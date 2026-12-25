@@ -280,6 +280,11 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   assert(wall({}, 300), "off: a tall wall kills"); assert(!wall("kA37,1", 300), "on: its centre is two cells up, walked through");
   assert(wall("kA37,1", 200), "one cell up: it kills"); assert(wall("kA37,1", 300, { 511: "1" }), "key 511: it kills from anywhere"); }
 
+{ // two sizes off the plays: the green gravity portal is narrower than the others (152765343, 814; 152343286, 8681), the spider pad bigger than the other pads (114044570, 7247)
+  const box = id => { const b = GD.makeWorld([o(id, 600, 105), end], {}).items.find(q => q.o.id === id); return [(b.x1 - b.x0) / 2, (b.y1 - b.y0) / 2]; };
+  const [gw] = box(2926), [pw, ph] = box(3005);
+  assert(gw >= 11.78 && gw < 12, "green gravity portal: " + gw); assert(pw >= 14.21 && pw < 15.5 && ph >= 5.06 && ph < 5.4, "spider pad: " + pw + " x " + ph); }
+
 // Run 14, 2026-12-25: three rules off the second lot of plays (PHYSICS.md, the same table)
 { // a press let go in the tick before the ball lands is no tap: it rolls on (76000416, 20105 and 341613, 16961; GDLM_BALLKEEP=1 flipped it)
   const objs = [o(47, 150, 45)]; for (let x = 315; x < 1500; x += 30) objs.push(o(1, x, 165));
