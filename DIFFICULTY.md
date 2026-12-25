@@ -1852,6 +1852,16 @@ simulation holds the slope's speed: x and y are what counts. Looked at and NOT c
 - 7485599 t14756: at the end of a dual GD goes on with the other player, 4 ticks earlier; 137706235 t5735: a mini ship goes 0.6 past the band's floor
 - 113410989 t3230 held ship pulled one tick earlier; 62995779 t4659 a turning platform left 2 ticks earlier; 13081515 t873 an upside-down cube takes a teleport a tick earlier
 
+Second round, the same evening: ten more rules (PHYSICS.md's table, `GDLM_GROWSTAND` to `GDLM_UDROBOT`, and `GDLM_UFOTOGGLE`). The same 59 plays:
+same ending 37, never parting 23, both as before; the rules move the first parting later (28794068 from tick 4435 to 6494) but no whole play over
+the line. Still open, first tick each, looked at and not coded:
+- 28794068 t6493: an upside-down robot on a ceiling slope takes a normal gravity portal, GD's vy goes to -2.000 a tick later
+- the end of a 22 degree floor slope: a cube follows its line on past the end (114044570 t8583, 39853981 t490); GD launches at 1.989 (25969464 t4050)
+- 13703326 t1194: upside-down cube off a blue pad at -15.000; 25886024 t1990: cube 0.50 off for a while
+- 152803582 t7750, t9498: the simulation falls off a lost strip one tick late (`near` looks with the x of before the move)
+- not looked at: 152554545 t76, 151575889 t3021, 9229228 t968, 75191065 t3951, 113410989 t4433, 152343286 t8513
+Our own levels: two older Hellgate routes (gdlm_44_hellgate_full, _lives) leaned on the ball sinking into a block under a falling ceiling slope (`GDLM_BALLDOWN=0` brings it back); both mended with tools/routefix.js, no other saved route changed its ending.
+
 Next: the pads and the 2.2 slopes above (most levels each), then `difficulty_solve` on the levels whose route now dies where GD's does, then new levels.
 On the PC: worktrees `gdlm-probeparts` and `gdlm-ladder13`, `local/mains_probe`, `local/xfer/run13` can go once nobody needs the raw logs.
 
