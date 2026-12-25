@@ -505,6 +505,12 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const objs = [o(11, 100, 45)]; for (let i = 0; i < 4; i++) objs.push(o(1339, 330 + 60 * i, 165 + 30 * i, {}, { rot: 180 })); for (let x = 15; x < 300; x += 30) objs.push(o(1, x, 165));
   const p = run(objs).path.filter(s => s.x > 360 && s.x < 480); assert(p.length > 40, "it gets there");
   for (let i = 1; i < p.length; i++) near(p[i].y - p[i - 1].y, 0.649, 0.01, "up along the 2:1 slope at x " + p[i].x); }
+{ // an upside-down cube sliding down a ceiling slope into a steeper one takes the steeper line as soon as that is the lower of the two
+  // (28794068, 1166-1169; GDLM_UDSTEEP)
+  const objs = [o(11, 100, 45), o(1339, 330, 135, {}, { rot: 180, flipX: true }), o(1338, 375, 105, {}, { flipY: true })]; for (let x = 15; x < 300; x += 30) objs.push(o(1, x, 165));
+  const p = run(objs).path.filter(s => s.x > 325 && s.x < 375); assert(p.length > 30, "it gets there"); let steep = 0;
+  for (const s of p) { const a = 150 - (s.x - 300) / 2 - 15 * Math.hypot(1, 0.5), b = 120 - (s.x - 360) - 15 * Math.SQRT2; if (b < a) steep++; near(s.y, Math.min(a, b), 0.001, "on the lower line at x " + s.x); }
+  assert(steep > 10, "some of it on the steep one before its foot point is there"); }
 { // ...past its high end it is carried on until its centre is level with the slope's top, held there a tick, then thrown on at 0.9 of its climbing
   // speed (43537990, 6842-6889; 44063088, 812; GDLM_UDEXT)
   const objs = [o(11, 100, 45), o(1339, 390, 165, {}, { rot: 180 })]; for (let x = 15; x < 360; x += 30) objs.push(o(1, x, 165));
