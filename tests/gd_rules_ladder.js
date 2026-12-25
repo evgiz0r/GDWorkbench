@@ -178,6 +178,11 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const p = run([o(101, 60, 45), o(99, 300, 45), o(140, 300, 2)]).path, i = p.findIndex((s, k) => k > 100 && !s.mini && p[k - 1].mini); assert(i > 0, "it grows");
   near(p[i - 1].y, 9, 1e-6, "mini on the floor"); near(p[i].y, 15, 1e-6, "stood up at once"); near(p[i].vy, 0, 1e-6, "not on the pad yet"); assert(p[i + 1].vy > 9, "the pad a tick later: " + p[i + 1].vy); }
 
+{ // a spider on a block that turns into a cube stands at the cube's height the same tick, on GD's ground a tick later (152343286, 5867; 152430888, 15020; GDLM_CUBESTAND)
+  const at = objs => { const p = run(objs).path, i = p.findIndex((s, k) => k > 60 && s.mode === "cube" && p[k - 1].mode === "spider"); assert(i > 0, "it turns"); return p[i].y - p[i - 1].y; };
+  const objs = [o(747, 40, 45, { 54: "170" }), o(1331, 150, 210), o(12, 400, 210)]; for (let x = 15; x < 600; x += 30) objs.push(o(1, x, 165));
+  near(at(objs), 1.5, 1e-6, "on a block: at once"); near(at([o(1331, 60, 45), o(12, 400, 45)]), 0, 1e-6, "on the ground: a tick later"); }
+
 { // floor strips 360 wide: one with its centre right on a 100-unit line is lost a section sooner (152803582, 7749; GDLM_SECEDGE)
   const lost = c => { const p = run([o(747, 40, 45, { 54: "120" }), o(1, 105, 105, { 128: "5", 129: "1" }), o(468, c, 119.25, { 128: "12", 129: "1" })]).path; const i = p.findIndex(s => s.x > c && s.y < 134.9); return p[i].x; };
   const on = lost(300), past = lost(301); assert(on > 399 && on < 404, "centre on the line: lost at " + on); assert(past > 480, "centre past it: kept to its end, " + past); }
@@ -325,5 +330,15 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const force = f => run([o(35, 105, 2), o(1330, 195, 105), o(2069, 215, 75, { 149: f }, { rot: 180 })], [{ tick: 125, type: "press" }, { tick: 300, type: "release" }]).path;
   const low = p => Math.min(...p.map(s => s.vy)), none = low(force("0")), push = low(force("4"));
   near(none, -15, 1e-6, "no push: the cap"); near(push, -15.9, 1e-3, "pushed past the cap"); }
+
+{ // a spider on the ground teleports before that tick's blocks are looked at (152430888, 10304): a recorded play (asGame) is spared a wall
+  // a plan still dies on, and is at the same spot from the press on (GDLM_SPIDERNOW=0 = both die)
+  const objs = [o(1331, 150, 45), o(1, 615, 15)]; for (let x = 315; x < 1200; x += 30) objs.push(o(1, x, 165));
+  const w = GD.makeWorld([...objs, end], {}), go = (ev, asGame) => GD.run(w, ev, { asGame }).path;
+  const free = go([], false), d = free.length - 1; assert(free[d].dead && free[d].mode === "spider", "it runs into the wall");
+  const plan = go(tap(d, 4), false), game = go(tap(d, 4), true);
+  assert(plan[plan.length - 1].dead && plan.length === free.length, "the plan dies on the wall"); assert(game.length > d + 100 && game[d].grav === -1, "GD's is on the ceiling already");
+  const a = go(tap(d - 40, 4), false), b = go(tap(d - 40, 4), true); assert(b[d - 40].grav === -1 && a[d - 40].grav === 1, "one tick apart");
+  for (const k of [d - 39, d - 20, d + 60]) near(a[k].y, b[k].y, 1e-6, "the same from the press on"); }
 
 console.log("ok");
