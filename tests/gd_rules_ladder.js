@@ -27,8 +27,12 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     for (let i = 0; i < 12; i++) objs.push(o(1338, X + 15 + 30 * i, Y + 15 + 30 * i, {}, { rot: 180 }));
     const p = run(objs).path, i = p.findIndex(s => s.grav === -1 && s.x > X && Math.abs(s.y - line(s.x, X, Y)) < 0.01);
     if (i < 1 || p[i - 1].x < X || p[i - 1].vy <= 0) continue;
+    // the foot point just into a tile the box is still under: not touched yet, whatever the line says
+    const tile = Math.floor((p[i - 1].x - 15 * Math.tan(Math.PI / 8) - X) / 30); if (p[i - 1].y + 15 <= Y + 30 * tile) continue;
     landed++; const gap = line(p[i - 1].x, X, Y) - p[i - 1].y;
-    assert(gap > step[slow ? 0 : 1] - 1e-3, `it was not left flying ${gap.toFixed(2)} short of the line (dy ${dy})`); }
+    assert(gap > step[slow ? 0 : 1] - 1e-3, `it was not left flying ${gap.toFixed(2)} short of the line (dy ${dy})`);
+    const own = line(p[i].x, X, Y) - (p[i - 1].y + p[i - 1].vy * 0.225);
+    assert(own < step[slow ? 0 : 1] + 0.1, `it was not caught ${own.toFixed(2)} short of the line, over a tick too early (dy ${dy})`); }
   assert(landed > 20, "landings seen: " + landed); }
 
 { // the ball rolls: 2.5 degrees a tick on the ground at 1x, 1 / sqrt 2 of that from a flip to the landing, the other way round upside down
