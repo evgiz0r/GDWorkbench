@@ -2459,7 +2459,9 @@ Open, from the same runs:
 - Dash: small x offsets (0.18 after 6643) make every spider flip and landing after them a tick apart, which is most of its count.
 - Everything else agrees at every tick to under 0.02 units. `tests/gdruns.js` holds the ticks still apart per level, on the routes played 2026-12-25:
   16 has 15 (15 for player 2: a turned gravity portal and a turned dual portal met one tick apart, 8013 and 8058), 18 has 12, 19 has 16, 20 has 37 (2 for
-  player 2), 22 has 91, every other level none. 21 of the 22 clear in GD on them; 16 died there at 17116 and the sim dies on the same tick (mended since).
+  player 2), 22 has 91, every other level none. All 22 clear in GD on them
+  (16 on its third play, 2026-12-25: died 17116 before, the sim on the same tick once three slope landings were copied in).
+- Hexagon Force 4327: a ball that lands sliding on a falling slope and is flipped on the very next tick leaves at 3.706 in GD, 3.538 here (then 1.5 units apart until 4388).
 - Whether the slope jump's extra grows with a long ride (the ball's does) was not seen: every jump off a slope came on its first ticks.
 - The logs have no rotation. Player 2 of a dual is compared too.
 

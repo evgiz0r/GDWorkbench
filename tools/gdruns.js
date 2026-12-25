@@ -56,7 +56,7 @@ function world(n) {
 }
 
 // the two runs on one tick, both in the level's own coordinates (Dash turns its gameplay): [dx, dy], sim - game
-const END = 45;   // a cleared run's last ticks are GD's end animation, which the sim does not play
+const END = 50;   // a cleared run's last ticks are GD's end animation, which the sim does not play
 function gapAt(sim, run, t) {
   const p = sim.path[t], g = run.rows[t];
   if (!p || !g || (run.outcome !== "died" && t > sim.path.length - END)) return null;
