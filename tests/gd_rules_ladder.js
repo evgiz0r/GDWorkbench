@@ -255,4 +255,20 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const to = x => [o(2902, 300, 45, { 51: "7", 345: "1", 346: "6" }), o(2064, 330, 445, { 57: "7" }, x)];
   assert(vy(to({ rot: 90 })) > 5, "a target turned 90: up"); assert(vy(to({ rot: -90 })) < -5, "a target turned -90: down"); }
 
+{ // a rising ship is put up on a block's top just over its feet not when the block sinks 0.2 a tick or more (Fire #5 27448202, 2940; GDLM_RISEUP)
+  const lift = dy => { let m = 0; for (let y = 60; y < 160; y += 2) {
+    const p = run([o(13, 60, 45), o(747, 270, 45, { 54: String(y) }), o(901, 100, 300, { 51: "5", 28: "0", 29: dy, 10: "1", 30: "0" }), o(1, 330, 150 - 0.7 * dy, { 57: "5" })], tap(180, 400)).path;
+    for (let k = 1; k < p.length; k++) if (p[k].x > 300 && p[k].x < 360 && p[k].mode === "ship" && p[k - 1].vy > 0 && p[k].vy > 0 && !p[k].dead) m = Math.max(m, p[k].y - p[k - 1].y - p[k].vy * 0.225); } return m; };
+  assert(lift("90") > 1, "a block on its way up lifts it: " + lift("90")); assert(lift("-90") < 0.5, "a sinking one does not: " + lift("-90")); }
+
+{ // a block that comes up fast under a player and stops throws him on at its own speed, the right way for both gravities (Nine Circles XII 13703326, 1194 and 1198; GDLM_BLOCKTHROW)
+  const thrown = (d, t) => { const objs = d > 0 ? [o(35, 60, 2)] : [o(11, 60, 45), o(1, 15, 165), o(1, 45, 165), o(1, 75, 165)];
+    objs.push(o(901, 250, 300, { 51: "5", 28: "0", 29: String(d), 10: t, 30: "0" })); for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, d > 0 ? 15 : 165, { 57: "5" }));
+    const s = run(objs).path.find(q => q.x > 249 && q.x < 700 && Math.abs(q.vy) > 1); return s ? s.vy : 0; };
+  near(thrown(90, "0.1"), 15, 1e-3, "3.75 a tick up"); near(thrown(-90, "0.1"), -15, 1e-3, "upside down, 3.75 a tick down"); near(thrown(90, "0.5"), 0, 1e-6, "0.75 a tick: too slow to throw"); }
+
+{ // a ball falling past the top of a rising 45-degree slope is held there a tick and thrown off at 2.222 (Grave #1 75214901, 5008-5010 and 5075-5077; GDLM_BALLTIP)
+  const p = run([o(47, 60, 45), o(747, 250, 45, { 54: "60" }), o(1338, 306, 15)]).path, i = p.findIndex(s => s.x > 300 && s.y === 45 && s.vy === 0); assert(i > 0, "held on the top");
+  assert(p[i - 1].vy < -5, "it was falling"); near(p[i + 1].vy, 2.222, 1e-3, "thrown off"); assert(p[i + 2].y > 45.2, "and up"); }
+
 console.log("ok");

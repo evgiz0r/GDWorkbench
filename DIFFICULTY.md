@@ -1881,6 +1881,11 @@ simulation only, none of these rules has been seen in GD yet; the first GD play 
 - A platform a trigger raised keeps its rider when another trigger starts to scale it (`GDLM_SCALERIDE=0` = old; Leisure 149517742).
 - A teleport's force goes the way its exit faces, the flip counted (`GDLM_TPEXIT=0` = old). Crystal drops 152750722's 4.8% was the ball thrown
   down into the spikes instead of up onto the platform. The other level with a 747 that has a force is CHAOTIC 151677971 (past its stop).
+- Three levels whose repaired route still died in GD on the same tick, each with its cause: **Fire #5** 27448202 (a ship was lifted onto a block that
+  was sinking, `GDLM_RISEUP`), **Nine Circles XII** 13703326 (a fast block throws the player, `GDLM_BLOCKTHROW`), **Grave #1** 75214901 (a ball is thrown
+  off a slope's top, `GDLM_BALLTIP`). The sim now dies there within a tick of GD; all three need a new route.
+- **Leisure** 149517742: 71.5% (was 26.5), capped at 15 min at block 542. **Crystal drops** 152750722: 45.1% (was 4.8), block 402.9. Both "search?".
+- To confirm on the PC (cloud has no main levels): `node tests/dash_teleport.js` (`GDLM_TPEXIT`) and Fingerdash tick 18160, `node tools/gdruns.js 21` (`GDLM_RISEUP`).
 - A saved clear is replayed with the portals the search excused (`excused` in the result file). The replay used to be stricter than the search and
   threw away lost in a dream's own clear for a ship portal no route comes near.
 

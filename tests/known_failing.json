@@ -2,7 +2,6 @@
  "arcade": "Highscore (GDLM 93): a tap in the air dies after two of its cube to UFO changes, at 2.7 s and 7.3 s",
  "balltime": "a timed ball at harder is not tighter than the plain one any more (median window 279 ms against 217)",
  "corridor": "stair path (my-mwz1637w) and my-mwz8kaem, seed 1, no longer end in a corridor",
- "corridorroom": "ship at harder: 22% of the flown time is tight, the limit is 20%",
  "generator_impact": "needs local/decochunk/gdlm_44_hellgate_short.route.json, made by a deco chunk build",
  "livescene": "its walking horde reads as a hazard and stands in the way twice on today's level",
  "orbclicks": "my-mwz7nxue seed 1: with orbs in it the piece leaves 6 rows higher than without",
