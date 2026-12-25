@@ -1,0 +1,101 @@
+GD end | sim end | SAME or not | first tick with y off by over 0.3 | first one that lasts 24 ticks. Simulation: main aa594117; 145352194 on 67b8d118.
+before_114044570 | GD t11005 by 8 | sim t11006 by 8 | SAME | first t3280 ufo dy -1.163 | lasting same
+before_151575889 | GD t2001 by 218 | sim t2288 by 1736 | not | first t1857 cube dy 2.516 | lasting same
+c_143564993 | GD t2347 by -1 | sim clear | not | first t814 cube dy -0.484 | lasting same
+before_152554545 | GD t1414 by 217 | sim t2655 by 217 | not | first t530 cube dy 0.468 | lasting same
+before_27399722 | GD t4093 by 919 | sim t4094 by 919 | SAME | first t3788 ball dy 1.175 | lasting none
+before_27483789 | GD t13421 by 742 | sim t3205 by 467 | not | first t2926 cube dy 0.577 | lasting same
+before_27873500 | GD clear t15292 | sim clear | SAME | first t15051 cube dy -3.374 | lasting same
+before_27929950 | GD t6578 by 919 | sim t6589 by 919 | not | first t6409 robot dy 0.313 | lasting same
+before_35280911 | GD t1010 by 1726 | sim t2534 by 216 | not | first none | lasting same
+c_144922805 | GD t12594 by -1 | sim clear | not | first t4802 cube dy 0.376 | lasting same
+before_36301959 | GD t9229 by 218 | sim t9230 by 468 | SAME | first t6944 cube dy -0.562 | lasting none
+c_150599400 | GD t7033 by 1726 | sim clear | not | first t3874 ufo dy -0.855 | lasting same
+mend2_113410989 | GD t8209 by 217 | sim clear | not | first t3145 ship dy -0.319 | lasting same
+mend2_13081515 | GD clear t17576 | sim clear | SAME | first t874 cube dy 88.954 | lasting same
+mend2_13703326 | GD t1201 by -1 | sim t12438 by 665 | not | first t1196 cube dy -4.863 | lasting same
+c_152689181 | GD clear t15124 | sim clear | SAME | first t14883 cube dy 3.375 | lasting same
+mend2_137706235 | GD clear t14401 | sim clear | SAME | first t5736 ship dy -0.611 | lasting t8446 ship dy -2.926
+mend2_151575889 | GD t6101 by -1 | sim t6102 by 1203 | SAME | first t1655 cube dy 6.049 | lasting same
+mend2_152343286 | GD t9812 by 217 | sim t9814 by 217 | SAME | first t1241 cube dy 128.830 | lasting t8678 cube dy 0.358
+c_152765343 | GD clear t19684 | sim clear | SAME | first t828 ufo dy 0.315 | lasting same
+c_18025697 | GD t6862 by -1 | sim clear | not | first t6113 ufo dy 1.342 | lasting same
+mend2_152430888 | GD t17554 by 217 | sim clear | not | first t8406 spider dy -0.313 | lasting same
+c_29416734 | GD t8614 by 1619 | sim t12059 by 218 | not | first t2717 spider dy 5.400 | lasting t8436 ship dy 0.388
+mend2_152755949 | GD t3093 by -1 | sim t8534 by 218 | not | first t2964 cube dy -0.520 | lasting same
+mend2_152803582 | GD clear t15072 | sim clear | SAME | first t7753 cube dy -0.486 | lasting same
+mend2_25886024 | GD clear t17692 | sim clear | SAME | first t1991 cube dy -0.499 | lasting t6737 cube dy 0.489
+c_39853981 | GD t5355 by -1 | sim clear | not | first t357 cube dy -0.641 | lasting t5348 ball dy -13.779
+mend2_25969464 | GD t12605 by 678 | sim t12604 by 678 | SAME | first t4052 cube dy 0.351 | lasting t5713 cube dy -0.886
+mend2_27399722 | GD t4093 by 919 | sim t4094 by 919 | SAME | first t3788 ball dy 1.175 | lasting none
+mend2_27448202 | GD t2940 by 919 | sim t26347 by 678 | not | first none | lasting same
+mend2_29094196 | GD t12639 by -1 | sim t12640 by 469 | SAME | first t9201 spider dy 93.000 | lasting none
+mend2_29416734 | GD t8486 by 1730 | sim t8487 by 1730 | SAME | first t2717 spider dy 5.400 | lasting none
+mend2_3013070 | GD t12242 by -1 | sim clear | not | first t12189 wave dy -3.900 | lasting same
+mend2_32614529 | GD t4260 by -1 | sim t3780 by - | not | first t2083 cube dy 0.340 | lasting none
+mend2_3325797 | GD clear t18216 | sim clear | SAME | first t11490 cube dy 9.934 | lasting t11751 cube dy 0.339
+c_57871639 | GD clear t19352 | sim clear | SAME | first t3986 ball dy -0.816 | lasting t4184 ball dy -5.582
+mend2_36500807 | GD t9686 by -1 | sim t9687 by 469 | SAME | first none | lasting same
+mend2_37187779 | GD t15272 by 1722 | sim clear | not | first t8369 spider dy 62.838 | lasting t8426 spider dy 0.319
+mend2_37188385 | GD t2430 by 39 | sim clear | not | first t2181 ship dy -0.340 | lasting same
+mend2_39853981 | GD t3854 by -1 | sim t3855 by 207 | SAME | first t357 cube dy -0.641 | lasting none
+mend2_68048356 | GD t1902 by 218 | sim t1903 by 218 | SAME | first none | lasting same
+mend2_6939821 | GD t2973 by 218 | sim t2974 by 218 | SAME | first none | lasting same
+mend2_7485599 | GD clear t19088 | sim clear | SAME | first t5689 ufo dy -0.378 | lasting same
+mend2_75191065 | GD t8399 by 216 | sim clear | not | first t1541 cube dy 7.605 | lasting same
+pass3_110679874 | GD clear t21000 | sim clear | SAME | first t2016 ball dy -2.311 | lasting same
+pass3_12194579 | GD clear t14992 | sim clear | SAME | first t2361 ufo dy -0.450 | lasting t2373 ufo dy 0.641
+pass3_143564993 | GD t2160 by 458 | sim t2160 by 458 | SAME | first t814 cube dy -0.484 | lasting same
+mend2_75214901 | GD t5141 by -1 | sim t13046 by 468 | not | first t3 ship dy -1.228 | lasting t35 ship dy 0.417
+mend2_8660411 | GD t2003 by -1 | sim t12464 by 392 | not | first none | lasting same
+mend2_9229228 | GD t1167 by 178 | sim t1168 by 178 | SAME | first t596 cube dy 4.308 | lasting same
+pass3_144922805 | GD t751 by 218 | sim t756 by 218 | SAME | first none | lasting same
+mend_10109 | GD clear t23064 | sim clear | SAME | first t22822 ball dy -1.086 | lasting same
+mend_114044570 | GD clear t15153 | sim clear | SAME | first t3280 ufo dy -1.458 | lasting same
+mend_137706235 | GD t7559 by 218 | sim t7560 by 218 | SAME | first t5736 ship dy -0.611 | lasting none
+mend_150410719 | GD t3459 by 8 | sim t3460 by 8 | SAME | first none | lasting same
+pass3_150410719 | GD t21 by 216 | sim clear | not | first none | lasting same
+pass3_150599400 | GD t705 by 218 | sim t706 by 218 | SAME | first none | lasting same
+pass3_151071450 | GD t11 by 8 | sim clear | not | first none | lasting same
+mend_151575889 | GD t3884 by 458 | sim t3885 by 458 | SAME | first t1655 cube dy 6.049 | lasting same
+mend_152343286 | GD t8104 by 1710 | sim t8108 by 1710 | SAME | first t1241 cube dy 128.830 | lasting t8096 swing dy 0.404
+mend_152685340 | GD t12436 by 216 | sim clear | not | first t9153 swing dy 0.481 | lasting same
+pass3_151331147 | GD t6217 by 1736 | sim t10876 by 8 | not | first t2466 cube dy 6.000 | lasting t4020 spider dy -0.617
+mend_152755949 | GD t1426 by 1719 | sim t1427 by 1719 | SAME | first none | lasting same
+mend_152765343 | GD t6111 by 218 | sim t8196 by 467 | not | first t829 ufo dy 0.306 | lasting same
+mend_152803582 | GD t3873 by 1722 | sim t3874 by 1722 | SAME | first none | lasting same
+mend_25969464 | GD t1719 by -1 | sim t1720 by 469 | SAME | first none | lasting same
+mend_27732941 | GD t6814 by 919 | sim clear | not | first t6447 ball dy 0.734 | lasting same
+pass3_152554545 | GD t1414 by 217 | sim clear | not | first t530 cube dy 0.468 | lasting same
+mend_28179535 | GD clear t18188 | sim clear | SAME | first t12293 ball dy 0.823 | lasting same
+mend_28794068 | GD t7872 by -1 | sim clear | not | first t1169 cube dy -0.602 | lasting t1775 cube dy 0.523
+mend_29416734 | GD t8486 by 1730 | sim t8487 by 1730 | SAME | first t2717 spider dy 5.400 | lasting none
+mend_34194741 | GD clear t14720 | sim clear | SAME | first t7693 spider dy 63.000 | lasting t9945 ball dy 0.314
+pass3_152689181 | GD t8265 by 216 | sim t8266 by 216 | SAME | first none | lasting same
+mend_37187779 | GD t18061 by 458 | sim t12825 by 217 | not | first t8369 spider dy 62.838 | lasting t8426 spider dy 0.319
+mend_56287 | GD clear t21000 | sim clear | SAME | first t18026 cube dy 3.725 | lasting t20758 cube dy 1.364
+pass3_152765343 | GD t6111 by 218 | sim t8196 by 467 | not | first t829 ufo dy 0.306 | lasting same
+pass3_152895958 | GD t5435 by -1 | sim t5367 by 187 | not | first t4506 cube dy -2.144 | lasting same
+pass3_18025697 | GD t6862 by -1 | sim t6871 by 311 | not | first t6113 ufo dy 1.342 | lasting same
+pass3_19862531 | GD t11161 by -1 | sim t4393 by 95 | not | first none | lasting same
+pass3_23262780 | GD t2352 by -1 | sim t8649 by 122 | not | first none | lasting same
+mend_62995779 | GD t7115 by 216 | sim clear | not | first t4660 cube dy -0.360 | lasting same
+mend_726062 | GD clear t20772 | sim clear | SAME | first t20530 ship dy -1.403 | lasting same
+pass3_25706351 | GD clear t17640 | sim clear | SAME | first t5749 ship dy 0.714 | lasting t12796 cube dy 3.501
+mend_839175 | GD clear t19492 | sim clear | SAME | first t19247 ship dy 0.770 | lasting same
+pass3_27483789 | GD clear t16884 | sim clear | SAME | first t10257 cube dy -0.330 | lasting same
+pass3_27732941 | GD t6814 by 919 | sim clear | not | first t6447 ball dy 0.734 | lasting same
+pass3_27786218 | GD t7128 by 205 | sim clear | not | first t5954 ball dy 1.533 | lasting none
+pass3_29416734 | GD t8614 by 1619 | sim t8617 by 1619 | SAME | first t2717 spider dy 5.400 | lasting t8436 ship dy 0.388
+pass3_32614529 | GD t13009 by 679 | sim clear | not | first t2083 cube dy 0.340 | lasting t8781 cube dy -0.809
+pass3_393159 | GD t13306 by 135 | sim clear | not | first none | lasting same
+pass3_39853981 | GD t5355 by -1 | sim t11058 by 217 | not | first t357 cube dy -0.641 | lasting t5348 ball dy -13.779
+pass3_40937291 | GD t8037 by 8 | sim clear | not | first t6925 ship dy -0.337 | lasting same
+pass3_57871639 | GD t5640 by 458 | sim t5641 by 458 | SAME | first t3986 ball dy -0.816 | lasting t4184 ball dy -5.582
+pass3_68048356 | GD t6825 by 1730 | sim clear | not | first t3264 cube dy -3.949 | lasting same
+pass3_6939821 | GD t7207 by -1 | sim t7208 by 349 | SAME | first t3044 ship dy -0.739 | lasting same
+pass3_8660411 | GD t2003 by -1 | sim clear | not | first none | lasting same
+pass3_9229228 | GD t1430 by 458 | sim t1431 by 458 | SAME | first t596 cube dy 4.308 | lasting same
+try2_150410719 | GD t8997 by -1 | sim clear | not | first t3967 ball dy 0.383 | lasting same
+try2_151071450 | GD t7436 by 3610 | sim clear | not | first t4648 spider dy 10.000 | lasting t7082 ship dy -0.313
+pass3_145352194 | GD t760 by -1 | sim clear | not | first t710 ball dy 2.907 | lasting same
