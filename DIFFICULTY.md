@@ -1805,8 +1805,9 @@ real GD. State and scripts on the PC: `local/demons/run13_state.md`, `run13_befo
 - **52 more levels solved from nothing**: 16 clean clears, 24 pass a portal by, 12 not clear. Clean clears on the lists: rated 19 of 57, gauntlets 58
   of 225, demon ladder 7 of 16, top 1s 6 of 44.
 - **25 of 151 community routes broke on the slope rules**: 15 mended, 10 not (Death #5, Golden Haze, Cougar Ambush, Deadly ClubStep, Cursed #3,
-  Stereo Demoness, Doom #1, Cataclysm, Nine Circles, ICE Carbon).
-- **The clean clears played in GD** (22 of 29 so far): **The Diablo 110679874 and 27483789 clear in the real game**; nearly every other death named a
+  Stereo Demoness, Doom #1, Cataclysm, Nine Circles, ICE Carbon). Nine of those ten solve again on the new rules; Spectral Mansion 151331147 stops at 56.6%.
+- **The clean clears played in GD** (34 so far): **five clear in the real game: The Diablo 110679874, ALL THE MARBLES 152689181, 27483789, 25706351
+  and 12194579** (19 community levels in all with the earlier ones); nearly every other death named a
   rule the simulation had wrong: area-moved blocks, a jump off a moving block, a ship thrown past its cap, a rolling ball at a turned portal, an
   upside-down cube on a climbing slope (`tests/area_lab.js`, `tests/gd_rules_ladder.js`), how fast a ship and a wave turn (PHYSICS.md table).
   On these rules six full routes now die where the game kills them (All the Marbles 8265, Celebration Station 705, Vibrant Level 2160, Astro III 751,

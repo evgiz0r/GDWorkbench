@@ -2414,7 +2414,7 @@ behaviour) in lib/physics.js:
 | a solid a trigger turns keeps an upright box | Dash's swinging platform | `GDLM_TURNEDSOLID=old` |
 | the jump snap compares with where the last block is NOW, not where it was at the landing | Dash 484 | `GDLM_SNAPNOW=0` |
 | a player standing on a block a trigger moves goes with it, down too | Geometrical Dominator 5832 | `GDLM_CARRY=0` |
-| a landed cube eases into square, 0.12 of the rest a tick, and its box turns with it for turned portals | Dash 773 | `GDLM_LANDEASE=0` |
+| a landed cube eases into square, 0.13125 x the speed's factor (0.7 / 0.9 / 1.1 / 1.3 / 1.6) of the rest a tick, and its box turns with it for turned portals (0.12 at every speed until 2026-12-25; 3,380 ticks of the ladder plays set it, 4x by the rule) | Dash 773 | `GDLM_LANDEASE=0`, `=0.12` the older share |
 | a cube in the air meets a turned portal with its turned box | Deadlocked's 747 at -46 degrees | `GDLM_PORTALSPIN=0` |
 | the wave's turned square against a turned portal is 4.92, not 4.75 (4.88 at first; Fingerdash and Dash set it) | Deadlocked 4282 | `GDLM_WAVEPK` |
 | portals, pads and orbs are walked by 100-unit section, then object order (a pad then a gravity portal: -16 halved to -8) | Deadlocked 7273 | `GDLM_RESTORDER=0` |
@@ -2443,7 +2443,7 @@ behaviour) in lib/physics.js:
 | a block a trigger moves down onto a flyer (not the wave) already falling away pushes it along, at 1 a tick or more | Fingerdash 18067 | `GDLM_CEILPUSH=0` |
 | a rising flyer whose feet are within 6 under the top of a block a trigger moves is lifted onto it, its speed kept | Fingerdash 18160 | `GDLM_RISESNAP=0` |
 | the ball rolls, and meets a turned portal with its box turned that far: 2.5 degrees a tick on the ground at 1x, 3.11 at 2x, clockwise upright and the other way upside down; after a gravity change 1 / sqrt 2 of that until it lands; a player made a ball in the air does not turn until he lands. Mini 1.25 times, fitted on one crossing | Vertical Collab 2 (152895958) and WORLDWIDE (145352194), 2621 of 2623 ticks (`knowledge/labs/ball_spin_run13.txt.gz`); mini: Deadlocked 8997 | `GDLM_BALLSPIN=0`, `GDLM_BALLPORTAL=old` |
-| a press inside a toggle orb (1594) goes to it first; a fresh press in a level with header kA40 off is spent there, so the dash orb under it does nothing. With kA40 on, or on a button already held, the other orb is taken too (PlayerObject::pushButton; three runs, a lab would settle it) | Dash 10001 (spent); Cosmic Harmony 152755949, 1308 and Dash's full clear (both taken) | `GDLM_CUSTOMFIRST=1` (always spent), `=0` (one orb a press, as listed) |
+| a press inside a toggle orb (1594) goes to it first; a fresh press in a level with header kA40 off is spent there, so the dash orb under it does nothing. With kA40 on, or on a button already held, the other orb is taken too, also when it is reached a tick or more later (`GDLM_TOGGLEKEEP=0` = the hold is spent; Dash 9966-9967) (PlayerObject::pushButton; three runs, a lab would settle it) | Dash 10001 (spent); Cosmic Harmony 152755949, 1308 and Dash's full clear (both taken) | `GDLM_CUSTOMFIRST=1` (always spent), `=0` (one orb a press, as listed) |
 | the 0.5x speed portal is 35 wide, not 34 | Lava #2: 34.54 at least, Fire #3 10710: 35.08 at most; Ice #3 25969464 then dies on GD's tick 1719 | lib/objects.js 200 |
 | player 2 of a dual starts at player 1's WHOLE speed turned round, not the half a gravity flip leaves | Hexagon Force 12687 (the route died of it at 12847), Blast Processing 11819, Deadlocked 17095 | `GDLM_DUALVY=0` |
 | two balls of a dual with the same gravity bounce: the one in the air comes within half the two boxes + 5 of the one on a surface, is turned round and leaves at speed 2 (GJBaseGameLayer::checkRepellPlayer; lib/dual.js `repel`) | Hexagon Force 12791, 12868 (the route died of it at 12905) | `GDLM_BALLBOUNCE=0` |
@@ -2467,6 +2467,18 @@ behaviour) in lib/physics.js:
 | a jump off a block a trigger moves starts from where the player stood: the block's own move of that tick is not added | Mechanical Showdown (27786218) 7128, Sidestep (18025697) 6862, upside down | `GDLM_CARRYJUMP=1` |
 | a ship thrown past its up cap (a red pad) and held comes back at 0.069 a tick, let go at 0.103 | Astro III (144922805) 116-122 | `GDLM_SHIPOVERUP=0` |
 | an upside-down cube thrown up at a ceiling slope that climbs away is on it once the line is nearer than one tick's way in x (first built four times too long, a tick early: fixed the same day) | Half Past Twelve (40937291) 5331 | `GDLM_UDREACH=0` |
+| a cube turns 1.7308 degrees a tick in the air at every speed, a mini one 2.25; the way it turns is set when it leaves the ground and by every orb and pad, against its gravity; a blue orb or pad sets it by the gravity from BEFORE its flip, a gravity portal leaves it alone | every Run 13 play: 150 of 150 blue orbs and pads, 81 of 82 gravity portals; it decides which tick a turned orb is touched, 19862531, 1521 | `GDLM_AIRSPIN=0` |
+| a pad turned off the grid is met by its turned box and the player's, as a turned portal is | Spectral Mansion (151331147) 4 | `GDLM_PADOBB=0` |
+| an upside-down mini cube that landed under a ceiling slope stays 9 / cos(angle) under it to its end | Future demoness (9229228) 556-559 | `GDLM_RIDE3=0` |
+| a pad thrown off a moving block: the block's own move of that tick is not added (as for a jump) | Force #2 (68048356) 2996 | `GDLM_RIDE3=0` |
+| a held ship whose own step takes it over the top of the slope it rides is thrown off at once, not held at the top a tick | Jawbreaker (6939821) 2527-2529 | `GDLM_RIDE3=0` |
+| a mini cube's jump off a rising slope at 0.5x takes the launch's quarter too (9.093 = 8.496 + 0.597) | Vertical Collab 2 (152895958) 4389 | `GDLM_RIDE3=0` |
+| two thin lines stacked closer than 10 units: a cube that lands on the lower one is lifted to the upper one the same tick | 151071450, 3555 | `GDLM_STACKLAND=0` |
+| a cube turned by a pad right under a ceiling stands on it the same tick | 151071450, 1053 | `GDLM_PADFLIPLAND=0` |
+| an orb turns the spin a tick after it turns the speed (120 of 124; Dash's yellow orb at 9871 did both at once); a pad does both at once | every Run 13 play with rotations | `GDLM_AIRSPIN=0` |
+| a cube that becomes a robot, a spider or a UFO is level from the entry tick on (GD then tilts a UFO a little by its path: not in the sim) | the same plays | `GDLM_ENTRYROT=0` |
+| a dashing cube is drawn at the dash's angle and turns on unseen; at the dash's end it shows that turn, 3.75-4.0 degrees a tick by its gravity (not the same each time; 3.85 used), and spins on from there | Dash 9757 and five more dash ends | `GDLM_DASHTURN=0` |
+| with kA40 off a toggle orb takes a held button first: the orb on the same spot acts after that tick's move, not before it | Dash 9966 | `GDLM_CUSTOMFIRST` |
 
 The search had to follow: how long a line has ridden a slope decides its launch, so `solveSweep` no longer merges two lines that differ only there
 (`GDLM_SLOPEKEY=0` = the old merge). Without it the search never found Hexagon Force's way through the two balls at block 664, which hand-placed presses did.
