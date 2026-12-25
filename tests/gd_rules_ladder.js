@@ -373,6 +373,8 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a cube's and a ball's band in dual is 270 high (7 of 7 stretches in GD; GDLM_DUAL270=0 = 300 / 240)
   const roof = pre => { const p = run([o(286, 200, 45)].concat(pre), []).path; const q = p.find(z => z.p2 && z.x > 230); assert(q, "in dual"); return q.ceilY - q.floorY; };
   assert.equal(roof([]), 270, "cube"); assert.equal(roof([o(47, 100, 45)]), 270, "ball"); assert.equal(roof([o(13, 100, 45)]), 300, "ship"); }
+{ // ...and a ball's floor comes from that height too: a dual portal at y 420 gives 270..540 (27786218 played for it: the camera rests at 405)
+  const q = run([o(47, 100, 45), o(747, 170, 45, { 54: "375" }), o(286, 190, 420)]).path.find(z => z.p2); assert(q, "in dual, high up"); assert.equal(q.floorY, 270, "the ball's dual floor"); }
 
 { // a standing robot that turns into a cube with the button held jumps on the next tick, at full speed (141079854, 2341; GDLM_ROBOTCUBE)
   const p = run([o(745, 100, 45), o(12, 900, 45)], tap(140, 2000)).path, i = p.findIndex((s, k) => k > 200 && s.mode === "cube");
@@ -493,5 +495,25 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const p = run([...objs, o(1338, foot + 15, y0 + 15)]).path, i = p.findIndex((s, k) => k > 100 && s.grav === -1 && s.y - p[k - 1].y > s.vy * 0.225 + 0.05);
   assert(i > 0, "lifted"); const s = p[i]; near(s.y, y0 + (s.x - foot) + 9 * Math.SQRT2, 0.001, "onto the line carried on past the foot");
   assert(s.x < foot && !s.grounded, "before the foot"); near(p[i + 1].y - s.y, p[i + 1].vy * 0.225, 0.001, "and flies on"); }
+
+{ // a pad taken on the tick a slope would launch the player wins (ball 34851342, 8367; cube 57871639, 6894, 34447420, 14509; GDLM_PADEDGE)
+  let n = 0; for (let x = 370; x < 410; x += 0.5) { const p = run([o(1339, 330, 15), o(35, x, 32)]).path, i = p.findIndex(s => /yellow pad/.test(s.act || ""));
+    if (i > 0) { near(p[i].vy, 16, 0.3, "the pad's own throw, pad at " + x); if (p[i - 1].slopeEdge) n++; } }
+  assert(n > 0, "some pad is taken on the launch tick"); }
+
+{ // an upside-down cube on a ceiling slope that climbs away stays on it (43537990, 6813; 9229228, 968; 44063088, 806; GDLM_UDSTICK)
+  const objs = [o(11, 100, 45)]; for (let i = 0; i < 4; i++) objs.push(o(1339, 330 + 60 * i, 165 + 30 * i, {}, { rot: 180 })); for (let x = 15; x < 300; x += 30) objs.push(o(1, x, 165));
+  const p = run(objs).path.filter(s => s.x > 360 && s.x < 480); assert(p.length > 40, "it gets there");
+  for (let i = 1; i < p.length; i++) near(p[i].y - p[i - 1].y, 0.649, 0.01, "up along the 2:1 slope at x " + p[i].x); }
+{ // ...past its high end it is carried on until its centre is level with the slope's top, held there a tick, then thrown on at 0.9 of its climbing
+  // speed (43537990, 6842-6889; 44063088, 812; GDLM_UDEXT)
+  const objs = [o(11, 100, 45), o(1339, 390, 165, {}, { rot: 180 })]; for (let x = 15; x < 360; x += 30) objs.push(o(1, x, 165));
+  const p = run(objs).path, i = p.findIndex(s => s.x > 420 && Math.abs(s.y - 180) < 1e-6 && s.vy === 0); assert(i > 0, "level with the top, past the end");
+  near(p[i - 1].y - p[i - 2].y, 0.649, 0.01, "carried on along the line"); near(p[i + 1].vy, 2.597, 0.002, "thrown on"); near(p[i + 1].y - p[i].y, 0.0486, 0.001, "its step that tick"); }
+
+{ // a ball a pad throws off its ceiling cannot tap on the next tick (player 2 of 27786218, 6937; GDLM_PADOG)
+  const objs = [o(47, 60, 45), o(11, 120, 45), o(35, 420, 163, {}, { flipY: true })]; for (let x = 15; x < 900; x += 30) objs.push(o(1, x, 180));
+  const at = run(objs).path.findIndex(s => /yellow pad/.test(s.act || "")); assert(at > 0, "the ceiling pad is taken");
+  for (const d of [0, 1, 2]) { const p = run(objs, tap(at + d, 30)).path, i = p.findIndex(s => /yellow pad/.test(s.act || "")); if (i > 0) assert.equal(p[i + 2].grav, -1, "no flip after the pad, press " + d); } }
 
 console.log("ok");
