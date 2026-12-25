@@ -3,10 +3,13 @@
 //   nothing is added to My Levels, GD does not save). Before each launch it waits until nobody has touched the PC for --idle s (its
 //   own launch does not count), GD is closed, no other probe play runs and no heavy job holds a slot.
 //   --new: every clean clear in the replay file whose level was never played; the four lists' levels first.
+//   Before them the plays asked for in local/ladder/asked_plays.txt (a line "<id> <route name>", taken out once played): a level
+//   played again to settle a question, inside a running batch (tools/ladderbatch.sh).
 //   Each play: local/ladder/gdruns/<id>.<route>.tsv.gz (the format tools/gdruns.js compares), a line in local/ladder/plays.jsonl
 //   ({id, route, outcome, tick, sim, first parting}), the raw log in local/ladder/logs/. Other people's levels: all of it stays in local/.
 const fs = require("fs"), path = require("path"), cp = require("child_process"), zlib = require("zlib"), ROOT = path.join(__dirname, ".."), LAD = path.join(ROOT, "local", "ladder");
-const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }, IDLE = +arg("--idle", 180), ROUTE = arg("--route", "run14").replace(/\W/g, "");
+const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }, IDLE = +arg("--idle", 180); let ROUTE = arg("--route", "run14").replace(/\W/g, "");
+const ROUTE0 = ROUTE, ASKED = path.join(LAD, "asked_plays.txt"), asked = () => fs.existsSync(ASKED) ? fs.readFileSync(ASKED, "utf8").split("\n").map(l => l.trim().split(/\s+/)).filter(a => /^\d+$/.test(a[0]) && a[1]) : [];
 const ATT = path.join(process.env.LOCALAPPDATA || "", "GeometryDash", "geode", "mods", "gdlm.probe", "attempts"), REPLAY = path.resolve(arg("--replay", path.join(LAD, "replay.jsonl")));
 const sleep = s => new Promise(r => setTimeout(r, s * 1000)), say = s => console.log(new Date().toISOString().slice(11, 19), s), rd = f => fs.existsSync(f) ? fs.readFileSync(f, "utf8").split("\n").filter(Boolean).map(l => JSON.parse(l)) : [];
 const PS = `Add-Type 'using System;using System.Runtime.InteropServices;public class I{[StructLayout(LayoutKind.Sequential)]public struct L{public uint s;public uint t;}[DllImport("user32.dll")]public static extern bool GetLastInputInfo(ref L l);public static long Idle(){L l=new L();l.s=8;GetLastInputInfo(ref l);return (long)unchecked((uint)Environment.TickCount-l.t)/1000;}}'
@@ -29,11 +32,13 @@ function record(id, logf, events) {   // the attempt as gdruns rows + how it com
 (async () => {
   const LR = require("./ladderreplay.js"), rows = new Map(rd(REPLAY).map(r => [r.id, r])), G = LR.gdPlays(), order = Object.values(LR.lists()).flat(), nm = new Map(order.map(l => [l.id, l.name]));
   let ids = process.argv.slice(2).filter((a, i, l) => /^\d{4,}$/.test(a) && !/^--/.test(l[i - 1] || "")).map(Number);
-  if (process.argv.includes("--new")) { const c = [...rows.values()].filter(r => r.state === "clean" && !G.has(r.id)).map(r => r.id); ids = [...new Set(order.map(l => l.id).filter(i => c.includes(i)).concat(c))]; }
+  if (process.argv.includes("--new")) { const c = [...rows.values()].filter(r => r.state === "clean" && !G.has(r.id)).map(r => r.id); ids = [...new Set(order.map(l => l.id).filter(i => c.includes(i)).concat(c))]; ids = asked().map(a => +a[0]).concat(ids); }
   say(`${ids.length} to play: ${ids.map(i => `${i} ${nm.get(i) || ""}`).join(", ")}`); if (process.argv.includes("--dry")) return;
   for (const d of ["logs", "files"]) fs.mkdirSync(path.join(LAD, d), { recursive: true });
   let lastEnd = 0, n = 0;
   for (const id of ids) {
+    const want = process.argv.includes("--new") && asked().find(a => +a[0] === id); ROUTE = want ? want[1].replace(/\W/g, "") : ROUTE0;
+    if (want) fs.writeFileSync(ASKED, asked().filter(a => +a[0] !== id).map(a => a.join(" ") + "\n").join(""));
     const row = rows.get(id), src = JSON.parse(fs.readFileSync(path.join(ROOT, "local", row.file), "utf8")), ev = [];
     for (const e of src.events) if (typeof e === "number") ev.push({ tick: e, type: "press" }, { tick: e + 1, type: "release" }); else ev.push({ tick: e.tick, type: e.type });
     const ef = path.join(LAD, "files", `${id}.events.json`), lf = path.join(LAD, "files", `c${id}.gdlvl`); fs.writeFileSync(ef, JSON.stringify({ ok: true, events: ev }));

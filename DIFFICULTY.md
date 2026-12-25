@@ -1914,10 +1914,14 @@ outputs after a physics change.
   - a ship killed by a 919 hazard on a rising block that lifts it in ours: 27448202 t2940; a ship launched at 6.33, GD 5.467: 29416734 t8433
   - a landing on something ours misses: 93878047 t1711 (y 525), 214523 t10594 (UFO on 105); a ship stopped at y 75: 17250385 t7064
   - a cube under the ground after a slope down: 39853981 t491, 25886024 t1990
-  - from the first GD plays of main's third round (none of the six clears): Dreams t2341 (robot to cube portal on the ground, button held: GD jumps a
-    tick sooner), Not water t2103 (a rising cube snapped up onto a moving block), Mirage t8081 (our mini ball flips, GD's does not; its spider orbs
-    before that go as `GDLM_SPIDERARROW` says), Nullspace t13016 (GD takes the pink pad, we land on the slab beside it first), apokalipszis t9758 (force
-    block 2069 took the cube past the fall cap: fixed, `GDLM_FORCECAP`; next t9768, its push on the ship is about half), SAMMAN t883 (a moving block 0.35 off)
+  - main's third round's six GD plays all died. Mirage (dual roof), Not water, SAMMAN (area moves), Nullspace (pad before landing) and Dreams (robot
+    to cube, held) are explained and in the table (`GDLM_DUAL270` ... `GDLM_ROBOTCUBE`): 182 plays, same ending 112 -> 116. Next in them: Dreams
+    t5937 (a slope or moving floor going down: GD stays on it, we leave it), Not water t3881 (we take a pink orb with the ball, GD does not),
+    SAMMAN t4023 (GD turned the cube's gravity at x 5746 a tick before our yellow pad), Nullspace t13019 (our mini cube's 9 x 9 middle box is 0.54
+    into a block's side, 0.06 blocks deep, GD's lives: the only such case in every log), apokalipszis t9769 (a force block's push on a ship is about half)
+  - 143564993 t776 and t813: GD passes a tile (467 at 915, 315; group 12, an area move) as if it were not there; we are lifted onto it
+  - a ship on the ground with the button held into a robot portal: main 19 t21706 jumps on the portal's own tick, we two later (one sighting)
+  - player 2: a grounded cube at a dual portal starts a gravity tick ahead in 25969464 and 8660411, not in main 16; 28255647 t11476, 75243812 t6675
   - growing on a surface, ball and robot: GD lifts them the same tick in some plays and a tick later in others (28179535 t14163, 213862 t9997 late)
 
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
