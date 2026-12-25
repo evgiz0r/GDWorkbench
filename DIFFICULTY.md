@@ -1771,6 +1771,33 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
   reading the logs' P2 presses; (5) difficulty: price each room by the reaction it asks (the catch window ~10 ticks, a note
   ~22 ticks, the duel's jump after the draw), not by the memorised ticks.
 
+### Run 13: the ladder on the main levels' rules, its routes played in GD (2026-12-25, PC)
+
+After PR 919 (some 40 GD rules from the main levels) the old community clears were replayed, mended, and for the first time played in
+real GD. State and scripts on the PC: `local/demons/run13_state.md`, `run13_before/`, `run13_mend/`, `run13_gd/`.
+
+- **Old clears on the new physics**: 149 replayed, 14 still counted, 130 died; `tools/routefix.js`-style mending brought 86 of the 130 back.
+- **The 76 levels stopped by a "physics?" wall**: 6 new clears (HeLL / Demon #5 25706351, Cataclysm 3979721, Chaos #3, #4, #5, Doom #1). Big moves
+  up: Happy Land 19.8 -> 63.6%, Lava #3 31.3 -> 75.6, Force #3 3.5 -> 46, Erebus 47.9 -> 89, Mystery #4 38.5 -> 72.1, Universe #3 1.6 -> 34.5,
+  Fexty 28 -> 60.7, Spider #2 33.6 -> 59.3. One drop: Acid #5 45.7 -> 23.7. 50 still "physics?", 20 now "search?".
+- **Totals at that point** (stricter than Run 11's: an old clear counts only when its route clears today): gauntlets 53 of 225, rated 10 of 57 (up to
+  8 more have a clear on record but no saved route), demon ladder 7 of 16, top 1s 6 of 44.
+- **A sim clear of a community level is not yet a GD clear.** Nine mended rated routes that clear in the sim: 1 cleared in GD (The Journey), 7
+  died, 1 needs two attempts (Blissful Anguish's first spikes only go from attempt 2). So a new clear is worth one GD play before it is told.
+- **Rules fixed from those plays** (PR 920, PHYSICS.md rule table): the ship's box turns slowly, a held wave passes orbs, area-moved blocks do
+  not lift flyers, the spider's red orb is 1.34, a mini cube's slope jump gets the slope's share.
+- **Recorded plays**: `knowledge/ladder/gdruns/` (path rows only, no level data), portal touches in `portals.json`.
+- **Fixed after PR 920**: the 0.5x portal is 35 wide (Ice #3 now dies on GD's tick 1719); a toggle orb with another orb on it takes both, except
+  on a fresh press in a level with kA40 off (Cosmic Harmony now matches GD to its death at 1426).
+- **Tried and dropped: the wave at an unturned portal with the cube's box** (Fire #3 27732740, ticks 10080 and 10711 suggest it). Ten unturned wave
+  crossings in the main levels' GD runs fit the wave's own small box (half 5, mini 3), and with the big box two cleared routes die (level 20 at
+  tick 831, level 21 at 19093). Look there for a mode change or teleport just before.
+- **Gaps still open, with the tick that shows each**: a gravity-toggle portal 2926 a tick early for a UFO (Finestra 152765343, 816); a rolling
+  ball at portals turned 45 degrees, up to 3 ticks late (Fire #1 27732941: the ball's own turn decides, and it is not in the logs); robot jump
+  off a rising slope 6.593 (Bonus #2 27929950, 6400); mini cube landing nudged 1 unit in x (Golden Haze 1600); solids on a moved group
+  (BIRTHDAY 530, 1376); UFO leaving a 2:1 slope and a spider pad 2 ticks late (The Journey); a spider crossing in Crystal #3 (the simulation dies
+  at 12824, GD lived to 18061); main level 20 runs 0.88 behind GD in x near tick 20476 (where that starts is not looked at).
+
 ## Outside: NaN GD's precision number (nandl.pages.dev), 2026-12-09
 
 Evgeni pointed to NaN GD's "CBF Window Counter" videos (e.g. GRIEF, youtu.be/ckMGJJhR3a8). The method (nandl.pages.dev):

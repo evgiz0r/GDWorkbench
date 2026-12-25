@@ -50,10 +50,12 @@ const near = (a, b, e, m) => assert(Math.abs(a - b) <= e, `${m}: ${a}, wanted ${
   const on = run(objs).path.filter(s => s.x > 600 && s.x < 720);
   assert(on.length > 10); for (const s of on) near(s.y, 195, 0.01, "held under the slope's flat side at x " + s.x.toFixed(1)); }
 
-{ // a press inside a toggle orb is spent there: the yellow orb under it does nothing (Dash, tick 10001)
-  const lev = tog => run([o(36, 300, 75), ...(tog ? [o(1594, 300, 75, { 51: "9" })] : []), end], [{ tick: 150, type: "press" }, { tick: 155, type: "release" }, { tick: 215, type: "press" }, { tick: 220, type: "release" }]);
+{ // a press inside a toggle orb is spent there in a level with kA40 off: the yellow orb under it does nothing (Dash, tick 10001). With kA40 on,
+  // or on a button already down when the cube gets there, the other orb is taken too (Cosmic Harmony tick 1308, Dash's full clear)
+  const lev = (tog, hdr, held) => run([o(36, 300, 75), ...(tog ? [o(1594, 300, 75, { 51: "9" })] : []), end], [{ tick: 150, type: "press" }, { tick: 155, type: "release" }, { tick: held ? 185 : 215, type: "press" }, { tick: 220, type: "release" }], hdr);
   const top = r => Math.max(...r.path.filter(s => s.x < 420).map(s => s.y));
-  assert(top(lev(false)) > 120, "without it the yellow orb throws the cube up"); near(top(lev(true)), 78.85, 0.05, "with it the cube only has its own jump"); }
+  assert(top(lev(false)) > 120, "without it the yellow orb throws the cube up"); near(top(lev(true)), 78.85, 0.05, "with it the cube only has its own jump");
+  assert(top(lev(true, "kA40,1")) > 120, "kA40 on: the yellow orb too"); assert(top(lev(true, "", true)) > 120, "a held button: the yellow orb too"); }
 { // player 2 of a dual starts at player 1's whole speed turned round (Hexagon Force 12687, Blast Processing 11819, Deadlocked 17095)
   const w = GD.makeWorld([o(286, 330, 45), end], {}), p = GD.run(w, [{ tick: 190, type: "press" }, { tick: 195, type: "release" }]).path;
   const i = p.findIndex(s => s.p2); assert(i > 0 && Math.abs(p[i].vy) > 1, "the dual starts in the jump");
