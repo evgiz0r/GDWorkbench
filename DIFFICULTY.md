@@ -1865,7 +1865,7 @@ Our own levels: two older Hellgate routes (gdlm_44_hellgate_full, _lives) leaned
 Next: the pads and the 2.2 slopes above (most levels each), then `difficulty_solve` on the levels whose route now dies where GD's does, then new levels.
 On the PC: worktrees `gdlm-probeparts` and `gdlm-ladder13`, `local/mains_probe`, `local/xfer/run13` can go once nobody needs the raw logs.
 
-**Third round, 2026-12-25 night (cloud): six rated levels stuck on what the simulation had wrong, not on the search.** Clears in the
+**Third round, 2026-12-25 night (cloud): seven rated levels stuck on what the simulation had wrong, not on the search.** Clears in the
 simulation only, none of these rules has been seen in GD yet; the first GD play of Mirage and Buzz Wave decides them.
 - **Honeycrisp** (152275089, was 28.9%): the skip check wanted a portal that stands behind solid blocks on every side. A portal nobody can
   reach is no longer asked for (`GDLM_FENCED=0` = old).
@@ -1877,14 +1877,16 @@ simulation only, none of these rules has been seen in GD yet; the first GD play 
 - **Area triggers centred on an edge or corner of the screen** (key 538 at -4 to -11) measure from that point, not from its middle
   (`GDLM_AREAEDGE=0` = old; Buzz Wave 152894176 is built on it).
 - a solid marked Passable (key 134) can be stood on from the side the player falls to (`GDLM_PASSLAND=0` = old): **Dreams** 141079854
-  clears (was capped at 41.1%), so does **apokalipszis** 143490003 (was 65.3%), and SAMMAN 152688999 has a way past its stop at 17.9%.
+  clears (was capped at 41.1%), so does **apokalipszis** 143490003 (was 65.3%), and **SAMMAN** 152688999 (was 17.9%).
 - A saved clear is replayed with the portals the search excused (`excused` in the result file). The replay used to be stricter than the search and
   threw away lost in a dream's own clear for a ship portal no route comes near.
 
 The rated list the same day, 4 min cap, on main before this round: 19 of 57 clear in one pass (23 search?, 15 physics?): The Journey, 500 Cigarettes,
 Blissful Anguish, ColorBlast, abyssal shrine, PASSING BY, The Other Side, Vibrant Level, Discolite, Cosmic Harmony, lost in a dream, Vertical Collab 2,
 Golden Haze, Like That, Finestra, Pristine, Yellow Belly, EXECUTION, Monday October 26th. With this round's rules Honeycrisp, Mirage, Not water and
-Nullspace, Dreams and apokalipszis clear too: 25.
+Nullspace, Dreams, apokalipszis and SAMMAN clear too: 26.
+To play in GD next, in this order (they decide the new rules): Mirage 151267978, SAMMAN 152688999, Dreams 141079854, apokalipszis 143490003, Not water
+142831332, Honeycrisp 152275089, Nullspace 146888885, lost in a dream 146197533.
 Stops looked at and left open: LiniX Land 89.2% (was 77.5, dies on a block, search?); Leisure 26.5%: a
 ball meets a wall of blocks (x 6045, y 300-330) in groups that area scale triggers (3008) move, no line gets through (physics?); Clubslide 45.7%: ends as a mini cube at x ~10170 after the spider part,
 not looked into; Crystal drops 4.8%: an unseen killer (216, key 135) carried by group 156; Cougar Ambush 56.4%: 919 hazards moved by area triggers,
