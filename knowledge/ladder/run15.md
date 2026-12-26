@@ -46,7 +46,7 @@ Same ending = both clear, or both die within 2 ticks. A gap that grows slowly is
 | 214523 |  | died 49.5 %, tick 10640 | clears | tick 10594, ufo, 0, -6.29 | NO |
 | 72282 |  | died 18.9 %, tick 3663 | clears | tick 3641, cube, 0, 1.08 | NO |
 
-## part15: 11 plays, 0 cleared in GD, 11 died
+## part15: 22 plays, 0 cleared in GD, 22 died
 
 | id | name | GD | simulation | first parting (mode, dx, dy) | same ending |
 |---|---|---|---|---|---|
@@ -61,3 +61,14 @@ Same ending = both clear, or both die within 2 ticks. A gap that grows slowly is
 | 108855943 | Rever Au Fond | died 17.4 %, tick 3415 | dies, tick 9418 | tick 2234, ball, 0, 1.01 | NO |
 | 152602754 | BIZARRO | died 47.4 %, tick 8670 | dies, tick 10736 | tick 7968, spider, 0, -1.31 | NO |
 | 31912642 | Project Muse | died 5.3 %, tick 877 | dies, tick 10446 | none | NO |
+| 149517742 | Leisure | died 14.7 %, tick 2583 | dies, tick 10909 | tick 451, cube, 0, -4.68 | NO |
+| 151331147 | Spectral Mansion | died 25.1 %, tick 4830 | dies, tick 10911 | none | NO |
+| 139832800 | all night | died 53.8 %, tick 9376 | dies, tick 9376 | none | yes |
+| 152750722 | Crystal drops | died 27 %, tick 5231 | dies, tick 9207 | tick 4955, cube, 0, -30.63 | NO |
+| 146197533 | lost in a dream | died 0 %, tick 1 | dies, tick 7968 | none | NO |
+| 139882519 | Astro | died 34 %, tick 5220 | dies, tick 5921 | tick 2097, cube, 2, 0 | NO |
+| 152430888 | Pristine | died 37.1 %, tick 10479 | dies, tick 10479 | none | yes |
+| 152388952 | keep it moving | died 30.1 %, tick 6768 | dies, tick 6768 | tick 2, cube, 0, -0.65 | yes |
+| 151297066 | Monday October 26th | died 27.1 %, tick 5595 | dies, tick 5610 | tick 5532, cube, 0, 1.48 | NO |
+| 147921736 | oSiriS | died 12 %, tick 3125 | dies, tick 6394 | tick 986, cube, 0.59, 0 | NO |
+| 152693010 | purple guy | died 24 %, tick 3651 | dies, tick 4033 | none | NO |
