@@ -196,3 +196,135 @@ Rule off:
 
 The named switches first, then the rest of the `GDLM_` switches in lib/physics.js, each set to 0 on both levels. Stopped after a bit over 100 of 328,
 as the two above already account for every new parting. Of those tried, no other one brings 21 or 22 down with the level still cleared.
+
+
+# claude/project-thread-om045w at 456b16ff on the main levels (PC, 2026-12-26 16:20 UTC)
+
+`node tests/gdruns.js`: 19 of 22 pass. 20, 21, 22 fail; every other level as in the table at the top. Each `GDLM_` switch the branch adds or touches
+was set to 0, one at a time, on 20, 21 and 22 (19 switches).
+
+| level | this branch | allowed | switch | with it off |
+|---|---|---|---|---|
+| 20 | simulation DIES at 8885 (GD clears), 709 partings | 39 | `GDLM_FLIPROBOT` | clears, 33 partings |
+| 21 | clears, 2 partings (9481, 9508: unchanged) | 0 | `GDLM_SPIDERDROP` | 0 partings |
+| 22 | simulation DIES at 9120 (GD clears), 40 partings | 82 | `GDLM_TURNTOUCH` | clears, 82 partings |
+
+- 20: a robot on the ground meets the upside-down gravity portal at 8130. GD moves it 88 units down on that tick (285 to 197), and so do we with
+  the rule off; the rule keeps it at 285.
+- 22: narrowed, the rule is worse than on main: at 6642 the player is now stopped two ticks after the rule-off run (one before). GD's own stop
+  lies between the two.
+- 21: the narrowing does not reach it; the rows are the ones above.
+- No change on these three levels with any of the others off, except `GDLM_CARRY=0`, which makes 20 and 22 worse.
+
+So the branch is not merged into the PC's: the gauntlets go on with origin/main's physics until these three pass.
+
+## Level 20, GDLM_FLIPROBOT, tick 8130
+
+With the rule:
+
+```
+   tick |   sim x        y      vy          |   game x       y      vy
+8126 . |  12216.47  285.000       0 robot |  12216.79  285.000       0 robot
+8127 . |  12217.77  285.000       0 robot |  12218.09  285.000       0 robot
+8128 . |  12219.07  285.000       0 robot |  12219.39  285.000       0 robot
+8129 . |  12220.37  285.000       0 robot |  12220.68  285.000       0 robot
+8130 . |  12221.67  284.956  -0.097 robot^ (gravity portal (upside down)) |  12221.98  197.000  -0.097 robot^
+8131 . |  12222.96  284.978   0.097 robot^ |  12223.60  197.022   0.097 robot^
+8132 . |  12224.26  285.044   0.291 robot^ |  12225.21  197.087   0.291 robot^
+8133 . |  12225.56  285.153   0.485 robot^ |  12226.83  197.196   0.485 robot^
+8134 . |  12226.86  285.306   0.679 robot^ |  12228.44  197.349   0.679 robot^
+8135 . |  12228.16  285.502   0.873 robot^ |  12230.05  197.546   0.873 robot^
+8136 . |  12229.45  285.742   1.067 robot^ |  12231.67  197.786   1.067 robot^
+8137 . |  12230.75  286.026   1.261 robot^ |  12233.28  198.069   1.261 robot^
+8138 . |  12232.05  286.353   1.455 robot^ |  12234.90  198.397   1.455 robot^
+```
+
+Rule off:
+
+```
+   tick |   sim x        y      vy          |   game x       y      vy
+8126 . |  12216.47  285.000       0 robot |  12216.79  285.000       0 robot
+8127 . |  12217.77  285.000       0 robot |  12218.09  285.000       0 robot
+8128 . |  12219.07  285.000       0 robot |  12219.39  285.000       0 robot
+8129 . |  12220.37  285.000       0 robot |  12220.68  285.000       0 robot
+8130 . |  12221.67  197.000  -0.097 robot^ (gravity portal (upside down)) |  12221.98  197.000  -0.097 robot^
+8131 . |  12223.28  197.022   0.097 robot^ |  12223.60  197.022   0.097 robot^
+8132 . |  12224.89  197.087   0.291 robot^ |  12225.21  197.087   0.291 robot^
+8133 . |  12226.51  197.196   0.485 robot^ |  12226.83  197.196   0.485 robot^
+8134 . |  12228.12  197.349   0.679 robot^ |  12228.44  197.349   0.679 robot^
+8135 . |  12229.74  197.546   0.873 robot^ |  12230.05  197.546   0.873 robot^
+8136 . |  12231.35  197.786   1.067 robot^ |  12231.67  197.786   1.067 robot^
+8137 . |  12232.97  198.069   1.261 robot^ |  12233.28  198.069   1.261 robot^
+8138 . |  12234.58  198.397   1.455 robot^ |  12234.90  198.397   1.455 robot^
+```
+
+## Level 22, GDLM_TURNTOUCH narrowed, tick 6642
+
+With the rule:
+
+```
+   tick |   sim x        y      vy          |   game x       y      vy
+6638 . |   8240.52  686.794  -7.603 ball |   8240.50  686.794  -7.604 ball
+6639 . |   8238.78  685.180  -7.732 ball |   8238.76  685.180  -7.733 ball
+6640 . |   8237.02  683.565  -7.861 ball |   8236.99  683.565  -7.862 ball
+6641 . |   8235.22  681.951   -7.99 ball |   8235.19  681.951  -7.991 ball
+6642 . |   8233.39  680.337  -8.119 ball |   8234.16  680.337       0 ball
+6643 . |   8231.60  678.723       0 ball |   8233.77  678.723       0 ball
+6644 . |   8231.51  677.108       0 ball |   8233.47  677.108       0 ball
+6645 . |   8231.43  675.494       0 ball |   8233.21  675.494       0 ball
+6646 . |   8231.36  673.880       0 ball |   8232.99  673.880       0 ball
+6647 . |   8231.29  672.266       0 ball |   8232.79  672.266       0 ball
+6648 . |   8231.23  670.651       0 ball |   8232.61  670.651       0 ball
+6649 . |   8231.18  669.037       0 ball |   8232.44  669.037       0 ball
+6650 . |   8231.13  667.423       0 ball |   8232.29  667.423       0 ball
+```
+
+Rule off:
+
+```
+   tick |   sim x        y      vy          |   game x       y      vy
+6638 . |   8240.52  686.794  -7.603 ball |   8240.50  686.794  -7.604 ball
+6639 . |   8238.78  685.180  -7.732 ball |   8238.76  685.180  -7.733 ball
+6640 . |   8237.02  683.565  -7.861 ball |   8236.99  683.565  -7.862 ball
+6641 . |   8235.22  681.951   -7.99 ball |   8235.19  681.951  -7.991 ball
+6642 . |   8235.00  680.337       0 ball |   8234.16  680.337       0 ball
+6643 . |   8234.16  678.723       0 ball |   8233.77  678.723       0 ball
+6644 . |   8233.77  677.108       0 ball |   8233.47  677.108       0 ball
+6645 . |   8233.47  675.494       0 ball |   8233.21  675.494       0 ball
+6646 . |   8233.21  673.880       0 ball |   8232.99  673.880       0 ball
+6647 . |   8232.99  672.266       0 ball |   8232.79  672.266       0 ball
+6648 . |   8232.79  670.651       0 ball |   8232.61  670.651       0 ball
+6649 . |   8232.61  669.037       0 ball |   8232.44  669.037       0 ball
+6650 . |   8232.44  667.423       0 ball |   8232.29  667.423       0 ball
+```
+
+# claude/project-thread-om045w at 3958fe65 (3rd ask): 22 of 22 pass (PC, 2026-12-26 16:30 UTC)
+
+Levels 20, 21 and 22 are inside their known numbers now (33, 0, 82). The gauntlets go on with this physics after group 41-50, which was
+already solving on main's. Output of `node tests/gdruns.js`:
+
+```
+ok   1: game cleared 20580, sim cleared 20371, 0 parting(s)
+ok   2: game cleared 19512, sim cleared 19310, 0 parting(s)
+ok   3: game cleared 21547, sim cleared 21346, 0 parting(s)
+ok   4: game cleared 19440, sim cleared 19237, 0 parting(s)
+ok   5: game cleared 20024, sim cleared 19819, 0 parting(s)
+ok   6: game cleared 19284, sim cleared 19079, 0 parting(s)
+ok   7: game cleared 20680, sim cleared 20479, 0 parting(s)
+ok   8: game cleared 22964, sim cleared 22758, 0 parting(s)
+ok   9: game cleared 18932, sim cleared 18726, 0 parting(s)
+ok   10: game cleared 19512, sim cleared 19303, 0 parting(s)
+ok   11: game cleared 22960, sim cleared 22754, 0 parting(s)
+ok   12: game cleared 19928, sim cleared 19721, 0 parting(s)
+ok   13: game cleared 20304, sim cleared 20103, 0 parting(s)
+ok   14: game cleared 20768, sim cleared 20565, 0 parting(s)
+ok   15: game cleared 19516, sim cleared 19300, 0 parting(s)
+ok   16: game cleared 21172, sim cleared 20978, 9 parting(s) (9 known), second player 10 (10 known)
+ok   17: game cleared 23876, sim cleared 23668, 0 parting(s), second player 0
+ok   18: game cleared 21396, sim cleared 21184, 10 parting(s) (10 known)
+ok   19: game cleared 23260, sim cleared 23058, 14 parting(s) (14 known)
+ok   20: game cleared 23896, sim cleared 23695, 33 parting(s) (39 known), second player 3 (3 known)
+ok   21: game cleared 20464, sim cleared 20259, 0 parting(s)
+ok   22: game cleared 21955, sim cleared 21709, 82 parting(s) (82 known)
+22 of 22 levels play in the simulation as in GD
+```
