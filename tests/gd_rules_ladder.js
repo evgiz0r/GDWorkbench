@@ -699,4 +699,32 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // the green gravity portal's box is a little taller than the others': a centre 51.244 away touches it, x just inside (151331147, 4137)
   const grav = d => run([o(2926, 300, 15 + d)]).path.some(s => s.grav === -1); assert(grav(52.9), "52.9 away, standing"); assert(!grav(53.6), "53.6 away"); }
 
+{ // a player standing on a sinking block when a portal changes his mode stays on it (Dreams 141079854, 5946; GDLM_CARRYMODE)
+  const objs = [o(35, 60, 2), o(901, 250, 300, { 51: "5", 28: "0", 29: "-300", 10: "2.5", 30: "2", 85: "2" }), o(13, 420, 70)]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 75, { 57: "5" }));
+  const p = run(objs).path, i = p.findIndex(s => s.mode === "ship"); assert(i > 0, "the portal"); assert(p[i - 1].grounded, "stood on it");
+  for (let k = i + 1; k < i + 20; k++) { near(p[k].vy, 0, 1e-6, "on the block, tick " + k); assert(p[k].y < p[k - 1].y - 0.05, "and down with it"); } }
+{ // a ship landing on a block meets a pad there from where its own step took it, not from the block's top (PASSING BY 150599400, 6908; GDLM_PADSHIP)
+  const objs = [o(35, 60, 2), o(13, 300, 130)]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 75));
+  const ev = tap(330, 40), free = run(objs, ev).path, i = free.findIndex((s, k) => k > 400 && s.mode === "ship" && s.grounded); assert(i > 0, "it lands");
+  const q = free[i - 1], step = q.y + (q.vy - 0.069) * 0.225; assert(step < 104, "its step ends 1 under the block's 105: " + step);
+  const thrown = y => run([...objs, o(35, free[i].x + 20, y)], ev).path[i].vy > 5;
+  assert(thrown(87), "a pad only the step reaches throws it"); assert(!thrown(86), "one under both does not"); }
+{ // under a still camera a flying part's floor slides in for 120 ticks: a ship meeting it is pushed up along with it, its fall kept, until the floor stands
+  // (137706235, 5735-5757; GDLM_BANDSLIDE)
+  const objs = [o(35, 60, 2), o(1914, 30, 600, { 71: "9", 10: "0" }), o(1764, 500, 230, { 57: "9" }), o(13, 330, 120)]; for (let x = 105; x < 330; x += 30) objs.push(o(1, x, 75));
+  const p = run(objs).path, i = p.findIndex(s => s.mode === "ship"), at = k => p[i + k]; assert(i > 0, "the portal"); assert.equal(at(100).floorY, 80, "the floor's place");
+  for (const k of [80, 100, 110]) { near(at(k).y, 95 - 22 * (1 - k / 120) ** 2, 1e-6, "on the sliding floor, tick " + k); assert(at(k).vy < -3 && !at(k).grounded, "still falling"); }
+  near(at(121).y, 95, 1e-6, "it stands"); assert(at(121).vy === 0 && at(121).grounded, "and holds him"); }
+{ // an orb an area turn (3007) has turned is asked by the turned boxes, also back at 0 degrees: a rolling ball reaches it on another tick (145352194, 708; GDLM_AREATURNORB)
+  const area = o(3007, 80, 200, { 51: "7", 270: "45", 220: "150", 222: "60", 538: "-1", 262: "1", 263: "1", 264: "1", 276: "1", 283: "1" }), objs = [o(47, 60, 45), o(36, 400, 47, { 57: "7" })];
+  const first = l => { for (let t = 260; t < 300; t++) if (run(l, tap(t, 4)).path.some(s => /orb/.test(s.act || ""))) return t; };
+  assert(first(objs) - first([...objs, area]) >= 2, "the ball's corner reaches out"); }
+{ // under a still camera an area trigger about the view's centre goes by the object the camera looks at, not 75 ahead of the player; a camera that holds the
+  // height only leaves x alone (142831332, 2925-3270; 139832800, 1856; GDLM_AREACAM)
+  const at = ex => { const objs = [o(35, 60, 2), o(1914, 20, 600, { 71: "9", 10: "0", ...ex }), o(1764, 30, 230, { 57: "9" }), o(901, 0, 300, { 51: "9", 28: "0", 29: "0", 10: "60", 58: "1" }),
+      o(3006, 90, 300, { 51: "5", 222: "300", 239: "-60", 241: "1", 262: "1", 263: "1", 264: "1", 276: "1", 283: "1", 538: "-3" })];
+    for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 75, { 57: "5" }));
+    const p = GD.posedObjects, w = GD.makeWorld([...objs, end], {}), s = GD.run(w, []).path.find(s => s.x > 300);
+    const tile = p(w, s).find(q => q.o.x === 405); return (75 - tile.o.y) / 60 * 300; };   // how far this tile is from the centre
+  near(at({}), 405 - 330, 1.5, "30 ahead"); near(at({ 101: "2" }), 405 - 375, 1.5, "75 ahead"); }
 console.log("ok");

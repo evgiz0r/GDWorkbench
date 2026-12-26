@@ -769,7 +769,7 @@ test: `node tests/rotated.js`.
   clamped band (not Free Mode, unturned) past the last x-crossing 1914 (no channel, not an exit, axis not X only), the band
   is centred on the camera's y, eased from the previous trigger's target by x; height = the portal's H. With the ceiling
   lifted the search flies through. Only Dash has 1914s among the mains: the other 21 saved routes replay the same.
-  UNMEASURED: the zoom (GD divides the band by it), the band's own 119-tick animation, exit (110) and channel triggers.
+  The band's own 120-tick slide: measured from halfway on (GDLM_BANDSLIDE, rule table). UNMEASURED: the zoom (GD divides the band by it), exit (110) and channel triggers.
   GDLM_STATICCAM=off = the old band. The Area Moves there (above) only shift blocks out of reach: still not in the sim.
   **A target that a trigger moves (2026-12-25, IN the sim, band UNMEASURED in GD):** Spectral Mansion's 901 (x 16410, 1710 down over 8 s)
   carries the object its camera (1914 at x 19785) aims at from y 3045 to 1335 before the camera is met. The sim read the target where
@@ -2564,6 +2564,11 @@ behaviour) in lib/physics.js:
 | linked objects (key 108) with no area parent marked move by the leftmost linked one's distance too | 143564993 3018 (then dies on GD's own tick) | `GDLM_AREALINK=0` |
 | a block a trigger lifts onto the feet of a rising cube does not put it on its top on the tick a pad there throws it: the throw starts from where the cube was | 27786218 1793 | `GDLM_PADLIFT=0` |
 | a spider's teleport leaves it at the new surface with vy 1 towards it, not landed; the next tick is a plain step that lands, and a pad or gravity portal met on that tick takes it from the step (0.254 on, speed kept); a teleport by a held button on landing takes no gravity on its tick | 151575889 3576, 152755949 5664, 152343286 4069: the same y and vy as GD's at each tick | `GDLM_SPIDERFLY=0` |
+| a player standing on a sinking block when a portal changes his mode stays on it, vy 0 | 141079854 5945-5960 | `GDLM_CARRYMODE=0` |
+| a ship meets a pad from where its own step took it, before the block under it puts it on top or takes it along | 141079854 5960 (a tick later than the sim had it), 150599400 6908 | `GDLM_PADSHIP=0` |
+| under a still camera (1914) a flying part's floor and roof slide in for 120 ticks, in-out on 2: a player meeting them is only pushed along, his speed kept, until they stand | 137706235 5735-5757, every tick; measured from halfway on, one ship band; start and other modes inferred | `GDLM_BANDSLIDE=0` |
+| an orb an area turn (3007) has turned is asked by the turned boxes, his too, also once it is back at 0 degrees. ONE press | 145352194 708 (then dies on GD's own tick) | `GDLM_AREATURNORB=0` |
+| while a still camera holds the view, an area trigger about the camera's centre (538 = -3) goes by the object the camera looks at, where its triggers have it; a camera that holds only the height (101 = 2) leaves x at 75 ahead | 142831332 2925-3270 (the camera's object is locked 30 ahead; the play then never parts), 139832800 1856 | `GDLM_AREACAM=0` |
 | the green gravity portal (2926) is 76 tall, not 75 | 151331147 4137; 75.5 and 76 fit every play, 77 does not | lib/objects.js |
 | the inner box that dies inside a block shrinks with a mini cube: 5.4 instead of 9. ONE sighting | 146888885 13019-13025 | `GDLM_MINIINNER=0` |
 | an upside-down ball flying up past the low end of a lone ceiling slope is held there a tick and thrown off at 2.222 the way it falls; the level block behind does not take it | 137210453 260-262 | `GDLM_UDBALLTIP=0` |
