@@ -1978,6 +1978,11 @@ outputs after a physics change.
   slope's top, then 1.599; ours 3.832 at once), 151919974.part15 t847 (leaves a very flat slope sooner), 151267978.run15 t9182 (a robot falls past a block ours lands it on),
   151575889.part15 t1982 (a normal-gravity portal taken a tick later), 152755949.run14 t9052 (ours snaps x by 1.5 on a landing, GD does not), 151872047.run15 t8183 (a ball put
   10 up), 108855943.part15 t2234 (a ball and a portal turned 104 degrees), 152602754.part15 t8029 (a spider teleport with no ceiling goes 2987 up in GD)
+  **Fourth round (night):** gauntlets 41-50 gave no clear; five of them were played in GD up to their stop, and every one parted from the simulation long
+  before it. Eight partings traced from those and three older plays (seven rules, switches in PHYSICS.md's rule table; the eighth is our own random draw,
+  `GDLM_RANDSURE`): free-mode duals, a static camera's start, pad or slope first, a UFO on a tip, the exponential easing's end, a mini cube at a slope's foot,
+  a wave along a slope. 22 of 22 main levels and 161 of the PC's 278 plays agree to the end (157 before), none worse. On thin evidence: `GDLM_MINIFOOT` and
+  `GDLM_UFOTIP` (one sample each). Open next: Power #1 7041, Power #2 2097, Power #5 1295, Treasure #4 344, Treasure #2 0.48 of a unit off.
 - **Where Run 15 stands** (hand-off, 2026-12-26 evening; everything merged, PR 946). In order:
   1. Done in Run 16 (all 22 main levels pass); after new rules again, on the PC: `node tests/gdruns.js`. A new rule that makes a main level part more often is wrong or too wide: narrow it.
   2. The partings listed above, read with `node tools/gdruns.js <id.kind> --at a-b`; best evidence for the work: the plays the simulation clears and GD does

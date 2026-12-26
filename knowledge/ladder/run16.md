@@ -1,4 +1,4 @@
-# Community levels played in real GD: run16
+# Community levels played in real GD: run16, stop16
 
 Written by `tools/ladderrunmd.js`. The plays, tick by tick: `gdruns/<id>.<route>.tsv.gz`. dx, dy = simulation minus game, in units.
 Same ending = both clear, or both die within 2 ticks. A gap that grows slowly is not a parting (`tools/gdruns.js` calls it a drift).
@@ -10,30 +10,40 @@ Same ending = both clear, or both die within 2 ticks. A gap that grows slowly is
 | 91791295 | Power #1 | died 54.4 %, tick 7832 | clears | none | NO |
 | 63521554 | Power #2 | died 69.7 %, tick 13725 | clears | tick 1695, cube, 0, -6.64 | NO |
 
+## stop16: 5 plays, 0 cleared in GD, 5 died
+
+| id | name | GD | simulation | first parting (mode, dx, dy) | same ending |
+|---|---|---|---|---|---|
+| 76421638 | Power #5 | died 6.7 %, tick 1537 | dies, tick 22845 | tick 853, cube, 0, -4.19 | NO |
+| 112995381 | Power #4 | died 47 %, tick 7417 | dies, tick 7418 | tick 5652, ufo, 0, -0.38 | yes |
+| 113352688 | Treasure #2 | died 23.4 %, tick 6835 | dies, tick 6840 | tick 3185, ball, 0, -66.62 | NO |
+| 91446593 | Treasure #4 | died 5.1 %, tick 917 | dies, tick 1989 | tick 176, cube, 0, 2.34 | NO |
+| 116662608 | Treasure #3 | died 5.6 %, tick 2514 | dies, tick 2285 | tick 486, cube, 0, 1.75 | NO |
+
 ## Solver, gauntlet levels from number 31 (15 minute cap)
 
 2 of 19 clear in the simulation (a simulation clear is not a GD clear: the table above says what GD did).
 
 | id | name | simulation | stopped by | tick, mode, reason | beamroute --back 600 |
 |---|---|---|---|---|---|
-| 81764520 | Water #3 | stops at 51.7 %, block 1154.5 | spike | 19828, ship, spike |  |
+| 81764520 | Water #3 | stops at 51.7 %, block 1154.5 | spike | 19828, ship, spike | not finished |
 | 92971865 | Water #5 | stops at 6.7 %, block 146.8 | the cap | 3205, cube, spike | SEARCH: 13.6% -> 14.0% (local\tmp\beam_c92971865.json) |
-| 108372523 | Haunted #3 | stops at 32.5 %, block 493.3 | spike | 8147, cube, spike |  |
+| 108372523 | Haunted #3 | stops at 32.5 %, block 493.3 | spike | 8147, cube, spike | not finished |
 | 110398067 | Haunted #2 | stops at 12 %, block 149.7 | the cap | 4296, robot, spike | SEARCH: 1.4% -> 8.7% (local\tmp\beam_c110398067.json) |
-| 128992032 | Acid #1 | stops at 67.2 %, block 853.6 | saw | 10229, spider, block (saved route, at 43.7 %) |  |
+| 128992032 | Acid #1 | stops at 67.2 %, block 853.6 | saw | 10229, spider, block (saved route, at 43.7 %) | not finished |
 | 70511594 | Haunted #4 | stops at 19.3 %, block 325.4 | the cap | 8613, cube, spike (saved route, at 20.6 %) | SEARCH: 20.6% -> 22.1% (local\tmp\beam_c70511594.json) |
-| 83158255 | Acid #5 | stops at 68.1 %, block 572.4 | skipped a portal | 10827, ufo, block (saved route, at 69.4 %) |  |
+| 83158255 | Acid #5 | stops at 68.1 %, block 572.4 | skipped a portal | 10827, ufo, block (saved route, at 69.4 %) | not finished |
 | 91791295 | Power #1 | clears |  |  |  |
 | 63521554 | Power #2 | clears |  |  |  |
 | 88500687 | Power #3 | stops at 16.5 %, block 200.7 | the cap | 3860, robot, spike (saved route, at 16.7 %) | SEARCH: 13.6% -> 14.1% (local\tmp\beam_c88500687.json) |
 | 112995381 | Power #4 | stops at 47.1 %, block 382.8 | the cap | 7418, ship, saw | STUCK at 44.9%: no press gets past, look at the physics there |
 | 76421638 | Power #5 | stops at 48.1 %, block 386.2 | the cap | 10460, ship, saw (saved route, at 48.5 %) | SEARCH: 50.9% -> 99.3% (local\tmp\beam_c76421638.json) NOT REAL: slides along the bottom floor from 10 to 90 % |
 | 119731730 | Treasure #1 | stops at 29.2 %, block 349.6 | the cap | 7931, cube, spike (saved route, at 28.4 %) | SEARCH: 12.9% -> 16.1% (local\tmp\beam_c119731730.json) |
-| 116662608 | Treasure #3 | stops at 5.6 %, block 95.9 | block | 2285, cube, block |  |
+| 116662608 | Treasure #3 | stops at 5.6 %, block 95.9 | block | 2285, cube, block | not finished |
 | 113352688 | Treasure #2 | stops at 23.1 %, block 316.7 | the cap | 6840, ship, spike (saved route, at 23.4 %) | STUCK at 23.4%: no press gets past, look at the physics there |
-| 109446115 | Treasure #5 | stops at 21.9 %, block 304 | saw | 5278, cube, saw |  |
+| 109446115 | Treasure #5 | stops at 53.8 %, block 747.8 | the cap | 11883, cube, saw | not finished |
 | 91446593 | Treasure #4 | stops at 9.4 %, block 97.4 | the cap | 1989, cube, spike | STUCK at 6.5%: no press gets past, look at the physics there |
-| 131860273 | Spider #1 | stops at 15.8 %, block 141.9 | block | 3882, spider, block (saved route, at 23.4 %) |  |
+| 131860273 | Spider #1 | stops at 15.8 %, block 141.9 | block | 3882, spider, block (saved route, at 23.4 %) | not finished |
 | 144576348 | Spider #4 | stops at 73.4 %, block 682.6 | the cap | 18112, spider, spike (saved route, at 73.7 %) | SEARCH: 73.7% -> 75.2% (local\tmp\beam_c144576348.json) |
 
 ## Notes
@@ -47,6 +57,7 @@ Same ending = both clear, or both die within 2 ticks. A gap that grows slowly is
 - Tick, mode, reason: the level's saved stop replayed on main at PR 950. "(saved route, at N %)" = the file kept is another try than the solve's own stop.
 - Power #5 76421638: beamroute's 99.3 % is not a way through. The cube drops to the bottom floor (y 15) at about 10 % and slides along it to 90 % with no press.
   Either GD has something down there that kills and ours lacks it, or it is a real secret way; not tried in GD. The 48.1 % stop itself is a normal one.
+- Treasure #5 109446115, retried on PR 950: 53.8 % at the cap (21.9 % before).
 - Retried on PR 950's physics: Treasure #3 116662608 stops at the same 5.6 % (tick 2285, a block, after 7.5 s level at y 405 with nothing to jump over),
   Spider #1 131860273 at the same 15.8 %. Treasure #2, Treasure #4 and Power #4 are STUCK for beamroute too: look at the physics at those ticks first.
 
@@ -142,3 +153,142 @@ one spot, and no raw keys: those are on the PC, `local/ladder/run16/raw_<id>.jso
 | 208 | solid | 18.91 | -72.62 | 30.0 x 30.0 | 0 | x | 1 | - |
 | 208 | solid | 48.91 | -72.62 | 30.0 x 30.0 | 0 | x | 1 | - |
 | 200 | speed | 18.91 | -6.71 | 35.0 x 44.0 | 0 | - | 1 | moved |
+
+## Five stops played in GD (route stop16, 2026-12-26 17:39-17:42 UTC; physics: main at PR 951)
+
+Each part of these is from `node tools/partinglook.js <id>.stop16 --at <tick>`, only the objects at the spot.
+Power #5's floor slide is still open: GD parted at 853 and died at 1537 at y 690 (hazard 392), before any drop to the floor.
+
+### Power #5, 853
+
+a mini cube comes down fast on a slope (1744). GD puts it 4.2 higher than ours with speed 0 and lets it go again at once; ours stays on the slope and slides up it.
+
+```
+   tick |   sim x         y       vy          |   game x         y       vy
+847 . |    886.39   386.782   -6.869 cube mini |    886.39   386.765   -6.870 cube mini
+848 . |    887.44   385.189   -7.081 cube mini |    887.44   385.172   -7.082 cube mini
+849 . |    888.48   383.548   -7.293 cube mini |    888.48   383.530   -7.294 cube mini
+850 . |    889.53   381.859   -7.505 cube mini |    889.53   381.842   -7.506 cube mini
+851 . |    890.58   380.123   -7.717 cube mini |    890.58   380.105   -7.718 cube mini
+852 . |    891.62   378.339   -7.929 cube mini |    891.62   378.321   -7.930 cube mini
+853 . |    892.67   382.712    2.326 cube mini |    892.67   386.904    0.000 cube mini
+854 . |    893.72   383.236    2.326 cube mini |    893.72   386.856   -0.212 cube mini
+855 . |    894.76   383.759    2.326 cube mini |    894.76   386.761   -0.424 cube mini
+856 . |    895.81   384.282    2.326 cube mini |    895.81   386.618   -0.636 cube mini
+857 . |    896.86   384.805    2.326 cube mini |    896.86   386.427   -0.848 cube mini
+858 . |    897.90   385.329    2.326 cube mini |    897.90   386.188   -1.060 cube mini
+859 . |    898.95   385.852    2.326 cube mini |    898.95   385.902   -1.272 cube mini
+```
+
+| id | kind | dx | dy | box | turn | flip | scale | triggers |
+|---|---|---|---|---|---|---|---|---|
+| 1744 | slope | -81.49 | -25.00 | 60.0 x 30.0 | 0 | - | 1 | - |
+| 1744 | slope | 38.51 | 5.00 | 60.0 x 30.0 | 0 | - | 1 | - |
+| 1744 | slope | 57.98 | 9.23 | 60.0 x 30.0 | 0 | - | 1 | - |
+
+### Power #4, 5652
+
+an upside-down UFO rising to a half-size slope pair (1338, scale 0.5). Ours is stopped at 285 two ticks before GD, then makes the same move two ticks early.
+(From 1532 to 1535 it is also 0.03 off, standing on a moved block; gone after the teleport.)
+
+```
+   tick |   sim x         y       vy          |   game x         y       vy
+5646 . |   8580.73   282.583    1.772 ufo^ |   8580.73   282.583    1.772 ufo^
+5647 . |   8582.68   283.001    1.858 ufo^ |   8582.68   283.001    1.858 ufo^
+5648 . |   8584.63   283.438    1.944 ufo^ |   8584.63   283.438    1.944 ufo^
+5649 . |   8586.58   283.895    2.030 ufo^ |   8586.58   283.895    2.030 ufo^
+5650 . |   8588.53   284.371    2.116 ufo^ |   8588.53   284.371    2.116 ufo^
+5651 . |   8590.48   284.867    2.202 ufo^ |   8590.48   284.866    2.202 ufo^
+5652 . |   8592.43   285.000    0.000 ufo^ |   8592.43   285.381    2.288 ufo^
+5653 . |   8594.38   285.019   -3.337 ufo^ |   8594.38   285.916    2.374 ufo^
+5654 . |   8596.33   284.298   -3.208 ufo^ |   8596.33   285.000    0.000 ufo^
+5655 . |   8598.28   283.605   -3.079 ufo^ |   8598.28   285.019   -3.337 ufo^
+5656 . |   8600.23   282.941   -2.950 ufo^ |   8600.23   284.298   -3.208 ufo^
+5657 . |   8602.18   282.306   -2.821 ufo^ |   8602.18   283.605   -3.079 ufo^
+5658 . |   8604.13   281.701   -2.692 ufo^ |   8604.13   282.941   -2.950 ufo^
+```
+
+| id | kind | dx | dy | box | turn | flip | scale | triggers |
+|---|---|---|---|---|---|---|---|---|
+| 39 | hazard | 2.57 | 23.62 | 6.0 x 5.6 | 0 | y | 1 | - |
+| 39 | hazard | 32.57 | 23.62 | 6.0 x 5.6 | 0 | y | 1 | - |
+| 1338 | slope | 10.07 | 22.12 | 15.0 x 15.0 | 0 | xy | 0.5, 0.5 | - |
+| 1338 | slope | -4.93 | 22.12 | 15.0 x 15.0 | 0 | y | 0.5, 0.5 | - |
+| 1338 | slope | 10.07 | 37.12 | 15.0 x 15.0 | 0 | x | 0.5, 0.5 | - |
+| 1338 | slope | -4.93 | 37.12 | 15.0 x 15.0 | 0 | - | 0.5, 0.5 | - |
+
+### Treasure #2, 3185
+
+three ticks after a ball portal. Both are set to the band's edge (975) at 3182; GD then puts the ball back up at 1031.5 at 3185 and holds it there, sinking slowly; ours falls on.
+No object's box is within 60 units, so it looks like the band (or something moving it), not a block.
+
+```
+   tick |   sim x         y       vy          |   game x         y       vy
+3179 . |   4329.79  1147.215  -15.000 cube |   4329.79  1147.215  -15.000 cube
+3180 . |   4331.09  1143.840  -15.000 cube |   4331.09  1143.840  -15.000 cube
+3181 . |   4332.39  1140.465  -15.000 ball (ball portal) |   4332.39  1140.465  -15.000 ball
+3182 . |   4333.68   975.000  -15.000 ball |   4333.68   975.000  -15.000 ball
+3183 . |   4334.98   971.625  -15.000 ball |   4334.98   971.625  -15.000 ball
+3184 . |   4336.28   968.250  -15.000 ball |   4336.28   968.250  -15.000 ball
+3185 . |   4337.58   964.875  -15.000 ball |   4337.58  1031.496  -15.000 ball
+3186 . |   4338.88   961.500  -15.000 ball |   4338.88  1031.389  -15.000 ball
+3187 . |   4340.18   958.125  -15.000 ball |   4340.18  1031.189  -15.000 ball
+3188 . |   4341.47   954.750  -15.000 ball |   4341.47  1030.895  -15.000 ball
+3189 . |   4342.77   951.375  -15.000 ball |   4342.77  1030.507  -15.000 ball
+3190 . |   4344.07   948.000  -15.000 ball |   4344.07  1030.027  -15.000 ball
+3191 . |   4345.37   944.625  -15.000 ball |   4345.37  1029.453  -15.000 ball
+```
+
+### Treasure #3, 486
+
+a falling cube lands at y 405 in ours and GD falls straight through. The only box near is a moved block far lower, so ours stands on something GD does not have there.
+Ours then runs level into the block at 2285 that stopped every solve; GD goes over that spot at y 505 and dies at 2514. The stop is the simulation's, not the search's.
+
+```
+   tick |   sim x         y       vy          |   game x         y       vy
+480 . |    533.29   423.496  -15.000 cube |    533.29   423.496  -15.000 cube
+481 . |    534.58   420.121  -15.000 cube |    534.58   420.121  -15.000 cube
+482 . |    535.88   416.746  -15.000 cube |    535.88   416.746  -15.000 cube
+483 . |    537.18   413.371  -15.000 cube |    537.18   413.371  -15.000 cube
+484 . |    538.48   409.996  -15.000 cube |    538.48   409.996  -15.000 cube
+485 . |    539.78   406.621  -15.000 cube |    539.78   406.621  -15.000 cube
+486 . |    541.08   405.000    0.000 cube |    541.08   403.246  -15.000 cube
+487 . |    542.37   405.000    0.000 cube |    542.37   399.871  -15.000 cube
+488 . |    543.67   405.000    0.000 cube |    543.67   396.496  -15.000 cube
+489 . |    544.97   405.000    0.000 cube |    544.97   393.121  -15.000 cube
+490 . |    546.27   405.000    0.000 cube |    546.27   389.746  -15.000 cube
+491 . |    547.57   405.000    0.000 cube |    547.57   386.371  -15.000 cube
+492 . |    548.87   405.000    0.000 cube |    548.87   382.996  -15.000 cube
+```
+
+| id | kind | dx | dy | box | turn | flip | scale | triggers |
+|---|---|---|---|---|---|---|---|---|
+| 1 | solid | 43.92 | -63.91 | 150.5 x 30.0 | 0 | - | 5.017, 1 | moved |
+
+### Treasure #4, 176
+
+a cube sliding down a moving slope meets a red pad on the way. GD moves it down the slope that tick as well (798.4), ours leaves it where it was (800.8); 2.3 too high from there.
+(Before it, GD is up to 1.6 higher for single ticks: 84, 97, 172.) GD died at 917, ours at 1989.
+
+```
+   tick |   sim x         y       vy          |   game x         y       vy
+170 . |    408.00   812.743  -10.667 cube |    408.00   812.743    0.000 cube
+171 . |    410.40   810.360  -10.667 cube |    410.40   810.360    0.000 cube
+172 . |    412.80   807.976  -10.667 cube |    412.80   809.562    0.000 cube
+173 . |    415.20   805.592  -10.667 cube |    415.20   805.592    0.000 cube
+174 . |    417.60   803.207  -10.667 cube |    417.60   803.207    0.000 cube
+175 . |    420.00   800.821  -10.667 cube |    420.00   800.821    0.000 cube
+176 . |    422.40   800.772   20.000 cube (red pad) |    422.40   798.435   20.000 cube
+177 . |    424.80   805.224   19.784 cube |    424.80   802.886   19.784 cube
+178 . |    427.20   809.627   19.568 cube |    427.20   807.289   19.568 cube
+179 . |    429.60   813.981   19.352 cube |    429.60   811.643   19.352 cube
+180 . |    432.00   818.286   19.136 cube |    432.00   815.949   19.136 cube
+181 . |    434.40   822.543   18.920 cube |    434.40   820.206   18.920 cube
+182 . |    436.80   826.752   18.704 cube |    436.80   824.414   18.704 cube
+```
+
+| id | kind | dx | dy | box | turn | flip | scale | triggers |
+|---|---|---|---|---|---|---|---|---|
+| 1338 | slope | -47.40 | 26.20 | 30.0 x 30.0 | 90 | - | 1 | moved |
+| 1338 | slope | -17.40 | -3.80 | 30.0 x 30.0 | 90 | - | 1 | moved |
+| 1332 | pad | 12.60 | -16.30 | 29.0 x 7.0 | 0 | - | 1 | moved |
