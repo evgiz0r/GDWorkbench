@@ -44,6 +44,7 @@ const LADDER = [
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const tier = arg("--tier", "all"), capMin = +arg("--cap", 30), prio = arg("--priority", "low"), MAXST = +arg("--max-states", 300000);
 const only = arg("--only", null), LIST = arg("--list", "ladder"), WALL = +arg("--wall", LIST === "top1" ? 3 : 0), FROM = arg("--from", null);
+function waitsForSlot(txt) { return !txt || txt.lastIndexOf("heavy: waiting") > Math.max(txt.lastIndexOf("heavy: got the slot"), txt.lastIndexOf("heavy: running")); }   // a solve's log: still in the queue
 function top1List() {
   const all = require("../knowledge/levels/demonlist_top1.json").levels.filter(l => l.kind === "top1").reverse();
   return all.filter(l => l.onServer !== false).map((l, i) => ({ id: l.id, name: l.name, tier: "top1 " + (l.uploaded || "").replace(/^.* (\d{4})$/, "$1") }));
@@ -156,7 +157,10 @@ function runOne(l) {
     let capped = false, started = null;
     // the cap counts from when the solve holds its slot (the log stops saying "waiting")
     const tick = setInterval(() => {
-      if (!started) { const txt = fs.existsSync(log.path) ? fs.readFileSync(log.path, "utf8") : ""; if (!/heavy: waiting/.test(txt.split("\n").slice(-3).join("\n"))) started = Date.now(); }
+      // ...asked again on every tick: the first "waiting" line comes late, and an empty log once started the clock (75603568, 2026-12-26: 912 s of
+      // waiting for two other solves, "capped" without having run)
+      const txt = fs.existsSync(log.path) ? fs.readFileSync(log.path, "utf8") : "";
+      if (waitsForSlot(txt)) started = null; else if (!started) started = Date.now();
       if (started && Date.now() - started > capMin * 60e3) { capped = true; killTree(); }
     }, 15e3);
     p.on("exit", () => {
