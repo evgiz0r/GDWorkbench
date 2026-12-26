@@ -1951,9 +1951,21 @@ outputs after a physics change.
   end where ours do. Table: knowledge/ladder/run15.md; what each play shows: knowledge/ladder/run15_notes.md.
   Three rules from Swaggy and Happy Land (`GDLM_HGROUND`, `GDLM_GROUNDSNAP`, `GDLM_SPPADHOLD`): both plays now match GD to its last tick, no other play
   of the ladder changed.
+- **Run 16 (2026-12-26 evening)**: the 22 main levels were played against the rules of rounds 4-15 on the PC: 19 matched as before, 20, 21 and 22 parted more
+  often. Causes, all narrowed: 21 = `GDLM_SPIDERDROP` (only a spider rising faster than 1.916 passes the cap, the button has nothing to do with it), 22 =
+  `GDLM_TURNTOUCH` (a trigger's box was swapped twice in turned gameplay) and `GDLM_FLIPROBOT` (not on a teleport's own tick). Now all 22 pass (20: 33
+  partings, was 39; 21: none; 22: 82; table: knowledge/ladder/run16_mains.md). Also new: `GDLM_TPROWS`, `GDLM_ORBFIRST` (PHYSICS.md table). Of the 69 plays in the cloud 41 end on
+  GD's tick, as many never part.
+  **Every recorded community play is in git now** (knowledge/ladder/gdruns/, positions only): copy them to `local/ladder/gdruns/`; the level files still
+  come from the PC.
+  **Gauntlet levels 31-40** (knowledge/ladder/run16.md): two clears in the simulation, Power #1 and Power #2, both die in GD, so still 36 of 225 clear in real GD. Look at
+  Power #1 t5817 (it is a dual: the SECOND player parts there; GD dies at 7832), Power #2 t1695 (cube, 6.64 lower in ours), Acid #3 t2344.
+  Other partings read but not solved: 143490003.part15 t9768 (a ship inside a force block 2069 goes past the fall limit in GD), 152826956.run15 t7714 (a cube on
+  moving blocks lands 1.4 lower and 3 ticks sooner), 114044570 t8577 (a cube rolls off a 22 degree slope onto a block: GD keeps going down 0.25 a tick at
+  vy 0), 137210453.run15 t1930 (a ball takes a spider pad a tick later), 151267978.run15 t9152 (a robot falls through a landing of ours), 151575889.run15
+  t7427 (a UFO's dash into a turned S block), 152430888.mended2 t15330 (a ship portal turned 45 degrees, touched a tick sooner in GD).
 - **Where Run 15 stands** (hand-off, 2026-12-26 evening; everything merged, PR 946). In order:
-  1. On the PC, before anything else: `node tests/gdruns.js` with today's rules on the 22 main levels (19-21 should be back inside their known partings;
-     for 22 compare `GDLM_TURNTOUCH=flat` and `=skew`). A new rule that makes a main level part more often is wrong or too wide: narrow it.
+  1. Done in Run 16 (all 22 main levels pass); after new rules again, on the PC: `node tests/gdruns.js`. A new rule that makes a main level part more often is wrong or too wide: narrow it.
   2. The partings listed above, read with `node tools/gdruns.js <id.kind> --at a-b`; best evidence for the work: the plays the simulation clears and GD does
      not. Still open besides those: 150599400 t6908 (a ship portal beside a yellow pad), 151575889.run15 t3851 (spider), 145352194 t709 (a held ball does
      not take a yellow orb), 152685340 t9154 (the edge of a swing portal), 152755949 t5714 (a spider teleport into a gravity portal), deaths with no
@@ -1961,7 +1973,7 @@ outputs after a physics change.
   3. `tools/gdruns.js` plays with `asGame: true`: on Pristine (152430888.part15) that makes a spider press come a tick early and the run dies at 10111
      where GD and the plain run die at 10479. Find out which presses it should hold for.
   4. Labs wanted in GD: mini spider on a yellow pad (12 units short), what touches a bumped block, collectables.
-  5. New levels: 128 gauntlet levels, from number 21; Death #3 needs a new route. Play a new clear once in GD before counting it.
+  5. New levels: 128 gauntlet levels, from number 41 (the PC is on 41-50); Death #3 needs a new route. Play a new clear once in GD before counting it.
   6. EXECUTION, Blissful Anguish and lost in a dream are not tested in GD: `tools/ladderplay.js` plays the first attempt only, and at least Blissful
      Anguish's first spikes go away from attempt 2 on. It needs a first attempt with no presses, then the route (knowledge/ladder/run15_notes.md).
   7. One sighting each, paths matching up to the death: PASSING BY (a hazard turned by under a degree seems to use the player's upright box), Vertical
