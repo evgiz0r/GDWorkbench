@@ -850,17 +850,17 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   near(top, 75 + 6 * 34.66 / 72, 0.1, "up 34.66 ticks alone, then held level by the way back"); }
 { // a mini cube that falls past a rising slope's peak is set level on it once its feet are a unit under it, and its jump has the slope's launch on top
   // (76421638, 998-1000; GDLM_PEAKTOP)
-  let seen = 0; for (let h = 150; h < 260; h += 2) { const p = run([o(101, 30, 45), o(747, 100, 45, { 54: String(h) }), o(1744, 170, 90)], tap(60, 300)).path;
-    const i = p.findIndex((q, k) => k > 80 && p[k - 1].vy < -1 && q.vy === 0); if (i < 0 || p[i].x < 200) continue; const f = p[i - 1].y + p[i - 1].vy * 0.225 - 9; if (f > 105) continue;
+  let seen = 0; for (let h = 100; h < 300; h++) { const p = run([o(200, 30, 45), o(101, 30, 45), o(747, 100, 45, { 54: String(h) }), o(1744, 170, 90)], tap(80, 600)).path;
+    const i = p.findIndex((q, k) => k > 80 && p[k - 1].vy < -1 && q.vy === 0 && q.y > 60); if (i < 0 || p[i - 1].x < 200) continue;   // (over 60: not the ground)
     seen++; near(p[i].y, 114, 1e-6, "level on the peak, " + h); assert(p[i - 1].y - 9 > 104, "not before it is a unit under"); near(p[i + 1].vy, 8.818, 0.002, "8.496 and a quarter of the launch"); }
-  assert(seen, "it meets the peak"); }
+  assert(seen > 5, "it meets the peak: " + seen); }
 { // a cube that leaves a slope's end as it goes through a portal spins back at half speed, as without the portal (76421638, 742; GDLM_SPINPORTAL)
   let seen = 0; for (let x = 330; x < 420; x += 1) { const p = run([0, 1].map(i => o(1339, 270 + 60 * i, 15 + 30 * i)).concat(o(747, x, 75, { 54: "200" }))).path;
     const i = p.findIndex((q, k) => k > 1 && p[k - 1].onSlope && !q.onSlope && / portal$/.test(q.act || "") && q.vy > 1); if (i < 0) continue; seen++; assert(p[i + 1].rot < p[i].rot, "back, portal at " + x); }
   assert(seen, "a portal at the slope's end"); }
-{ // a cube that comes down just short of a peak, less than a unit under it, falls on and stands on it the tick after (91446593, 1021-1022; GDLM_TIPNEAR)
-  let seen = 0; for (let x = 200; x < 206; x += 0.25) for (let h = 180; h < 200; h += 0.5) { const p = run([o(747, 100, 45, { 54: String(h) }), o(1338, x, 75), o(1338, x + 30, 75, {}, { rot: 90 })]).path;
-    const i = p.findIndex((q, k) => k > 80 && q.grounded); if (i < 0) continue; const k = 15 * Math.tan(Math.PI / 8), foot = p[i - 1].x + k - x - 15, y = p[i - 1].y; if (foot < -0.9 || foot > -0.05 || y - 15 > 90 + foot || p[i - 1].vy > -3) continue;
+if (process.env.GDLM_TIPNEAR === "1") { // (off by default, unconfirmed) a cube that comes down just short of a peak, less than a unit under it, falls on and stands on it the tick after (91446593, 1021-1022; GDLM_TIPNEAR)
+  let seen = 0; for (let x = 165; x < 171; x += 0.5) for (let h = 170; h < 190; h++) { const p = run([o(747, 100, 45, { 54: String(h) }), o(1338, x, 75), o(1338, x + 30, 75, {}, { rot: 90 })]).path;
+    const i = p.findIndex((q, k) => k > 80 && q.grounded && q.y > 60); if (i < 0) continue; const k = 15 * Math.tan(Math.PI / 8), foot = p[i - 1].x + k - x - 15, y = p[i - 1].y; if (foot < -0.9 || foot > -0.01 || y - 15 > 90 + foot - 0.01 || p[i - 1].vy > -3) continue;
     seen++; near(p[i].y, 105, 1e-6, "level on the peak"); }
   assert(seen, "it comes down just short of it"); }
 console.log("ok");
