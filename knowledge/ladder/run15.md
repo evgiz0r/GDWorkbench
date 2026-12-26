@@ -3,7 +3,7 @@
 Written by `tools/ladderrunmd.js`. The plays, tick by tick: `gdruns/<id>.<route>.tsv.gz`. dx, dy = simulation minus game, in units.
 Same ending = both clear, or both die within 2 ticks. A gap that grows slowly is not a parting (`tools/gdruns.js` calls it a drift).
 
-## run15: 10 plays, 2 cleared in GD, 8 died
+## run15: 20 plays, 5 cleared in GD, 15 died
 
 | id | name | GD | simulation | first parting (mode, dx, dy) | same ending |
 |---|---|---|---|---|---|
@@ -17,3 +17,13 @@ Same ending = both clear, or both die within 2 ticks. A gap that grows slowly is
 | 151035232 | PASSING BY | died 90.7 %, tick 13401 | clears | none | NO |
 | 150599400 | Vibrant Level | died 57.9 %, tick 7033 | clears | tick 2893, ufo, 0, 0.84 | NO |
 | 152755949 | Cosmic Harmony | died 39.4 %, tick 8688 | clears | tick 8521, spider, 0, -0.37 | NO |
+| 152826956 | Remember | cleared, tick 17624 | clears | tick 3200, cube, 0, -134.23 | yes |
+| 137750763 | Just Stuff Happening | died 5 %, tick 833 | clears | none | NO |
+| 137210453 | snow | died 36.6 %, tick 8165 | clears | tick 262, ball, 0, 0.46 | NO |
+| 152688999 | SAMMAN | died 34.1 %, tick 5714 | clears | tick 5713, ball, 0, -26.18 | NO |
+| 152685340 | Yellow Belly | died 74.5 %, tick 12423 | clears | tick 9432, spider, 0, 0 | NO |
+| 151071450 | EXECUTION | died 0.1 %, tick 11 | clears | none | NO |
+| 27448202 | Fire #5 | cleared, tick 27132 | clears | none | yes |
+| 19862531 | Chaos #5 | cleared, tick 16056 | clears | tick 4488, cube, 0, 4.2 | yes |
+| 18025697 | Demon #1 | died 25.6 %, tick 6449 | clears | tick 6430, ship, 0, 1.71 | NO |
+| 27786218 | Demon #3 | died 10.5 %, tick 1890 | clears | tick 1793, cube, 0, -9.87 | NO |
