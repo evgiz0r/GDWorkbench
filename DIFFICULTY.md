@@ -1962,6 +1962,11 @@ outputs after a physics change.
      where GD and the plain run die at 10479. Find out which presses it should hold for.
   4. Labs wanted in GD: mini spider on a yellow pad (12 units short), what touches a bumped block, collectables.
   5. New levels: 128 gauntlet levels, from number 21; Death #3 needs a new route. Play a new clear once in GD before counting it.
+  6. EXECUTION, Blissful Anguish and lost in a dream are not tested in GD: `tools/ladderplay.js` plays the first attempt only, and at least Blissful
+     Anguish's first spikes go away from attempt 2 on. It needs a first attempt with no presses, then the route (knowledge/ladder/run15_notes.md).
+  7. One sighting each, paths matching up to the death: PASSING BY (a hazard turned by under a degree seems to use the player's upright box), Vertical
+     Collab 2 (spikes checked before a mini portal shrinks the player?), The Hell World (an upside-down cube dies on the ground at low speed too).
+     Real GD clears: gauntlets 36 of 225, rated 11 of 57 (Mirage, LiniX Land, Remember new), demon ladder 4 of 16, top 1s 5 of 44 = 56.
 - **Replay, before main's ten rules of the same day**: 163 levels with a route; 59 died, 32 of them mended. Clean in the simulation then: gauntlets 58 of 225,
   rated 20 of 57, demon ladder 7 of 16, top 1s 7 of 44.
 - **GD, 82 clears played once: 45 clear, 37 die.** Clear in GD altogether: gauntlets 31, rated 7, demon ladder 4, top 1s 3.

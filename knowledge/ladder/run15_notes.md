@@ -27,10 +27,13 @@ Simulation = origin/main b261de25. No physics code was changed here.
 - 152554545 (part15) t4435: spike 3610 at 5572.02,358.36, 8.3 below the ship's box: its hitbox or the ship's is taller in GD?
 - 152430888 (part15): the plain run matches GD to its death (10479); with `asGame: true`, as `tools/gdruns.js` runs it, the simulation dies at 10111.
 
-## Deaths in the first ticks
+## Deaths in the first ticks: these three routes are NOT tested
 
-151071450 t11 (spike, group 46), 150410719 t21 (spike, group 73), 146197533 t1 (no object, y 975). Earlier plays of the first two sometimes got past
-that spot with the same presses, so the start varies in GD; such a play says nothing about the route. Retries: routes run15b and part15b.
+151071450 t11 (spike, group 46), 150410719 t21 (spike, group 73), 146197533 t1 (no object, y 975). A second play of each (routes run15b, part15b) died
+on the same tick. `tools/ladderplay.js` plays attempt 1 only. Blissful Anguish's first spikes go away from attempt 2 on (DIFFICULTY.md, `GDLM_ATTEMPT`),
+and the first two both got past their start in an older play (`try2`: 7436 and 8997). EXECUTION is probably the same case, 146197533 is unknown.
+To test them: a play whose first attempt has no presses and whose second has the route (probe.js `"runs"`, `--attempts 2`), recording attempt 2;
+ladderplay.js cannot do that yet. Today's routes for both differ from try2's (first different press at t2892 and t516), so try2 does not answer it.
 
 ## The 33 partial routes
 
