@@ -28,7 +28,7 @@ Same ending = both clear, or both die within 2 ticks. A gap that grows slowly is
 
 ## Notes
 
-- Power #1 91791295: GD died at tick 7832 with no parting before it, so the paths agree and it is what kills there that differs (saw 1707).
+- Power #1 91791295: a dual. The first player never parts before GD died at tick 7832 (saw 1707), but the SECOND player parts at 5817 (186 partings; same on 3958fe65): look there first.
 - Power #2 63521554: first parting at 1695 (cube, 6.64 lower in ours); GD died at 13725 on saw 1705.
 - Acid #3 124602136 clears in the simulation; GD had already played it in Run 15 (died, tick 2497, first parting 2344), so it was not solved or played again.
 - Levels 21 to 30 were finished on 2026-12-25 (local groups_done.txt), so this run starts at 31.
