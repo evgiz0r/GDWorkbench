@@ -1963,7 +1963,6 @@ outputs after a physics change.
   Power #1 t5817 (it is a dual: the SECOND player parts there; GD dies at 7832), Power #2 t1695 (cube, 6.64 lower in ours), Acid #3 t2344.
   **Second round** (same evening): `GDLM_FORCEFLY`, `GDLM_SPIDERRISE`, `GDLM_SLOPERISE`, `GDLM_PADONSLOPE`, `GDLM_CUBEDOWN`, `GDLM_CARRYMAX`, `GDLM_PLANKSLACK`, spider pad 28.5 wide
   (PHYSICS.md table). 101 plays with a level file in the cloud: 65 end on GD's tick, 64 never part, none worse. Open, read but not solved:
-  - 151575889.run14/15 t7426: a UFO's dash is stopped a tick early by a turned S block (1829): it seems to be touched by its turned box
   - 104679338.part15 t2063: an upside-down ball on a 2:1 ceiling slope meets a normal-gravity portal: GD keeps pushing it down the slope, ours puts it on a thin
     line behind the slope. 151677971.part15 t3219: a falling cube lands a tick later in ours
   - carried by moving things: 150410719.try2 t4000 (a ball under a sinking block), 152688999.run14 t5713 (a ball carried 4.8 a tick by a slope), 151247337.part15
@@ -1973,6 +1972,12 @@ outputs after a physics change.
     151071450 before t7089 (a mini ship in GD, a mini UFO in ours)
   - from the PC: Power #1 (91791295) t5817: a mini wave that grows beside a turned slope is set 24.2 up; Power #2 (63521554) t1694: a red pad in a moved group acts a
     tick sooner in GD; Acid #3 (124602136) t2260: a moved 0.5x portal we take and GD does not
+  **Third round** (same evening): `GDLM_SHRINKCUBE`, `GDLM_LIFTMIN`, `GDLM_SINKSNAP`, `GDLM_MODOBB`: 67 of the 101 end on GD's tick, 66 never part, none worse.
+  `node tools/switchsweep.js <id.kind>` says which rule a play hangs on. A listed parting is a jump of the gap; the gap often starts earlier. Real starts found, open:
+  152499624.run14 t4450 (a cube: speed 0.4 apart, off a slope), 152765343.c t3427 (a cube leaves a slope at 1.612, ours 2.015), 149517742.part15 t507 (stands two ticks on a
+  slope's top, then 1.599; ours 3.832 at once), 151919974.part15 t847 (leaves a very flat slope sooner), 151267978.run15 t9182 (a robot falls past a block ours lands it on),
+  151575889.part15 t1982 (a normal-gravity portal taken a tick later), 152755949.run14 t9052 (ours snaps x by 1.5 on a landing, GD does not), 151872047.run15 t8183 (a ball put
+  10 up), 108855943.part15 t2234 (a ball and a portal turned 104 degrees), 152602754.part15 t8029 (a spider teleport with no ceiling goes 2987 up in GD)
 - **Where Run 15 stands** (hand-off, 2026-12-26 evening; everything merged, PR 946). In order:
   1. Done in Run 16 (all 22 main levels pass); after new rules again, on the PC: `node tests/gdruns.js`. A new rule that makes a main level part more often is wrong or too wide: narrow it.
   2. The partings listed above, read with `node tools/gdruns.js <id.kind> --at a-b`; best evidence for the work: the plays the simulation clears and GD does
@@ -1982,7 +1987,8 @@ outputs after a physics change.
   3. `tools/gdruns.js` plays with `asGame: true`: on Pristine (152430888.part15) that makes a spider press come a tick early and the run dies at 10111
      where GD and the plain run die at 10479. Find out which presses it should hold for.
   4. Labs wanted in GD: mini spider on a yellow pad (12 units short), what touches a bumped block, collectables.
-  5. New levels: 128 gauntlet levels, from number 41 (the PC is on 41-50); Death #3 needs a new route. Play a new clear once in GD before counting it.
+  5. New levels: 128 gauntlet levels, from number 51 (41-50: none clear, stops by tick in knowledge/ladder/run16.md; Power #4, Treasure #2, #3 and #4 are
+     stopped by the physics, so GD plays up to those ticks come first; Power #5's "99.3 %" slides along the bottom floor from 10 to 90 %: play it in GD before believing it); Death #3 needs a new route. Play a new clear once in GD before counting it.
   6. EXECUTION, Blissful Anguish and lost in a dream are not tested in GD: `tools/ladderplay.js` plays the first attempt only, and at least Blissful
      Anguish's first spikes go away from attempt 2 on. It needs a first attempt with no presses, then the route (knowledge/ladder/run15_notes.md).
   7. One sighting each, paths matching up to the death: PASSING BY (a hazard turned by under a degree seems to use the player's upright box), Vertical

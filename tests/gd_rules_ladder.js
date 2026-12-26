@@ -266,7 +266,8 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const lift = dy => { let m = 0; for (let y = 60; y < 160; y += 2) {
     const p = run([o(13, 60, 45), o(747, 270, 45, { 54: String(y) }), o(901, 100, 300, { 51: "5", 28: "0", 29: dy, 10: "1", 30: "0" }), o(1, 330, 150 - 0.7 * dy, { 57: "5" })], tap(180, 400)).path;
     for (let k = 1; k < p.length; k++) if (p[k].x > 300 && p[k].x < 360 && p[k].mode === "ship" && p[k - 1].vy > 0 && p[k].vy > 0 && !p[k].dead) m = Math.max(m, p[k].y - p[k - 1].y - p[k].vy * 0.225); } return m; };
-  assert(lift("90") > 1, "a block on its way up lifts it: " + lift("90")); assert(lift("-90") < 0.5, "a sinking one does not: " + lift("-90")); }
+  assert(lift("90") > 1, "a block on its way up lifts it: " + lift("90")); assert(lift("-90") < 0.5, "a sinking one does not: " + lift("-90"));
+  assert(lift("-15") > 0.5, "one that sinks 0.06 still does: " + lift("-15")); assert(lift("-36") < 0.5, "0.15 does not (152554545, 5366: 0.112; GDLM_SINKSNAP): " + lift("-36")); }
 
 { // a block that comes up fast under a player and stops throws him on at its own speed, the right way for both gravities (Nine Circles XII 13703326, 1194 and 1198; GDLM_BLOCKTHROW)
   const thrown = (d, t) => { const objs = d > 0 ? [o(35, 60, 2)] : [o(11, 60, 45), o(1, 15, 165), o(1, 45, 165), o(1, 75, 165)];
@@ -783,4 +784,11 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a cube rising past the low end of a floor slope that itself goes up is put on its line, his speed kept (149517742, 451; GDLM_SLOPERISE)
   const p = run([o(901, 60, 300, { 51: "5", 28: "0", 29: "30", 10: "4", 30: "0" }), ...[0, 1, 2].map(i => o(1338, 330 + 30 * i, 60 + 30 * i, { 57: "5" }))], tap(214)).path;
   const i = p.findIndex((q, k) => k > 218 && q.y - p[k - 1].y > q.vy * 0.225 + 0.5); assert(i > 0, "put on the line on his way up"); near(p[i].vy, p[i - 1].vy - 0.216, 0.002, "with his own speed"); }
+{ // a cube standing on a block that enters a spider portal keeps that tick's gravity step (141079854, 3057; 151677971, 2309; GDLM_SHRINKCUBE)
+  const objs = [o(35, 60, 2), o(1331, 400, 105)]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 75));
+  const p = run(objs).path, i = p.findIndex(q => q.mode === "spider"); assert(p[i - 1].grounded, "it stood"); near(p[i].y - p[i - 1].y, -0.049, 0.001, "a step down"); near(p[i].vy, -0.216, 0.002, "falling"); }
+{ // a rising cube is lifted by a block that rises 0.0012 a tick, not by one at 0.0008 (142831332; 143564993, 2136; GDLM_LIFTMIN). 240 ticks a second, `by` units in 10 s
+  const lifted = by => { const objs = [o(35, 60, 2), o(901, 60, 300, { 51: "5", 28: "0", 29: String(by), 10: "10", 30: "0" })]; for (let x = 330; x < 700; x += 30) objs.push(o(1, x, 75, { 57: "5" }));
+    for (let px = 190; px < 330; px += 4) { const p = run([o(747, 60, 45, { 54: "0" }), ...objs.slice(1), o(35, px, 2)]).path; if (p.some((q, i) => i > 20 && q.vy > 1 && p[i - 1].vy > 1 && q.y - p[i - 1].y > q.vy * 0.225 + 0.3 && !q.act)) return true; } return false; };
+  assert(lifted(2.88 * 3), "a rising block lifts him"); assert(!lifted(1.92), "one that hardly moves does not"); }
 console.log("ok");
