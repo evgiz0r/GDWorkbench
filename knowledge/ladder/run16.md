@@ -12,24 +12,29 @@ Same ending = both clear, or both die within 2 ticks. A gap that grows slowly is
 
 ## Solver, gauntlet levels from number 31 (15 minute cap)
 
-2 of 14 clear in the simulation (a simulation clear is not a GD clear: the table above says what GD did).
+2 of 19 clear in the simulation (a simulation clear is not a GD clear: the table above says what GD did).
 
-| id | name | simulation | stopped by | beamroute --back 600 |
-|---|---|---|---|---|
-| 81764520 | Water #3 | stops at 51.7 %, block 1154.5 | spike |  |
-| 92971865 | Water #5 | stops at 6.7 %, block 146.8 | the cap | SEARCH: 13.6% -> 14.0% (local\tmp\beam_c92971865.json) |
-| 108372523 | Haunted #3 | stops at 32.5 %, block 493.3 | spike |  |
-| 110398067 | Haunted #2 | stops at 12 %, block 149.7 | the cap | SEARCH: 1.4% -> 8.7% (local\tmp\beam_c110398067.json) |
-| 128992032 | Acid #1 | stops at 67.2 %, block 853.6 | saw |  |
-| 70511594 | Haunted #4 | stops at 19.3 %, block 325.4 | the cap | SEARCH: 20.6% -> 22.1% (local\tmp\beam_c70511594.json) |
-| 83158255 | Acid #5 | stops at 68.1 %, block 572.4 | skipped a portal |  |
-| 91791295 | Power #1 | clears |  |  |
-| 63521554 | Power #2 | clears |  |  |
-| 88500687 | Power #3 | stops at 16.5 %, block 200.7 | the cap |  |
-| 112995381 | Power #4 | stops at 47.1 %, block 382.8 | the cap |  |
-| 76421638 | Power #5 | stops at 48.1 %, block 386.2 | the cap |  |
-| 119731730 | Treasure #1 | stops at 29.2 %, block 349.6 | the cap |  |
-| 116662608 | Treasure #3 | stops at 5.6 %, block 95.9 | block |  |
+| id | name | simulation | stopped by | tick, mode, reason | beamroute --back 600 |
+|---|---|---|---|---|---|
+| 81764520 | Water #3 | stops at 51.7 %, block 1154.5 | spike | 19828, ship, spike |  |
+| 92971865 | Water #5 | stops at 6.7 %, block 146.8 | the cap | 3205, cube, spike | SEARCH: 13.6% -> 14.0% (local\tmp\beam_c92971865.json) |
+| 108372523 | Haunted #3 | stops at 32.5 %, block 493.3 | spike | 8147, cube, spike |  |
+| 110398067 | Haunted #2 | stops at 12 %, block 149.7 | the cap | 4296, robot, spike | SEARCH: 1.4% -> 8.7% (local\tmp\beam_c110398067.json) |
+| 128992032 | Acid #1 | stops at 67.2 %, block 853.6 | saw | 10229, spider, block (saved route, at 43.7 %) |  |
+| 70511594 | Haunted #4 | stops at 19.3 %, block 325.4 | the cap | 8613, cube, spike (saved route, at 20.6 %) | SEARCH: 20.6% -> 22.1% (local\tmp\beam_c70511594.json) |
+| 83158255 | Acid #5 | stops at 68.1 %, block 572.4 | skipped a portal | 10827, ufo, block (saved route, at 69.4 %) |  |
+| 91791295 | Power #1 | clears |  |  |  |
+| 63521554 | Power #2 | clears |  |  |  |
+| 88500687 | Power #3 | stops at 16.5 %, block 200.7 | the cap | 3860, robot, spike (saved route, at 16.7 %) | SEARCH: 13.6% -> 14.1% (local\tmp\beam_c88500687.json) |
+| 112995381 | Power #4 | stops at 47.1 %, block 382.8 | the cap | 7418, ship, saw | STUCK at 44.9%: no press gets past, look at the physics there |
+| 76421638 | Power #5 | stops at 48.1 %, block 386.2 | the cap | 10460, ship, saw (saved route, at 48.5 %) | SEARCH: 50.9% -> 99.3% (local\tmp\beam_c76421638.json) NOT REAL: slides along the bottom floor from 10 to 90 % |
+| 119731730 | Treasure #1 | stops at 29.2 %, block 349.6 | the cap | 7931, cube, spike (saved route, at 28.4 %) | SEARCH: 12.9% -> 16.1% (local\tmp\beam_c119731730.json) |
+| 116662608 | Treasure #3 | stops at 5.6 %, block 95.9 | block | 2285, cube, block |  |
+| 113352688 | Treasure #2 | stops at 23.1 %, block 316.7 | the cap | 6840, ship, spike (saved route, at 23.4 %) | STUCK at 23.4%: no press gets past, look at the physics there |
+| 109446115 | Treasure #5 | stops at 21.9 %, block 304 | saw | 5278, cube, saw |  |
+| 91446593 | Treasure #4 | stops at 9.4 %, block 97.4 | the cap | 1989, cube, spike | STUCK at 6.5%: no press gets past, look at the physics there |
+| 131860273 | Spider #1 | stops at 15.8 %, block 141.9 | block | 3882, spider, block (saved route, at 23.4 %) |  |
+| 144576348 | Spider #4 | stops at 73.4 %, block 682.6 | the cap | 18112, spider, spike (saved route, at 73.7 %) | SEARCH: 73.7% -> 75.2% (local\tmp\beam_c144576348.json) |
 
 ## Notes
 
@@ -39,6 +44,11 @@ Same ending = both clear, or both die within 2 ticks. A gap that grows slowly is
 - Levels 21 to 30 were finished on 2026-12-25 (local groups_done.txt), so this run starts at 31.
 - Level files for the cloud: `node tools/stagecomm.js pack` wrote 111 levels to Documents/GDLevelMaker/local/xfer/ladder16 (11 parts and manifest.txt,
   archive sha256 64b977675339ff828a6417a96dbcb0f0e934b913b7189c2c4fb6d4ac0dd3974a). Not in git.
+- Tick, mode, reason: the level's saved stop replayed on main at PR 950. "(saved route, at N %)" = the file kept is another try than the solve's own stop.
+- Power #5 76421638: beamroute's 99.3 % is not a way through. The cube drops to the bottom floor (y 15) at about 10 % and slides along it to 90 % with no press.
+  Either GD has something down there that kills and ours lacks it, or it is a real secret way; not tried in GD. The 48.1 % stop itself is a normal one.
+- Retried on PR 950's physics: Treasure #3 116662608 stops at the same 5.6 % (tick 2285, a block, after 7.5 s level at y 405 with nothing to jump over),
+  Spider #1 131860273 at the same 15.8 %. Treasure #2, Treasure #4 and Power #4 are STUCK for beamroute too: look at the physics at those ticks first.
 
 ## Where three plays part (asked 2026-12-26 16:30 UTC; physics 3958fe65)
 

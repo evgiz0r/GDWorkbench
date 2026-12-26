@@ -359,3 +359,8 @@ ok   21: game cleared 20464, sim cleared 20259, 0 parting(s)
 ok   22: game cleared 21955, sim cleared 21709, 82 parting(s) (82 known)
 22 of 22 levels play in the simulation as in GD
 ```
+
+# origin/main at f32a925f (PR 951, four more rules): 22 of 22 pass (PC, 2026-12-26 17:30 UTC)
+
+The same line for every level as on PR 950. Level 21 (Fingerdash) has no parting and matches GD on every tick from 18156 to 18164, so GDLM_SINKSNAP does not
+touch it. Power #1, Power #2 and Acid #3 part where they did.
