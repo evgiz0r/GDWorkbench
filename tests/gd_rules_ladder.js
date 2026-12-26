@@ -827,4 +827,20 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const big = { 32: "6", 128: "6", 129: "6" };
   const p = run([o(747, 40, 45, { 54: "90" }), o(202, 60, 100), o(101, 60, 100), o(660, 60, 100), o(11, 60, 100), o(1755, 160, 200, big), o(1744, 160, 200, {}, { rot: 90, flipY: true }), o(111, 185, 220), o(99, 185, 220)], tap(69, 21)).path;
   const i = p.findIndex(q => q.mode === "ufo"); near(p[i].vy, 1.614, 0.001, "a quarter of the wave's own speed"); near(p[i + 1].y, 245, 1e-6, "out of the slope, on its top"); near(p[i + 1].vy, 2, 1e-6, "going up"); near(p[i + 2].vy, 3.919, 0.001, "thrown on"); }
+{ // a cube on a slope is turned square to the slope (91446593, 62-177; 104679338, 355; GDLM_SLOPETURN)
+  const p = run([0, 1, 2, 3, 4, 5].map(i => o(1339, 330 + 60 * i, 15 + 30 * i))).path, on = p.filter(q => q.onSlope), a = Math.atan(0.5) * 180 / Math.PI;
+  assert(on.length > 100, "it rides"); near(on[1].rot - on[0].rot, -a * (1 - 0.0772) * 0.0772, 0.02, "0.0772 of the way a tick"); near(on[on.length - 1].rot, -a, 0.5, "square to the slope"); }
+{ // the flat top of a ceiling slope is a floor for an upright cube, within a landing's 10 of it (76421638, 1295 and 1457; GDLM_SLOPEOVER)
+  const p = run([o(747, 100, 45, { 54: "120" }), o(1744, 185, 90, {}, { rot: -180 }), o(1, 1000, 15)]).path, on = p.filter(q => q.x > 175 && q.x < 210);
+  assert(on.length > 20 && on.every(q => Math.abs(q.y - 120) < 1e-6 && q.vy === 0), "it stands on the top"); }
+{ // a robot's held press that took a toggle orb is spent: he lands and stays (63521554, 13651; GDLM_TOGGLEROBOT); a cube's is not
+  const go = robot => { const p = run([...(robot ? [o(745, 60, 45)] : []), o(747, 200, 45, { 54: "250" }), o(1594, 270, 200, { 51: "9", 128: "3", 129: "3" })], tap(170, 400)).path, i = p.findIndex((q, k) => k > 200 && q.grounded && !p[k - 1].grounded); assert(i > 0, "it lands"); return Math.max(...p.slice(i, i + 20).map(q => q.vy)); };
+  near(go(true), 0, 1e-6, "the robot stays"); assert(go(false) > 9, "the cube jumps"); }
+{ // a pad on a floor that comes up under him throws him from the floor's top (63521554, 2097; GDLM_PADRISE)
+  const up = [o(1, 300, 45, { 57: "5" }), o(1, 330, 45, { 57: "5" }), o(1, 360, 45, { 57: "5" }), o(1, 390, 45, { 57: "5" })];
+  const p = run([o(747, 280, 15, { 54: "65" }), ...up, o(901, 310, 400, { 51: "5", 29: "40", 10: "0.5", 30: "0" }), o(35, 360, 62, { 57: "5" })]).path;
+  const i = p.findIndex(q => q.vy > 12); assert(i > 0, "the pad throws"); const a = p[i - 1].y - p[i - 2].y; assert(a > 0.1, "the floor rises"); near(p[i].y - p[i - 1].y, a, 0.01, "with the floor"); }
+{ // a cube that lands on a slope meets a turned portal at the height it fell to, before the slope lifts it (104679338, 355; GDLM_PORTALSLOPE)
+  const p = run([o(747, 200, 45, { 54: "147" }), ...[0, 1, 2].map(i => o(1339, 330 + 60 * i, 45 + 30 * i)), o(202, 315.5, 2, {}, { rot: -26 })]).path, l = p.findIndex(q => q.onSlope);
+  assert(l > 0, "it lands"); assert.strictEqual(p.findIndex((q, k) => k > 1 && q.sp !== p[k - 1].sp), l, "the portal under the line is met on the landing tick"); }
 console.log("ok");
