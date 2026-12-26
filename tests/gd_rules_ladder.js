@@ -480,7 +480,10 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a touch trigger turned off the grid fires where its turned box is met (152803582, 11990-12000; GDLM_TURNTOUCH=0 = by the box as if not turned)
   const at = rot => { const p = run([o(901, 400, 45, { 11: "1", 51: "5", 28: "0", 29: "90", 10: "0.1", 30: "0", 128: "4.6", 129: "0.33" }, { rot, sx: 4.6, sy: 0.33 }), o(1, 900, 15, { 57: "5" })]).path;
     const s = p.find(q => q.fired && Object.keys(q.fired).length); return s ? s.x : null; };
-  near(at(-45), 334.95, 0.01, "rising to the right: its low end first"); near(at(45), 394.67, 0.01, "falling to the right: not before its middle"); assert.equal(at(0), null, "lying flat it is over his head"); }
+  near(at(-45), 334.95, 0.01, "rising to the right: its low end first"); near(at(45), 394.67, 0.01, "falling to the right: not before its middle"); assert.equal(at(0), null, "lying flat it is over his head");
+  // standing on its side it is a plain box with its sides swapped, 9.9 wide here: met when his box, not turned, reaches it, in the air and spinning too (Dash, 6781)
+  const side = ev => { const p = run([o(901, 400, 45, { 11: "1", 51: "5", 28: "0", 29: "90", 10: "0.1", 30: "0", 128: "4.6", 129: "0.33" }, { rot: 90, sx: 4.6, sy: 0.33 }), o(1, 900, 15, { 57: "5" })], ev).path; return p.find(q => q.fired && Object.keys(q.fired).length).x; };
+  near(side(), 400 - 15 - 4.95 + 1.3, 1.31, "on its side, from the ground"); near(side(tap(270)), side(), 1e-9, "and from a jump, half turned"); }
 
 { // a slope a trigger takes down takes the cube climbing it with it, on its line every tick (152803582, 12000-12016; GDLM_SINKSLOPE=0 = he comes off it)
   const objs = [o(901, 345, 300, { 51: "5", 28: "0", 29: "-90", 10: "1", 30: "0" })]; for (let i = 0; i < 8; i++) objs.push(o(1339, 360 + 60 * i, 15 + 30 * i, { 57: "5" }));
@@ -557,7 +560,10 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   assert(seen.up && seen.down, "both ways: " + JSON.stringify(seen));
   // let go by the next tick it is capped at once, rising or not (Geometrical Dominator, 9481)
   for (const from of [84, 88, 91]) { const p = run([o(1331, 45, 15), o(35, 100, 2), o(1330, 150, 90)], tap(from, 92 - from)).path, i = p.findIndex(s => /black/.test(s.act || ""));
-    assert(i === 93 && p[i - 1].vy > 2, "it rises, the button just up"); near(p[i].vy, -15, 1e-6, "let go"); } }
+    assert(i === 93 && p[i - 1].vy > 2, "it rises, the button just up"); near(p[i].vy, -15, 1e-6, "let go"); }
+  // GD's button is a tick ahead: a recorded play whose release comes the tick after the orb is capped at once too, a plan keeps the uncapped tick
+  for (const asGame of [true, false]) { const w = GD.makeWorld([o(1331, 45, 15), o(35, 100, 2), o(1330, 150, 90), end], {}), p = GD.run(w, tap(91, 2), { asGame }).path, i = p.findIndex(s => /black/.test(s.act || ""));
+    assert.equal(i, 93); near(p[i].vy, asGame ? -15 : -16.629, 1e-3, "released a tick later, asGame " + asGame); } }
 
 { // a wave turned ship or UFO takes a portal beside its gate the same tick by its new, bigger box; turned cube, by the wave's own small one
   // (Geometrical Dominator 19321, Deadlocked 4283; 152803582, 9498; GDLM_WAVELAND=0 = the bigger box for the cube too)
