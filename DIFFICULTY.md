@@ -1910,6 +1910,7 @@ Everything is streamed to `local/ladder/run14/` on the PC (local only). The way,
    routes solved in the cloud travel in git as `knowledge/ladder/routes/c<id>.clear.json` (presses only); `c<id>.part.json` = how far an unsolved
    level gets (`ladderreplay.js --partial`, then `ladderplay.js` plays them, to see if the game really stops where the simulation does);
 2. `tools/laddermend.js` mends the dead ones, 15 min a level; 3. `tools/ladderplay.js` plays each clean clear once in GD;
+   (`tools/partinglook.js <id.route> --at <tick> [--p2]`: one parting, both sides and the objects round it as posed there.)
 4. `tools/ladderbatch.sh` does solve, replay and GD play group by group for levels never solved; `tools/gdruns_cmp.js` compares two `gdruns.js --ladder`
 outputs after a physics change.
 
