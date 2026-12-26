@@ -40,6 +40,7 @@ button.on{background:#27406b;border-color:var(--acc)}
 #bar{display:flex;align-items:center;gap:6px;padding:5px 8px;border-top:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
 #bar .time{color:var(--dim);font-variant-numeric:tabular-nums;min-width:96px}
 #bar .grow{flex:1}
+#snd{display:inline-flex;align-items:center;gap:4px}#vol{width:96px;accent-color:var(--acc);cursor:pointer}
 #more{display:none;gap:6px;flex-wrap:wrap;align-items:center}#more.open{display:flex}
 #markrow{display:none;gap:6px;align-items:center;padding:5px 8px;background:#1a2132;border-top:1px solid var(--line)}
 #markrow.open{display:flex}#markrow input{flex:1;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
@@ -75,6 +76,7 @@ details.help{color:var(--dim);font-size:12px;padding:0 10px 8px}details.help sum
       <button id="bPlay" title="play / pause (space)">▶</button>
       <button id="bFollow" title="camera follows the player">◎ follow</button>
       <button id="bMark" title="click the level to put a mark (M)">📍 mark</button>
+      <span id="snd"><button id="bMute" title="sound on / off">🔊</button><input id="vol" type="range" min="0" max="100" step="1" aria-label="volume" title="volume, remembered for each level"></span>
       <button id="bMore" title="more">⋯</button>
       <span id="more">
         <button id="bFit" title="the whole level (0)">whole level</button>
@@ -82,7 +84,6 @@ details.help{color:var(--dim);font-size:12px;padding:0 10px 8px}details.help sum
         <button id="bRoute" class="on" title="the route line, yellow where the button is held">route</button>
         <button id="bLayout" title="blocks and hazards only, no deco">layout only</button>
         <button id="bSpeed" title="playback speed">1x</button>
-        <button id="bMute" title="sound">🔊</button>
         <button id="bFull" title="full screen (F)">⛶</button>
       </span>
       <span class="grow"></span>
@@ -203,7 +204,14 @@ async function open(base, path) {
 }
 // ---- song: workbench/songs/<id>.mp3 (staged from the PC; never in git)
 const audio = new Audio(); audio.preload = "auto"; let songUrl = null, songOff = 0;
+// how loud: his slider, kept for each level; a level he never set plays at the last volume he chose (50 at first). Squared, as
+// ears hear it: half the slider sounds about half as loud
+const volOf = base => { const v = base == null ? null : store.get("vol:" + base, null); return v == null ? store.get("vol", 50) : v; };
+function showVol() { const v = volOf(st.cur); audio.volume = (v / 100) ** 2; $("vol").value = v; $("bMute").textContent = st.mute || !v ? "🔇" : v < 50 ? "🔉" : "🔊"; }
+function setVol(v) { store.set("vol", v); if (st.cur) store.set("vol:" + st.cur, v); if (st.mute && v) setMute(false); showVol(); }
+function setMute(on) { st.mute = on; store.set("mute", on); showVol(); if (on) audio.pause(); else if (st.playing) { stop(); play(); } }
 async function loadSong(row) {
+  showVol();
   audio.pause(); if (songUrl) { URL.revokeObjectURL(songUrl); songUrl = null; } audio.removeAttribute("src"); st.grid = null;
   const s = row.song || {}; songOff = +s.offset || 0; if (!s.id) { st.songNote = "no song"; return; }
   const g = window.SONG_GRIDS || {}; st.grid = row.grid || g["/song/custom/" + s.id + ".ogg"] || g["/song/custom/" + s.id + ".mp3"] || null;
@@ -363,8 +371,10 @@ $("bGame").onclick = () => { gameZoom(); setFollow(true); };
 $("bRoute").onclick = () => { st.route = !st.route; $("bRoute").classList.toggle("on", st.route); dirty = true; };
 $("bLayout").onclick = () => { st.layout = !st.layout; $("bLayout").classList.toggle("on", st.layout); dirty = true; };
 $("bSpeed").onclick = () => { st.speed = st.speed === 1 ? 0.5 : st.speed === 0.5 ? 0.25 : 1; $("bSpeed").textContent = st.speed + "x"; if (st.playing) { stop(); play(); } };
-const muteBtn = () => $("bMute").textContent = st.mute ? "🔇" : "🔊"; muteBtn();
-$("bMute").onclick = () => { st.mute = !st.mute; store.set("mute", st.mute); muteBtn(); if (st.mute) audio.pause(); else if (st.playing) { stop(); play(); } };
+$("bMute").onclick = () => { if (!volOf(st.cur)) { setVol(50); if (st.mute) setMute(false); } else setMute(!st.mute); };
+$("vol").oninput = () => setVol(+$("vol").value);
+$("vol").onchange = () => $("vol").blur();   // so space and the arrows work the level again
+showVol();
 $("bFull").onclick = () => { const el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); };
 document.addEventListener("fullscreenchange", () => setTimeout(resize, 50));
 addEventListener("keydown", e => { if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key;

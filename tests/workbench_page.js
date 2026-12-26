@@ -4,6 +4,7 @@
 // 3. the page plays a row on ITS engine, not on the page's own older lib/ (2026-12-23: Night Slalom died in the viewer, not here)
 // 4. the newest version dies (put by an older tool): the page opens the one before it and says so
 // 5. an engine file whose text is not what its name says is not run
+// 6. the volume slider: per level, kept after a reload
 "use strict";
 const fs = require("fs"), path = require("path"), os = require("os"), zlib = require("zlib"), assert = require("assert");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "wbpage-")), DIR = path.join(tmp, "workbench"); process.env.GDLM_WORKBENCH_DIR = DIR;
@@ -38,6 +39,14 @@ const put = (base, r, o) => { try { return W.putRow(r, base, "test", o); } catch
     const B = await open("b"); assert(!B.t && /T000000__/.test(B.path) && /does not play to the end yet/.test(B.note), "the page skips a newest version that dies: " + JSON.stringify(B));
     const C = await open("c"); assert(!C.hacked && C.t && /__test/.test(C.path), "a changed engine file is not run (the page's own lib/ plays it): " + JSON.stringify(C));
     const G = await open("ghost"); assert(G.t && G.t.noRoute, "a ghost layout still opens");
+    // the volume slider: in the bar without opening ⋯, kept per level, the last one used for a level never set, back after a reload
+    const slide = v => pg.locator("#vol").fill(String(v)), vol = () => pg.evaluate(() => [+document.getElementById("vol").value, Math.round(audio.volume * 100)]);
+    assert(await pg.locator("#vol").isVisible(), "the slider is in the bar");
+    await open("b"); assert.deepStrictEqual(await vol(), [50, 25]); await slide(20); assert.deepStrictEqual(await vol(), [20, 4]);
+    await open("c"); assert.deepStrictEqual(await vol(), [20, 4], "a level never set: the last volume"); await slide(80); await open("b"); assert.deepStrictEqual(await vol(), [20, 4], "each level keeps its own");
+    await pg.click("#bMute"); assert(await pg.evaluate(() => st.mute)); await slide(30); assert(!await pg.evaluate(() => st.mute), "moving the slider turns the sound back on");
+    if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT });
+    await pg.reload(); await pg.waitForFunction(() => st.levels.size === 3); await open("b"); assert.deepStrictEqual(await vol(), [30, 9], "kept after a reload");
     assert.deepStrictEqual(errs, []); await b.close();
     console.log("ok workbench page: dying replays refused, each version plays on the engine it was checked with");
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }

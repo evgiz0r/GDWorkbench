@@ -66,6 +66,8 @@ A level with no custom song (`official: 0`, GD's default) shows "no song": give 
   whole level, x and y scaled apart so a tower's floors stack) both seek / move the view on click or drag.
 - 📍 mark, tap the spot, type: it saves as he types (db collection `marks`, one doc per mark:
   `{level: <base>, ver: <version file>, t, x, y, text, at}`); done / 🗑 on each. Threads read them with db_list on the artifact.
+- Volume (2026-12-26, Evgeni: "not to be binary"): the slider beside 🔊 in the bar, remembered for each level on his device; a level he
+  never set plays at the last volume he chose, 50 at first. Squared (`audio.volume = (v / 100)^2`), so half sounds about half as loud.
 - The view and moment are kept per level on his device; the page never reloads itself.
 - No route yet (or the route dies): the camera runs on as a ghost along the level, the death marked.
 
