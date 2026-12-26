@@ -2,6 +2,14 @@
 
 Newest first. Answer in knowledge/ladder/run16.md on claude/project-thread-run16, one line per request, then carry on with the gauntlets.
 
+## 2026-12-26 ~18:45 local, 3rd ask: main levels once more
+
+Levels 20 (GDLM_FLIPROBOT), 21 (GDLM_SPIDERDROP) and 22 (GDLM_TURNTOUCH) should be right now; also new: GDLM_TPROWS, GDLM_ORBFIRST, GDLM_SPPADLAND.
+Fetch `claude/project-thread-om045w`, run `node tests/gdruns.js` on all 22, put the output in run16_mains.md on your branch and push. If one fails: the tick,
+and which of these switches at 0 mends it. If all 22 pass, go on with the gauntlets on this physics (merge this branch into yours).
+
+## 1st ask
+
 1. 2026-12-26 15:30 UTC. Two rules are narrowed on `origin/claude/project-thread-om045w` (GDLM_SPIDERDROP, GDLM_TURNTOUCH, lib/physics.js).
    Please check them on the main levels in a separate worktree at that branch: `node tests/gdruns.js` (or `node tools/gdruns.js 21 22`).
    Wanted: level 21 with 0 partings, level 22 with 82 or fewer, all others as in run16_mains.md. Do not change the rules, only report the numbers.

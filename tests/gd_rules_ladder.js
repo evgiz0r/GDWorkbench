@@ -551,19 +551,13 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     const a = p.findIndex(s => s.mode === "ship"), b = p.findIndex((s, i) => i > 60 && s.x - p[i - 1].x > 1.29);   // (the first step at the new speed)
     assert(a > 0, "it takes the ship portal"); assert.equal(b, a + 1, "both on one tick, y " + y); } }
 
-{ // a black orb throws a spider down at 16.5; rising until then it passes the fall cap for a tick (37187779, 8564), falling it does not
-  // (152430888, 13560; GDLM_SPIDERDROP)
-  const seen = { up: 0, down: 0 };
-  for (const x of [150, 220]) for (let t = 70; t < 200; t += 3) { const p = run([o(1331, 45, 15), o(35, 100, 2), o(1330, x, 90)], tap(t, 6)).path, i = p.findIndex(s => /black/.test(s.act || "")); if (i < 0) continue;
-    const up = p[i - 1].vy > 0.2, down = p[i - 1].vy < -0.2; seen[up ? "up" : down ? "down" : "top"]++;
-    if (up || down) near(p[i].vy, up ? -16.629 : -15, 1e-3, up ? "rising" : "falling"); near(p[i + 1].vy, -15, 1e-6, "then the cap"); }
-  assert(seen.up && seen.down, "both ways: " + JSON.stringify(seen));
-  // let go by the next tick it is capped at once, rising or not (Geometrical Dominator, 9481)
-  for (const from of [84, 88, 91]) { const p = run([o(1331, 45, 15), o(35, 100, 2), o(1330, 150, 90)], tap(from, 92 - from)).path, i = p.findIndex(s => /black/.test(s.act || ""));
-    assert(i === 93 && p[i - 1].vy > 2, "it rises, the button just up"); near(p[i].vy, -15, 1e-6, "let go"); }
-  // GD's button is a tick ahead: a recorded play whose release comes the tick after the orb is capped at once too, a plan keeps the uncapped tick
-  for (const asGame of [true, false]) { const w = GD.makeWorld([o(1331, 45, 15), o(35, 100, 2), o(1330, 150, 90), end], {}), p = GD.run(w, tap(91, 2), { asGame }).path, i = p.findIndex(s => /black/.test(s.act || ""));
-    assert.equal(i, 93); near(p[i].vy, asGame ? -15 : -16.629, 1e-3, "released a tick later, asGame " + asGame); } }
+{ // a black orb throws a spider down at 16.5; the first tick passes the fall cap when it was rising faster than twice its gravity (37187779, 8564, at 2.97),
+  // a slower rise counts as falling: 16.5, then 15 at once, the button down or not (152755949, 8521, at 0.90; 152430888, 13560; GDLM_SPIDERDROP)
+  const seen = { fast: 0, slow: 0 };
+  for (const x of [150, 220]) for (let t = 70; t < 200; t += 3) for (const len of [2, 6]) { const p = run([o(1331, 45, 15), o(35, 100, 2), o(1330, x, 90)], tap(t, len)).path, i = p.findIndex(s => /black/.test(s.act || "")); if (i < 0) continue;
+    const v = p[i - 1].vy; if (Math.abs(v - 1.916) < 0.2) continue; const fast = v > 1.916; seen[fast ? "fast" : "slow"]++;
+    near(p[i].vy, fast ? -16.629 : -15, 1e-3, "came at " + v); near(p[i + 1].vy, -15, 1e-6, "then the cap"); }
+  assert(seen.fast && seen.slow, "both ways: " + JSON.stringify(seen)); }
 
 { // a wave turned ship or UFO takes a portal beside its gate the same tick by its new, bigger box; turned cube, by the wave's own small one
   // (Geometrical Dominator 19321, Deadlocked 4283; 152803582, 9498; GDLM_WAVELAND=0 = the bigger box for the cube too)
@@ -743,4 +737,20 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a spider pad's teleport lands on the same tick, on the first block the box still meets on the way (152750722, 4956 and 4963; GDLM_SPPADLAND)
   const objs = [o(35, 60, 2), o(3005, 300, 95)]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 75), o(1, x, 225, {}));
   const p = run(objs).path, i = p.findIndex(q => q.grav === -1); assert(i > 0, "up it goes"); near(p[i].y, 195, 1e-6, "under the roof"); assert(p[i].vy === 0, "already landed"); }
+{ // ...but not one a teleport moved on that very tick: he stays where it put him (main level 20, 8130, 88 lower)
+  const objs = [o(35, 60, 2), o(745, 100, 120), o(747, 300, 105, { 54: "60" }), o(11, 306, 165)]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 75));
+  const p = run(objs).path, i = p.findIndex(q => q.grav === -1); assert(i > 0, "turned"); near(p[i].y, 165, 0.01, "where the teleport put him"); near(p[i].vy, -0.097, 0.002, "that tick's gravity, halved"); }
+{ // a touch trigger's box is turned once in turned gameplay, not twice (main level 22, 6642 and 6781)
+  const w = GD.makeWorld([o(901, 400, 45, { 11: "1", 51: "5", 28: "0", 29: "90", 10: "0.1", 30: "0", 128: "4", 129: "0.5" }), o(2900, 200, 45, {}), o(1, 900, 15, { 57: "5" }), end], {});
+  const box = hd => { const t = GD.frameWorld(w, hd).trig.touch.find(q => q.kind === "move"); return [t.hw, t.hh]; };
+  assert.deepEqual(box(0), [60, 7.5]); assert.deepEqual(box(1), [60, 7.5], "mirrored"); assert.deepEqual(box(2), [7.5, 60], "played downwards"); assert.deepEqual(box(3), [7.5, 60], "upwards"); }
+{ // a spider's own teleport comes before the tick's collisions, and those ask the 100-high cell he is in now: a tall portal two cells over the floor takes him
+  // on the same tick (143490003, 1061; 152826956, 3201; GDLM_TPROWS)
+  const objs = [o(35, 60, 2), o(1331, 60, 105), o(12, 400, 315, { 32: "2.2" })]; for (let x = 105; x < 1500; x += 30) objs.push(o(1, x, 75), o(1, x, 285));
+  const p = run(objs, tap(300, 4), "kA37,1").path, i = p.findIndex((q, k) => k > 298 && q.y > 150); assert(p[i - 1].grounded, "from the floor");
+  assert(/cube/.test(p[i].act || ""), "the portal at once, not a tick later: " + p[i].act + ", then " + p[i + 1].act); }
+{ // a spider's press on the ground goes to an orb it touches, in a recorded play too (143490003, 2276; GDLM_ORBFIRST)
+  const objs = [o(35, 60, 2), o(1331, 60, 105), o(36, 400, 110)]; for (let x = 105; x < 1500; x += 30) objs.push(o(1, x, 75), o(1, x, 405));
+  const w = GD.makeWorld([...objs, end], {}), at = asGame => { const p = GD.run(w, tap(300, 4), { asGame }).path; return p.slice(295, 310).map(q => q.act).filter(Boolean); };
+  assert(at(false).some(a => /orb/.test(a)), "planned: " + at(false)); assert.deepEqual(at(true).filter(a => /teleport/.test(a)), [], "recorded"); assert(at(true).some(a => /orb/.test(a)), "recorded: " + at(true)); }
 console.log("ok");
