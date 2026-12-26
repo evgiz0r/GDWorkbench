@@ -7,24 +7,24 @@
 // Files: knowledge/mains/gdruns/NN.tsv.gz (else local/mains/gdruns/): "# {json: level, outcome, tick, events}", then a row a tick
 // (tick x y vy mode gravity mini speed held). y is GD's (90 above ours); row n is the sim's step n - 1.
 // NN.p2.tsv.gz: the second player of a dual stretch (tick x y vy mode gravity mini ground), compared where the sim is dual too.
-// Community levels the same way: names instead of numbers, <id>.<route> (--ladder = all of them), their runs in local/ladder/gdruns/<name>.tsv.gz
-// (written on the PC, tools/probeparts.js) and the levels in local/community/<id>.gdlvl. Neither goes in git: other people's levels.
+// Community levels the same way: names instead of numbers, <id>.<route> (--ladder = all of them), their runs in local/ or knowledge/ladder/gdruns/<name>.tsv.gz
+// (written on the PC, tools/probeparts.js) and the levels in local/community/<id>.gdlvl. The levels never go in git: other people's.
 // The levels themselves come from local/ (tools/difficulty_solve.js levelText), never from git.
 const fs = require("fs"), path = require("path"), zlib = require("zlib");
 const { GD, readGdlvl } = require("./io.js");
 const ROOT = path.join(__dirname, "..");
 const DIRS = ["knowledge", "local"].map(d => path.join(ROOT, d, "mains", "gdruns"));
-const LADDER = path.join(ROOT, "local", "ladder", "gdruns"), isMain = n => /^\d{1,2}$/.test(String(n));
+const LADDERS = ["local", "knowledge"].map(d => path.join(ROOT, d, "ladder", "gdruns")), isMain = n => /^\d{1,2}$/.test(String(n));
 const two = n => String(n).padStart(2, "0");
 
 function list() {
   return [...new Set(DIRS.flatMap(d => fs.existsSync(d) ? fs.readdirSync(d) : []).map(f => (/^(\d\d)\.tsv\.gz$/.exec(f) || [])[1]).filter(Boolean))].map(Number).sort((a, b) => a - b);
 }
 
-const ladder = () => fs.existsSync(LADDER) ? fs.readdirSync(LADDER).map(f => (/^(\d+\.\w+)\.tsv\.gz$/.exec(f) || [])[1]).filter(Boolean) : [];
+const ladder = () => [...new Set(LADDERS.flatMap(d => fs.existsSync(d) ? fs.readdirSync(d) : []).map(f => (/^(\d+\.\w+)\.tsv\.gz$/.exec(f) || [])[1]).filter(Boolean))].sort();
 
 function load(n) {
-  const f = (isMain(n) ? DIRS : [LADDER]).map(d => path.join(d, two(n) + ".tsv.gz")).find(p => fs.existsSync(p));
+  const f = (isMain(n) ? DIRS : LADDERS).map(d => path.join(d, two(n) + ".tsv.gz")).find(p => fs.existsSync(p));
   if (!f) return null;
   const L = zlib.gunzipSync(fs.readFileSync(f)).toString().split("\n");
   const head = JSON.parse(L[0].replace(/^# /, "")), rows = [];
@@ -124,7 +124,11 @@ module.exports = { list, ladder, load, world, compare, partings, partings2, drif
 if (require.main === module) {
   const A = process.argv.slice(2), opt = k => { const i = A.indexOf("--" + k); return i < 0 ? undefined : A[i + 1]; };
   const ns = []; for (const a of A) { if (a.startsWith("--")) break; ns.push(isMain(a) ? +a : a); }
-  for (const n of ns.length ? ns : A.includes("--ladder") ? ladder() : list()) {
+  // the recorded plays are in git (knowledge/ladder/gdruns/), the levels are not: a play without its level here is left out, and counted
+  const hasLevel = n => fs.existsSync(path.join(ROOT, "local", "community", n.split(".")[0] + ".gdlvl"));
+  const all = A.includes("--ladder") && !ns.length ? ladder() : [], here = all.filter(hasLevel);
+  if (all.length > here.length) console.log(`${all.length - here.length} of ${all.length} plays left out: their levels are not in local/community`);
+  for (const n of ns.length ? ns : A.includes("--ladder") ? here : list()) {
     const { run, sim } = compare(n);
     if (opt("at")) {
       const [a, b] = opt("at").split("-").map(Number);

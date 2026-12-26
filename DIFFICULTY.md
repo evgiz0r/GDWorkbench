@@ -1960,10 +1960,18 @@ outputs after a physics change.
   come from the PC.
   **Gauntlet levels 31-40** (knowledge/ladder/run16.md): two clears in the simulation, Power #1 and Power #2, both die in GD, so still 36 of 225 clear in real GD. Look at
   Power #1 t5817 (it is a dual: the SECOND player parts there; GD dies at 7832), Power #2 t1695 (cube, 6.64 lower in ours), Acid #3 t2344.
-  Other partings read but not solved: 143490003.part15 t9768 (a ship inside a force block 2069 goes past the fall limit in GD), 152826956.run15 t7714 (a cube on
-  moving blocks lands 1.4 lower and 3 ticks sooner), 114044570 t8577 (a cube rolls off a 22 degree slope onto a block: GD keeps going down 0.25 a tick at
-  vy 0), 137210453.run15 t1930 (a ball takes a spider pad a tick later), 151267978.run15 t9152 (a robot falls through a landing of ours), 151575889.run15
-  t7427 (a UFO's dash into a turned S block), 152430888.mended2 t15330 (a ship portal turned 45 degrees, touched a tick sooner in GD).
+  **Second round** (same evening): `GDLM_FORCEFLY`, `GDLM_SPIDERRISE`, `GDLM_SLOPERISE`, `GDLM_PADONSLOPE`, `GDLM_CUBEDOWN`, `GDLM_CARRYMAX`, `GDLM_PLANKSLACK`, spider pad 28.5 wide
+  (PHYSICS.md table). 101 plays with a level file in the cloud: 65 end on GD's tick, 64 never part, none worse. Open, read but not solved:
+  - 151575889.run14/15 t7426: a UFO's dash is stopped a tick early by a turned S block (1829): it seems to be touched by its turned box
+  - 104679338.part15 t2063: an upside-down ball on a 2:1 ceiling slope meets a normal-gravity portal: GD keeps pushing it down the slope, ours puts it on a thin
+    line behind the slope. 151677971.part15 t3219: a falling cube lands a tick later in ours
+  - carried by moving things: 150410719.try2 t4000 (a ball under a sinking block), 152688999.run14 t5713 (a ball carried 4.8 a tick by a slope), 151247337.part15
+    t1422, 152826956.run15 t7717, 114044570.mended t8583 (off a 22 degree slope GD goes on 0.25 down a tick at vy 0)
+  - 152894176.part15 t436 (a yellow orb an area trigger moves is taken a tick later in GD), 152430888.mended2 t15329 (a ship portal turned 45 degrees, a tick sooner),
+    139882519.part15 t2097 (a stair snap of -2 for a mini cube), 152895958.run14 t4505, 150404577.part15 t1 (starts between two gravity portals: normal in GD),
+    151071450 before t7089 (a mini ship in GD, a mini UFO in ours)
+  - from the PC: Power #1 (91791295) t5817: a mini wave that grows beside a turned slope is set 24.2 up; Power #2 (63521554) t1694: a red pad in a moved group acts a
+    tick sooner in GD; Acid #3 (124602136) t2260: a moved 0.5x portal we take and GD does not
 - **Where Run 15 stands** (hand-off, 2026-12-26 evening; everything merged, PR 946). In order:
   1. Done in Run 16 (all 22 main levels pass); after new rules again, on the PC: `node tests/gdruns.js`. A new rule that makes a main level part more often is wrong or too wide: narrow it.
   2. The partings listed above, read with `node tools/gdruns.js <id.kind> --at a-b`; best evidence for the work: the plays the simulation clears and GD does
