@@ -1910,6 +1910,7 @@ Everything is streamed to `local/ladder/run14/` on the PC (local only). The way,
    routes solved in the cloud travel in git as `knowledge/ladder/routes/c<id>.clear.json` (presses only); `c<id>.part.json` = how far an unsolved
    level gets (`ladderreplay.js --partial`, then `ladderplay.js` plays them, to see if the game really stops where the simulation does);
 2. `tools/laddermend.js` mends the dead ones, 15 min a level; 3. `tools/ladderplay.js` plays each clean clear once in GD;
+   (`tools/partinglook.js <id.route> --at <tick> [--p2]`: one parting, both sides and the objects round it as posed there.)
 4. `tools/ladderbatch.sh` does solve, replay and GD play group by group for levels never solved; `tools/gdruns_cmp.js` compares two `gdruns.js --ladder`
 outputs after a physics change.
 
@@ -1986,7 +1987,8 @@ outputs after a physics change.
   3. `tools/gdruns.js` plays with `asGame: true`: on Pristine (152430888.part15) that makes a spider press come a tick early and the run dies at 10111
      where GD and the plain run die at 10479. Find out which presses it should hold for.
   4. Labs wanted in GD: mini spider on a yellow pad (12 units short), what touches a bumped block, collectables.
-  5. New levels: 128 gauntlet levels, from number 41 (the PC is on 41-50); Death #3 needs a new route. Play a new clear once in GD before counting it.
+  5. New levels: 128 gauntlet levels, from number 51 (41-50: none clear, stops by tick in knowledge/ladder/run16.md; Power #4, Treasure #2, #3 and #4 are
+     stopped by the physics, so GD plays up to those ticks come first; Power #5's "99.3 %" slides along the bottom floor from 10 to 90 %: play it in GD before believing it); Death #3 needs a new route. Play a new clear once in GD before counting it.
   6. EXECUTION, Blissful Anguish and lost in a dream are not tested in GD: `tools/ladderplay.js` plays the first attempt only, and at least Blissful
      Anguish's first spikes go away from attempt 2 on. It needs a first attempt with no presses, then the route (knowledge/ladder/run15_notes.md).
   7. One sighting each, paths matching up to the death: PASSING BY (a hazard turned by under a degree seems to use the player's upright box), Vertical
