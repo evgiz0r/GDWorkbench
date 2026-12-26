@@ -688,4 +688,15 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const r = run(q, [{ tick: 100, type: "press" }, { tick: 900, type: "release" }]).path;
   const on = r.filter(s => s.grav === -1 && s.tick > 350 && s.tick < 880); assert(on.length > 400 && on.every(s => s.y === 225), "stays on the roof while the button is down"); }
 
+{ // a spider's teleport puts it at the new surface still moving (1 a tick step), it lands the tick after: a pad or a gravity portal met on that tick takes it
+  // from its own step, not from the surface (Golden Haze 151575889, 3576; 152755949, 5664; GDLM_SPIDERFLY)
+  const objs = [o(1331, 150, 45)]; for (let x = 315; x < 1200; x += 30) objs.push(o(1, x, 165));
+  const at = ex => GD.run(GD.makeWorld([...objs, ex, end], {}), tap(300, 4), { asGame: true }).path[301];
+  const pad = at(o(35, 396, 148, {}, { flipY: true })), flip = at(o(10, 405, 135));
+  assert(/yellow pad/.test(pad.act), "the pad"); near(pad.y, 136.754, 1e-3, "thrown from its own step"); near(pad.vy, -9.6, 1e-3, "at the pad's speed");
+  assert.equal(flip.grav, 1); near(flip.y, 136.754, 1e-3, "turned over from its own step"); near(flip.vy, 0.564, 1e-3, "and keeps half its speed"); }
+
+{ // the green gravity portal's box is a little taller than the others': a centre 51.244 away touches it, x just inside (151331147, 4137)
+  const grav = d => run([o(2926, 300, 15 + d)]).path.some(s => s.grav === -1); assert(grav(52.9), "52.9 away, standing"); assert(!grav(53.6), "53.6 away"); }
+
 console.log("ok");
