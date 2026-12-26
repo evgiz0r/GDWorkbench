@@ -3,7 +3,7 @@
 Written by `tools/ladderrunmd.js`. The plays, tick by tick: `gdruns/<id>.<route>.tsv.gz`. dx, dy = simulation minus game, in units.
 Same ending = both clear, or both die within 2 ticks. A gap that grows slowly is not a parting (`tools/gdruns.js` calls it a drift).
 
-## run15: 30 plays, 7 cleared in GD, 23 died
+## run15: 38 plays, 7 cleared in GD, 31 died
 
 | id | name | GD | simulation | first parting (mode, dx, dy) | same ending |
 |---|---|---|---|---|---|
@@ -37,3 +37,11 @@ Same ending = both clear, or both die within 2 ticks. A gap that grows slowly is
 | 32614529 | Time #2 | died 63 %, tick 13009 | clears | tick 12718, cube, 0, 2.52 | NO |
 | 34851342 | Spike #3 | died 64.3 %, tick 11621 | clears | tick 10624, cube, 0, -0.37 | NO |
 | 124602136 | Acid #3 | died 8.1 %, tick 2497 | clears | tick 2344, cube, -21.42, 2.06 | NO |
+| 75243812 | Halloween #1 | died 80.7 %, tick 9330 | clears | tick 6590, ship, 0, -0.81 | NO |
+| 57066554 | Inferno #4 | died 31.9 %, tick 4871 | clears | none | NO |
+| 151475804 | Grave #4 | died 46.2 %, tick 10608 | clears | tick 4820, cube, 1.49, 0 | NO |
+| 149027 | The Hell World (original) | died 40.8 %, tick 8121 | clears | none | NO |
+| 17250385 |  | died 48.9 %, tick 7239 | clears | tick 7064, ship, 0, 1.07 | NO |
+| 199761 |  | died 27.6 %, tick 5593 | clears | tick 3048, cube, -0.59, 0 | NO |
+| 214523 |  | died 49.5 %, tick 10640 | clears | tick 10594, ufo, 0, -6.29 | NO |
+| 72282 |  | died 18.9 %, tick 3663 | clears | tick 3641, cube, 0, 1.08 | NO |
