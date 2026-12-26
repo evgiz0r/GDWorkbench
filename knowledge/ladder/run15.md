@@ -1,4 +1,4 @@
-# Community levels played in real GD: run15
+# Community levels played in real GD: run15, part15
 
 Written by `tools/ladderrunmd.js`. The plays, tick by tick: `gdruns/<id>.<route>.tsv.gz`. dx, dy = simulation minus game, in units.
 Same ending = both clear, or both die within 2 ticks. A gap that grows slowly is not a parting (`tools/gdruns.js` calls it a drift).
@@ -45,3 +45,19 @@ Same ending = both clear, or both die within 2 ticks. A gap that grows slowly is
 | 199761 |  | died 27.6 %, tick 5593 | clears | tick 3048, cube, -0.59, 0 | NO |
 | 214523 |  | died 49.5 %, tick 10640 | clears | tick 10594, ufo, 0, -6.29 | NO |
 | 72282 |  | died 18.9 %, tick 3663 | clears | tick 3641, cube, 0, 1.08 | NO |
+
+## part15: 11 plays, 0 cleared in GD, 11 died
+
+| id | name | GD | simulation | first parting (mode, dx, dy) | same ending |
+|---|---|---|---|---|---|
+| 75214901 | Grave #1 | died 52.3 %, tick 8315 | dies, tick 14961 | tick 204, cube, -0.25, 1.2 | NO |
+| 143490003 | apokalipszis | died 55.2 %, tick 9902 | dies, tick 14606 | tick 1060, cube, 0, -149.92 | NO |
+| 152343286 | The Other Side | died 82.4 %, tick 8780 | dies, tick 8780 | none | yes |
+| 151163186 | Happy Land | died 10.1 %, tick 1753 | dies, tick 10712 | tick 1692, cube, 0, 2.52 | NO |
+| 150404577 | sky highway | died 2.1 %, tick 885 | dies, tick 30777 | tick 16, ship, 0, 2.53 | NO |
+| 152895958 | Vertical Collab 2 | died 9.9 %, tick 2109 | dies, tick 14215 | none | NO |
+| 152702190 | Swaggy | died 12.1 %, tick 2724 | dies, tick 13853 | tick 1460, cube, 1, 0 | NO |
+| 104679338 | Clubslide | died 53.1 %, tick 7702 | dies, tick 9797 | tick 371, cube, 0, -0.33 | NO |
+| 108855943 | Rever Au Fond | died 17.4 %, tick 3415 | dies, tick 9418 | tick 2234, ball, 0, 1.01 | NO |
+| 152602754 | BIZARRO | died 47.4 %, tick 8670 | dies, tick 10736 | tick 7968, spider, 0, -1.31 | NO |
+| 31912642 | Project Muse | died 5.3 %, tick 877 | dies, tick 10446 | none | NO |
