@@ -1987,7 +1987,8 @@ outputs after a physics change.
   3. `tools/gdruns.js` plays with `asGame: true`: on Pristine (152430888.part15) that makes a spider press come a tick early and the run dies at 10111
      where GD and the plain run die at 10479. Find out which presses it should hold for.
   4. Labs wanted in GD: mini spider on a yellow pad (12 units short), what touches a bumped block, collectables.
-  5. New levels: 128 gauntlet levels, from number 41 (the PC is on 41-50); Death #3 needs a new route. Play a new clear once in GD before counting it.
+  5. New levels: 128 gauntlet levels, from number 51 (41-50: none clear, stops by tick in knowledge/ladder/run16.md; Power #4, Treasure #2, #3 and #4 are
+     stopped by the physics, so GD plays up to those ticks come first; Power #5's "99.3 %" slides along the bottom floor from 10 to 90 %: play it in GD before believing it); Death #3 needs a new route. Play a new clear once in GD before counting it.
   6. EXECUTION, Blissful Anguish and lost in a dream are not tested in GD: `tools/ladderplay.js` plays the first attempt only, and at least Blissful
      Anguish's first spikes go away from attempt 2 on. It needs a first attempt with no presses, then the route (knowledge/ladder/run15_notes.md).
   7. One sighting each, paths matching up to the death: PASSING BY (a hazard turned by under a degree seems to use the player's upright box), Vertical
