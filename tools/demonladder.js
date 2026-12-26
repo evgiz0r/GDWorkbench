@@ -44,6 +44,7 @@ const LADDER = [
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const tier = arg("--tier", "all"), capMin = +arg("--cap", 30), prio = arg("--priority", "low"), MAXST = +arg("--max-states", 300000);
 const only = arg("--only", null), LIST = arg("--list", "ladder"), WALL = +arg("--wall", LIST === "top1" ? 3 : 0), FROM = arg("--from", null);
+if (process.argv.includes("--only") && !/\d/.test(only || "")) { console.error("demonladder: --only with no level id"); process.exit(2); }   // else it solved the whole list
 function waitsForSlot(txt) { return !txt || txt.lastIndexOf("heavy: waiting") > Math.max(txt.lastIndexOf("heavy: got the slot"), txt.lastIndexOf("heavy: running")); }   // a solve's log: still in the queue
 function top1List() {
   const all = require("../knowledge/levels/demonlist_top1.json").levels.filter(l => l.kind === "top1").reverse();
