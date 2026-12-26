@@ -1913,6 +1913,10 @@ Everything is streamed to `local/ladder/run14/` on the PC (local only). The way,
 4. `tools/ladderbatch.sh` does solve, replay and GD play group by group for levels never solved; `tools/gdruns_cmp.js` compares two `gdruns.js --ladder`
 outputs after a physics change.
 
+- **Run 15 (2026-12-26)**: 16 of the 45 cloud clears no longer cleared on that day's rules (they had been solved on older ones). Five cleared again with
+  `tools/beamroute.js --back 600`; ten stop where no press gets past (75214901 96.6 %, 143490003 82.9 %, 152343286 82.4 %, 152895958 72.6 %, 146197533
+  49.5 %, 152430888 37.1 %, 151297066 27.2 %, 150410719 26.3 %, 13703326 25.0 %, 151575889 19.6 %): their `.part.json` are in the GD play list. So after
+  every physics round replay the saved clears before quoting a count.
 - **Replay, before main's ten rules of the same day**: 163 levels with a route; 59 died, 32 of them mended. Clean in the simulation then: gauntlets 58 of 225,
   rated 20 of 57, demon ladder 7 of 16, top 1s 7 of 44.
 - **GD, 82 clears played once: 45 clear, 37 die.** Clear in GD altogether: gauntlets 31, rated 7, demon ladder 4, top 1s 3.
