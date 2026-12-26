@@ -1,4 +1,4 @@
-# Community levels played in real GD: run15, part15
+# Community levels played in real GD: run15, part15, run15b, part15b
 
 Written by `tools/ladderrunmd.js`. The plays, tick by tick: `gdruns/<id>.<route>.tsv.gz`. dx, dy = simulation minus game, in units.
 Same ending = both clear, or both die within 2 ticks. A gap that grows slowly is not a parting (`tools/gdruns.js` calls it a drift).
@@ -83,3 +83,16 @@ Same ending = both clear, or both die within 2 ticks. A gap that grows slowly is
 | 151247337 | TurnOmori | died 10.1 %, tick 2196 | dies, tick 1960 | tick 453, cube, 0, -2.21 | NO |
 | 151919974 | Cycles 2k26 | died 7.9 %, tick 3672 | dies, tick 3671 | tick 984, cube, 0, -2.52 | yes |
 | 143563955 | Imagine a place | died 7.6 %, tick 1790 | dies, tick 1790 | none | yes |
+
+## run15b: 1 plays, 0 cleared in GD, 1 died
+
+| id | name | GD | simulation | first parting (mode, dx, dy) | same ending |
+|---|---|---|---|---|---|
+| 151071450 | EXECUTION | died 0.1 %, tick 11 | clears | none | NO |
+
+## part15b: 2 plays, 0 cleared in GD, 2 died
+
+| id | name | GD | simulation | first parting (mode, dx, dy) | same ending |
+|---|---|---|---|---|---|
+| 150410719 | Blissful Anguish | died 0.1 %, tick 21 | dies, tick 5048 | none | NO |
+| 146197533 | lost in a dream | died 0 %, tick 1 | dies, tick 7968 | none | NO |
