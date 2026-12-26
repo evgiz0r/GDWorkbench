@@ -740,4 +740,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   near(p[i].y, p[i - 1].y - 0.044, 0.02, "a step down first"); near(p[i].vy, -0.098, 0.03, "at half its speed"); }
 { // the swing portal takes a player 0.27 inside a box 34 wide, not yet 0.23 inside (152685340, 9154 and 9152 of two plays): 33.5 wide
   const h = GD.hitbox(o(1933, 0, 0)); near(h.x1 - h.x0, 33.5, 1e-6, "swing portal"); }
+{ // a spider pad's teleport lands on the same tick, on the first block the box still meets on the way (152750722, 4956 and 4963; GDLM_SPPADLAND)
+  const objs = [o(35, 60, 2), o(3005, 300, 95)]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 75), o(1, x, 225, {}));
+  const p = run(objs).path, i = p.findIndex(q => q.grav === -1); assert(i > 0, "up it goes"); near(p[i].y, 195, 1e-6, "under the roof"); assert(p[i].vy === 0, "already landed"); }
 console.log("ok");

@@ -2592,6 +2592,7 @@ behaviour) in lib/physics.js:
 | UNMEASURED: a camera mode trigger (2925) with free mode (key 111) crossed inside a flying / ball / spider band opens the band; one without it brings the last portal's band back | LiniX Land (151872047), x 16335: blocks on pillars with orbs over them hang from above the band's roof | `GDLM_CAMMODE=0` |
 | UNMEASURED: the options trigger's key 199 is player 2's button as 165 is player 1's (1 off, -1 on); player 2 does not take over player 1's lock at the dual portal | Crystal drops (152750722), block 401: 165 off before the dual portal, both off after it, both on again | `GDLM_CTL2=0` |
 | not a game rule but the search's: a portal whose every touching spot is deadly (behind a spike row) is a picture and may be passed | 152275089 | `GDLM_FENCED=0` |
+| a spider pad's teleport lands the player on the same tick (vy 0), on the first block his whole box meets on the way; a block on the move or a band's own edge takes a tick more | 152750722 4956-5029, 152430888 8591, 139832800 8125 and 9 more pads; 152688999 4023 and 114044570 7247 for the exceptions | `GDLM_SPPADLAND=0` |
 
 The search had to follow: how long a line has ridden a slope decides its launch, so `solveSweep` no longer merges two lines that differ only there
 (`GDLM_SLOPEKEY=0` = the old merge). Without it the search never found Hexagon Force's way through the two balls at block 664, which hand-placed presses did.
