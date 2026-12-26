@@ -6,6 +6,9 @@
 //   Each level is one line in --out the moment it is done ({id, state: clean | skips | dies, file, tick, x, pct, why, killer, gd}); a
 //   run carries on where it stopped (--fresh: from nothing). gd: how that level's plays in the real game ended (local/ladder/gdruns).
 //   node tools/ladderreplay.js --totals [--out f]   only the totals and the dead ones, from the file
+//   Routes solved in the cloud travel in git as knowledge/ladder/routes/c<id>.clear.json (our presses only, no level data);
+//   c<id>.part.json there = how far an unsolved level gets. --partial: replay those instead (with an --out of its own), so
+//   tools/ladderplay.js can play them in GD and show whether the game really ends where the simulation is stuck.
 // Other people's levels: everything stays in local/.
 const fs = require("fs"), path = require("path"), cp = require("child_process"), zlib = require("zlib");
 const ROOT = path.join(__dirname, ".."), LOCAL = path.join(ROOT, "local");
@@ -26,8 +29,10 @@ function routes() {
   const out = new Map(), dirs = [path.join(LOCAL, "difficulty")], D = path.join(LOCAL, "demons");
   if (fs.existsSync(D)) for (const d of fs.readdirSync(D)) if (/^run\d+_(mend\d*|pass\d*|c)$/.test(d)) dirs.push(path.join(D, d));
   const W = path.join(LOCAL, "ladder"); if (fs.existsSync(W)) for (const d of fs.readdirSync(W)) if (/^run\d+$/.test(d)) for (const s of ["routes"]) dirs.push(path.join(W, d, s));
+  dirs.push(path.join(ROOT, "knowledge", "ladder", "routes"));   // solved in the cloud: presses only
+  const name = process.argv.includes("--partial") ? /^c(\d+)\.part\.json$/ : /^c(\d+)\.clear\.json$/;
   for (const d of dirs) if (fs.existsSync(d)) for (const f of fs.readdirSync(d)) {
-    const m = /^c(\d+)\.clear\.json$/.exec(f); if (!m) continue;
+    const m = name.exec(f); if (!m) continue;
     const p = path.join(d, f); out.set(+m[1], (out.get(+m[1]) || []).concat({ p, t: fs.statSync(p).mtimeMs }));
   }
   for (const v of out.values()) v.sort((a, b) => b.t - a.t);
@@ -93,7 +98,7 @@ if (require.main === module) {
   if (process.argv.includes("--fresh") && fs.existsSync(OUT)) fs.unlinkSync(OUT);
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   const only = arg("--ids", null), have = new Set(read().map(r => r.id)), R = routes(), ids = (only ? only.split(",").map(Number) : [...R.keys()]).filter(i => R.has(i) && !have.has(i));
-  const one = id => new Promise(res => cp.execFile(process.execPath, [__filename, "--one", String(id)], { windowsHide: true, maxBuffer: 1e8, timeout: 6e5 }, (e, so, se) => {
+  const one = id => new Promise(res => cp.execFile(process.execPath, [__filename, "--one", String(id), ...(process.argv.includes("--partial") ? ["--partial"] : [])], { windowsHide: true, maxBuffer: 1e8, timeout: 6e5 }, (e, so, se) => {
     let r; try { r = JSON.parse(so.trim().split("\n").pop()); } catch (x) { r = { id, state: "error", err: String(se || (e && e.message)).slice(-300) }; } res(r); }));
   let i = 0, n = 0;
   Promise.all(Array.from({ length: +arg("--jobs", 3) }, async () => { while (i < ids.length) { const r = await one(ids[i++]); fs.appendFileSync(OUT, JSON.stringify(r) + "\n"); console.log(`${++n}/${ids.length} ${r.id} ${r.state} ${r.pct || ""} ${r.why || r.err || ""}`); } }))
