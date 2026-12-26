@@ -1990,6 +1990,14 @@ outputs after a physics change.
   position within 0.0001), so the rule stands and both GDLM 80 routes were mended. Solved again: Treasure #3 5.6 -> 32.3 %, Treasure #2 23.1 -> 24.9 %. Gauntlets 51-60: six stopped at the 15 minute cap (Spider #5 14.4 %, Gem #1 40.7, Gem #2 13.2, Gem #3 37.5, Gem #5 71.9, Inferno #2
   21.7). `tools/demonladder.js` counted the wait for a solver slot in the cap: stops of Inferno #3, Power #4, Acid #3, Haunted #2 and Treasure #5 from that
   night were cut short and are run again.
+  **Sixth round:** six stuck routes played once in GD (`stop16d`). GD and the simulation die on the same tick or one apart in Power #4 (7523), Power #2
+  (13725), Treasure #4 (1992) and Treasure #2 (7152 / 7151); Power #5 died at 1695 (7.4 %) and Treasure #3 at 3734 (10.1 %), earlier than the simulation.
+  Three rules from them: `GDLM_SPAWNDELAY`, `GDLM_PEAKTOP`, `GDLM_SPINPORTAL` (22 of 22 main levels, none of the 278 plays worse). A fourth, `GDLM_TIPNEAR`,
+  is OFF until the main levels and the 278 plays have run with `GDLM_TIPNEAR=1` on the PC (the 101 plays in the cloud are no worse with it).
+  OPEN: Treasure #3 tick 3595, GD's ball falls through a board the simulation still has there: play it once with `tools/ladderplay.js --watch <groups>`
+  (records where a group's objects are; dry run only so far). The PC was in use from about 22:05, so eight solves gave no result yet: Power #4, Acid #3,
+  Haunted #2, Inferno #5, Inferno #3, Portal #4, Portal #5, Treasure #5. An empty id list ran `demonladder` on all levels and overwrote the PC's saved routes of
+  24 gauntlets (23 still clear in the simulation, Lava #3 stops at 75.6 % as before): restore those GD had cleared from their GD recordings. Both scripts refuse an empty list now.
 - **Where Run 15 stands** (hand-off, 2026-12-26 evening; everything merged, PR 946). In order:
   1. Done in Run 16 (all 22 main levels pass); after new rules again, on the PC: `node tests/gdruns.js`. A new rule that makes a main level part more often is wrong or too wide: narrow it.
   2. The partings listed above, read with `node tools/gdruns.js <id.kind> --at a-b`; best evidence for the work: the plays the simulation clears and GD does
