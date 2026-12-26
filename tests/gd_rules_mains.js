@@ -37,12 +37,12 @@ const near = (a, b, e, m) => assert(Math.abs(a - b) <= e, `${m}: ${a}, wanted ${
   for (const s of on) near(s.y, 210 - (s.x - X + 15) - 15 / Math.cos(Math.PI / 4), 0.05, "under the line at x " + s.x.toFixed(1)); }
 
 { // a thin line stood on end (468) at a rising slope's foot is not landed on, the run goes as without it; one in the open is (Geometrical
-  // Dominator, ticks 14916 and 13000)
+  // Dominator, ticks 14916 and 13000); at x 352 the UFO's feet are 19 under the foot, too deep for the slope to take it (UFODEEP)
   const lev = (post, X) => { const objs = [o(12, 30, 15), o(111, 60, 15)];
     for (let i = 0; i < 3; i++) objs.push(o(1338, X + 15 + 30 * i, 75 + 30 * i));
     if (post) objs.push(o(468, X, 45, {}, { rot: 90 }));
     return run([...objs, end], [60, 90, 115]).path.map(s => s.y.toFixed(3)).join(); };
-  for (let X = 328; X < 358; X += 4) assert.equal(lev(true, X), lev(false, X), "the post at the slope's foot changes nothing, foot at x " + X); }
+  for (let X = 328; X < 352; X += 4) assert.equal(lev(true, X), lev(false, X), "the post at the slope's foot changes nothing, foot at x " + X); }
 { // the flat underside of a floor slope is a ceiling for an upside-down player (Theory of Everything 2, tick 9343)
   const objs = [o(11, 75, 45)];
   for (let x = 45; x < 600; x += 30) objs.push(o(1, x, 225));

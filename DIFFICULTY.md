@@ -1917,6 +1917,38 @@ outputs after a physics change.
   `tools/beamroute.js --back 600`; ten stop where no press gets past (75214901 96.6 %, 143490003 82.9 %, 152343286 82.4 %, 152895958 72.6 %, 146197533
   49.5 %, 152430888 37.1 %, 151297066 27.2 %, 150410719 26.3 %, 13703326 25.0 %, 151575889 19.6 %): their `.part.json` are in the GD play list. So after
   every physics round replay the saved clears before quoting a count.
+  **All saved clears replayed on the PC the same day**: of 184 levels 106 clear cleanly, 16 finish but skip a portal, 62 die. Clean: rated 25 of 57,
+  gauntlets 46 of 225, demon ladder 4 of 16, top 1s 6 of 44, on no list 26. Cloud routes: 32 of 34 clean (145226559 misses its spider portal, 152275089
+  its ball portal). Clear in real GD, any recorded play: 8, 32, 4, 5.
+  **All 22 main levels clear in both**, but four part more often than before round 4 (`node tests/gdruns.js`): 19 and 20 = `GDLM_WAVELAND` (held a wave
+  turned ship or UFO to the wave's small box), 21 = `GDLM_SPIDERDROP` (the uncapped tick with the button already up): both narrowed, to confirm on the
+  PC; 22 = `GDLM_TURNTOUCH`, open: compare `GDLM_TURNTOUCH=flat` and `=skew` there.
+  **38 clean clears played once each in real GD** (`run15`, table: knowledge/ladder/run15.md): 7 clear, 31 die (clear: Mirage, LiniX Land, Remember, Fire #5,
+  Chaos #5, Crystal #3, Bonus #2), so 56 community levels clear in real GD, 36 of the 225 gauntlet levels. Nine more rules from the deaths (PHYSICS.md
+  table: `GDLM_ORBSPIN` ... `GDLM_UFODEEP`, `GDLM_UFODROP`, `GDLM_FLIP_SOFT`): snow, Celebration Station, Demon #3, Demon #1 and Nullspace now die in the simulation within a tick of GD.
+  Next partings, by play and tick: Golden Haze 3851 (spider, 1.7 low), snow 1930 (a ball takes a pad 3005 a tick early), Poison #2 15157 (a dash orb at
+  -16 degrees taken by 1 unit), Lava #2 6707 (GD tilts a robot ~7 degrees after a slope, our upright box takes a turned 2x portal otherwise), Magic #2
+  11789 (stair snap from a landing we did not remember), Time #2 12718 (the top of a 22 degree slope beside a thin line 468), Celebration Station 2136,
+  Demon #1 6114 (ufo), SAMMAN 5713, Not water 3881 and WORLDWIDE 709 (which orb a held press goes to), Yellow Belly 9432 and Cosmic Harmony 5714 (spider),
+  PASSING BY 13401, Vibrant Level 2892, Dreams 3057, Mirage 9152 (robot), LiniX 8183 (ball: the simulation dies at 11772, GD clears), Chaos #5 4488,
+  Lava #4 8483, Spike #3 10624, Acid #3 2344. EXECUTION starts at random, so its one death says nothing.
+  The last eight (31-38) died on the tick they died on in run 14; first partings: 75243812 t6590 (ship, 0.8 low), 214523 t10594 (UFO), 17250385 t7064
+  (ship), 151475804 t4820 (cube 1.5 ahead), 57066554 t4370 (slow drift), 199761 t3048 (cube 0.6 behind), 72282 t3641; 149027 = `GDLM_FLIP_SOFT`.
+  **Unfinished routes in real GD** (`part15`: 33 routes that stop part way; does the game stop there too?). First 11: none gets further than the
+  simulation, so those walls are not our invention; The Other Side (82.4 %) matches to its last tick, ten die earlier. First partings:
+  apokalipszis t1060 (a press by a spider orb on a floor beside a pink pad: GD teleports a tick earlier than ours), Clubslide t371 (yellow pad, y 0.33) and
+  t2063 (an upside-down ball sliding a scaled 1339 ceiling slope goes through a normal gravity portal: GD glides on, ours lands on a thin 468), Grave #1
+  t203 (a cube on a rising slope as the speed drops: GD stays on it, ours is thrown off), BIZARRO t7968 (a spider walking down a slope: GD lets go near
+  its foot, ours rides on), Rever Au Fond t2233 (a ball through an upside-down portal: its first step after it is 1 longer in GD), Swaggy t1460 (cube x
+  +1), Happy Land t1692 (spider pad onto a floor with the button held since a green orb: GD does not jump, ours does), Vertical Collab 2 t2109 (a spike
+  met on the mini portal's own tick: GD tests it at full size), Project Muse t877 (spike 8 of groups 29 / 420 near x 105, moved onto the player), sky
+  highway t1 (starts inside four gravity portals, two of each kind: GD stays upright).
+  Plays 12-22: again none gets further. Three end on the simulation's tick (all night 53.8 %, Pristine 37.1, keep it moving 30.1), eight earlier: Astro
+  t2097 (cube x +2.00), Monday October 26th t5532 (y +1.48), Crystal drops t4955 (y -30.6), Leisure t451 (y -4.68), oSiriS t986 (x +0.59), purple guy
+  (no parting in the path; saw 1705 of group 47 is 71 units further right in GD), Spectral Mansion (no parting; its swing dies at y 1679, where we have
+  no object), lost in a dream (dies on tick 1 at its start height, so the route is untested).
+  Three rules from Swaggy and Happy Land (`GDLM_HGROUND`, `GDLM_GROUNDSNAP`, `GDLM_SPPADHOLD`): both plays now match GD to its last tick, no other play
+  of the ladder changed.
 - **Replay, before main's ten rules of the same day**: 163 levels with a route; 59 died, 32 of them mended. Clean in the simulation then: gauntlets 58 of 225,
   rated 20 of 57, demon ladder 7 of 16, top 1s 7 of 44.
 - **GD, 82 clears played once: 45 clear, 37 die.** Clear in GD altogether: gauntlets 31, rated 7, demon ladder 4, top 1s 3.
@@ -1930,11 +1962,10 @@ outputs after a physics change.
   - a held jump right after a yellow pad: 72282 t3641 (we jump, GD does not)
   - (27448202 t2940, a ship lifted by a sinking block in ours, is solved: `GDLM_RISEUP`); a ship launched at 6.33, GD 5.467: 29416734 t8433
   - a landing on something ours misses: 93878047 t1711 (y 525), 214523 t10594 (UFO on 105); a ship stopped at y 75: 17250385 t7064
-  - main's third round's six GD plays all died. Mirage (dual roof), Not water, SAMMAN (area moves), Nullspace (pad before landing: one sighting, so `GDLM_PADFIRST=1` is off by default) and Dreams (robot
+  - main's third round's six GD plays all died. Mirage (dual roof), Not water, SAMMAN (area moves), Nullspace (pad before landing: one sighting, `GDLM_PADFIRST`, on since 2026-12-26) and Dreams (robot
     to cube, held) are explained and in the table (`GDLM_DUAL270` ... `GDLM_ROBOTCUBE`): 182 plays, same ending 112 -> 116. Next in them: Dreams
     t5937 (a slope or moving floor going down: GD stays on it, we leave it), Not water t3881 (we take a pink orb with the ball, GD does not),
-    SAMMAN t4023 (GD turned the cube's gravity at x 5746 a tick before our yellow pad), Nullspace t13019 (our mini cube's 9 x 9 middle box is 0.54
-    into a block's side, 0.06 blocks deep, GD's lives: the only such case in every log), apokalipszis t9769 (a force block's push on a ship is about half)
+    SAMMAN t4023 (GD turned the cube's gravity at x 5746 a tick before our yellow pad), Nullspace t13019 (solved: `GDLM_MINIINNER`), apokalipszis t9769 (a force block's push on a ship is about half)
   - since then, 187 plays: same ending 120, never parting 74. Demon #3 27786218 (dual, both players) and Death #3 43537990 now end on GD's own tick
     (`GDLM_PADOG`, `GDLM_PADEDGE`, `GDLM_UDSTICK`, `GDLM_UDEXT`; a ball's dual band is 270 at the floor too)
   - first 20 of the gauntlet batch: 6 clear in the simulation, Forest #1 105693414 clears in GD (gauntlets 32 of 225); Lava #5 died at 11.6 %, Spike
