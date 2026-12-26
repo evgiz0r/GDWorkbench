@@ -753,4 +753,34 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const objs = [o(35, 60, 2), o(1331, 60, 105), o(36, 400, 110)]; for (let x = 105; x < 1500; x += 30) objs.push(o(1, x, 75), o(1, x, 405));
   const w = GD.makeWorld([...objs, end], {}), at = asGame => { const p = GD.run(w, tap(300, 4), { asGame }).path; return p.slice(295, 310).map(q => q.act).filter(Boolean); };
   assert(at(false).some(a => /orb/.test(a)), "planned: " + at(false)); assert.deepEqual(at(true).filter(a => /teleport/.test(a)), [], "recorded"); assert(at(true).some(a => /orb/.test(a)), "recorded: " + at(true)); }
+// Run 16 (2026-12-26): each on one or two recorded plays
+{ // a rising spider is lifted by a block that comes up under it, as the cube is (152755949, 8602; GDLM_SPIDERRISE)
+  const objs = [o(747, 60, 45, { 54: "60" }), o(1331, 60, 105), o(35, 330, 92)]; for (let x = 45; x < 1200; x += 30) objs.push(o(1, x, 75, { 57: "5" }));
+  const p = run([...objs, o(901, 310, 300, { 51: "5", 28: "0", 29: "90", 10: "0.15", 30: "0" })]).path;
+  assert(p.some((q, i) => i > 250 && p[i - 1].vy > 1 && q.vy > 1 && !q.act && q.y - p[i - 1].y > q.vy * 0.225 + 0.5), "it is put on the block's top on its way up"); }
+{ // a block that drops faster than 1.25 a tick leaves the cube that stood on it in the air, falling from rest (152602754, 7968; 151247337, 453; GDLM_CARRYMAX)
+  const fall = by => { const objs = [o(35, 60, 2), o(901, 250, 300, { 51: "5", 28: "0", 29: String(-by), 10: "1", 30: "0" })]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 405, { 57: "5" }));
+    objs[0] = o(747, 90, 45, { 54: "390" }); const p = run(objs).path, i = p.findIndex((q, k) => k > 60 && q.x > 251 && q.y < p[k - 1].y - 0.01); return p[i].y - p[i - 1].y; };
+  near(fall(276), -1.15, 0.01, "1.15 a tick: it goes with the block"); near(fall(360), -0.049, 0.01, "1.5 a tick: left behind"); }
+{ // a cube falling beside a steep falling ceiling slope is pushed down along its line and keeps its own speed (151677971, 3006; GDLM_CUBEDOWN)
+  const p = run([o(747, 285, 45, { 54: "225" }), ...[0, 1].map(i => o(1339, 315 + 30 * i, 240 - 60 * i, {}, { rot: 270 }))]).path, i = p.findIndex(q => q.x > 312);
+  for (const k of [i, i + 5, i + 15]) { near(p[k + 1].y - p[k].y, -2.597, 0.003, "down the line"); near(p[k + 1].vy - p[k].vy, -0.216, 0.002, "its own fall"); } }
+{ // a plank set flush with a falling slope's high end, .05 out of its side, does not catch a robot either (151267978, 9152; GDLM_PLANKSLACK)
+  const p = run([o(745, 60, 45), o(747, 100, 45, { 54: "614" }), o(1339, 330, 165, {}, { flipX: true }), o(468, 300.7, 165, {}, { rot: 90 })]).path, i = p.findIndex((q, k) => q.x > 250 && (q.grounded || q.onSlope));
+  assert(i > 0 && p[i].onSlope, "on the slope"); near(p[i].y, 180 - (p[i].x - 300) / 2 + 15 * Math.hypot(1, 0.5), 0.05, "on its line"); }
+{ // a cube that lands on a slope and touches a pad on that tick is thrown from the slope's line (104679338, 371; GDLM_PADONSLOPE)
+  let seen = 0; for (let h = 300; h < 640; h += 20) { const slope = [0, 1, 2, 3].map(i => o(1339, 330 + 60 * i, 165 - 30 * i, {}, { flipX: true }));
+    const free = run([o(747, 200, 45, { 54: String(h) }), ...slope]).path, i = free.findIndex(q => q.onSlope); if (i < 0 || free[i].x > 480) continue;
+    const p = run([o(747, 200, 45, { 54: String(h) }), ...slope, o(35, free[i].x, free[i].y - 16)]).path; if (p[i].vy < 12 || p[i - 1].vy > 0) continue;
+    seen++; near(p[i].y, free[i].y, 0.01, "thrown from the slope's line, " + h); }
+  assert(seen, "a pad on the tick of the landing"); }
+{ // a spider pad 28.5 wide: a cube .14 and .18 inside a 29 wide one was not taken (137210453, 1930; 152499624, 140), .71 inside it was (152343286, 5067)
+  const h = GD.hitbox(o(3005, 0, 0)); near(h.x1 - h.x0, 28.5, 1e-6, "spider pad"); }
+{ // a force block pushes a ship past its fall limit and lets it come back 0.086 a tick; it is not cut to the limit (143490003, 9768-9800; GDLM_FORCEFLY)
+  const force = []; for (let y = 840; y < 880; y += 30) force.push(o(2069, 240, y, { 149: "4", 530: "1" }, { rot: 180 }));
+  const p = run([o(747, 90, 45, { 54: "900" }), o(13, 90, 945), ...force]).path, low = p.reduce((a, q, i) => (q.mode === "ship" && q.vy < p[a].vy ? i : a), 0);
+  assert(p[low].vy < -8, "pushed past the limit: " + p[low].vy); near(p[low + 3].vy - p[low + 2].vy, 0.086, 0.003, "comes back slowly"); }
+{ // a cube rising past the low end of a floor slope that itself goes up is put on its line, his speed kept (149517742, 451; GDLM_SLOPERISE)
+  const p = run([o(901, 60, 300, { 51: "5", 28: "0", 29: "30", 10: "4", 30: "0" }), ...[0, 1, 2].map(i => o(1338, 330 + 30 * i, 60 + 30 * i, { 57: "5" }))], tap(214)).path;
+  const i = p.findIndex((q, k) => k > 218 && q.y - p[k - 1].y > q.vy * 0.225 + 0.5); assert(i > 0, "put on the line on his way up"); near(p[i].vy, p[i - 1].vy - 0.216, 0.002, "with his own speed"); }
 console.log("ok");
