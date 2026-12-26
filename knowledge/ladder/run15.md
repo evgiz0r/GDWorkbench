@@ -46,7 +46,7 @@ Same ending = both clear, or both die within 2 ticks. A gap that grows slowly is
 | 214523 |  | died 49.5 %, tick 10640 | clears | tick 10594, ufo, 0, -6.29 | NO |
 | 72282 |  | died 18.9 %, tick 3663 | clears | tick 3641, cube, 0, 1.08 | NO |
 
-## part15: 22 plays, 0 cleared in GD, 22 died
+## part15: 33 plays, 0 cleared in GD, 33 died
 
 | id | name | GD | simulation | first parting (mode, dx, dy) | same ending |
 |---|---|---|---|---|---|
@@ -72,3 +72,14 @@ Same ending = both clear, or both die within 2 ticks. A gap that grows slowly is
 | 151297066 | Monday October 26th | died 27.1 %, tick 5595 | dies, tick 5610 | tick 5532, cube, 0, 1.48 | NO |
 | 147921736 | oSiriS | died 12 %, tick 3125 | dies, tick 6394 | tick 986, cube, 0.59, 0 | NO |
 | 152693010 | purple guy | died 24 %, tick 3651 | dies, tick 4033 | none | NO |
+| 150410719 | Blissful Anguish | died 0.1 %, tick 21 | dies, tick 5048 | none | NO |
+| 151677971 | CHAOTIC | died 12.8 %, tick 4089 | dies, tick 7786 | tick 3007, cube, 0, 3.69 | NO |
+| 13703326 | Nine Circles XII | died 23.2 %, tick 4412 | dies, tick 4757 | tick 1289, cube, 0, 4.16 | NO |
+| 152554545 | BIRTHDAY | died 22 %, tick 4435 | dies, tick 4778 | none | NO |
+| 152894176 | Buzz Wave | died 6.4 %, tick 1256 | dies, tick 4184 | tick 436, cube, 0, 2.18 | NO |
+| 139168426 | Artificial level | died 15.8 %, tick 2734 | dies, tick 3702 | tick 2605, spider, 0, -3.37 | NO |
+| 151575889 | Golden Haze | died 12.4 %, tick 2287 | dies, tick 3417 | tick 1983, cube, 0, -1 | NO |
+| 144922805 | Astro III | died 11.7 %, tick 2488 | dies, tick 2488 | none | yes |
+| 151247337 | TurnOmori | died 10.1 %, tick 2196 | dies, tick 1960 | tick 453, cube, 0, -2.21 | NO |
+| 151919974 | Cycles 2k26 | died 7.9 %, tick 3672 | dies, tick 3671 | tick 984, cube, 0, -2.52 | yes |
+| 143563955 | Imagine a place | died 7.6 %, tick 1790 | dies, tick 1790 | none | yes |
