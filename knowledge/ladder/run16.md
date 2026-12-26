@@ -17,11 +17,11 @@ Same ending = both clear, or both die within 2 ticks. A gap that grows slowly is
 | id | name | simulation | stopped by | beamroute --back 600 |
 |---|---|---|---|---|
 | 81764520 | Water #3 | stops at 51.7 %, block 1154.5 | spike |  |
-| 92971865 | Water #5 | stops at 6.7 %, block 146.8 | the cap | not finished |
+| 92971865 | Water #5 | stops at 6.7 %, block 146.8 | the cap | SEARCH: 13.6% -> 14.0% (local\tmp\beam_c92971865.json) |
 | 108372523 | Haunted #3 | stops at 32.5 %, block 493.3 | spike |  |
-| 110398067 | Haunted #2 | stops at 12 %, block 149.7 | the cap | not finished |
+| 110398067 | Haunted #2 | stops at 12 %, block 149.7 | the cap | SEARCH: 1.4% -> 8.7% (local\tmp\beam_c110398067.json) |
 | 128992032 | Acid #1 | stops at 67.2 %, block 853.6 | saw |  |
-| 70511594 | Haunted #4 | stops at 19.3 %, block 325.4 | the cap | not finished |
+| 70511594 | Haunted #4 | stops at 19.3 %, block 325.4 | the cap | SEARCH: 20.6% -> 22.1% (local\tmp\beam_c70511594.json) |
 | 83158255 | Acid #5 | stops at 68.1 %, block 572.4 | skipped a portal |  |
 | 91791295 | Power #1 | clears |  |  |
 | 63521554 | Power #2 | clears |  |  |
