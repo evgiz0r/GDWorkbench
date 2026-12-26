@@ -791,4 +791,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const lifted = by => { const objs = [o(35, 60, 2), o(901, 60, 300, { 51: "5", 28: "0", 29: String(by), 10: "10", 30: "0" })]; for (let x = 330; x < 700; x += 30) objs.push(o(1, x, 75, { 57: "5" }));
     for (let px = 190; px < 330; px += 4) { const p = run([o(747, 60, 45, { 54: "0" }), ...objs.slice(1), o(35, px, 2)]).path; if (p.some((q, i) => i > 20 && q.vy > 1 && p[i - 1].vy > 1 && q.y - p[i - 1].y > q.vy * 0.225 + 0.3 && !q.act)) return true; } return false; };
   assert(lifted(2.88 * 3), "a rising block lifts him"); assert(!lifted(1.92), "one that hardly moves does not"); }
+{ // a dual portal in free mode (key 111) sets no floor: the player falls on past it (116662608, 486; 151297066, 5532; GDLM_DUALFREE)
+  const low = k => Math.min(...run([o(747, 60, 45, { 54: "600" }), o(286, 120, 600, k), o(1, 900, 6000)]).path.slice(60, 160).map(q => q.y));
+  near(low({}), 465, 1, "a dual portal's floor: 450"); assert(low({ 111: "1" }) < 440, "no floor in free mode: " + low({ 111: "1" })); }
 console.log("ok");

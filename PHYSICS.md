@@ -2605,6 +2605,7 @@ behaviour) in lib/physics.js:
 | a spider pad's teleport lands the player on the same tick (vy 0), on the first block his whole box meets on the way; a block on the move or a band's own edge takes a tick more | 152750722 4956-5029, 152430888 8591, 139832800 8125 and 9 more pads; 152688999 4023 and 114044570 7247 for the exceptions | `GDLM_SPPADLAND=0` |
 | a spider's own teleport (or a spider orb's) comes before the tick's collisions, which are asked of the 100-high cell he is in now | 143490003 1061 (a pink pad at once), 152826956 3201, 152750722 4573 | `GDLM_TPROWS=0` |
 | a spider's press on the ground goes to an orb he touches, no teleport; recorded plays (`asGame`) now too | 143490003 2276, 152755949 8464 | `GDLM_ORBFIRST=0` |
+| a dual portal in free mode (key 111) sets no band: no floor or roof for either player | Treasure (116662608), 486; 151297066, 5532: both plays then end on GD's tick | `GDLM_DUALFREE=0` |
 
 The search had to follow: how long a line has ridden a slope decides its launch, so `solveSweep` no longer merges two lines that differ only there
 (`GDLM_SLOPEKEY=0` = the old merge). Without it the search never found Hexagon Force's way through the two balls at block 664, which hand-placed presses did.
