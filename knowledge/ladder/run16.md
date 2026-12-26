@@ -12,7 +12,7 @@ Same ending = both clear, or both die within 2 ticks. A gap that grows slowly is
 
 ## Solver, gauntlet levels from number 31 (15 minute cap)
 
-2 of 11 clear in the simulation (a simulation clear is not a GD clear: the table above says what GD did).
+2 of 14 clear in the simulation (a simulation clear is not a GD clear: the table above says what GD did).
 
 | id | name | simulation | stopped by | beamroute --back 600 |
 |---|---|---|---|---|
@@ -27,6 +27,9 @@ Same ending = both clear, or both die within 2 ticks. A gap that grows slowly is
 | 63521554 | Power #2 | clears |  |  |
 | 88500687 | Power #3 | stops at 16.5 %, block 200.7 | the cap |  |
 | 112995381 | Power #4 | stops at 47.1 %, block 382.8 | the cap |  |
+| 76421638 | Power #5 | stops at 48.1 %, block 386.2 | the cap |  |
+| 119731730 | Treasure #1 | stops at 29.2 %, block 349.6 | the cap |  |
+| 116662608 | Treasure #3 | stops at 5.6 %, block 95.9 | block |  |
 
 ## Notes
 
@@ -129,38 +132,3 @@ one spot, and no raw keys: those are on the PC, `local/ladder/run16/raw_<id>.jso
 | 208 | solid | 18.91 | -72.62 | 30.0 x 30.0 | 0 | x | 1 | - |
 | 208 | solid | 48.91 | -72.62 | 30.0 x 30.0 | 0 | x | 1 | - |
 | 200 | speed | 18.91 | -6.71 | 35.0 x 44.0 | 0 | - | 1 | moved |
-
-### 124602136.run15
-
-```
-   tick |   sim x         y       vy          |   game x         y       vy
-2338 # |   3017.46   931.120   -9.672 cube |   3037.36   928.276   -9.988 cube
-2339 # |   3018.50   928.896   -9.884 cube |   3038.66   925.980  -10.204 cube
-2340 # |   3019.55   926.624  -10.096 cube |   3039.96   923.636  -10.420 cube
-2341 # |   3020.60   924.305  -10.308 cube |   3041.26   921.242  -10.636 cube
-2342 # |   3021.64   921.938  -10.520 cube |   3042.56   918.801  -10.852 cube
-2343 # |   3022.69   919.523  -10.732 cube |   3043.85   916.311  -11.068 cube
-2344 # |   3023.74   917.061  -10.944 cube |   3045.15   915.000    0.000 cube
-2345 # |   3024.78   915.000    0.000 cube |   3046.45   917.515   11.180 cube
-2346 # |   3025.83   917.390   10.620 cube (jump) |   3047.75   919.982   10.964 cube
-2347 # |   3026.88   919.731   10.408 cube |   3049.05   922.401   10.748 cube
-2348 # |   3027.92   922.025   10.196 cube |   3050.35   924.770   10.532 cube
-2349 # |   3028.97   924.272    9.984 cube |   3051.64   927.091   10.316 cube
-2350 # |   3030.01   926.471    9.772 cube |   3052.94   929.364   10.100 cube
-```
-
-| id | kind | dx | dy | box | turn | flip | scale | triggers |
-|---|---|---|---|---|---|---|---|---|
-| 1022 | orb | 74.85 | 45.00 | 36.0 x 36.0 | 0 | - | 1 | - |
-| 1594 | orb | 74.85 | 45.00 | 36.0 x 36.0 | 0 | - | 1 | - |
-| 208 | solid | -60.15 | -30.00 | 30.0 x 30.0 | 0 | x | 1 | - |
-| 208 | solid | -30.15 | -30.00 | 30.0 x 30.0 | 0 | x | 1 | - |
-| 208 | solid | -0.15 | -30.00 | 30.0 x 30.0 | 0 | x | 1 | - |
-| 208 | solid | 29.85 | -30.00 | 30.0 x 30.0 | 0 | x | 1 | - |
-| 212 | solid | 59.85 | 30.00 | 30.0 x 30.0 | 0 | - | 1 | in a moved group |
-| 213 | solid | 59.85 | 0.00 | 30.0 x 30.0 | 0 | - | 1 | - |
-| 208 | solid | 59.85 | -30.00 | 30.0 x 30.0 | -270 | - | 1 | - |
-| 208 | solid | 59.85 | -60.00 | 30.0 x 30.0 | -270 | - | 1 | - |
-| 212 | solid | 59.85 | 30.00 | 30.0 x 30.0 | 0 | - | 1 | off |
-| 217 | hazard | 29.85 | -9.00 | 6.0 x 5.6 | 0 | - | 1 | - |
-

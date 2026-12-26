@@ -328,3 +328,34 @@ ok   21: game cleared 20464, sim cleared 20259, 0 parting(s)
 ok   22: game cleared 21955, sim cleared 21709, 82 parting(s) (82 known)
 22 of 22 levels play in the simulation as in GD
 ```
+
+# origin/main at 03650679 (PR 950, seven more rules): 22 of 22 pass (PC, 2026-12-26 17:02 UTC)
+
+Nothing parts more or ends elsewhere than on 3958fe65. Level 18 went from 10 partings to 2, so its known number can go down to 2.
+Power #1, Power #2 and Acid #3 part where they did (5817 second player, 1695, 2344).
+
+```
+ok   1: game cleared 20580, sim cleared 20371, 0 parting(s)
+ok   2: game cleared 19512, sim cleared 19310, 0 parting(s)
+ok   3: game cleared 21547, sim cleared 21346, 0 parting(s)
+ok   4: game cleared 19440, sim cleared 19237, 0 parting(s)
+ok   5: game cleared 20024, sim cleared 19819, 0 parting(s)
+ok   6: game cleared 19284, sim cleared 19079, 0 parting(s)
+ok   7: game cleared 20680, sim cleared 20479, 0 parting(s)
+ok   8: game cleared 22964, sim cleared 22758, 0 parting(s)
+ok   9: game cleared 18932, sim cleared 18726, 0 parting(s)
+ok   10: game cleared 19512, sim cleared 19303, 0 parting(s)
+ok   11: game cleared 22960, sim cleared 22754, 0 parting(s)
+ok   12: game cleared 19928, sim cleared 19721, 0 parting(s)
+ok   13: game cleared 20304, sim cleared 20103, 0 parting(s)
+ok   14: game cleared 20768, sim cleared 20565, 0 parting(s)
+ok   15: game cleared 19516, sim cleared 19300, 0 parting(s)
+ok   16: game cleared 21172, sim cleared 20978, 9 parting(s) (9 known), second player 10 (10 known)
+ok   17: game cleared 23876, sim cleared 23668, 0 parting(s), second player 0
+ok   18: game cleared 21396, sim cleared 21184, 2 parting(s) (10 known)
+ok   19: game cleared 23260, sim cleared 23058, 14 parting(s) (14 known)
+ok   20: game cleared 23896, sim cleared 23695, 33 parting(s) (33 known), second player 3 (3 known)
+ok   21: game cleared 20464, sim cleared 20259, 0 parting(s)
+ok   22: game cleared 21955, sim cleared 21709, 82 parting(s) (82 known)
+22 of 22 levels play in the simulation as in GD
+```
