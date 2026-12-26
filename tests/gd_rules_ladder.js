@@ -170,7 +170,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   assert(p.some((s, i) => i > 264 && i < 330 && p[i - 1].vy > 1 && s.vy > 1 && s.y - p[i - 1].y > s.vy * 0.225 + 1), "it is put on the block's top on its way up"); }
 
 { // a pad taken while riding down a slope starts from where gravity alone left the cube on that tick, not from the slope's step (28794068, 1774; GDLM_PADSLOPE)
-  const objs = [o(747, 40, 45, { 54: "160" }), ...[0, 1, 2, 3].map(i => o(1339, 330 + 60 * i, 165 - 30 * i, {}, { flipX: true })), o(35, 450, 107)]; for (let x = 15; x < 300; x += 30) objs.push(o(1, x, 165));
+  const objs = [o(747, 40, 45, { 54: "160" }), o(35, 450, 107), ...[0, 1, 2, 3].map(i => o(1339, 330 + 60 * i, 165 - 30 * i, {}, { flipX: true }))]; for (let x = 15; x < 300; x += 30) objs.push(o(1, x, 165));
   const p = run(objs).path, i = p.findIndex(s => s.vy > 12); assert(i > 0 && p[i - 1].onSlope, "it rides onto the pad");
   near(p[i - 1].y - p[i - 2].y, -0.649, 0.002, "the slope's step"); near(p[i].y - p[i - 1].y, -0.049, 0.002, "one tick of gravity from rest"); }
 // the fifth lot of 2026-12-25: what a size portal, a gate, an orb or a slope's end does to each mode
@@ -794,4 +794,17 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a dual portal in free mode (key 111) sets no floor: the player falls on past it (116662608, 486; 151297066, 5532; GDLM_DUALFREE)
   const low = k => Math.min(...run([o(747, 60, 45, { 54: "600" }), o(286, 120, 600, k), o(1, 900, 6000)]).path.slice(60, 160).map(q => q.y));
   near(low({}), 465, 1, "a dual portal's floor: 450"); assert(low({ 111: "1" }) < 440, "no floor in free mode: " + low({ 111: "1" })); }
+{ // a pad that GD's loop meets after the slope the cube rides throws him from the slope's step of that tick; up a slope it always does (91446593, 176; 75214901, 216; GDLM_PADORDER)
+  const step = (down, last) => { const S = [0, 1, 2, 3].map(i => o(1339, 330 + 60 * i, down ? 165 - 30 * i : 15 + 30 * i, {}, down ? { flipX: true } : {})), pad = down ? o(35, 450, 107) : o(35, 420, 68), F = [];
+    for (let x = 15; x < 300; x += 30) F.push(o(1, x, down ? 165 : -15));
+    const p = run([...(down ? [o(747, 40, 45, { 54: "160" })] : []), ...(last ? S : [pad]), ...(last ? [pad] : S), ...F]).path, i = p.findIndex(s => s.vy > 12);
+    assert(i > 0 && p[i - 1].onSlope, "it rides onto the pad"); return p[i].y - p[i - 1].y; };
+  near(step(true, true), -0.649, 0.002, "down, the slope first"); near(step(false, true), 0.649, 0.002, "up, the slope first"); near(step(false, false), 0.649, 0.002, "up, the pad first"); }
+{ // a static camera starts from where the cube's camera stands, not at its target, and the band's ground slides in with it: a ball falls on in the
+  // view and meets the sprites of the band where the view has them (113352688, 3185-3258; GDLM_CAMSTART)
+  const F = []; for (let x = 15; x < 600; x += 30) F.push(o(1, x, 885));
+  const p = run([o(747, 40, 45, { 54: "915" }), ...F, o(47, 690, 700), o(3801, 900, 300, { 57: "9" }), o(1914, 695, 300, { 71: "9", 10: "0.5", 30: "13" })]).path;
+  const i = p.findIndex(s => s.mode === "ball"); assert(i > 0, "ball"); near(p[i + 1].y - p[i].y, -3.375, 0.001, "falls on, not thrown to the target's band");
+  near(p[i + 70].y - p[i + 69].y, -5.93, 0.2, "the roof's sprites, coming down with the view, push him faster than he falls");
+}
 console.log("ok");
