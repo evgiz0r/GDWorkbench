@@ -1947,6 +1947,8 @@ outputs after a physics change.
   t2097 (cube x +2.00), Monday October 26th t5532 (y +1.48), Crystal drops t4955 (y -30.6), Leisure t451 (y -4.68), oSiriS t986 (x +0.59), purple guy
   (no parting in the path; saw 1705 of group 47 is 71 units further right in GD), Spectral Mansion (no parting; its swing dies at y 1679, where we have
   no object), lost in a dream (dies on tick 1 at its start height, so the route is untested).
+  The last eleven: none gets further again (TurnOmori 236 ticks later is the simulation's own error); Astro III, Cycles 2k26 and Imagine a place
+  end where ours do. Table: knowledge/ladder/run15.md; what each play shows: knowledge/ladder/run15_notes.md.
   Three rules from Swaggy and Happy Land (`GDLM_HGROUND`, `GDLM_GROUNDSNAP`, `GDLM_SPPADHOLD`): both plays now match GD to its last tick, no other play
   of the ladder changed.
 - **Replay, before main's ten rules of the same day**: 163 levels with a route; 59 died, 32 of them mended. Clean in the simulation then: gauntlets 58 of 225,
