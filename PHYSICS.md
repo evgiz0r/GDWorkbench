@@ -2569,6 +2569,10 @@ behaviour) in lib/physics.js:
 | under a still camera (1914) a flying part's floor and roof slide in for 120 ticks, in-out on 2: a player meeting them is only pushed along, his speed kept, until they stand | 137706235 5735-5757, every tick; measured from halfway on, one ship band; start and other modes inferred | `GDLM_BANDSLIDE=0` |
 | an orb an area turn (3007) has turned is asked by the turned boxes, his too, also once it is back at 0 degrees. ONE press | 145352194 708 (then dies on GD's own tick) | `GDLM_AREATURNORB=0` |
 | while a still camera holds the view, an area trigger about the camera's centre (538 = -3) goes by the object the camera looks at, where its triggers have it; a camera that holds only the height (101 = 2) leaves x at 75 ahead | 142831332 2925-3270 (the camera's object is locked 30 ahead; the play then never parts), 139832800 1856 | `GDLM_AREACAM=0` |
+| a scale trigger's factor under 0.01 counts as 0.01 | 137750763 833 (a saw shrunk to nothing and grown back is full size and kills) | `GDLM_SCALEMIN=0` |
+| an object turned by less than a whole degree has an upright box, met by the player's upright box | 151035232 13401 (a spike at -0.68 degrees, to 0.001 of a unit) | `GDLM_INTROT=0` |
+| a robot standing on something at a gravity portal keeps that tick's gravity step, halved by the flip, like the cube | 152685340 12203 (y -0.044, vy -0.098; the play now ends on GD's tick) | `GDLM_FLIPROBOT=0` |
+| the swing portal (1933) is 33.5 wide | 152685340 9154 (taken 0.27 inside a box of 34) and 9152 of another play (not taken 0.23 inside) | lib/objects.js |
 | the green gravity portal (2926) is 76 tall, not 75 | 151331147 4137; 75.5 and 76 fit every play, 77 does not | lib/objects.js |
 | the inner box that dies inside a block shrinks with a mini cube: 5.4 instead of 9. ONE sighting | 146888885 13019-13025 | `GDLM_MINIINNER=0` |
 | an upside-down ball flying up past the low end of a lone ceiling slope is held there a tick and thrown off at 2.222 the way it falls; the level block behind does not take it | 137210453 260-262 | `GDLM_UDBALLTIP=0` |

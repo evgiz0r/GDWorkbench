@@ -727,4 +727,17 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     const p = GD.posedObjects, w = GD.makeWorld([...objs, end], {}), s = GD.run(w, []).path.find(s => s.x > 300);
     const tile = p(w, s).find(q => q.o.x === 405); return (75 - tile.o.y) / 60 * 300; };   // how far this tile is from the centre
   near(at({}), 405 - 330, 1.5, "30 ahead"); near(at({ 101: "2" }), 405 - 375, 1.5, "75 ahead"); }
+{ // scaling by less than a hundredth counts as a hundredth: a block shrunk by 0.001 and grown a hundredfold is its own size again (137750763, 833; GDLM_SCALEMIN)
+  const by = (x, k) => o(2067, x, 300, { 51: "5", 150: String(k), 151: String(k), 10: "0" });
+  const objs = [o(35, 60, 2), by(100, 0.001), by(150, 100)]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 75, x > 400 ? { 57: "5" } : {}));
+  const w = GD.makeWorld([...objs, end], {}), s = GD.run(w, []).path.find(q => q.x > 300), b = GD.posedObjects(w, s).find(q => Math.abs(q.o.x - 615) < 60 && q.o.id === 1);
+  near(+b.o.props["128"], 1, 1e-6, "full size again"); }
+{ // a spike turned by less than a whole degree has an upright box (PASSING BY 151035232, 13401; GDLM_INTROT)
+  assert(!GD.hitbox(o(8, 0, 0, {}, { rot: -0.68 })).obb, "-0.68 is upright"); assert(GD.hitbox(o(8, 0, 0, {}, { rot: -1.2 })).obb, "-1.2 is turned"); }
+{ // a robot standing on blocks at an upside-down gravity portal keeps that tick's gravity step, as the cube does (152685340, 12203; GDLM_FLIPROBOT)
+  const objs = [o(35, 60, 2), o(745, 300, 120), o(11, 600, 120)]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 75));
+  const p = run(objs).path, i = p.findIndex(q => q.grav === -1); assert(p[i - 1].grounded && p[i - 1].mode === "robot", "it stood");
+  near(p[i].y, p[i - 1].y - 0.044, 0.02, "a step down first"); near(p[i].vy, -0.098, 0.03, "at half its speed"); }
+{ // the swing portal takes a player 0.27 inside a box 34 wide, not yet 0.23 inside (152685340, 9154 and 9152 of two plays): 33.5 wide
+  const h = GD.hitbox(o(1933, 0, 0)); near(h.x1 - h.x0, 33.5, 1e-6, "swing portal"); }
 console.log("ok");
