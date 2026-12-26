@@ -1951,6 +1951,17 @@ outputs after a physics change.
   end where ours do. Table: knowledge/ladder/run15.md; what each play shows: knowledge/ladder/run15_notes.md.
   Three rules from Swaggy and Happy Land (`GDLM_HGROUND`, `GDLM_GROUNDSNAP`, `GDLM_SPPADHOLD`): both plays now match GD to its last tick, no other play
   of the ladder changed.
+- **Where Run 15 stands** (hand-off, 2026-12-26 evening; everything merged, PR 946). In order:
+  1. On the PC, before anything else: `node tests/gdruns.js` with today's rules on the 22 main levels (19-21 should be back inside their known partings;
+     for 22 compare `GDLM_TURNTOUCH=flat` and `=skew`). A new rule that makes a main level part more often is wrong or too wide: narrow it.
+  2. The partings listed above, read with `node tools/gdruns.js <id.kind> --at a-b`; best evidence for the work: the plays the simulation clears and GD does
+     not. Still open besides those: 150599400 t6908 (a ship portal beside a yellow pad), 151575889.run15 t3851 (spider), 145352194 t709 (a held ball does
+     not take a yellow orb), 152685340 t9154 (the edge of a swing portal), 152755949 t5714 (a spider teleport into a gravity portal), deaths with no
+     parting: knowledge/ladder/run15_notes.md.
+  3. `tools/gdruns.js` plays with `asGame: true`: on Pristine (152430888.part15) that makes a spider press come a tick early and the run dies at 10111
+     where GD and the plain run die at 10479. Find out which presses it should hold for.
+  4. Labs wanted in GD: mini spider on a yellow pad (12 units short), what touches a bumped block, collectables.
+  5. New levels: 128 gauntlet levels, from number 21; Death #3 needs a new route. Play a new clear once in GD before counting it.
 - **Replay, before main's ten rules of the same day**: 163 levels with a route; 59 died, 32 of them mended. Clean in the simulation then: gauntlets 58 of 225,
   rated 20 of 57, demon ladder 7 of 16, top 1s 7 of 44.
 - **GD, 82 clears played once: 45 clear, 37 die.** Clear in GD altogether: gauntlets 31, rated 7, demon ladder 4, top 1s 3.
