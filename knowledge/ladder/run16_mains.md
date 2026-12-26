@@ -1,0 +1,198 @@
+# Run 16: the 22 main levels, today's simulation against the real GD runs (PC, 2026-12-26)
+
+Code: origin/main bb301877. `node tests/gdruns.js`: 20 of 22 pass; 21 and 22 part more often than the test allows. Levels 1-15 and 17 never part;
+16, 18, 19 are at their known numbers (9 and 10 for player 2, 10, 14); 20 is better than known: 35 (39 known), player 2 at 3.
+Rows are player state only. "#" = button down. Reproduce: `node tools/gdruns.js <n> --at a-b`, with the switch set in the environment.
+
+| level | allowed | today | switch | with it off | new partings |
+|---|---|---|---|---|---|
+| 21 | 0 | 2 | `GDLM_SPIDERDROP` | 0 | 9481, 9508 (only two; both spider) |
+| 22 | 82 | 87 | `GDLM_TURNTOUCH` | 82 (`0`, `flat` and `skew` all 82) | 6642, 6781, 6782 (ball), then 6836 (ball), 11893 (cube) |
+
+`GDLM_WAVELAND=0` changes nothing on 21 or 22.
+
+## Level 21: GDLM_SPIDERDROP
+
+GD throws the spider at -16.5 (row 9480), then -15 (row 9481). Ours goes on to -16.629 on row 9481, so it is 0.338 lower until it lands at 9508.
+The rule says a button already up is capped at once, and GD's row 9481 has the button up. The recorded events are press 9480, release 9482, so on
+that step our `inp.held` is probably still true (a reading of lib/physics.js `dropUp`, not tested): the button test looks one tick late here.
+Not caused by `asGame`: without it the same two partings.
+
+With the rule:
+
+```
+   tick |   sim x        y      vy          |   game x       y      vy
+9476 . |  12308.96  226.496   1.118 spider |  12308.96  226.467   1.118 spider
+9477 . |  12310.26  226.718   0.989 spider |  12310.26  226.689   0.989 spider
+9478 . |  12311.56  226.912    0.86 spider |  12311.56  226.883    0.86 spider
+9479 # |  12312.86  227.076   0.731 spider |  12312.86  227.047   0.731 spider
+9480 # |  12314.15  227.212   0.602 spider |  12314.15  227.183   -16.5 spider
+9481 . |  12315.45  223.470 -16.629 spider (black orb) |  12315.45  223.808     -15 spider
+9482 . |  12316.75  220.095     -15 spider |  12316.75  220.433     -15 spider
+9483 . |  12318.05  216.720     -15 spider |  12318.05  217.058     -15 spider
+9484 . |  12319.34  213.345     -15 spider |  12319.34  213.683     -15 spider
+9485 . |  12320.64  209.970     -15 spider |  12320.64  210.308     -15 spider
+9486 . |  12321.94  206.595     -15 spider |  12321.94  206.933     -15 spider
+```
+
+Rule off:
+
+```
+9476 . |  12308.96  226.496   1.118 spider |  12308.96  226.467   1.118 spider
+9477 . |  12310.26  226.718   0.989 spider |  12310.26  226.689   0.989 spider
+9478 . |  12311.56  226.912    0.86 spider |  12311.56  226.883    0.86 spider
+9479 # |  12312.86  227.076   0.731 spider |  12312.86  227.047   0.731 spider
+9480 # |  12314.15  227.212   0.602 spider |  12314.15  227.183   -16.5 spider
+9481 . |  12315.45  223.837     -15 spider (black orb) |  12315.45  223.808     -15 spider
+9482 . |  12316.75  220.462     -15 spider |  12316.75  220.433     -15 spider
+9483 . |  12318.05  217.087     -15 spider |  12318.05  217.058     -15 spider
+9484 . |  12319.34  213.712     -15 spider |  12319.34  213.683     -15 spider
+9485 . |  12320.64  210.337     -15 spider |  12320.64  210.308     -15 spider
+9486 . |  12321.94  206.962     -15 spider |  12321.94  206.933     -15 spider
+```
+
+## Level 22: GDLM_TURNTOUCH
+
+The spot PHYSICS.md calls "not found": the rule on and off give different paths only in ticks 6642-6724 and 6781-11892. No parting goes away with the
+rule on; five are added. What it changes is the tick the player is stopped in x: with the rule on that comes one tick later than with it off,
+both times. At 6781 GD does what the rule-off run does, exactly. At 6642 GD is ahead of both (0.84 behind the rule-off run in x, 0.77 past the
+rule-on run). 6836 and 11893 follow from the x offset left by 6781.
+
+### 6642
+With the rule:
+
+```
+   tick |   sim x        y      vy          |   game x       y      vy
+6636 . |   8243.92  690.022  -7.345 ball |   8243.89  690.022  -7.346 ball
+6637 . |   8242.23  688.408  -7.474 ball |   8242.21  688.408  -7.475 ball
+6638 . |   8240.52  686.794  -7.603 ball |   8240.50  686.794  -7.604 ball
+6639 . |   8238.78  685.180  -7.732 ball |   8238.76  685.180  -7.733 ball
+6640 . |   8237.02  683.565  -7.861 ball |   8236.99  683.565  -7.862 ball
+6641 . |   8235.22  681.951   -7.99 ball |   8235.19  681.951  -7.991 ball
+6642 . |   8233.39  680.337  -8.119 ball |   8234.16  680.337       0 ball
+6643 . |   8232.99  678.723       0 ball |   8233.77  678.723       0 ball
+6644 . |   8232.79  677.108       0 ball |   8233.47  677.108       0 ball
+6645 . |   8232.61  675.494       0 ball |   8233.21  675.494       0 ball
+6646 . |   8232.44  673.880       0 ball |   8232.99  673.880       0 ball
+6647 . |   8232.29  672.266       0 ball |   8232.79  672.266       0 ball
+6648 . |   8232.15  670.651       0 ball |   8232.61  670.651       0 ball
+6649 . |   8232.02  669.037       0 ball |   8232.44  669.037       0 ball
+6650 . |   8231.90  667.423       0 ball |   8232.29  667.423       0 ball
+```
+
+Rule off:
+
+```
+6636 . |   8243.92  690.022  -7.345 ball |   8243.89  690.022  -7.346 ball
+6637 . |   8242.23  688.408  -7.474 ball |   8242.21  688.408  -7.475 ball
+6638 . |   8240.52  686.794  -7.603 ball |   8240.50  686.794  -7.604 ball
+6639 . |   8238.78  685.180  -7.732 ball |   8238.76  685.180  -7.733 ball
+6640 . |   8237.02  683.565  -7.861 ball |   8236.99  683.565  -7.862 ball
+6641 . |   8235.22  681.951   -7.99 ball |   8235.19  681.951  -7.991 ball
+6642 . |   8235.00  680.337       0 ball |   8234.16  680.337       0 ball
+6643 . |   8234.16  678.723       0 ball |   8233.77  678.723       0 ball
+6644 . |   8233.77  677.108       0 ball |   8233.47  677.108       0 ball
+6645 . |   8233.47  675.494       0 ball |   8233.21  675.494       0 ball
+6646 . |   8233.21  673.880       0 ball |   8232.99  673.880       0 ball
+6647 . |   8232.99  672.266       0 ball |   8232.79  672.266       0 ball
+6648 . |   8232.79  670.651       0 ball |   8232.61  670.651       0 ball
+6649 . |   8232.61  669.037       0 ball |   8232.44  669.037       0 ball
+6650 . |   8232.44  667.423       0 ball |   8232.29  667.423       0 ball
+```
+
+### 6781, 6782
+With the rule:
+
+```
+   tick |   sim x        y      vy          |   game x       y      vy
+6776 . |   8243.46  464.026  -8.586 ball |   8243.34  464.026  -8.586 ball
+6777 . |   8241.50  462.412  -8.715 ball |   8241.38  462.412  -8.715 ball
+6778 . |   8239.51  460.798  -8.844 ball |   8239.39  460.798  -8.844 ball
+6779 . |   8237.49  459.184  -8.973 ball |   8237.38  459.183  -8.973 ball
+6780 . |   8235.45  457.569  -9.102 ball |   8235.33  457.569  -9.102 ball
+6781 . |   8233.47  455.955       0 ball |   8235.00  455.955       0 ball
+6782 . |   8233.21  454.341       0 ball |   8234.16  454.341       0 ball
+6783 . |   8232.99  452.727       0 ball |   8233.77  452.726       0 ball
+6784 . |   8232.79  451.112       0 ball |   8233.47  451.112       0 ball
+6785 . |   8232.61  449.498       0 ball |   8233.21  449.498       0 ball
+6786 . |   8232.44  447.884       0 ball |   8232.99  447.884       0 ball
+6787 . |   8232.29  446.270       0 ball |   8232.79  446.269       0 ball
+6788 . |   8232.15  444.655       0 ball |   8232.61  444.655       0 ball
+```
+
+Rule off:
+
+```
+6776 . |   8243.46  464.026  -8.586 ball |   8243.34  464.026  -8.586 ball
+6777 . |   8241.50  462.412  -8.715 ball |   8241.38  462.412  -8.715 ball
+6778 . |   8239.51  460.798  -8.844 ball |   8239.39  460.798  -8.844 ball
+6779 . |   8237.49  459.184  -8.973 ball |   8237.38  459.183  -8.973 ball
+6780 . |   8235.45  457.569  -9.102 ball |   8235.33  457.569  -9.102 ball
+6781 . |   8235.00  455.955       0 ball |   8235.00  455.955       0 ball
+6782 . |   8234.16  454.341       0 ball |   8234.16  454.341       0 ball
+6783 . |   8233.77  452.727       0 ball |   8233.77  452.726       0 ball
+6784 . |   8233.47  451.112       0 ball |   8233.47  451.112       0 ball
+6785 . |   8233.21  449.498       0 ball |   8233.21  449.498       0 ball
+6786 . |   8232.99  447.884       0 ball |   8232.99  447.884       0 ball
+6787 . |   8232.79  446.270       0 ball |   8232.79  446.269       0 ball
+6788 . |   8232.61  444.655       0 ball |   8232.61  444.655       0 ball
+```
+
+### 6836
+With the rule:
+
+```
+   tick |   sim x        y      vy          |   game x       y      vy
+6833 . |   8288.19  372.014   8.715 ball^ |   8288.62  372.014   8.715 ball^
+6834 . |   8290.18  370.399   8.844 ball^ |   8290.61  370.399   8.844 ball^
+6835 . |   8292.20  368.785   8.973 ball^ |   8292.63  368.785   8.973 ball^
+6836 . |   8294.25  367.171   9.102 ball^ |   8294.23  367.171       0 ball^
+6837 . |   8294.79  365.557       0 ball^ |   8294.53  365.557       0 ball^
+6838 . |   8295.01  363.942       0 ball^ |   8294.79  363.942       0 ball^
+6839 # |   8295.21  362.328       0 ball^ |   8295.01  362.328       0 ball^
+```
+
+Rule off:
+
+```
+6833 . |   8288.50  372.014   8.715 ball^ |   8288.62  372.014   8.715 ball^
+6834 . |   8290.49  370.399   8.844 ball^ |   8290.61  370.399   8.844 ball^
+6835 . |   8292.51  368.785   8.973 ball^ |   8292.63  368.785   8.973 ball^
+6836 . |   8294.23  367.171       0 ball^ |   8294.23  367.171       0 ball^
+6837 . |   8294.53  365.557       0 ball^ |   8294.53  365.557       0 ball^
+6838 . |   8294.79  363.942       0 ball^ |   8294.79  363.942       0 ball^
+6839 # |   8295.01  362.328       0 ball^ |   8295.01  362.328       0 ball^
+```
+
+### 11893
+With the rule:
+
+```
+   tick |   sim x        y      vy          |   game x       y      vy
+11889 . |  16126.81  400.298   5.409 cube^ mini (turn) |  16126.46  400.298   5.409 cube^ mini
+11890 . |  16128.08  401.596   5.625 cube^ mini |  16127.73  401.596   5.625 cube^ mini
+11891 . |  16129.39  402.895   5.841 cube^ mini |  16129.04  402.895   5.841 cube^ mini
+11892 . |  16130.75  404.193   6.057 cube^ mini |  16130.41  404.193   6.057 cube^ mini
+11893 . |  16131.00  405.491       0 cube^ mini |  16131.00  405.491       0 cube^ mini
+11894 . |  16131.00  406.789       0 cube^ mini |  16131.00  406.789       0 cube^ mini
+11895 . |  16131.00  408.088       0 cube^ mini |  16131.00  408.088       0 cube^ mini
+11896 . |  16131.00  409.386       0 cube^ mini |  16131.00  409.386       0 cube^ mini
+```
+
+Rule off:
+
+```
+11889 . |  16126.64  400.298   5.409 cube^ mini (turn) |  16126.46  400.298   5.409 cube^ mini
+11890 . |  16127.91  401.596   5.625 cube^ mini |  16127.73  401.596   5.625 cube^ mini
+11891 . |  16129.22  402.895   5.841 cube^ mini |  16129.04  402.895   5.841 cube^ mini
+11892 . |  16130.59  404.193   6.057 cube^ mini |  16130.41  404.193   6.057 cube^ mini
+11893 . |  16131.00  405.491       0 cube^ mini |  16131.00  405.491       0 cube^ mini
+11894 . |  16131.00  406.789       0 cube^ mini |  16131.00  406.789       0 cube^ mini
+11895 . |  16131.00  408.088       0 cube^ mini |  16131.00  408.088       0 cube^ mini
+11896 . |  16131.00  409.386       0 cube^ mini |  16131.00  409.386       0 cube^ mini
+```
+
+## The other switches
+
+The named switches first, then the rest of the `GDLM_` switches in lib/physics.js, each set to 0 on both levels. Stopped after a bit over 100 of 328,
+as the two above already account for every new parting. Of those tried, no other one brings 21 or 22 down with the level still cleared.
