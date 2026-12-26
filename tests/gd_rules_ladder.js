@@ -843,4 +843,24 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a cube that lands on a slope meets a turned portal at the height it fell to, before the slope lifts it (104679338, 355; GDLM_PORTALSLOPE)
   const p = run([o(747, 200, 45, { 54: "147" }), ...[0, 1, 2].map(i => o(1339, 330 + 60 * i, 45 + 30 * i)), o(202, 315.5, 2, {}, { rot: -26 })]).path, l = p.findIndex(q => q.onSlope);
   assert(l > 0, "it lands"); assert.strictEqual(p.findIndex((q, k) => k > 1 && q.sp !== p[k - 1].sp), l, "the portal under the line is met on the landing tick"); }
+{ // "spawn ordered" starts each trigger of the group its x distance later, at 1x speed: 45 units are 34.66 ticks (116662608, 493-690; GDLM_SPAWNDELAY)
+  const objs = [o(747, 40, 45, { 54: "80" }), o(1268, 300, 400, { 51: "15", 441: "1" }), ...[[600, 6], [645, -6]].map(([x, dy]) => o(901, x, 400, { 57: "15", 62: "1", 87: "1", 51: "5", 28: "0", 29: String(dy), 10: "0.3" }))];
+  for (let x = 15; x < 900; x += 30) objs.push(o(1, x, 45, { 57: "5" }));
+  const p = run(objs).path, i = p.findIndex(q => q.x > 250 && q.y > 75.01), top = Math.max(...p.slice(i).map(q => q.y)); assert(i > 0, "the floor moves");
+  near(top, 75 + 6 * 34.66 / 72, 0.1, "up 34.66 ticks alone, then held level by the way back"); }
+{ // a mini cube that falls past a rising slope's peak is set level on it once its feet are a unit under it, and its jump has the slope's launch on top
+  // (76421638, 998-1000; GDLM_PEAKTOP)
+  let seen = 0; for (let h = 150; h < 260; h += 2) { const p = run([o(101, 30, 45), o(747, 100, 45, { 54: String(h) }), o(1744, 170, 90)], tap(60, 300)).path;
+    const i = p.findIndex((q, k) => k > 80 && p[k - 1].vy < -1 && q.vy === 0); if (i < 0 || p[i].x < 200) continue; const f = p[i - 1].y + p[i - 1].vy * 0.225 - 9; if (f > 105) continue;
+    seen++; near(p[i].y, 114, 1e-6, "level on the peak, " + h); assert(p[i - 1].y - 9 > 104, "not before it is a unit under"); near(p[i + 1].vy, 8.818, 0.002, "8.496 and a quarter of the launch"); }
+  assert(seen, "it meets the peak"); }
+{ // a cube that leaves a slope's end as it goes through a portal spins back at half speed, as without the portal (76421638, 742; GDLM_SPINPORTAL)
+  let seen = 0; for (let x = 330; x < 420; x += 1) { const p = run([0, 1].map(i => o(1339, 270 + 60 * i, 15 + 30 * i)).concat(o(747, x, 75, { 54: "200" }))).path;
+    const i = p.findIndex((q, k) => k > 1 && p[k - 1].onSlope && !q.onSlope && / portal$/.test(q.act || "") && q.vy > 1); if (i < 0) continue; seen++; assert(p[i + 1].rot < p[i].rot, "back, portal at " + x); }
+  assert(seen, "a portal at the slope's end"); }
+{ // a cube that comes down just short of a peak, less than a unit under it, falls on and stands on it the tick after (91446593, 1021-1022; GDLM_TIPNEAR)
+  let seen = 0; for (let x = 200; x < 206; x += 0.25) for (let h = 180; h < 200; h += 0.5) { const p = run([o(747, 100, 45, { 54: String(h) }), o(1338, x, 75), o(1338, x + 30, 75, {}, { rot: 90 })]).path;
+    const i = p.findIndex((q, k) => k > 80 && q.grounded); if (i < 0) continue; const k = 15 * Math.tan(Math.PI / 8), foot = p[i - 1].x + k - x - 15, y = p[i - 1].y; if (foot < -0.9 || foot > -0.05 || y - 15 > 90 + foot || p[i - 1].vy > -3) continue;
+    seen++; near(p[i].y, 105, 1e-6, "level on the peak"); }
+  assert(seen, "it comes down just short of it"); }
 console.log("ok");
