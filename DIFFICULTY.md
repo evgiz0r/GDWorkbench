@@ -1986,7 +1986,8 @@ outputs after a physics change.
   player, a UFO sliding on a slope into a block's side; no second case found, so no rule yet).
   **Fifth round (late night):** five more rules (`GDLM_SLOPETURN`, `GDLM_PADRISE`, `GDLM_SLOPEOVER`, `GDLM_TOGGLEROBOT`, `GDLM_PORTALSLOPE`; the last rests on
   one play). Treasure #4, Power #5 and Power #2 now die in the simulation on GD's tick; 22 of 22 main levels, 200 of the PC's 278 plays end as in GD (194
-  before), none worse. Gauntlets 51-60: six stopped at the 15 minute cap (Spider #5 14.4 %, Gem #1 40.7, Gem #2 13.2, Gem #3 37.5, Gem #5 71.9, Inferno #2
+  before), none worse. `GDLM_SLOPEOVER` also killed GDLM 80's saved route; played in GD, that route dies on the same tick (1568, every
+  position within 0.0001), so the rule stands and both GDLM 80 routes were mended. Solved again: Treasure #3 5.6 -> 32.3 %, Treasure #2 23.1 -> 24.9 %. Gauntlets 51-60: six stopped at the 15 minute cap (Spider #5 14.4 %, Gem #1 40.7, Gem #2 13.2, Gem #3 37.5, Gem #5 71.9, Inferno #2
   21.7). `tools/demonladder.js` counted the wait for a solver slot in the cap: stops of Inferno #3, Power #4, Acid #3, Haunted #2 and Treasure #5 from that
   night were cut short and are run again.
 - **Where Run 15 stands** (hand-off, 2026-12-26 evening; everything merged, PR 946). In order:
