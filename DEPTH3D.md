@@ -897,5 +897,8 @@ chimney (his yes), the wave, the ball (deer jumping from side to side), mountain
 - **The deer** run on HIS path 0.2 / 0.36 / 0.51 s later. Follow player y (1814) moves each OBJECT of its group to the height by itself, so a drawing would
   close up on one line: a one-object helper follows him, the drawing follows the helper (1347); lib/vfx.js draws that chain. His streak is one bead
   per delay. Legs swing by two spawned rotates in a loop that spawns itself (1268).
-- Open: his verdict on round 4; NOT played in GD yet (check there: the collision triggers on moving blocks, 1347 after a 1814 helper, five 1347s of a fifth each adding up); the song.
+- **Played in real GD** (2026-12-27, the PC): round 4 cleared 2 of 2 at 60 fps (1% low 55), the player's logged positions change evenly, the deer follow in a
+  smooth curve (from stills; the turn and height chain was not compared tick by tick). Its end sign ran off the right edge there and in the viewer: moved in
+  by 37 units since (deco only, not replayed; signclear.js passed the old place, it flags only a fifth or more outside).
+- Open: his verdict on round 4; the song.
 

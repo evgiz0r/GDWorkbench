@@ -105,7 +105,7 @@ function dress(L, o = {}) {
   trg.push(T.camRotate(x0 - 30, TILT, 0), T.camRotate(c.xAt(0.85), TILT, 0), T.zoom(x0 - 30, ZOOM, 0), T.zoom(c.xAt(0.85), ZOOM, 0)); const MACH = c.group(); trg.push(K.alpha(-200, MACH, 0, 0));
   for (let t = 0.85; c.xAt(t) < xS; t += 0.5) { const g = c.group(); trg.push(K.obj(211, Math.min(c.xAt(t + 0.5) + AHEAD, xS), YC, { groups: [MACH, g], props: HIDE }), K.trig(1914, c.xAt(t), { 71: String(g), 10: "0.5", 30: "0", 85: "2" })); }
   trg.push(...require("./startfade.js").cover(out, p, { group: c.group(), until: 1.0, fade: 0.4 }), T.hideGameUI(-2), K.trig(1819, x0 - 11, {}));
-  const tS = c.tAt(xE) - 4, vx = c.xAt(tS) + AHEAD, a = TILT * Math.PI / 180, sig = SG.overlay({ endX: xE, xOfT: c.xAt, tOfX: c.tAt, secs: 4, cam: YC, dx: AHEAD + 215, top: -34 });
+  const tS = c.tAt(xE) - 4, vx = c.xAt(tS) + AHEAD, a = TILT * Math.PI / 180, sig = SG.overlay({ endX: xE, xOfT: c.xAt, tOfX: c.tAt, secs: 4, cam: YC, dx: AHEAD + 178, top: -34 });
   for (const q of sig) { if (q.id === 1007 || q.id === 901) continue; const dx = q.x - vx, dy = q.y - YC; q.x = +(vx + dx * Math.cos(a) - dy * Math.sin(a)).toFixed(2); q.y = +(YC + dx * Math.sin(a) + dy * Math.cos(a)).toFixed(2); q.rot = +((q.rot || 0) - TILT).toFixed(2); }
   const SKY = [109, 134, 201]; trg.push(K.colour(-45, 1000, SKY, 0), K.colour(-45, 1001, SKY, 0));
   let deco = [...out, ...sig]; while (deco.some(q => q.x > xS)) { const n = deco.length; deco = require("./islandkit.js").tuckEnd(deco, xS, 1200, c.group()); if (deco.length < n) throw new Error("santa: a trigger past the end"); }   // past the end GD would play on
