@@ -23,6 +23,7 @@ the artifact `files` capability. A level reaches it without any republish:
   open is never swapped under him: a newer version is flagged in the version menu.
 - **Mirror portals (45 / 46)** flip the picture while the view rides with him, as GD does; looking around freely shows the level unflipped (lib/scene.js
   `mirrorAt`; a version put with an older engine simply doesn't flip).
+- `names.json` = the name a level has in GD once it has one of its own (`Singularity Race`); `putRow` writes it, the list and the search use it, links and marks keep the file name.
 - Only a change to the page's own code needs a republish: `node tools/workbench.js build --out <dir>` (~0.5 MB:
   tools/workbench_page.html with lib/scene.js, look, vfx, physics, camera, objects inlined), then publish_files to the same
   artifact. Before republishing, check his marks' `at` (db `marks`) and hold it while he is active (PREFERENCES.md).
