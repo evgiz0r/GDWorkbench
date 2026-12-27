@@ -68,6 +68,7 @@ A level with no custom song (`official: 0`, GD's default) shows "no song": give 
   ground as whole shapes with one outline, everything that kills in red (spikes as spikes, saws as saws), orbs, pads and gates in GD's
   colours with each gate's name, the route yellow where he holds. Flat also where the game's picture is tilted. It is page code, not part
   of a version's engine, so every old version shows it too; also drawn when the view is over 260 blocks wide. ~0.5 ms a frame. Test `node tests/layoutlook.js`.
+  Orbs and pads the route sets off are bright, tied by a line to the spot on the path, and flash as they go off; passed-by ones are faint (`LAYOUTLOOK.hits`, his "it's not exactly clear which orb activates").
 - Drag pans, pinch or Ctrl+wheel zooms, a plain wheel moves ALONG the route (on a tower the view climbs with the floors),
   Shift+wheel moves up / down, double-click plays from there. Keys: space play, F full screen, M mark, S game + layout, 0 whole level,
   1 game zoom, L level list, +/- zoom, arrows.
