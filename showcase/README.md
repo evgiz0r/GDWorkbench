@@ -10,7 +10,7 @@ interactive drawing of how the turn works (`R sin a`), plan against finished pic
 start. Maturity moved one step on both scales (2 -> 3 of 5; Clubstep -> Nine Circles). Pictures and films: `node tools/showcase_tower.js`
 (all three parts 1 min 44 in the cloud; `layers` alone 10 s), our own renderer. After a new tower round: rerun it, look at every picture,
 update the "How it got here" list and the "Still open" note. The old sections (theme gallery, generators, main levels, Hellgate review) are off
-the page; their files stay here because tools still write them, and the notes below about them are history. Artifact: publish `index.html` + `img/tower/`.
+the page; their files stay here because tools still write them, and the notes below about them are history. The claude.ai copy of the page answered "not found" on 2026-12-27, so the site is the only public copy.
 
 - Draft as a private artifact: `link:welcome` (publish `showcase/index.html` with its
   `gens.js` and `img/` as files).
