@@ -1,4 +1,5 @@
-// node tools/wbshots.js <row.json.gz | level.gdlvl> [--route r.json] [--at t1,t2,..] [--n 6] [--out sheet.png] [--zoom 3 --shift dx,dy] [--pos]
+// node tools/wbshots.js <row.json.gz | level.gdlvl> [--route r.json] [--at t1,t2,..] [--n 6] [--out sheet.png] [--zoom 3 --shift dx,dy] [--pos] [--phone]
+// (--phone: a 20:9 phone's view, yellow dashes where a 16:9 screen ends)
 // (--zoom / --shift: a close-up, the view scaled about its centre moved dx, dy world units: small drawn avatars, joints) (--pos prints the player's world x, y per frame)
 // What the workbench viewer (WORKBENCH.md) shows at a level's busiest spots, BEFORE he opens it. Evgeni 2026-12-14: "maybe
 // take like 1-2 screenshots before posting a level in the viewer especially in more complex parts its all bugged and could
@@ -48,7 +49,7 @@ function spots(L, n) {
 
 async function shots(row, o = {}) {
   let chromium; try { ({ chromium } = require("playwright")); } catch (e) { return { skipped: "no playwright" }; }
-  const W = 960, H = 540, n = o.n || 6;
+  const H = 540, W = o.phone ? Math.round(H * 20 / 9) : 960, n = o.n || 6;   // phone: GD keeps the height and shows more at the sides
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: W, height: H } });
   await pg.setContent(`<canvas id=c width=${W} height=${H}></canvas>`);
   // the engine the row was checked with is what the page draws it with (WORKBENCH.md "Engines"); else this checkout's lib/
@@ -69,7 +70,7 @@ async function shots(row, o = {}) {
       f.cx += sh[0]; f.cy += sh[1];
       S.draw(ctx, L, { W, H, scale, cx: f.cx, cy: f.cy }, k, { route: true, mirror: true });
       const p = L.path[k]; const cx0 = f.cx, cy0 = f.cy; const X0 = 0, X = W / 2 + (p.x - f.cx) * scale, Y = H / 2 - (p.y - f.cy) * scale;
-      return { png: c.toDataURL("image/png"), X, Y, px: p.x, py: p.y, cx: cx0, cy: cy0 };
+      return { png: (() => { if (W > 1000) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = "#ff0"; for (const x of [W / 2 - 480, W / 2 + 480]) for (let y = 0; y < H; y += 24) ctx.fillRect(x, y, 2, 8); } return c.toDataURL("image/png"); })(), X, Y, px: p.x, py: p.y, cx: cx0, cy: cy0 };
     }, { t: s.t, W, H, zm: o.zoom || 1, sh: o.shift || [0, 0] });
     const off = r.X < 0 || r.X > W || r.Y < 0 || r.Y > H;
     if (off && !o.zoom) found.push(`OFFVIEW at ${s.t.toFixed(2)} s (${s.why}): the player is outside the frame`);
@@ -79,7 +80,7 @@ async function shots(row, o = {}) {
   if (meta.death && !meta.death.noRoute) found.unshift(`DEATH at ${meta.death.t.toFixed(2)} s (x ${Math.round(meta.death.x)}): the route does not clear`);
   if (meta.death && meta.death.noRoute) found.unshift("no route: a ghost run (the frames follow the level's speed)");
   // the sheet: 2 columns, a label under each frame
-  const cols = 2, rows = Math.ceil(frames.length / cols), fw = 640, fh = 360, lh = 22;
+  const cols = 2, rows = Math.ceil(frames.length / cols), fw = o.phone ? 800 : 640, fh = 360, lh = 22;
   await pg.setViewportSize({ width: cols * fw, height: rows * (fh + lh) });
   await pg.setContent(`<body style="margin:0;background:#111;font:14px sans-serif;color:#eee">${frames.map(f =>
     `<div style="display:inline-block;width:${fw}px;vertical-align:top"><img src="${f.png}" width=${fw} height=${fh} style="display:block">` +
@@ -97,7 +98,7 @@ if (require.main === module) {
   if (!a[0] || a[0] === "-h") { console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(0, 10).join("\n")); process.exit(0); }
   const row = loadRow(a[0], opt("--route"));
   const out = opt("--out") || a[0].replace(/(\.json\.gz|\.json|\.gdlvl)$/, "") + ".png";
-  shots(row, { out, pos: a.includes("--pos"), n: +opt("--n") || 6, zoom: +opt("--zoom") || 0, shift: opt("--shift") ? opt("--shift").split(",").map(Number) : null, at: opt("--at") ? opt("--at").split(",").map(Number) : null }).then(r => {
+  shots(row, { out, phone: a.includes("--phone"), pos: a.includes("--pos"), n: +opt("--n") || 6, zoom: +opt("--zoom") || 0, shift: opt("--shift") ? opt("--shift").split(",").map(Number) : null, at: opt("--at") ? opt("--at").split(",").map(Number) : null }).then(r => {
     if (r.skipped) { console.log("wbshots: skipped (" + r.skipped + ")"); return; }
     console.log(`wbshots: ${r.out} (${r.frames.map(f => f.t + " s " + f.why).join(", ")})`);
     for (const f of r.found) console.log("wbshots: !! " + f);

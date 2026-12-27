@@ -131,6 +131,15 @@ left through the forest and the clock tower) and a second one turns it back.
   - After 2030: a tower of seven big floors, few machines, one that goes wrong, five cells, two worlds of 3 s instead of four of 1.6, a curtain of light between them. `CAST.starship`
     kind 4: a ray with wings that open and a ring that carries it, instead of the rocket.
   - Pads drawn like the spikes. Behind the two mirror turns every row of sky is one square 80 pictures wide (`WHOLE` in tools/widesplit.js), so GD's own cave never shows.
+- **Round nine: played on the phone** (2026-12-27 evening, on main and in the viewer, NOT in the published version). Play changed at the ufo only (beats 160-184, 64-73.6 s), not played
+  in real GD yet; the published level needs an install and a new Share by Evgeni to get it.
+  - "the entrances into the UFO are pretty annoying ... even if you jump there a bit awkwardly, you still can save yourself": a deck runs on under the gate, the walls stand 260 units off
+    until beat 166.4, the gravity turns at 165.5 (was 162.5) and back at 173, and the first bar upside down stays level, so no hop has to be exact. **`tools/gatehand.js`** counts how often
+    a clumsy hand dies on the way into each flying part: every gate 0%.
+  - "flashing forward ... seeing the future" while the tower spins: slices of the drum still to come stood in their built place until their turn; they are off from the start now (tools/drum.js).
+  - "the next thing appears a bit too early, like the ship and the water": an era's scene comes in 0.6 beats before its gate, not earlier, and fades.
+  - "we don't see the full screen": a 20:9 phone shows 711 units across (16:9: 569). The dark storm sheets and the sky rows ended inside that; they are 1170 wide now (`HX`).
+    **`tools/phoneview.js`** (GONE / POPS / SHORT) and `wbshots.js --phone` look at that width.
 
 ## B. The doll house tower (GDLM 124, `tools/dollhouse.js`, rooms in `tools/dollrooms.js`)
 

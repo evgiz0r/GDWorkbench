@@ -16,6 +16,8 @@ const ROOM = { forkMs: { ship: 70, ufo: 130 }, forkPad: { ufo: 34 }, ms: { wave:
 // posts into the pockets of the halls (drawn by tools/turntower.js: nothing in his way may be invisible)
 const SOLID = { thorns: { halls: true, stalk: 7, gap: 118, out: 28, deck: 340 } };
 
+// an open room from beat b0 to b1, its walls as far out as `reach` lets them stand
+const HALL = (P, b0, b1, reach) => P.halls.push({ x0: P.xAt(b0), x1: P.xAt(b1), reach });
 function layout(o = {}) {
   // one section alone (o.only) starts four beats before its gate, so it can be changed in a second
   const from = o.only ? layout({ list: true })[o.only] : 0, P = BP.plan({ GD, period: PERIOD, t0: T0 - Math.max(0, from - 4) * PERIOD, y: Y0 + 15, speed: from > 272 ? "2x" : "1x", mode: "cube", name: "turning tower" }), S = () => P.state();
@@ -64,12 +66,13 @@ function layout(o = {}) {
       [143.5, "jump"], [144, "blue", { y: 16 }], [145.5, "jump", { y: 15 }], [147, "jump", { y: 15, spikes: 1 }], [148.5, "jump"], [149, "blue", { y: 11 }], [151, "jump", { y: 12 }], [152.5, "pad", { y: 16 }], [154.5, "jump", { y: 16, spikes: 1 }], [156, "jump"], [156.75, "yellow", { y: 18 }], [158.5, "jump", { y: 19 }]], 160);
     // ufo: from lantern to lantern, wide open
     }],
-    [160, () => { P.gate("ufo", 160);
-    // round the chimney pots, down onto a roof, over or under the balloon
-    fly("ufo", 162.5, [[160, 0], [161.5, 0], [162.5, -1]], { tol: 30, gap: 1, endV: 1 }); P.gate("up", 162.5);
-    fly("ufo", 170.5, [[162.5, 0], [164.5, 1], [166.5, -1], [168.4, 1], [170.5, 1]], { tol: 30, gap: 1, hall: true, lands: [[168.75, 170, 1, 76]] }); P.gate("down", 170.5);
-    fork("ufo", 180, [[170.5, 0], [172, 2.7], [174, 5], [177, 5], [178.5, 2.7], [180, 0]], [[170.5, 0], [172, -2.7], [174, -5], [177, -5], [178.5, -2.7], [180, 0]], { tol: 26, gap: 1, amp: 260, endV: 0.3, endY: 2 });
-    fly("ufo", 184, [[180, 0], [181.5, 2], [184, 0.5]], { tol: 30, gap: 1, endV: 1, quiet: 1.75 });
+    [160, () => { P.gate("ufo", 160, { floor: 290 }); HALL(P, 159, 166.4, 260);
+    // his deck runs on under the gate and the walls stand far off: a late or clumsy way in comes down on wood and hops on (Evgeni 2026-12-27: "even if you
+    // jump there a bit awkwardly, you still can save yourself"). The gravity turns only once he has flown two bars
+    fly("ufo", 165.5, [[160, 0], [161.5, 1.5], [163.5, 1], [165.5, 0]], { tol: 30, gap: 1, endV: 1, quiet: 1 }); P.gate("up", 165.5);
+    fly("ufo", 173, [[165.5, 0], [167, 1], [169, 1], [171, 1], [173, 1]], { tol: 30, gap: 1, hall: true, lands: [[171.25, 172.5, 1, 76]] }); P.gate("down", 173);
+    fork("ufo", 180, [[173, 0], [174.5, 2.7], [176, 5], [177.5, 5], [178.6, 2.7], [180, 0]], [[173, 0], [174.5, -2.7], [176, -5], [177.5, -5], [178.6, -2.7], [180, 0]], { tol: 26, gap: 1, amp: 260, endV: 0.3, endY: 2 });
+    fly("ufo", 184, [[180, 0], [182, 1.5], [184, 0]], { tol: 40, gap: 1, endV: 1, quiet: 1.75 });
     // mushrooms throw him up to the bells
     }],
     [184, () => { P.gate("cube", 184);

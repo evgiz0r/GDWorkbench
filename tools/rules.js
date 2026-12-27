@@ -86,6 +86,7 @@
 //   invisible hazards  a hidden spike or saw with nothing drawn where it stands, in reach of the route (tools/airhaz.js; Evgeni 2026-12-24 on the turning tower)
 //   unseen floors   he lands or runs on something that is not drawn, or was not drawn half a second before (tools/airfloor.js; Evgeni 2026-12-27 on Clean Slate)
 //   deco over player  front-layer deco (T1-T4) the player's box runs through, outside the structures (tools/overplayer.js; GDLM 113 v3's glow band)
+//   phone view      drawings that pop up, vanish or end at the sides of a 20:9 phone, where a 16:9 screen shows nothing of it (tools/phoneview.js; Evgeni 2026-12-27)
 //   machinery shows a portal / orb / pad drawn over a scene's camera-locked cover, so the hidden 2D level shows through
 //                   (tools/playtop.js throughCover; Evgeni 2026-12-03, HouseAdventure's real yellow pads)
 //   idle prop       a panel / prop slid into view that waits 2.5 s+ before anything in it moves (tools/idleprop.js)
@@ -313,6 +314,8 @@ function collect(file, opts) {
   rule("off palette", () => { const S = specOfLevel(file); add("off palette", S && S.sectionLook ? require("./sectionlook.js").offPalette(S.sectionLook.sections, S.sectionLook.theme || "hellgate") : []); });
   rule("floor pit", () => add("floor pit", require("./floorpit.js").spots(L.level).map(q => `blocks ${q.block}-${Math.round(q.x1 / 30)}: a near-black ridge over the lit floor reads as a hole`)));
   // "the portal is behind the blocks or the deco" (Evgeni 2026-12-01, ThroughHell v5.11): play objects draw over everything (tools/playtop.js)
+  // "sometimes the thing of the next thing appears a bit too early ... I'm playing on my phone" (Evgeni 2026-12-27, Singularity Race): a 20:9 phone shows 71 more at each side (tools/phoneview.js)
+  rule("phone view", () => { const PV = require("./phoneview.js"), P = svp(); add("phone view", P ? PV.check(P).sort((a, b) => (b.kind === "SHORT") - (a.kind === "SHORT") || b.area - a.area).slice(0, 12).map(PV.say) : []); });
   rule("deco over player", () => { const ev = svp() && svp().route && svp().route.events; add("deco over player", ev && ev.length ? require("./overplayer.js").check(L.level, ev).map(q => `OVER block ${Math.round(q.x / 30)}: id ${q.id} ch ${q.ch}, ${q.secs} s`) : []); });
   rule("play on top", () => add("play on top", require("./playtop.js").check(L.level).map(q => `block ${q.block}: id ${q.id} under id ${q.by}`)));
   rule("machinery shows", () => add("machinery shows", require("./playtop.js").throughCover(L.level).map(q => `block ${q.block}: id ${q.id} drawn over the cover (id ${q.cover})`)));

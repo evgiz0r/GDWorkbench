@@ -14,7 +14,7 @@ const { SONG, PERIOD, T0, Y0, B, ENDB } = PLAY, ROOT = path.resolve(__dirname, "
 const NAME = "Singularity Race", BASE = "gdlm_123_turning_tower";
 const W = 30, SLICES = 64, TURN = W * SLICES, R = TURN / (2 * Math.PI), RAIL = 13, STEP = 14, STOP = 60;   // one turn = 1920 units = 7.7 s at 1x
 // how near the view is, beat by beat: further out where the way is wide, close in the quiet
-const ZOOMS = [[0, 0.88], [16, 0.82], [32, 0.8], [64, 0.76], [75.8, 0.66], [84.5, 0.82], [96, 0.86], [112, 0.8], [128, 0.8], [160, 0.8], [170.4, 0.68], [180.4, 0.8], [184, 0.86], [200, 0.8], [216, 0.84], [232, 0.8], [262, 0.95], [271.6, 0.8], [288, 0.8], [304, 0.8], [320, 0.84], [336, 0.76], [352, 0.82], [355.6, 0.66], [364.4, 0.8], [384, 0.84], [406.5, 0.74]];
+const ZOOMS = [[0, 0.88], [16, 0.82], [32, 0.8], [64, 0.76], [75.8, 0.66], [84.5, 0.82], [96, 0.86], [112, 0.8], [128, 0.8], [160, 0.8], [172.9, 0.68], [180.4, 0.8], [184, 0.86], [200, 0.8], [216, 0.84], [232, 0.8], [262, 0.95], [271.6, 0.8], [288, 0.8], [304, 0.8], [320, 0.84], [336, 0.76], [352, 0.82], [355.6, 0.66], [364.4, 0.8], [384, 0.84], [406.5, 0.74]];
 // the light behind him goes down only where something makes it: ash after the blow, the storm at sea, the last seconds of 1999. One flash is the blow, one the new thousand
 const DIM = [[63.4, 0, 0], [64.6, 0.3, 0.3], [67, 0, 1.5], [168, 0.24, 1.2], [177, 0, 1.5], [262, 0.4, 0.8], [271.8, 0, 0.08]];
 const FLASH = [[64, 0.95], [272, 0.55]], SHAKE = [[64, 3, 0.55]];
@@ -126,7 +126,7 @@ function dress(L, opt = {}) {
   // he needs them (tools/awkward.js "lost"); on a turning tower they are there only while they are inside its edge (SEES); a landing dips them and
   // lights their edge
   const press = P.events.filter(e => e.type === "press").map(e => at[e.tick]).filter(q => q && q.grounded);
-  P.pads.forEach((p, i) => { if (p.slide || p.land || !on((p.x0 + p.x1) / 2)) return; const d = p.dir, last = p === deck, flat = p.up = D.of(p.x0) || D.of(p.x1) || p.x0 < 470 || last ? null : c.group(), n = Math.max(1, Math.round((p.x1 - p.x0) / W)), w = (p.x1 - p.x0) / n, dip = c.group(), lt = c.hideAtStart(c.group()), T = (y0, y1) => [Math.min(p.y - d * y0, p.y - d * y1), Math.max(p.y - d * y0, p.y - d * y1)];
+  P.pads.forEach((p, i) => { if (p.slide || p.land || !on((p.x0 + p.x1) / 2)) return; const d = p.dir, last = p === deck, flat = p.up = D.of(p.x0) || D.of(p.x1) || p.x0 < 600 || last ? null : c.group(), n = Math.max(1, Math.round((p.x1 - p.x0) / W)), w = (p.x1 - p.x0) / n, dip = c.group(), lt = c.hideAtStart(c.group()), T = (y0, y1) => [Math.min(p.y - d * y0, p.y - d * y1), Math.max(p.y - d * y0, p.y - d * y1)];
     const bx = (a, y0, b, y1, col, zo, g, o) => { const q = T(y0, y1); rect(a, q[0], b, q[1], col, "B2", zo, g, o); };
     for (let j = 0; j < n; j++) { const a = p.x0 + j * w - 0.4, b = p.x0 + (j + 1) * w + 0.4, X = (a + b) / 2, S = SKINS[skinAt(X)].ledge, ink = SKINS[skinAt(X)].ink, e0 = j ? 0 : 2.5, e1 = j === n - 1 ? 2.5 : 0, k = D.slice(X), trn = D.of(X), own = trn ? (X - 1.6 * R > Math.max(30, trn.a) && X < xEnd ? c.group() : null) : flat; if (own && trn) (p.own = p.own || new Map()).set(k, own);
       D.on(k, STEP, g0 => { const g = own ? [g0, dip, own] : [g0, dip], t = last ? 34 : 21;
@@ -148,7 +148,7 @@ function dress(L, opt = {}) {
         if (n < 3 ? j === 0 : j % 4 === 1) { const m = n < 3 ? (p.x0 + p.x1) / 2 : X; bx(m - 7, t, m + 7, t + 13, ink, 57, g); bx(m - 4.5, t, m + 4.5, t + 10.5, S.trim, 58, g); bx(m - 11, t + 10, m + 11, t + 16, ink, 57, g); } });
       if (own && trn) { const x = X - 1.55 * R, len = 0.36 * R, dy = d * 18; al(-16, own, 0, 0); mv(-14, own, 0, -dy, 0, 0); mv(x, own, 0, dy, +(c.tAt(x + len) - c.tAt(x)).toFixed(3), 3, 2); al(x, own, 1, 0.12); } }
     // where nothing turns the whole ledge comes up as one, and some let go when he has left them
-    if (flat) { const x = Math.max(8, p.x0 - 500 - (i % 3) * 24), dy = d * (26 + 10 * (i % 2)); al(-16, flat, 0, 0); mv(-14, flat, 0, -dy, 0, 0); mv(x, flat, 0, dy, 0.6, 3, 2); al(x, flat, 1, 0.16); if (i % 3 === 1 && p.x1 + 240 < xEnd) mv(p.x1 + 190, flat, 0, -d * 200, 0.6, 2, 2); }
+    if (flat) { const x = Math.max(8, p.x0 - 600 - (i % 3) * 24), dy = d * (26 + 10 * (i % 2)); al(-16, flat, 0, 0); mv(-14, flat, 0, -dy, 0, 0); mv(x, flat, 0, dy, 0.6, 3, 2); al(x, flat, 1, 0.16); if (i % 3 === 1 && p.x1 + 240 < xEnd) mv(p.x1 + 190, flat, 0, -d * 200, 0.6, 2, 2); }
     // landing on it
     const land = at.findIndex((q, t) => t && q.grounded && !at[t - 1].grounded && q.x > p.x0 - 30 && q.x < p.x1 + 15 && Math.abs(q.y - d * 15 - p.y) < 6);
     if (land > 0 && !last) trg.push(...KIT.react(c, { on: "land", x0: Math.max(4, p.x0 - 60), x1: p.x1 + 6, group: dip, dy: -d * 2.5, out: 0.1, back: 0.32 }), ...KIT.react(c, { on: "land", x0: Math.max(4, p.x0 - 60), x1: p.x1 + 6, flash: { group: lt, from: 0, secs: 0.3 } })); });
@@ -211,9 +211,10 @@ function dress(L, opt = {}) {
 
 
   // ---- THE WORLD BEHIND. The sky stays put and changes colour; clouds, islands, stars and worlds slide the other way as he goes round
-  const cam0 = camC(c.xAt(0.75)), sky = { g: c.group(), my: 1 }, LAY = [], HX = 455, HY = 262, ST = 20, own = [];   // under each row one square as wide as eighty pictures, in one piece: while a mirror portal folds the picture narrow GD draws nothing whose centre is beside it, and its own cave showed there
+  // HX: half as wide as the widest picture there is, a phone at the smallest zoom (355.6 / 0.66 = 539): the storm's dark sheet was 455 and ended inside it (Evgeni 2026-12-27, on the phone: "we don't see the full screen")
+  const cam0 = camC(c.xAt(0.75)), sky = { g: c.group(), my: 1 }, LAY = [], HX = 585, HY = 262, ST = 20, own = [];   // under each row one square as wide as eighty pictures, in one piece: while a mirror portal folds the picture narrow GD draws nothing whose centre is beside it, and its own cave showed there
   const skyAt = (q, v) => { const u = v * 5, i = Math.min(4, Math.floor(u)); return mix(q.c[i], q.c[i + 1], u - i); };
-  for (let i = 0; i < ST; i++) { const ch = c.channel(hex(skyAt(SKY[0], (i + 0.5) / ST)), { own: true }), y0 = cam0 - HY + i * 2 * HY / ST; own.push(ch); Q.put(211, 0, y0 + HY / ST, { ch, z: "B5", zo: 0, sx: 1600, sy: (2 * HY / ST + 1) / 30, groups: [sky.g], props: { ...WHOLE } }); for (let j = 0; j < 7; j++) Q.put(211, -HX + (j + 0.5) * 130, y0 + HY / ST, { ch, z: "B5", zo: 1, sx: 131 / 30, sy: (2 * HY / ST + 1) / 30, groups: [sky.g] }); }
+  for (let i = 0; i < ST; i++) { const ch = c.channel(hex(skyAt(SKY[0], (i + 0.5) / ST)), { own: true }), y0 = cam0 - HY + i * 2 * HY / ST; own.push(ch); Q.put(211, 0, y0 + HY / ST, { ch, z: "B5", zo: 0, sx: 1600, sy: (2 * HY / ST + 1) / 30, groups: [sky.g], props: { ...WHOLE } }); for (let j = 0; j < 9; j++) Q.put(211, -HX + (j + 0.5) * 130, y0 + HY / ST, { ch, z: "B5", zo: 1, sx: 131 / 30, sy: (2 * HY / ST + 1) / 30, groups: [sky.g] }); }
   SKY.forEach((q, i) => { if (i) own.forEach((ch, j) => trg.push(K.colour(xB(q.b) + 0.1 * j, ch, hex(skyAt(q, (j + 0.5) / ST)), q.secs))); });
   // GD's own background lies behind that sky and shows at both sides while a mirror portal turns the picture round: it takes the sky's middle colour
   SKY.forEach((q, i) => { if (i) trg.push(K.colour(xB(q.b), 1000, hex(mix(skyAt(q, 0.5), "#3a1c50", 0.2)), q.secs)); });
@@ -227,12 +228,12 @@ function dress(L, opt = {}) {
     const Y0 = camC(xs), U = b => xB(b) - sX(xB(b)), yOf = px => my * (camC(px) - Y0), L = { g, mx, my, xs, xe, sX, U };
     L.at = (b, sx, sy) => { const px = Math.min(xEnd, xB(b)); return [px + sx - sX(px), camC(px) + sy - yOf(px)]; };
     const u0 = xs, u1 = xe - sX(xe), pxOf = u => { let a = xs, b = xe; if (u <= u0) return sIn ? x0 : xs; if (u >= u1) return sOut ? x1 : xe; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (m - sX(m) < u) a = m; else b = m; } return b; };
-    L.Y = (u, sy) => { const px = pxOf(u); return camC(px) + sy - yOf(px); }; L.span = [u0 - 470, u1 + 470];
+    L.Y = (u, sy) => { const px = pxOf(u); return camC(px) + sy - yOf(px); }; L.span = [u0 - 480, u1 + 580];
     const lock = (a, e, m) => { if (e - a > 4 && m) ride(a, e, g, m); }; if (mx > 1 || !sIn) lock(Math.max(xs, -6), sOut ? x1 : xe, mx); else { lock(xs, x0, 1); lock(x0, sOut ? x1 : xe, mx); } if (sOut) lock(x1, xe, 1);
-    if (late === "stage") { if (b0 > 0) { al(-16, g, 0, 0); al(xs + 1, g, 1, 0); } if (b1 < ENDB) al(xB(b1), g, 0, 0.1); LAY.push(L); return L; }
-    if (b0 > 0) { al(-16, g, 0, 0); al(late && sIn ? xB(b0 - 2.5) : xs + 2, g, 1, late || !sIn ? 1.1 : 1.6); } if (b1 < ENDB) al(sOut ? x1 + 60 : x1 - 40, g, 0, 1.1); LAY.push(L); return L; };
+    if (late === "stage") { if (b0 > 0) { al(-16, g, 0, 0); al(xB(b0 - 0.6), g, 1, 0); } if (b1 < ENDB) al(xB(b1), g, 0, 0.1); LAY.push(L); return L; }
+    if (b0 > 0) { al(-16, g, 0, 0); al(xB(b0 - (sIn ? 1.4 : 0.6)), g, 1, sIn ? 0.9 : 0.6); } if (b1 < ENDB) al(sOut ? x1 + 60 : x1 - 40, g, 0, 1.1); LAY.push(L); return L; };
   // a PLACE grows up out of the depth as its time begins, and the one before it sinks away
-  const age = (mx, my, b0, b1, dy = 190) => { const L = layer(mx, my, b0, b1, true), g = L.g; if (b0 > 0) { mv(-14, g, 0, -dy, 0, 0); mv(xB(b0 - 1.25), g, 0, dy, 1.1, 10, 2); } if (b1 < ENDB) mv(xB(b1 - 1), g, 0, -dy, 1, 2, 2); return L; };
+  const sIn = b => turning(b - 1), age = (mx, my, b0, b1, dy = 190) => { const L = layer(mx, my, b0, b1, true), g = L.g; if (b0 > 0) { mv(-14, g, 0, -dy, 0, 0); mv(xB(b0 - (sIn(b0) ? 1.25 : 0.4)), g, 0, dy, 1, 10, 2); } if (b1 < ENDB) mv(xB(b1 - 1), g, 0, -dy, 1, 2, 2); return L; };
   // a STAGE stays in the view, so what acts on it goes where it is told to
   const stage = (b0, b1) => { const L = layer(1, 1, b0, b1, "stage"); L.origin = L.at(b0, 0, 0); return L; };
   const place = (Ly, b, sx, sy) => Ly === sky ? [sx, cam0 + sy] : Ly.at(b, sx, sy);
@@ -288,7 +289,7 @@ function dress(L, opt = {}) {
   // ---- THE YEAR: on the screen all the way, and what happens when one time gives way to the next (tools/turntime.js)
   TIME.clock({ Q, c, K, trg, out, xB, cam0, sky: sky.g, ZOOMS, SKINS, YEARS, FACE, xEnd, END: ENDB, FAST: 389 });
   // the light goes down before a change and comes back with it; a soft flash on the big ones
-  { const sheet = (rgb, z, zo) => { const ch = c.channel(rgb, { own: true, opacity: 0 }); for (let i = 0; i < 7; i++) for (let j = 0; j < 4; j++) Q.put(211, -HX + (i + 0.5) * 130, cam0 - HY + (j + 0.5) * 131, { ch, z, zo, sx: 130 / 30, sy: 131 / 30, groups: [sky.g] }); return ch; };
+  { const sheet = (rgb, z, zo) => { const ch = c.channel(rgb, { own: true, opacity: 0 }); for (let i = 0; i < 9; i++) for (let j = 0; j < 4; j++) Q.put(211, -HX + (i + 0.5) * 130, cam0 - HY + (j + 0.5) * 131, { ch, z, zo, sx: 130 / 30, sy: 131 / 30, groups: [sky.g] }); return ch; };
     const dk = [13, 11, 36], dim = sheet(dk, "B3", 60), fl = sheet([255, 244, 220], "B3", 61); for (const [b, o, s] of DIM) trg.push(K.colour(xB(b), dim, dk, s, o)); for (const [b, k, t] of SHAKE) trg.push(FX.T.shake(xB(b), k, t)); for (const [b, o] of FLASH) { trg.push(K.colour(xB(b), fl, [255, 244, 220], 0, o)); trg.push(K.colour(xB(b) + 6, fl, [255, 244, 220], 0.7, 0)); } }
   // what stays in the middle rides with his x; the layers behind also follow part of the climb
   ride(-6, xEnd, sky.g, 1);

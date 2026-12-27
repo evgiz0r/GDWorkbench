@@ -82,6 +82,8 @@ function build(file, o) {
   const endT = (path.length - 1) / TPS, base = { col: {}, alpha: {}, zoom: 1 };
   const P = { R, level, objs, path, V, route, endT, tOfX, cam, start, drawn, TPS };
   P.state = t => GD.VFX.stateAt(V, t, base);
+  // each colour channel's own opacity at t (header field 7, colour triggers' key 35), which alphaOf leaves out: {channel: 0..1}
+  P.opacities = t => look ? GD.LOOK.stateAt(look, t).opacity || {} : {};
   // the camera's part of the state alone (zoom, offset, static camera): all P.view needs, a fraction of the work
   P.camera = t => GD.VFX.cameraAt(V, t, base);
   P.tick = t => Math.max(0, Math.min(path.length - 1, Math.round(t * TPS)));

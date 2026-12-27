@@ -40,9 +40,10 @@ function bigPieces(objs) {
   return merged.filter(q => q.x1 - q.x0 >= 300);
 }
 
-function route(L) {
+function route(L, file) {
   const w = GD.makeWorld(L.level.objects, L.level.header);
   let sol = null; try { sol = require("./solutions.js").get(L.levelStr); } catch (e) {}
+  if (!sol) { const r = require("./sceneview.js").routeOf(file, L); if (r.events.length) sol = r; } // a level just built has only its planned presses
   if (sol && sol.events) { const p = GD.run(w, sol.events).path; if (p && p.length > 10) return { path: p, ghost: false }; }
   const p = [], v = 311.6 / 240;   // 1x speed per tick (speed portals not followed: a rough ghost)
   for (let x = 0; x <= w.endX; x += v) p.push({ x, y: 15, mode: "cube", grounded: true });
@@ -50,7 +51,7 @@ function route(L) {
 }
 
 function checkLevel(file) {
-  const L = readGdlvl(file), objs = L.level.objects, R = route(L), P = R.path, TPS = 240;
+  const L = readGdlvl(file), objs = L.level.objects, R = route(L, file), P = R.path, TPS = 240;
   const hides = objs.filter(o => o.id === 2899 && String((o.props || {})[161]) === "1").map(o => o.x).sort((a, b) => a - b);
   const shows = objs.filter(o => o.id === 2899 && String((o.props || {})[161]) === "0").map(o => o.x);
   const hidden = x => { const h = hides.filter(v => v <= x).pop(), s = shows.filter(v => v <= x).pop(); return h != null && (s == null || h > s); };
