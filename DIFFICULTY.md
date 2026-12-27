@@ -2042,11 +2042,20 @@ outputs after a physics change.
   **Sixth round:** six stuck routes played once in GD (`stop16d`). GD and the simulation die on the same tick or one apart in Power #4 (7523), Power #2
   (13725), Treasure #4 (1992) and Treasure #2 (7152 / 7151); Power #5 died at 1695 (7.4 %) and Treasure #3 at 3734 (10.1 %), earlier than the simulation.
   Three rules from them: `GDLM_SPAWNDELAY`, `GDLM_PEAKTOP`, `GDLM_SPINPORTAL` (22 of 22 main levels, none of the 278 plays worse). A fourth, `GDLM_TIPNEAR`,
-  is OFF until the main levels and the 278 plays have run with `GDLM_TIPNEAR=1` on the PC (the 101 plays in the cloud are no worse with it).
-  OPEN: Treasure #3 tick 3595, GD's ball falls through a board the simulation still has there: play it once with `tools/ladderplay.js --watch <groups>`
-  (records where a group's objects are; dry run only so far). The PC was in use from about 22:05, so eight solves gave no result yet: Power #4, Acid #3,
+  is on by default since 2026-12-28 (22 main levels and 284 plays: nothing worse).
+  FIXED 2026-12-28 (`GDLM_LOCKSTOP`): Treasure #3 tick 3595, a stop trigger ends the board's lock to the player in GD; the play agrees to GD's death at 3734.
+  The PC was in use from about 22:05, so eight solves gave no result yet: Power #4, Acid #3,
   Haunted #2, Inferno #5, Inferno #3, Portal #4, Portal #5, Treasure #5. An empty id list ran `demonladder` on all levels and overwrote the PC's saved routes of
   24 gauntlets (23 still clear in the simulation, Lava #3 stops at 75.6 % as before): restore those GD had cleared from their GD recordings. Both scripts refuse an empty list now.
+- **Where Run 16 stands: start here** (hand-off, 2026-12-27 midnight).
+  2026-12-28: PC jobs 1-3 are done (`GDLM_TIPNEAR` on, Treasure #3 fixed, gauntlet routes back from GD's plays); jobs 4 and 5 run.
+  - Clear in real GD: 56 (gauntlets 36 of 225, rated 11 of 57, demon ladder 4 of 16, Top 1s 5 of 44). Clean in the simulation, 2026-12-26: rated 20, demons 7, Top 1s 7.
+  - Running on the home PC since 2026-12-27 23:55 local, with Evgeni's yes ("use the PC"): the five jobs at the top of `knowledge/ladder/pc_requests.md`.
+    Results land in `knowledge/ladder/run16.md` and `knowledge/ladder/top1.md` on branch `claude/project-thread-run16`; a job with no line there is not done.
+  - To take over: read that branch's run16.md, merge the branch into yours, run the quick tests, merge to main, start a PC session in the GDLevelMaker folder and
+    give it the jobs still open. Stop when somebody uses the PC; video work goes first; GD runs on one computer at a time (Steam): leave its dialog alone.
+  - Owed to Evgeni: the Top 1 table on today's rules, where each of the 44 stops and why, GRIEF included (he asked 2026-12-27).
+  - After those jobs: Power #1 (tick 7041), then points 2 to 6 of "Where Run 15 stands" below.
 - **Where Run 15 stands** (hand-off, 2026-12-26 evening; everything merged, PR 946). In order:
   1. Done in Run 16 (all 22 main levels pass); after new rules again, on the PC: `node tests/gdruns.js`. A new rule that makes a main level part more often is wrong or too wide: narrow it.
   2. The partings listed above, read with `node tools/gdruns.js <id.kind> --at a-b`; best evidence for the work: the plays the simulation clears and GD does
