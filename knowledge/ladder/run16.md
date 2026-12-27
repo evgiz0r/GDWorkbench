@@ -300,3 +300,7 @@ a cube sliding down a moving slope meets a red pad on the way. GD moves it down 
 3. **The routes the stray run of 2026-12-26 overwrote** (23 levels, not 24 as first reported): GD had cleared 14 of them. 13 are back from GD's recording and clear in the
    simulation (9 of them were the same presses already; changed: 27399722, 27448202, 27483789, 29071134). 25969464's GD clear dies in today's simulation (first parting 5709),
    so its newer simulation route stays in place and GD's presses stay in its play file. 8 had no GD clear; Lava #3 never cleared.
+2. **Treasure #3 (116662608), tick 3595: found and mended.** One more play in GD (`watch1`, the board's group 4 recorded every 15 ticks). The board is locked to the player's x
+   for ever (move time -1); a stop trigger at x 2685, aimed at the group of that lock trigger (13), ends the lock at tick 2138 and the board is left behind at x 2715.46 for the
+   rest of the level. It is not switched off. The simulation did stop the trigger but no longer looked at an endless lock after its first tick, so the board stayed under the
+   player and the ball landed on it. Rule `GDLM_LOCKSTOP`; the play now agrees to GD's death (3734 = 3734). Main levels 44 of 44; 284 plays: nothing worse, same ending 205 -> 206.
