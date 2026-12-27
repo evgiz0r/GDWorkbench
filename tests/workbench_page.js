@@ -37,7 +37,7 @@ const put = (base, r, o) => { try { return W.putRow(r, base, "test", o); } catch
     await pg.route("https://wb.test/", r => r.fulfill({ contentType: "text/html", body: html })); await pg.goto("https://wb.test/");
     await pg.waitForFunction(() => st.levels.size === 3);
     // 8. a level with a name of its own in GD is listed and found by it, the others by their file name
-    W.nameIt("c", "Clear Name"); W.nameIt("ghost", "GDLM 9 ghost"); const names = await pg.evaluate(async () => { await scan(); const say = () => [...document.querySelectorAll("#list .t")].map(e => e.textContent).sort().join(); const all = say(); document.getElementById("q").value = "clear n"; renderList(); const one = say(); document.getElementById("q").value = ""; renderList(); return [all, one]; });
+    W.nameIt("c", "Clear Name"); W.nameIt("ghost", "GDLM 9 ghost"); const names = await pg.evaluate(async () => { await window.scan(); const say = () => [...document.querySelectorAll("#list .t")].map(e => e.textContent).sort().join(); const all = say(); document.getElementById("q").value = "clear n"; window.renderList(); const one = say(); document.getElementById("q").value = ""; window.renderList(); return [all, one]; });
     assert.deepStrictEqual(names, ["Clear Name,t,t", "Clear Name"], "the list shows a level's own name");
     const open = async base => pg.evaluate(async x => { await open(x); return { t: st.L && st.L.death, path: st.curPath, note: document.getElementById("lvNote").textContent, msg: document.getElementById("msg").textContent, hacked: !!window.HACKED }; }, base);
     const B = await open("b"); assert(!B.t && /T000000__/.test(B.path) && /does not play to the end yet/.test(B.note), "the page skips a newest version that dies: " + JSON.stringify(B));
