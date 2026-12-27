@@ -7,7 +7,8 @@ the level, so you can control everything you want."
 **RobTop's level is private.** The builder reads it from this computer (`local/levels/1.txt` or the installed game); the built level and the
 song stay in `local/` and in the private viewer. Never in git, never uploaded.
 
-    node tools/xmasmadness.js                      # ~3.5 s -> local/xmas/gdlm_xmas.gdlvl + .route.json
+    node tools/xmasmadness.js                      # ~4.5 s -> local/xmas/gdlm_xmas.gdlvl + .route.json
+    node tools/xmasmadness.js --coins              # + a run that takes all three coins (~20 s) -> .coins.json; --gd = without the viewer's song id
     node tools/wip.js put local/xmas/gdlm_xmas.gdlvl --session xmas-sm --plan local/xmas/gdlm_xmas.gdlvl.route.json --note "..."
     node tests/xmas.js                             # ~12 s; the whole remake is checked only where the level's file is
 
@@ -32,10 +33,23 @@ song stay in `local/` and in the private viewer. Never in git, never uploaded.
 - New in `tools/looks/kit.js` for this: `thin` (half slabs keep their own height), `bed` (a hidden floor under a pit), `floor`, `roof`.
 - Red always kills, white snow is always what you stand on.
 
+## Deer that run (`gallop` in tools/xmas/kit.js, for any level)
+Each deer is drawn in eight moments of its stride and one is shown at a time (0.06 s each, alpha triggers on eight groups shared by all the deer
+of a place, each a few moments behind the next). A foot goes down and back on the ground, up and forward in the air, and the leg bends to reach it.
+The deer moves forward about as fast as its feet push the ground back (172 units a second at size 1.15), and up and down with the hill.
+
+## Lessons for any main level lifted off the ground
+- **A ship's band sits on the 30-unit grid round its portal, but never under the ground.** Down there a portal 1 unit too low does no harm; lifted, the
+  second ship's band stood a whole block lower and its invisible roof shut the way to the third coin. Portals lower than y 150 are set to 150.
+- **A look draws a block in its grid square.** Ten old blocks stand off the grid (up to half a block), so their spikes hung beside the drawing: `snap`
+  moves such a block into its square with the spikes on it. The route is checked after.
+- **Pictures of blocks may carry a coin's way.** The original's fake blocks go with the deco; where our spikes hang from one, a real floor stands (`DECKS`).
+- Coins: object 142 is the main levels' own; made levels count 1329, so they are swapped.
+
 ## Where it stands (2026-12-27)
-- In the viewer, session `xmas-sm`. Clears in the sim, 86.8 s, 69,749 objects. **Not played in real GD yet** (the PC was in use).
-- Clean: airhaz, zorder, areatear, startcheck, seeplay (hazard contrast 73).
-- To look at in GD first: ten big faint halos (moon, sun, star) are the 8-unit disc scaled up and may have soft edges (gdedge BLOCKY; a
-  see-through polygon would show its seams, so they were left); frame rate at 69,749 objects; the coins (they moved with the play, no coin
-  route was solved).
+- Version 1 was installed on his PC and played by him in real GD the same day. HIS VERDICT: "pretty cool", the toy house and the lamps "cool", "overall
+  it's interesting"; wrong: the running deer ("it had a brain stroke"), the sleigh's deer not moving, spikes coming off, the third coin's way shut.
+- Version 2 has all four fixed: in the viewer, session `xmas-sm`; clears in the sim, all three coins in one run (`--coins`, in tests/xmas.js). Not yet
+  played in real GD.
+- To look at in GD: big faint halos (moon, sun, star) may have soft edges (gdedge BLOCKY); how GD draws and counts the coins.
 - The structures stand still (rules.js "structure motion"); movement is in the background and in the events.
