@@ -292,3 +292,11 @@ a cube sliding down a moving slope meets a red pad on the way. GD moves it down 
 | 1338 | slope | -47.40 | 26.20 | 30.0 x 30.0 | 90 | - | 1 | moved |
 | 1338 | slope | -17.40 | -3.80 | 30.0 x 30.0 | 90 | - | 1 | moved |
 | 1332 | pad | 12.60 | -16.30 | 29.0 x 7.0 | 0 | - | 1 | moved |
+
+## 2026-12-28, the round while Evgeni is away (jobs in pc_requests.md)
+
+1. **GDLM_TIPNEAR is on by default now**: the main levels' plays 44 of 44 as in GD; 284 community plays with it off and on: same ending 205 and 205, never part 166 and
+   166, nothing worse, one better (Treasure #4 91446593: first parting 1022 -> 1643).
+3. **The routes the stray run of 2026-12-26 overwrote** (23 levels, not 24 as first reported): GD had cleared 14 of them. 13 are back from GD's recording and clear in the
+   simulation (9 of them were the same presses already; changed: 27399722, 27448202, 27483789, 29071134). 25969464's GD clear dies in today's simulation (first parting 5709),
+   so its newer simulation route stays in place and GD's presses stay in its play file. 8 had no GD clear; Lava #3 never cleared.
