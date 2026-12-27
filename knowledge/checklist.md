@@ -926,6 +926,8 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
   remake is done when one run takes every coin on it: `node tools/xmasmadness.js --coins`, tests/xmas.js. Lifting a level can shut a way with an INVISIBLE band roof (XMAS.md "Lessons").
 - **A drawn block stands where its hitbox is** (the same play: "spikes come off"): the looks draw a block in its grid square, so an off-grid block leaves its spikes beside it; on the grid with both
   (tools/xmasmadness.js `snap`; tests/xmas.js; tools/offgrid.js finds them in any level).
+- **Things that come up do it in one move**: move easings 4-9 are GD's elastic and bounce, so a star or tower drops back half way and looks broken (real GD, 2026-12-27);
+  use 3 (ease out) or 1. tests/xmas.js checks the Christmas places.
 - **Animals that travel move their legs** (the same play, "very unnatural"; "had a brain stroke"): `gallop` in tools/xmas/kit.js, a steady speed that fits the stride, along the ground's line, facing the way they go.
   Not caught by a tool yet: a figure that slides or jerks.
 - **Coins off the main route, proven** (HouseAdventure's 3 coins: skip the first pad, catch 3 parachutes in order, a flip at the sofa's end): `tools/coinroute.js` -- the saved route takes none, a needCoins solve takes all, replayed on the real level.
