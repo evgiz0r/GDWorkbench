@@ -4,7 +4,7 @@ Written by `node tools/top1table.js` (2026-12-27); numbers only. "Then" = 2026-1
 A clear here is one in the SIMULATION with every portal taken; "clear in GD" is a play of it in the real game. SEARCH = a beam of routes gets past the
 stop, so the way is there and the solver lost it; STUCK = it does not: look at the physics there, or at a window of a tick or two.
 
-**Clear in the simulation: 0 of 44 now, 16 then. Clear in real GD: 5.**
+**Clear in the simulation: 0 of the 0 tried so far (44 still to run), 16 of 44 then. Clear in real GD: 5.**
 
 | level | year | then | now | beam | what stops it | clear in GD |
 |---|---|---|---|---|---|---|

@@ -10,12 +10,12 @@ if (then.has(167264)) then.set(167264, { ...then.get(167264), ok: true });   // 
 const rep = last(rows(path.resolve(arg("--replay", path.join(NOW, "replay.jsonl"))))), gd = require("./ladderreplay.js").gdPlays();
 const list = require("../knowledge/levels/demonlist_top1.json").levels.filter(l => l.kind === "top1" && l.onServer !== false).reverse();
 const beam = id => { const f = path.join(NOW, `beam_${id}.txt`); if (!fs.existsSync(f)) return null; const t = fs.readFileSync(f, "utf8").split(/\r?\n/).filter(l => /^(SEARCH|STUCK)/.test(l)).pop(); return t || "no verdict"; };
-let clear = 0, thenClear = 0, inGd = 0; const out = [];
+let tried = 0, clear = 0, thenClear = 0, inGd = 0; const out = [];
 for (const l of list) {
   const t = then.get(l.id), s = solved.get(l.id), r = rep.get(l.id), m = mend.get(l.id), b = beam(l.id);
   const ok = (r && r.state === "clean") || (m && m.ok) || (s && s.ok && !s.skips); let pct = ok ? 100 : Math.max(0, ...[s && s.pct, m && m.pct, !s && r && r.state === "dies" ? r.pct : 0].filter(Number.isFinite));
   const past = b && /-> *([\d.]+)%/.exec(b), g = (gd.get ? gd.get(l.id) || gd.get(String(l.id)) : gd[l.id]) || [], gc = g.some(q => q.outcome === "cleared");
-  if (ok) clear++; if (t && t.ok) thenClear++; if (gc) inGd++;
+  if (s || r || m) tried++; if (ok) clear++; if (t && t.ok) thenClear++; if (gc) inGd++;
   const why = ok ? "-" : (s && (s.why || (s.capped ? "time cap (5 min)" : ""))) || (m && (m.stop2 || m.stop)) || (r && r.why) || (s || r ? "?" : "not run yet");
   out.push(`| ${l.name} | ${(l.uploaded || "").match(/\d{4}/) || ""} | ${t ? (t.ok ? "clear" : t.pct + " %") : "-"} | ${ok ? "**clear**" : s || r || m ? pct + " %" : "-"} | ${ok ? "-" : !b ? "" : past ? `SEARCH, a beam gets to ${past[1]} %` : /^STUCK/.test(b) ? "STUCK" : b} | ${why} | ${gc ? "**yes**" : g.length ? "died" : ok ? "not played" : "-"} |`);
 }
@@ -25,9 +25,9 @@ Written by \`node tools/top1table.js\` (${new Date().toISOString().slice(0, 10)}
 A clear here is one in the SIMULATION with every portal taken; "clear in GD" is a play of it in the real game. SEARCH = a beam of routes gets past the
 stop, so the way is there and the solver lost it; STUCK = it does not: look at the physics there, or at a window of a tick or two.
 
-**Clear in the simulation: ${clear} of ${list.length} now, ${thenClear} then. Clear in real GD: ${inGd}.**
+**Clear in the simulation: ${tried < list.length ? `${clear} of the ${tried} tried so far (${list.length - tried} still to run)` : `${clear} of ${list.length} now`}, ${thenClear} of ${list.length} then. Clear in real GD: ${inGd}.**
 
 | level | year | then | now | beam | what stops it | clear in GD |
 |---|---|---|---|---|---|---|
 `;
-fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, head + out.join("\n") + "\n"); console.log(`${clear} of ${list.length} clear in the simulation (${thenClear} then), ${inGd} in GD -> ${path.relative(R, OUT)}`);
+fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, head + out.join("\n") + "\n"); console.log(`${clear} of ${tried} tried clear in the simulation (${thenClear} then), ${inGd} in GD -> ${path.relative(R, OUT)}`);

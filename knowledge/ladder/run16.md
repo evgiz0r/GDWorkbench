@@ -305,4 +305,4 @@ a cube sliding down a moving slope meets a red pad on the way. GD moves it down 
    rest of the level. It is not switched off. The simulation did stop the trigger but no longer looked at an endless lock after its first tick, so the board stayed under the
    player and the ball landed on it. Rule `GDLM_LOCKSTOP`; the play now agrees to GD's death (3734 = 3734). Main levels 44 of 44; 284 plays: nothing worse, same ending 205 -> 206.
 4. The eight solves: started 2026-12-28, stopped by hand for the video work on the PC before any level ended (checkpoints kept); to be run again.
-5. The Top 1 race: replaying the saved clears, stopped at the same time; the rows so far are in top1.md ("not run yet" = still to come).
+5. The Top 1 race: replaying the saved clears, stopped at the same time before the first row landed; top1.md holds only the old numbers so far.
