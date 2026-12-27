@@ -1107,6 +1107,7 @@ Results are in the "Hard for nothing" table below; tests `node tests/roomyline.j
 | Hexagon Force | 24 | 8 | 490 -> 353 |
 | Blast Processing | 13 | 10 | 351 -> 254 |
 | Theory of Everything 2 | 32 | 18 | 672 -> 505 |
+| Geometrical Dominator | 14 | 13 | 393 -> 293 |
 | Deadlocked | 62 | 33 | 1064 -> 647 |
 | Fingerdash | 60 | 47 | 774 -> 282 |
 | Dash | 36 | 11 | 490 -> 378 |
