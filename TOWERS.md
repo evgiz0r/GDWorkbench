@@ -225,8 +225,10 @@ picked this one, with "the difficulty ... balanced somehow", "average or some ot
   that only just gets there is held longer when the plan is put together (`longer` in tools/cards/plan.js).
 - **The viewer** draws what GD's UI trigger (3613) pins to the screen since this level (lib/scene.js `drawPinned`), and shows or hides what a count (1811)
   switches (lib/vfx.js), so the hearts can be judged there.
-- **Open:** a real GD play (roll, hearts on a 16:10 screen, the way back); the court figures on the wall are the same four kinds in every suit.
-- Test `node tests/cardtower.js`. Not played in real GD yet; not installed, not uploaded.
+- **Open:** hearts on a real 16:10 screen, GD's own roll of a fresh start; the court figures on the wall are the same four kinds in every suit.
+- Test `node tests/cardtower.js`. **Played in real GD** 2026-12-28 (knowledge/labs/gdlm136_runs.md): five hands with all twenty
+  cards and a come-back on floor 3, all cleared, median 60 fps, game and sim together to the end. Its six drawing flaws are fixed since (the +1 LIFE sign over a saw
+  is now a heart that leaves the door card, over before the room begins); same presses, not shot in GD again. Not installed, not uploaded.
 
 ## Checks (both)
 
