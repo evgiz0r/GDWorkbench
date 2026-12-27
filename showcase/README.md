@@ -4,13 +4,15 @@ Evgeni, 2026-11-28: a page he can point anyone to (players, creators with an aud
 what the project can do -- layouts, section generators, solver paths, videos, themes, animations, use cases, the main
 levels' difficulty, a review of Hellgate. Plus a short first message (`intro.md`).
 
-**Rebuilt 2026-12-27 round the turning tower** (Evgeni: "get rid of all the junk ... build on the design of the tower and how it works";
-"upgrade the maturity, just by one"; "your honest opinion"). The page is now `index.html` + `img/tower/` only: the climb age by age, an
-interactive drawing of how the turn works (`R sin a`), plan against finished picture, the rounds, Claude's ratings, the released levels, how to
-start. Maturity moved one step on both scales (2 -> 3 of 5; Clubstep -> Nine Circles). Pictures and films: `node tools/showcase_tower.js`
-(all three parts 1 min 44 in the cloud; `layers` alone 10 s), our own renderer. After a new tower round: rerun it, look at every picture,
-update the "How it got here" list and the "Still open" note. The old sections (theme gallery, generators, main levels, Hellgate review) are off
-the page; their files stay here because tools still write them, and the notes below about them are history. The claude.ai copy of the page answered "not found" on 2026-12-27, so the site is the only public copy.
+**The page is about the workbench itself, not about a level** (Evgeni 2026-12-27, on the version built round the turning tower: "No, I
+don't want it. I wanted to be still about the workbench itself, not the level"). His other asks of that day stay: no old junk, maturity one
+step up (3 of 5; Clubstep -> Nine Circles), honest ratings, the tower as work in progress (one card of eight). Sections: what it is, how a
+level gets made (one second in four steps), how it gets tested (the viewer), notes that became checks (his real words), made on it so far (IDs),
+Claude's ratings, how to start. Files: `index.html` + `img/bench/`; pictures: `node tools/showcase_bench.js` (~50 s in the cloud), our own
+renderers; look at every one. New level worth showing: a line in LEVEL and MADE there and a card in `ul.made`. When one is uploaded, its
+"In progress" tag becomes its ID button. The sections of November (theme gallery, generators, main levels, Hellgate review) are off the page;
+their files stay because tools still write them, and the notes below about them are history. The claude.ai copy answered "not found" on
+2026-12-27, so the site is the only public copy.
 
 - Draft as a private artifact: `link:welcome` (publish `showcase/index.html` with its
   `gens.js` and `img/` as files).
