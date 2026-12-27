@@ -56,14 +56,23 @@ const burst = (A, L, x, y, r, col, b, zo = 48, n = 12, z = "B5") => { for (let k
 // goes round the other edge behind the building (Evgeni 2026-12-27: "I would like the animals to go on the tower, not just running from screen side to side").
 //   ride(A, D, q, make)   q = { b, v, y, d, b0, b1, back }: b = the beat it is right in front of him, v = its own speed along the wall as a share of his (0 = it hangs
 //   there, 1 = beside him, under 0 = it comes towards him), y(X, beat) = its height at column X, d = how far out of the wall (13 = the ledges, 90 = flies round it),
-//   b0..b1 = when it may be there; make(x, y, back, from, to) draws it with rig(A, { g: [] }, x, y ...) at the (x, y) it is given and returns the rig: once before the wall, once behind it
+//   b0..b1 = when it may be there. What stands on the wall (d under 30) is seen only while ALL of it is on the wall: its own width is measured, it comes out of the
+//   shade and goes back into it, and one wider than WIDE has no copy behind the wall (a T. rex hung half off the tower in real GD, 2026-12-27); make(x, y, back, from, to) draws it with rig(A, { g: [] }, x, y ...) at the (x, y) it is given and returns the rig: once before the wall, once behind it
+const WIDE = 70;
+// how far an actor drawn at x = 0 reaches to the left and to the right: drawn once, measured, taken away again
+function reach(A, make, b0, b1) {
+  if (!A.out) return [0, 0]; const n = A.out.length, m = A.trg.length; make(0, 0, 0, b0, b1); let l = 0, r = 0;
+  for (const o of A.out.slice(n)) { if (o.props && o.props["135"]) continue; const a = (o.rot || 0) / 57.29578, u = +(o.props && o.props["128"]) || o.sx || 1, v = +(o.props && o.props["129"]) || o.sy || 1, S = o.id === 1764 ? 8 : 30, h = o.id === 1764 ? S * u / 2 : (Math.abs(Math.cos(a)) * u + Math.abs(Math.sin(a)) * v) * S / 2; l = Math.max(l, h - o.x); r = Math.max(r, o.x + h); }
+  A.out.length = n; A.trg.length = m; return [l, r];
+}
 function ride(A, D, q, make) {
-  const { trg, K, xB, xEnd, c } = A, d = q.d == null ? 14 : q.d, w = D.of(xB(q.b)), v = q.v || 0, f = xB(q.b), at = b => { const px = xB(b), ax = D.axis(w, px), X = f + v * (px - f), a = (X - ax) / w.R; return { a, x: ax + (w.R + d) * Math.sin(a), y: q.y(X, b) + w.R * D.TILT * (1 - Math.cos(a)) }; };
+  const { trg, K, xB, xEnd, c } = A, d = q.d == null ? 14 : q.d, w = D.of(xB(q.b)), v = q.v || 0, f = xB(q.b), at = b => { const px = xB(b), ax = D.axis(w, px), X = f + v * (px - f), a = (X - ax) / w.R; return { a, ax, x: ax + (w.R + d) * Math.sin(a), y: q.y(X, b) + w.R * D.TILT * (1 - Math.cos(a)) }; };
   const EDGE = Math.asin(Math.min(1, (w.R + 8) / (w.R + Math.max(8, d)))) - 0.18, out = [], step = 0.5, lo = q.b0 == null ? q.b - 14 : q.b0, hi = q.b1 == null ? q.b + 14 : q.b1;
-  for (const back of q.back === false ? [0] : [0, 1]) for (const run of back ? [-1, 1] : [0]) {
+  const [left, right] = d < 30 ? reach(A, make, lo, hi) : [0, 0], wide = left + right > 2 * WIDE, fits = p => p.x - left >= p.ax - w.R - 6 && p.x + right <= p.ax + w.R + 6, dim = d < 30 ? 0.3 : 0.04;
+  for (const back of q.back === false || wide ? [0] : [0, 1]) for (const run of back ? [-1, 1] : [0]) {
     // the beats it is on this side of the wall
-    const ok = b => { const a = at(b).a; return !back ? Math.abs(a) <= EDGE : Math.abs(a) >= EDGE && Math.abs(a) < 2.3 && Math.sign(b - q.b) === run; }, B = []; for (let b = Math.ceil(lo / step) * step; b <= hi; b += step) if (xB(b) > 4 && xB(b) < xEnd - 8 && ok(b)) B.push(b);
-    if (B.length < 2) continue; let p = at(B[0]); const b9 = B[B.length - 1] + step, r = make(p.x, p.y, back, B[0], b9); trg.push(K.alpha(-16, r.body, 0, 0), K.alpha(xB(B[0]), r.body, 1, 0.04), K.alpha(xB(b9), r.body, 0, 0.04)); r.b0 = B[0]; r.b1 = b9; r.back = back;
+    const ok = b => { const n = at(b), a = n.a; return !back ? Math.abs(a) <= EDGE && (d >= 30 || fits(n) && fits(at(b + step))) : Math.abs(a) >= EDGE && Math.abs(a) < 2.3 && Math.sign(b - q.b) === run; }, B = []; for (let b = Math.ceil(lo / step) * step; b <= hi; b += step) if (xB(b) > 4 && xB(b) < xEnd - 8 && ok(b)) B.push(b);
+    if (B.length < 2) continue; let p = at(B[0]); const b9 = B[B.length - 1] + step, r = make(p.x, p.y, back, B[0], b9); trg.push(K.alpha(-16, r.body, 0, 0), K.alpha(xB(B[0]), r.body, 1, back ? 0.04 : dim), K.alpha(back ? xB(b9) : c.xAt(c.tAt(xB(b9)) - dim + 0.04), r.body, 0, back ? 0.04 : dim)); r.b0 = B[0]; r.b1 = b9; r.back = back;
     for (const b of B) { const n = at(b + step); trg.push(K.move(Math.max(3, xB(b)), r.body, +(n.x - p.x).toFixed(3), +(n.y - p.y).toFixed(3), +(c.tAt(xB(b + step)) - c.tAt(xB(b))).toFixed(3), 0)); p = n; }
     out.push(r); }
   return out;
