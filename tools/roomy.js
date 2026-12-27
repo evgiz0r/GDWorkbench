@@ -1,4 +1,4 @@
-// node tools/roomy.js <n ...> [--fix] [--from s --to s] [--under 7] [--jobs 4] [--debug]   -- hard timings where an easy line is right there
+// node tools/roomy.js <n ...> [--fix] [--from s --to s] [--under 7] [--jobs 4] [--mins 10] [--debug]   -- hard timings where an easy line is right there
 //   Evgeni watching the main levels (2026-12-27), Can't Let Go: "you do some crazy jump instead of falling ... the most unneeded timing
 //   ever", "instead of dropping and using an orb, you do some hard timing". For every press of a main level's route in a mode played off
 //   the ground whose room on its tighter side is under `--under` ticks (7 = 29 ms) the stretch round it is played again by
@@ -11,7 +11,7 @@ const { GD } = require("./io.js"); Object.assign(GD, require("../lib/natural.js"
 const RL = require("../lib/roomyline.js"), { solveSeeded } = require("./seedsolve.js"), { seedsOf } = require("./routefix.js");
 const CF = require("../lib/calmfly.js"), FH = require("../lib/flyhand.js");
 const ROOT = path.join(__dirname, ".."), TPS = 240, tag = n => String(n).padStart(2, "0");
-const GROUND = { cube: 1, ball: 1, robot: 1, spider: 1 }, UNDER = 7, TAP = 14;
+const GROUND = { cube: 1, ball: 1, robot: 1, spider: 1 }, UNDER = 7, TAP = 14, SPOT_MS = 12000;
 
 // how hard a stretch is: each press by its tighter side, steep near nothing (a line with three easy presses beats one of a tick)
 const hard = RL.hardOf;
@@ -50,11 +50,11 @@ function check(GD_, w, events, o) {
     const path = GD.run(w, ev).path, i = ev.findIndex(e => e.type === "press" && e.tick === x.tick); if (i < 0) continue;
     // from the press before (it may be the one to change), 2 s back at most, in one of the modes played off the ground
     const P = ev.filter(e => e.type === "press").map(e => e.tick), k = P.indexOf(x.tick);
-    const lines = []; let easy = false;   // a line with room all along: the wider stretches are not asked
+    const lines = [], until = Date.now() + SPOT_MS; let easy = false;   // a line with room all along: the wider stretches are not asked
     for (const back of [0, 1, 2]) {
       let from = Math.max(x.tick - TPS * 2.5, (P[k - back] || 0) - 40, 1), last = 0; for (let t = x.tick; t >= from; t--) if (!GROUND[path[t].mode] || path[t].dashing) { from = t + 1; break; }
       if (!easy) for (const far of [Math.max(60, P[k + 1] - x.tick < 360 ? P[k + 1] - x.tick + 60 : 0), 480, 840]) {
-        const to = x.tick + far; if (to <= last || path.slice(x.tick, to).some(s => !GROUND[s.mode])) continue;
+        const to = x.tick + far; if (to <= last || Date.now() > until || path.slice(x.tick, to).some(s => !GROUND[s.mode])) continue;
         const r = RL.roomy(GD, w, ev, { from, to, mend }); if (!r) continue;
         last = r.back; const shift = r.shift, end = r.back + 240, was = hard(room(w, ev, from, end, 16)), now = hard(room(w, r.events, from, end, 16));
         lines.push({ from, back: r.back, shift, end, was, now, ev: r.events }); debug(`  ${x.tick}, ${from}-${r.back}: ${was.toFixed(1)} -> ${now.toFixed(1)}`);
@@ -117,7 +117,7 @@ function tidy(w, events) {
 module.exports = { check, join, joinFlights, tidy, hard, settle };
 if (require.main === module) (async () => {
   const a = process.argv.slice(2), opt = (k, d) => a.includes("--" + k) ? +a[a.indexOf("--" + k) + 1] : d;
-  const valued = new Set(["--from", "--to", "--under", "--jobs"].flatMap(k => a.includes(k) ? [a.indexOf(k) + 1] : []));
+  const valued = new Set(["--from", "--to", "--under", "--jobs", "--mins"].flatMap(k => a.includes(k) ? [a.indexOf(k) + 1] : []));
   const fix = a.includes("--fix"), jobs = opt("jobs", 4), part = process.env.GDLM_ROOMY_PART, under = opt("under", UNDER);
   const say = x => `   ${x.sec} s block ${x.block} ${x.mode} room -${x.room[0]} +${x.room[1]}` + (x.now !== undefined ? `  ${x.was} -> ${x.now}: ${x.line.map(y => `${(y[0] / TPS).toFixed(2)}(-${y[1]} +${y[2]})`).join(" ")}` : "");
   let bad = 0;
@@ -142,12 +142,14 @@ if (require.main === module) (async () => {
     const flights = CF.stretches(GD, w, events).filter(x => (x.mode === "wave" || x.mode === "ship") && x.to - x.from >= 100 && x.from >= from && x.from < to), rows = [], flown = [];
     const modeAt = new Map(flights.map(x => [x.from, x.mode]));
     const todo = flights.map(x => "f" + x.from + "-" + x.to).concat(tight.length ? cuts.slice(1).map((hi, i) => cuts[i] + "-" + hi) : []);
+    // a level gets `mins` minutes: then the parts stop and what they found so far is joined
+    const kids = new Set(), stop = setTimeout(() => { todo.length = 0; for (const c of kids) c.kill(); console.log(`   ${opt("mins", 10)} min are over: the rest is left for another run`); }, opt("mins", 10) * 60000);
     const lane = async () => { while (todo.length) { const p = todo.shift(); await new Promise(ok => {
-      const c = require("child_process").spawn(process.execPath, [__filename, String(n), "--under", String(under), ...(a.includes("--debug") ? ["--debug"] : [])], { windowsHide: true, stdio: ["ignore", "pipe", "inherit"], env: Object.assign({}, process.env, { GDLM_ROOMY_PART: p }) });
+      const c = require("child_process").spawn(process.execPath, [__filename, String(n), "--under", String(under), ...(a.includes("--debug") ? ["--debug"] : [])], { windowsHide: true, stdio: ["ignore", "pipe", "inherit"], env: Object.assign({}, process.env, { GDLM_ROOMY_PART: p }) }); kids.add(c);
       let buf = ""; c.stdout.on("data", d => { buf += d; let k; while ((k = buf.indexOf("\n")) >= 0) { const l = buf.slice(0, k); buf = buf.slice(k + 1); if (l[0] !== "{") continue; const x = JSON.parse(l);
         if (p[0] === "f") { if (x.ev) { flown.push(x); console.log(`   ${(x.from / TPS).toFixed(2)}-${(x.to / TPS).toFixed(2)} s ${modeAt.get(x.from)}: an unsteady hand dies ${x.was} -> ${x.now}, presses ${x.presses.join(" -> ")}`); } } else { x.part = p; rows.push(x); console.log(say(x)); } } });
-      c.on("close", ok); }); } };
-    await Promise.all(Array.from({ length: jobs }, lane));
+      c.on("close", () => { kids.delete(c); ok(); }); }); } };
+    await Promise.all(Array.from({ length: jobs }, lane)); clearTimeout(stop);
     const easy = rows.filter(x => x.now !== undefined), g = join(w, events, easy); bad += easy.length + flown.length;
     // a flight's inputs are kept as they differ from the old route, so the flights go into that, then the lines
     const f = joinFlights(w, events, flown), q = join(w, f.events, easy.map(x => { const d = f.shift(x.from); return { ...x, from: x.from + d, to: x.to + d, ev: x.ev.map(e => ({ ...e, tick: e.tick + d })) }; }));
