@@ -1087,6 +1087,32 @@ near the walls a wave flies, and the calmest flight (fewest presses) was preferr
 Results are in the "Hard for nothing" table below; tests `node tests/roomyline.js`, `node tests/calmfly.js`.
 
 <!-- roomy table -->
+| main level | tight presses | made easy | hardness before -> after |
+|---|---|---|---|
+| Stereo Madness | 6 | 3 | 96 -> 79 |
+| Back On Track | 9 | 6 | 104 -> 61 |
+| Polargeist | 12 | 9 | 141 -> 107 |
+| Dry Out | 12 | 7 | 143 -> 84 |
+| Base After Base | 12 | 7 | 163 -> 136 |
+| Can't Let Go | 4 | 4 | 98 -> 88 |
+| Jumper | 25 | 7 | 358 -> 308 |
+| Time Machine | 10 | 3 | 201 -> 197 |
+| Cycles | 11 | 6 | 177 -> 141 |
+| xStep | 8 | 5 | 213 -> 210 |
+| Clutterfunk | 31 | 20 | 386 -> 340 |
+| Theory of Everything | 20 | 10 | 477 -> 404 |
+| Electroman Adventures | 20 | 11 | 484 -> 359 |
+| Clubstep | 37 | 21 | 730 -> 566 |
+| Electrodynamix | 22 | 9 | 423 -> 344 |
+| Hexagon Force | 24 | 8 | 490 -> 353 |
+| Blast Processing | 13 | 10 | 351 -> 254 |
+| Theory of Everything 2 | 32 | 18 | 672 -> 505 |
+| Deadlocked | 62 | 33 | 1064 -> 647 |
+| Fingerdash | 60 | 47 | 774 -> 282 |
+| Dash | 36 | 11 | 490 -> 378 |
+
+Made easy = lines and flights replaced (one can hold several presses). Hardness = the sum of lib/roomyline.js `hardOf` over the ground presses. Deadlocked (three waves, the first 13 s) and Can't Let Go (opening,
+58 s, 61.4 s) had been done by hand first, so their rows start from there. The full run took 1-22 min a level in the cloud (2 at a time); with `--mins` it stops at 10.
 
 Standing rule (the user, 2026-11-24): RobTop's 22 main levels always have a current, human-like solve, and a main level
 whose route fails is the **highest priority** heavy job ("If we have it failed then its highest priority").
