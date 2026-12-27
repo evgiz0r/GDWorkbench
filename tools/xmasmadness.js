@@ -48,7 +48,8 @@ function build(o = {}) { const PL = require("./xmas/places.js"), L = C.official(
   const level = { header: r.header + ",kA36," + SPAWN, objects }, events = src.map(e => Object.assign({}, e)), notes = r.notes.slice();
   const run = GD.run(GD.makeWorld(level.objects, level.header), events), p = run.path, X = t => p[Math.min(p.length - 1, Math.round(t * TPS))].x, SIG = require("./signature.js"), tEnd = (p.length - 1) / TPS;
   if (!run.done) throw new Error(`the route dies at ${((p.length - 1) / TPS).toFixed(2)} s (${run.why}): nothing is written, a level timed by it would have its end sign and its events in the wrong places (tools/xmas/route.json)`);
-  const s = { col: 0, floorY: 0, endX: X(tEnd), xOfT: X, tOfX: x => { let i = p.findIndex(q => q.x >= x); return (i < 0 ? p.length - 1 : i) / TPS; }, secs: 1.8, scale: 0.7, dx: -70, cam: LIFT + 262 - 160, top: 110 };
+  // the sign comes in the moment the last coin is behind him: whole for the last 2 s
+  const s = { col: 0, floorY: 0, endX: X(tEnd), xOfT: X, tOfX: x => { let i = p.findIndex(q => q.x >= x); return (i < 0 ? p.length - 1 : i) / TPS; }, secs: tEnd - 84.45, fade: 0.35, scale: 0.7, dx: -70, cam: LIFT + 262 - 160, top: 110 };
   if (!o.to && !o.only) { level.header = SIG.header(level.header, s); level.objects.push(...SIG.overlay(s)); }
   notes.push(...LD.finish(level)); return { level, events, notes, done: run.done, why: run.why, secs: tEnd }; }
 // a route that takes every coin (the first two lie on the usual way, the third over the roof of the last flight, in at its hidden portal): the

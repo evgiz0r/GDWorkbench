@@ -198,6 +198,7 @@ function signature(opts = {}) {
 //             the sign hangs in the view's top right, its top 12 units under the view's top (cam + 227 at 16:9)
 // opts.dx     units right of the player where the sign's centre sits when it appears (default 220, so the plate's right edge stays ~20 units inside the view; the player is 36% across
 //             a 569-unit view, so the right edge is ~364 ahead)
+// opts.fade   seconds the sign takes to come in (default 0.8; shorter where the level leaves it little time)
 function overlay(opts = {}) {
   // v2 (Evgeni, 2026-11-28: "tune down the joke ... made by humans, but with claude, and somehow a wand a human holds";
   // "its like its empowering the human, not replacing"): ONE figure, the human, holding up a wand whose tip is the Claude
@@ -255,7 +256,7 @@ function overlay(opts = {}) {
   // hidden until T - secs (the alpha well before it comes into view), then one calm fade in, locked to the camera to the end
   const ty2 = base + 300;
   o(1007, Math.max(15, x0 - 700), ty2, { 36: "1", 51: String(G), 35: "0", 10: "0" });
-  o(1007, x0, ty2 + 30, { 36: "1", 51: String(G), 35: r3(opts.opacity || 0.92), 10: "0.8" });
+  o(1007, x0, ty2 + 30, { 36: "1", 51: String(G), 35: r3(opts.opacity || 0.92), 10: String(opts.fade == null ? 0.8 : opts.fade) });
   o(901, x0, ty2 + 60, { 36: "1", 51: String(G), 28: "0", 29: "0", 10: r3(secs + 30), 85: "2", 141: "1", 143: "1", 142: "1", 144: "1" });
   return out;
 }
