@@ -13,7 +13,11 @@
   (138.75); PAINT and the crash a short ride on a ledge; the crash's second half a hall. `line` / `air` / `split` in play(), as in tools/turnplay.js. lib/flyhand.js's imperfect hand dies nowhere.
 - **Pictures**: PAINT has a clean line, colour poured in, chalk drawings on the walls and an eraser behind him; letters, bars and windows fall away behind him (`T.behind`); records and notes in
   the player; cogs, files and a light in the wheel; windows leaving trails in the crash, then only a terminal.
-- 100.6 s, 121 clicks, 50k objects (44k before). Not played in real GD yet.
+- 100.6 s, 121 clicks, 50k objects (44k before).
+- **Real GD, 2026-12-27 (home PC, commit d0218a27): cleared on the first attempt, a steady 60 fps.** The climb at 54 s, the dash orbs, the wheel and the gates read well. Its pictures showed one
+  real flaw: in the last wave (80-84 s) the red edge fell in pieces with the walls, so the line that kills broke and jumped, two blocks at 82 s. Now only what lies behind the edge falls, the red
+  line stays whole and still (mail and music too). Also from them: files no longer fly across the wheel's words, the title at the end is clear of the sun. Drawing only (tools/playsame.js: SAME),
+  not shot again in GD.
 
 Evgeni picked it on 2026-12-23 out of the four samples of CONCEPTS.md round 2: "Desktop chaos", as the first of them built into a full level.
 **The idea:** he is a file that got loose on somebody's computer. The mouse pointer is always a moment behind and closes each window he leaves; every
