@@ -11,7 +11,7 @@ const ENDB = 416;
 
 // how early / late a press may come in the flown parts before a wall is there (lib/beatplan.js edges). The ufo has the ship's room, 9 rows and
 // more: at 5.5 it was "a bit too tight" (Evgeni 2026-12-23); its falls are as steep as they come, so it needs height, not only time
-const ROOM = { ms: { wave: 80, ship: 130, ufo: 190 }, slack: { ufo: { reach: 45, slack: 55 } }, decks: true };
+const ROOM = { forkMs: { ship: 70, ufo: 130 }, forkPad: { ufo: 34 }, ms: { wave: 80, ship: 130, ufo: 190 }, slack: { ufo: { reach: 45, slack: 55 } }, decks: true };
 
 // posts into the pockets of the halls (drawn by tools/turntower.js: nothing in his way may be invisible)
 const SOLID = { thorns: { halls: true, stalk: 7, gap: 118, out: 28, deck: 340 } };
