@@ -28,5 +28,9 @@ const near = (a, b, why) => assert(Math.abs(a - b) < 1.5e-3, why + ": " + a + ",
   assert.equal(p0[k].mode, "ball");
   const p = GD.run(w, [{ tick: k, type: "press" }, { tick: k + 2, type: "release" }]).path, j = p.findIndex((s) => s.grav === -1);
   assert(j > 0, "the ball flips"); near(p[j].vy, 3.835, "ball tapped on a slope"); near(p[j + 1].vy, 3.964, "the tick after");
-  near(p[j].y - p[j - 1].y, 0.8629, "it leaves from the slope's line"); }
+  near(p[j].y - p[j - 1].y, 0.8629, "it leaves from the slope's line");
+  // tapped after a tick or a few on the slope: the same quarter of the FULL launch (Hexagon Force, 2026-12-27, tick 4327: 1 tick; tick 4713: 14)
+  const on = p0.findIndex(s => s.mode === "ball" && s.slT > 0);
+  for (const ride of [1, 5, 14]) { const q = GD.run(w, [{ tick: on + ride, type: "press" }, { tick: on + ride + 2, type: "release" }]).path, g = q.findIndex(s => s.grav === -1);
+    near(q[g].vy, 3.835, "ball tapped after " + ride + " ticks on the slope"); } }
 console.log("ok: slope launches as in GD");
