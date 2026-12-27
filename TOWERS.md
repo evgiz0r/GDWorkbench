@@ -131,8 +131,8 @@ left through the forest and the clock tower) and a second one turns it back.
   - After 2030: a tower of seven big floors, few machines, one that goes wrong, five cells, two worlds of 3 s instead of four of 1.6, a curtain of light between them. `CAST.starship`
     kind 4: a ray with wings that open and a ring that carries it, instead of the rocket.
   - Pads drawn like the spikes. Behind the two mirror turns every row of sky is one square 80 pictures wide (`WHOLE` in tools/widesplit.js), so GD's own cave never shows.
-- **Round nine: played on the phone** (2026-12-27 evening, on main and in the viewer, NOT in the published version). Play changed at the ufo only (beats 160-184, 64-73.6 s), cleared
-  twice in real GD on the PC the same evening; the published level needs an install and a new Share by Evgeni to get it.
+- **Round nine: played on the phone** (2026-12-27 evening; PUBLISHED as an update of 154695147 the same night, commit d7218a29). Play changed at the ufo only (beats 160-184, 64-73.6 s), cleared
+  twice in real GD on the PC the same evening. Evgeni played the update on the phone, 21:55 UTC: "seems fixed ... I didn't find any of the old issues".
   - "the entrances into the UFO are pretty annoying ... even if you jump there a bit awkwardly, you still can save yourself": a deck runs on under the gate, the walls stand 260 units off
     until beat 166.4, the gravity turns at 165.5 (was 162.5) and back at 173, and the first bar upside down stays level, so no hop has to be exact. **`tools/gatehand.js`** counts how often
     a clumsy hand dies on the way into each flying part: every gate 0%.

@@ -41,7 +41,7 @@ viewer at that level, the level's thread), and a note box for him.
 |---|---|---|---|
 | Snow Games | 153471009 | 2026-12-04 | DEPTH3D.md |
 | Rainbow Road | 154040748 | 2026-12-16 | LOOP.md |
-| Singularity Race | 154695147 | 2026-12-27 | `levels/gdlm_123_turning_tower.gdlvl` at commit f26f6e94, TOWERS.md |
+| Singularity Race | 154695147 | 2026-12-27 | `levels/gdlm_123_turning_tower.gdlvl` at commit d7218a29 (updated 2026-12-27 evening; first share f26f6e94), TOWERS.md |
 
 A new version goes in with `tools/install.js` (GD closed), which keeps the online ID, so his Share updates the same level.
 
