@@ -304,5 +304,8 @@ a cube sliding down a moving slope meets a red pad on the way. GD moves it down 
    for ever (move time -1); a stop trigger at x 2685, aimed at the group of that lock trigger (13), ends the lock at tick 2138 and the board is left behind at x 2715.46 for the
    rest of the level. It is not switched off. The simulation did stop the trigger but no longer looked at an endless lock after its first tick, so the board stayed under the
    player and the ball landed on it. Rule `GDLM_LOCKSTOP`; the play now agrees to GD's death (3734 = 3734). Main levels 44 of 44; 284 plays: nothing worse, same ending 205 -> 206.
-4. The eight solves: started 2026-12-28, stopped by hand for the video work on the PC before any level ended (checkpoints kept); to be run again.
-5. The Top 1 race: replaying the saved clears, stopped at the same time before the first row landed; top1.md holds only the old numbers so far.
+4. The eight solves: stopped once for the video work, started again on merged main (01:44, 2026-12-28 on the PC's clock); results below as they land.
+5. **The Top 1 race.** a) The 17 saved clears on today's rules: 6 hold (demon park, To the Grave, Extreme Park, FINAL DESTINATION, Heaven And Hell, Cataclysm), 2 reach the end but
+   pass a portal by (demon world 4725, demons time machine 7395: taken for decoys on 12-03), 9 die on the way (Stereo Demoness 64 %, Bicycle 59 %, The Hell World 41 %, Sakupen Hell
+   30 %, The Hell zone 27 %, Sakupen Circles 17 %, ICE Carbon Diablo X 12 %, Sonic Wave 10 %, Future demoness 8 %): the rules found since then moved them, and in GD three of those
+   nine (The Hell World, Sakupen Hell, Future demoness) died within two ticks of where today's simulation has them die. Table: top1.md (`node tools/top1table.js`).
