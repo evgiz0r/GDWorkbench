@@ -15,7 +15,7 @@ let chromium; try { ({ chromium } = require("playwright")); } catch (e) { consol
     const px = await pg.evaluate(() => {
       const L = GD.SCENE.prepare("kA4,0;1,1,2,105,3,105;1,1,2,135,3,105;1,8,2,225,3,15;1,211,2,285,3,105;", []), c = document.createElement("canvas"); c.width = c.height = 600;
       const x = c.getContext("2d"), V = { W: 600, H: 600, cx: 150, cy: 100, scale: 2 }, r = GD.LAYOUTLOOK.draw(x, L, V, 0, {}), at = (wx, wy) => [...x.getImageData(Math.round(r.sx(wx)), Math.round(r.sy(wy)), 1, 1).data].slice(0, 3);
-      return { body: at(105, 105), seam: at(120, 105), rim: at(90, 105), kill: at(225, 9), board: at(200, 170), deco: at(289, 109) };
+      return { body: at(105, 105), seam: at(120, 105), rim: at(89.5, 105), kill: at(225, 9), board: at(200, 170), deco: at(289, 109) };
     });
     assert.deepStrictEqual(px.seam, px.body, "no line between two blocks side by side: " + JSON.stringify(px));
     assert(px.rim[0] > px.body[0] + 40, "one outline round them: " + JSON.stringify(px)); assert(px.kill[0] > 200 && px.kill[1] < 120, "a spike is red: " + JSON.stringify(px));
