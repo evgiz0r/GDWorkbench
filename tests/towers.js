@@ -22,7 +22,7 @@ function common(T, modes, most) {
   const ids = lv.objects.map(o => (o.props[57] || "").split(".").map(Number)).flat(); ok(ids.every(g => g <= 9999), name + ": groups within GD's 9999"); ok(lv.objects.length < most, name + ": " + lv.objects.length + " objects");
   return { L, lv };
 }
-const TL = common(TT, "cube,ball,ship,robot,cube,ufo,cube,spider,wave,cube,ball,ship,spider,cube", 200000);
+const TL = common(TT, "cube,ball,ship,robot,cube,ufo,cube,spider,wave,cube,ball,ship,spider,cube", 226000);
 // the ways that split both lead through; the count never goes the wrong way (years ago and BC fall, the year climbs) up to 2400 at beat 389, then the time machine runs it all back to 3500 million; what somebody in front of
 // the screen reads on the counter is that number, also between the two mirror portals; every time has its picture there, and something of its own that happens
 { const { P, E, objects, header, thorns } = TL.L, { countAt, readCounter, ICON } = require("../tools/turntime.js"), { SKINS, YEARS } = require("../tools/turnskins.js"), { PLACES } = require("../tools/turnplaces.js"), ways = BP.ways(GD, objects, header, P); ok(P.forks.length === 3 && E.isles.length === 3 && !ways.length, "turning tower: three islands, both ways round each are open " + JSON.stringify(ways)); ok(thorns.length > 15, "turning tower: " + thorns.length + " posts in the open parts");

@@ -22,8 +22,10 @@ function rights([A, Bp, D]) {
   if (l - s > 0.4) { const [x, y] = at((s + l) / 2, h / 2); r.push({ x, y, w: l - s + 0.4, h: h + 0.4, rot, fx: true }); }
   return r;
 }
-function brush({ c, out }) {
-  const C = (h, o) => c.channel(hex(h).map(v => Math.min(255, Math.round(v / 5) * 5)), o), gl = g => { const q = [].concat(g).filter(v => v != null); return q.length ? q : undefined; };   // null = rides on nothing
+function brush({ c, out, near = 0 }) {
+  // near = 5: a colour hardly another than one already used takes that one's channel (GD has 999 of them, a long level with many tinted drawings runs out)
+  const used = [], pick = q => { if (!near) return q; const s = used.find(u => Math.abs(u[0] - q[0]) <= near && Math.abs(u[1] - q[1]) <= near && Math.abs(u[2] - q[2]) <= near); if (s) return s; used.push(q); return q; };
+  const C = (h, o) => c.channel(pick(hex(h).map(v => Math.min(255, Math.round(v / 5) * 5))), o), gl = g => { const q = [].concat(g).filter(v => v != null); return q.length ? q : undefined; };   // null = rides on nothing
   const B = { C, hex, mix, rng, K, out };
   B.put = (id, x, y, o) => { if (o && o.groups) o = { ...o, groups: gl(o.groups) }; const q = K.obj(id, x, y, o); out.push(q); return q; };
   B.rect = (x0, y0, x1, y1, col, z, zo, g, o) => {
