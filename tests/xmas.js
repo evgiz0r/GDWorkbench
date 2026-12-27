@@ -1,0 +1,27 @@
+// node tests/xmas.js -- the Christmas places (tools/xmas/, XMAS.md) on the bare stage of the looks: the play stays exactly as it was,
+// nothing the player can touch is added, every piece is one GD can hold. With the main level's file on this computer: the whole
+// remake too -- lifted off the ground, its route clears. ~12 s
+"use strict";
+const fs = require("fs"), io = require("../tools/io.js"), LD = require("../tools/lookdress.js"), { STAGE } = require("../tools/lookdemo.js"), { PLACES } = require("../tools/xmas/places.js");
+const GD = io.GD, kind = q => (GD.objInfo(q.id) || {}).kind || "decoration", isPlay = q => !/^(decoration|trigger)$/.test(kind(q));
+let fail = 0; const bad = m => { fail++; console.log("FAIL " + m); };
+const events = JSON.parse(fs.readFileSync(STAGE.replace(".gdlvl", ".route.json"), "utf8")).events, load = () => io.readGdlvl(STAGE).level;
+const playKey = q => [q.id, q.x, q.y, q.rot || 0, (q.props || {})[128] || 1].join(), plays = l => l.filter(isPlay).map(playKey).sort().join(";");
+const before = plays(load().objects), beats = LD.beatsOf({ grid: { t0: 1.101, bpm: 145.0119514 }, offset: 1.101 }, 100);
+// what GD can hold: groups to 9999, channels to 1014, a square no wider than 150 units
+function holds(n, objects, wide = true) { const nums = q => [...String((q.props || {})[57] || "").split("."), (q.props || {})[51], (q.props || {})[71]].filter(Boolean).map(Number);
+  if (objects.some(q => nums(q).some(v => v > 9999))) bad(n + ": a group past 9999");
+  if (objects.some(q => +((q.props || {})[21] || 0) > 1014)) bad(n + ": a colour channel GD does not have");
+  if (wide && objects.some(q => q.id === 211 && (+(q.props[128] || 1) > 5.2 || +(q.props[129] || 1) > 5.2))) bad(n + ": a square past 150 units");
+  if (objects.some(q => !Number.isFinite(q.x) || !Number.isFinite(q.y))) bad(n + ": a piece with no place"); }
+for (const id of Object.keys(PLACES)) { const L = load(), f0 = fail; let r;
+  try { r = LD.dress(L, Object.assign({ GD, events, sections: LD.sectionsOf(GD, L, events).slice(0, 3).map(s => Object.assign(s, { look: PLACES[id], palette: 0 })) }, beats)); } catch (e) { bad(`${id}: ${e.message}`); continue; }
+  if (plays(L.objects) !== before) bad(id + ": a play object moved or went missing");
+  if (r.objects.some(isPlay)) bad(id + ": adds something the player can touch");
+  holds(id, r.objects); if (fail === f0) console.log(`ok   place ${id}: ${r.objects.length} objects`); }
+let has = true; try { require("../tools/corpus.js").official(1); } catch (e) { has = false; }
+if (!has) console.log("skip the whole remake: the main level's file is not on this computer");
+else { const X = require("../tools/xmasmadness.js"), b = X.build(), low = b.level.objects.filter(isPlay).reduce((m, q) => Math.min(m, q.y), 1e9);
+  if (!b.done) bad("the remake's route dies: " + JSON.stringify(b.why)); if (low < X.LIFT - 60) bad("a play object left near GD's ground: y " + low); holds("the remake", b.level.objects, false); // io.js cuts wide squares as it writes
+  if (!fail) console.log(`ok   the whole remake clears, ${b.level.objects.length} objects, lowest play object ${low} units up`); }
+console.log(fail ? fail + " problem(s)" : "all ok"); process.exitCode = fail ? 1 : 0;

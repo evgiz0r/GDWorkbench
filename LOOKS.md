@@ -107,3 +107,5 @@ Known and accepted on the demo: hazlayer (hazards are drawn over the structures 
 - **The demo's .gdlvl in git is one build behind (2026-12-23):** GitHub's push protection reads four letters in the packed level as a VolcEngine
   key (it is packed level data; the same happened to the RGB dream). Not bypassed. Build the current one in 7 s: `node tools/lookdemo.js`.
 - City (16%), tanks and papercut (13%) have the most quiet views: high open stretches with little structure in them.
+- **Kit options for a level that is not on whole blocks (2026-12-27, XMAS.md):** `dress(level, {thin, bed, floor, roof})`, each a test on an object
+  (`floor`: true): `thin` = half slabs drawn at their own height, `bed` = solids that are there but never drawn, `floor` = a row at y -15 goes on down, `roof` = a row that goes on up.
