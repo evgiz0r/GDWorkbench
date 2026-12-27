@@ -53,6 +53,10 @@ The deer moves forward about as fast as its feet push the ground back (172 units
 - Version 2 has all four fixed: in the viewer, session `xmas-sm`; clears in the sim, all three coins in one run (`--coins`, in tests/xmas.js). Played by the
   probe mod in real GD the same day: cleared 2 of 2, steady 60 fps; deer, spikes and coins fine. A rebuild after the main routes had changed
   put the end sign up 16 s early (the viewer's copy never had it), and the aurora showed as squares.
-- Version 3: its own route, a dying route refused, the aurora drawn in narrow strips on one smooth line. Not yet seen in real GD.
+- Version 3: its own route, a dying route refused, the aurora drawn in narrow strips on one smooth line. Played by the probe mod in real GD:
+  cleared first try, aurora smooth; the end sign was whole for only ~1 s, and a dark strip showed at the left edge at 86.5 s.
+- Version 4: the sign comes in at 84.45 s (just past the last coin) in 0.35 s, so it is whole for 2 s; the last place's sky reaches 400 units
+  further back (GD's camera stops at the end, what is locked to the player goes on; `tail` in tools/looks/kit.js). Same play. Clean on 16:10
+  (hudcheck NARROW). Not yet seen in real GD, not installed.
 - To look at in GD: big faint halos (moon, sun, star) may have soft edges (gdedge BLOCKY); how GD draws and counts the coins.
 - The structures stand still (rules.js "structure motion"); movement is in the background and in the events.

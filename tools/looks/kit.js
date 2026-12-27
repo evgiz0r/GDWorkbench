@@ -261,7 +261,9 @@ function dress(level, o) {
 
     // ---- far scenery, movement
     const view = 640 / (sec.zoom || 1), enter = si ? Math.max(-2, sec.x0 - 40) : -2, leave = sec.x1 - 40, LEN = leave - enter, dur = tOfX(leave) - (si ? tOfX(enter) : 0) + 0.8;
-    S.layer = (par, z, fn, a = {}) => { const g = group(), l = S.in(() => fn(enter - 260 / (sec.zoom || 1), enter + view + LEN * (1 - par)), g); if (!l.length) return g;
+    // GD stops its camera at the level's end while the player, and what is locked to him, goes on: the last place reaches further back, or its left edge comes into view
+    const tail = si === secs.length - 1 ? 400 : 0;
+    S.layer = (par, z, fn, a = {}) => { const g = group(), l = S.in(() => fn(enter - (260 + tail) / (sec.zoom || 1), enter + view + LEN * (1 - par)), g); if (!l.length) return g;
       if (si) out.push(T.alpha(-2, g, 0, 0), T.alpha(enter, g, a.alpha == null ? 1 : a.alpha, 0.3)); else if (a.alpha != null) out.push(T.alpha(-2, g, a.alpha, 0));
       if (si < secs.length - 1) out.push(T.alpha(leave, g, 0, 0.35)); if (par) out.push(T.lockPlayer(enter, g, dur + (si === secs.length - 1 ? 25 : 0.4), { x: true, y: false, modX: par })); return g; };
     S.spin = (g, dps, t0, t1) => { const a = Math.max(-2, xOfT(Math.max(0, (t0 == null ? S.t0 - 1.5 : t0)))), d = (t1 == null ? S.t1 + 1 : t1) - Math.max(0, t0 == null ? S.t0 - 1.5 : t0); out.push(T.rotate(a < 1 ? -2 : a, g, dps * d, d)); };
