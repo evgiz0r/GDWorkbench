@@ -882,5 +882,11 @@ Build: `node tools/santa.js` (~5 s) -> `levels/gdlm_135_santa_sleigh.gdlvl`; tes
   drawing would close up on one line: a one-object helper follows him, the drawing follows the helper (1347). lib/vfx.js draws that chain since then.
   The string of lights is one bead per delay (a group of one each).
 - **Gallop**: each leg pair swings by two spawned rotates in a loop that spawns itself (1268), not by hundreds of triggers.
+- **The town and the chimney** (`tools/santatown.js`, his yes 2026-12-27; 31 s in all): roofs to slide on, hung lights, a church belfry with two posts in
+  front of him and two behind, a bridge with a train, stairs of roofs, then a big house cut open like a doll house: down the bent chimney, out of the
+  fireplace into a living room (chair, lamp, tree, table), out of its window. Geometry = `SOLIDS` + `WISH`, read by both play and drawing. He looks
+  130 x 95 but his box is 30 x 30, so the hidden blocks stand proud of the drawing (runners on a roof, hat under a beam, nose at a wall).
+  Dark outline = in his way, no outline = background. Windows light up and gifts drop as he passes. tests/santa.js flies it with an unsteady hand
+  (lib/flyhand.js): 0 % die since the shaft and the lamp got more room (it was 67 % at two spots).
 - Open: his verdict; NOT played in GD yet (check there: 1347 following a 1814 helper, the spawned rotates on a locked group, the frame rate:
   a deer pair is ~1,700 objects, the sleigh about as many); the song.

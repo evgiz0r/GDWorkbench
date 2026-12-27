@@ -13,3 +13,6 @@ const LK = (GD.LOOK || require("../lib/look.js").LOOK), look = LK.build ? LK.bui
 for (const f of fol) { const w = +lv.objects.find(o => o.id === 1814 && o.props[51] === f.props[71]).props[91], at = t => VFX.groupOffset(V, +f.props[51], t)[1], y = t => run.path[Math.round(t * 240)].y; assert(w > 0.2);
   for (const [a, b] of [[3, 3.6], [4.1, 5], [5.5, 6.2]]) assert(Math.abs(at(b) - at(a) - (y(b - w) - y(a - w))) < 1.5, "a deer off his path at " + b + " s"); }
 console.log("santa ok");
+// the whole flight, town and chimney: clears, and an unsteady hand that takes over anywhere seldom dies
+{ const T = require("../tools/santatown.js"), F = S.fly(T.END / S.V), w = GD.makeWorld(F.objects, F.header), r = GD.run(w, F.events); assert(r.done, "the town clears");
+  const q = require("../lib/flyhand.js").rate(GD, w, r, { mode: "ship", events: F.events, a: 60, b: r.path.length - 240, trials: 6, every: 60, seed: 3 }); console.log("unsteady hand: " + (q.mean * 100).toFixed(1) + "% die, worst spot " + Math.round(q.worst * 100) + "% " + q.at.filter(e => e.v > 0).map(e => (e.t / 240).toFixed(1) + " s").join(" ")); assert(q.mean < 0.02 && q.worst < 0.4, "easy to fly"); }

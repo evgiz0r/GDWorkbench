@@ -1,4 +1,4 @@
-// node tools/santa.js [--bare] [--secs 20] [--out levels/gdlm_135_santa_sleigh.gdlvl]
+// node tools/santa.js [--bare] [--secs N: under ~12 the valley alone] [--out levels/gdlm_135_santa_sleigh.gdlvl]
 // GDLM 135, Santa's sleigh: a first look (DEPTH3D.md "Santa's sleigh"; Evgeni 2026-12-27: "Santa as the main guy, and the trail ... those will
 // be the deers", "just some beginning like ideas ... starting just with the ship", "visually it should be ... not small").
 // A plain ship flight over a snow valley at night, no obstacles: hidden soft blocks over and under the valley, a flight of long waves.
@@ -10,7 +10,7 @@
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path"), { writeGdlvl, GD } = require("./io.js");
-const FX = require("./effects.js"), K = require("./scenekit.js"), { brush } = require("./brush.js"), { rig } = require("./rig.js"), SG = require("./signature.js");
+const FX = require("./effects.js"), K = require("./scenekit.js"), { brush } = require("./brush.js"), { rig } = require("./rig.js"), SG = require("./signature.js"), TOWN = require("./santatown.js");
 const TPS = 240, V = 311.58, B = 30, T = FX.T;
 const SONG = { id: 785100, at: 15 };              // a stand-in: he has not picked the song
 const YC = 600, LOW = 497, HIGH = 657;            // the valley's middle; the lowest / highest his centre can get
@@ -18,21 +18,23 @@ const HIDE = { 135: "1" }, FREE = { 111: "1" };
 const O = (id, x, y, props = {}) => ({ id, x: +x.toFixed(2), y: +y.toFixed(2), rot: 0, flipX: false, flipY: false, props: Object.assign({}, props) });
 
 // ---- the play: a wish line of long waves, flown by a beam over holds and releases every 0.1 s
-const wish = t => 577 + 44 * Math.sin(t * 1.15 - 0.2) + 14 * Math.sin(t * 0.73 + 1);
+const valley = t => 577 + 44 * Math.sin(t * 1.15 - 0.2) + 14 * Math.sin(t * 0.73 + 1);
 function fly(secs, PRESS = 25, CALM = 1) {
   const objects = [], SPAWN = 9990, h0 = GD.DEFAULT_HEADER, header = /(^|,)kA36,/.test(h0) ? h0.replace(/(^|,)kA36,\d+/, "$1kA36," + SPAWN) : h0 + ",kA36," + SPAWN, xEnd = secs * V;
   objects.push(O(3801, 15, 560, { 57: String(SPAWN), 135: "1", 155: "1" }), O(13, 45, 560, { ...HIDE, ...FREE, 116: "1", 507: "1" }));
-  for (let x = -45; x < xEnd - 30; x += B) objects.push(O(1, x, LOW - 30, HIDE), O(1, x, HIGH + 30, HIDE));
-  const last = O(1, xEnd - 15, LOW - 30, HIDE); objects.push(last);
+  const town = xEnd > TOWN.T0 + 1000, wish = t => town && TOWN.wish(t * V) || valley(t), saw = (x, y, q) => O(1705, x, y, { ...HIDE, 32: (q / 32.3).toFixed(3) });
+  for (let x = -45; x < xEnd - 30; x += B) { const far = town && x > TOWN.T0 - 300; objects.push(O(1, x, (far ? TOWN.LOW : LOW) - 30, HIDE), O(1, x, (far ? TOWN.HIGH : HIGH) + 30, HIDE)); }
+  if (town) objects.push(...TOWN.solids(O, saw, HIDE));
+  const last = O(1, xEnd - 15, (town ? TOWN.LOW : LOW) - 30, HIDE); objects.push(last);
   const w = GD.makeWorld(objects, header), step = 24, s0 = GD.startState(w); s0.used = []; while (s0.mode !== "ship" && s0.tick < 240) GD.step(w, s0, { press: false, held: false });
   let beam = [{ s: s0, h: false, ev: [], c: 0, since: 9 }];
   while (!beam[0].s.done && beam[0].s.tick < secs * TPS + 60) {
     const nx = []; for (const n of beam) for (const h of n.since < 3 ? [n.h] : [false, true]) {
       const m = { s: GD.cloneState(n.s), h, ev: h !== n.h ? n.ev.concat({ tick: n.s.tick, type: h ? "press" : "release" }) : n.ev, c: n.c + (h !== n.h ? PRESS : 0), since: h !== n.h ? 0 : n.since + 1 }; let pr = h && !n.h;
       for (let k = 0; k < step && !m.s.dead; k++) { GD.step(w, m.s, { press: pr, held: h }); pr = false; } if (m.s.dead) continue;
-      const e = m.s.y - wish(m.s.tick / TPS); m.c += e * e * 0.12 + (m.s.vy || 0) ** 2 * CALM + Math.max(0, Math.abs(m.s.vy || 0) - 3.2) * 60 + Math.max(0, Math.abs(m.s.y - 577) - 60) * 10; nx.push(m); }
+      const e = m.s.y - wish(m.s.tick / TPS); m.c += e * e * 0.12 + (m.s.vy || 0) ** 2 * CALM + Math.max(0, Math.abs(m.s.vy || 0) - 3.2) * 60 + Math.max(0, Math.abs(e) - 40) * 12; nx.push(m); }
     if (!nx.length) throw new Error("santa: no flight"); nx.sort((a, b) => a.c - b.c); const seen = new Set(); beam = nx.filter(n => { const k = [Math.round(n.s.y / 5), Math.round((n.s.vy || 0) * 3), n.h, n.since].join(); return !seen.has(k) && seen.add(k); }).slice(0, 160); }
-  return { objects, header, events: beam[0].ev, xEnd };
+  return { objects, header, events: beam[0].ev, xEnd, town };
 }
 
 // ---- the drawings, each on a rig (tools/rig.js) with its middle at (0, 0), facing right
@@ -130,17 +132,18 @@ function dress(L) {
   // the trees along its far side, a lit one now and then, a snowman, a signpost of candy canes
   for (let x = X0, i = 0; x < X1; x += 34 + R() * 40, i++) { const lit = i % 9 === 4, s = lit ? 0.95 : 0.62 + R() * 0.34; Q.disk(x + 4, 651, 38 * s, 7 * s, "#8099d6", "B4", 15); fir(x, 650 - R() * 4, s, null, "B3", 1 + (i % 3) * 12, MID, lit); }
   for (let x = 700; x < X1; x += 940) { const y = 634; Q.disk(x + 6, y, 36, 7, "#7a92d0", "B3", 40); Q.disk(x, y + 10, 25, 22, "#e9f0ff", "B3", 41); Q.disk(x, y + 26, 18, 17, "#f6f9ff", "B3", 42); Q.disk(x, y + 38, 13, 12.5, "#ffffff", "B3", 43); Q.rect(x - 7.5, y + 42.5, x + 7.5, y + 45, "#2a2140", "B3", 44); Q.rect(x - 5, y + 44, x + 5, y + 53, "#2a2140", "B3", 44); Q.bar(x - 8, y + 31.5, x + 8, y + 32, 4, "#e23c4a", "B3", 44); Q.tri(x + 2, x + 6, y + 37, 2.6, "#ff9040", "B3", 45); Q.bar(x + 2, y + 38, x + 10, y + 37, 2.4, "#ff9040", "B3", 45); Q.disk(x + 1.5, y + 41, 1.8, 1.8, "#2a2140", "B3", 45); }
+  const airs = [], shades = []; let front;
   // ---- in front: dark firs and drifts going by faster than the ground
-  { const s = -0.35, g = layer(s), w = W + 1.35 * (xE - x0) + 120; for (let x = xL + 80, i = 0; x < xL + w - 640; x += 210 + R() * 230, i++) { const k = 0.95 + R() * 0.3; fir(x, 408 - R() * 14, k, g, "T3", 1, NEAR); if (R() < 0.6) fir(x + 46, 398, k * 0.75, g, "T3", 10, NEAR); }
+  { const s = -0.35, g = front = layer(s), w = W + 1.35 * (xE - x0) + 120; for (let x = xL + 80, i = 0; x < xL + w - 640; x += 210 + R() * 230, i++) { const k = 0.95 + R() * 0.3; fir(x, 408 - R() * 14, k, g, "T3", 1, NEAR); if (R() < 0.6) fir(x + 46, 398, k * 0.75, g, "T3", 10, NEAR); }
     Q.ribbon(x => 412 + 8 * Math.sin(x * 0.011) + 4 * Math.sin(x * 0.027), xL - 40, xL + w, 60, 40, "#5f78bd", "T3", 20, g); Q.ribbon(x => 431 + 8 * Math.sin(x * 0.011) + 4 * Math.sin(x * 0.027), xL - 40, xL + w, 60, 4, "#a9c2ee", "T3", 21, g); }
   // snow in the air, on the screen: three sizes, each falling and drifting past at its own pace
-  for (const [n, s, share, dy, op] of [[60, 2, 0.8, -9, 0.75], [60, 3, 0.55, -15, 0.85]]) { const g = layer(share), w = far(share), H = -dy * LONG; for (let i = 0; i < n * w / W; i++) Q.disk(xL + R() * w, 430 + R() * (350 + -dy * t1), s, s, "#ffffff", "T2", 1, g, 0, { opacity: op }); trg.push(K.move(S0, g, 0, dy * LONG, LONG, 0)); void H; }
+  for (const [n, s, share, dy, op] of [[60, 2, 0.8, -9, 0.75], [60, 3, 0.55, -15, 0.85]]) { const g = layer(share), w = far(share); airs.push(g); const H = -dy * LONG; for (let i = 0; i < n * w / W; i++) Q.disk(xL + R() * w, 430 + R() * (350 + -dy * t1), s, s, "#ffffff", "T2", 1, g, 0, { opacity: op }); trg.push(K.move(S0, g, 0, dy * LONG, LONG, 0)); void H; }
 
   // ---- Santa on the player
   const nose = (g, hub, wait, deg, secs) => [["69", 1], ["70", -1]].forEach(([ev, d]) => { const e = c.group(); trg.push(K.trig(3604, S0 + 1, { 430: ev, 51: String(e) })); let on = e; if (wait) { on = c.group(); spawn(K.trig(1268, row(), { 51: String(on), 63: wait.toFixed(3) }), e); } spawn(K.rotate(row(), g, -d * deg, secs, { centre: hub, ease: 1 }), on); });
   const rides = c.group(), SZ = 0.98; trg.push(T.lockPlayer(S0, rides, LONG, { y: true }), T.hidePlayer(x0 - 12));
   const san = rig(A, { g: rides }, x0, y0 - 2, { s: SZ, z: "T1", zo: 40 }), sHub = c.group(); Q.put(211, x0, y0, { groups: [rides, sHub], props: HIDE }); sleigh(san);
-  const shadow = (g, x, y, w) => { Q.disk(x + 6, y, w, w * 0.13, "#6f88cc", "B2", 1, g); Q.disk(x + 6, y, w * 0.72, w * 0.08, "#5d76bd", "B2", 2, g); };
+  const shadow = (g0, x, y, w) => { const own = c.group(), g = [g0, own]; shades.push(own); Q.disk(x + 6, y, w, w * 0.13, "#6f88cc", "B2", 1, g); Q.disk(x + 6, y, w * 0.72, w * 0.08, "#5d76bd", "B2", 2, g); };
   shadow(rides, x0, y0 - 46, 150); nose(san.body, sHub, 0, 11, 0.45);
   // a loop: things that swing for ever, two half swings and again
   const loop = (parts, half, phase = 0) => { const a = c.group(), b = c.group(), h = half; trg.push(K.trig(1268, S0 + 2, { 51: String(a), 63: phase.toFixed(3) })); spawn(K.trig(1268, row(), { 51: String(b), 63: h.toFixed(3) }), a); spawn(K.trig(1268, row(), { 51: String(a), 63: h.toFixed(3) }), b); for (const f of parts) { f(a, 1, h - 0.02); f(b, -1, h - 0.02); } };
@@ -156,11 +159,13 @@ function dress(L) {
     for (const far of [true, false]) { const x = x0 - dx + (far ? 17 : 0), y = y0 + (far ? 13 : -1), r = rig(A, { g }, x, y, { s, z: "T1", zo: far ? 3 : 42 + i }), hub = c.group(); Q.put(211, x, y, { groups: [g, hub], props: HIDE }); deer(r, { far, red: red && !far }); nose(r.body, hub, wait, 13, 0.4);
       const ph = (i * 0.11 + (far ? 0.13 : 0)) % 0.4; loop([sw(r, "hn", 58), sw(r, "hf", 50), sw(r, "head", -9), bob(r.body, 5)], 0.21, ph); loop([sw(r, "fn", -62), sw(r, "ff", -54)], 0.21, ph + 0.05); } });
 
+  if (L.town) TOWN.draw({ Q, c, trg, K, T, path: p, near: front, snow: airs, shadows: shades });
+
   // ---- the camera: held on the valley, a little of his height in it; the first second under a cover; the sign
   trg.push(T.zoom(x0 - 30, ZOOM, 0), T.zoom(c.xAt(0.85), ZOOM, 0)); const MACH = c.group(); trg.push(K.alpha(-200, MACH, 0, 0)); const camY = YC - 2;
   for (let t = 0.85; c.xAt(t) < xS; t += 0.5) { const g = c.group(); trg.push(K.obj(211, Math.min(c.xAt(t + 0.5) + AHEAD, xS), camY, { groups: [MACH, g], props: HIDE }), K.trig(1914, c.xAt(t), { 71: String(g), 10: "0.5", 30: "0", 85: "2" })); }
   trg.push(...require("./startfade.js").cover(out, p, { group: c.group(), until: 1.0, fade: 0.5 }), T.hideGameUI(-2), K.trig(1819, x0 - 11, {}));
-  const sig = SG.overlay({ endX: xE, xOfT: c.xAt, tOfX: c.tAt, secs: 5, cam: camY, dx: AHEAD + 205, top: -30 });
+  const sig = SG.overlay({ endX: xE, xOfT: c.xAt, tOfX: c.tAt, secs: L.town ? 3.6 : 5, cam: camY, dx: AHEAD + 205, top: -30 });
   trg.push(K.colour(-45, 1000, [21, 27, 80], 0), K.colour(-45, 1001, [21, 27, 80], 0));
   let deco = [...out, ...sig]; while (deco.some(q => q.x > xS)) { const n = deco.length; deco = require("./islandkit.js").tuckEnd(deco, xS, 1200, c.group()); if (deco.length < n) throw new Error("santa: a trigger past the end"); }   // past the end GD would play on
   lv.objects.push(...deco, ...trg, ...c.prelude());
@@ -168,7 +173,7 @@ function dress(L) {
 }
 module.exports = { fly, dress, sleigh, deer, YC, LOW, HIGH, V, SONG };
 if (require.main === module) {
-  const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }, file = arg("--out", path.join(__dirname, "..", "levels", "gdlm_135_santa_sleigh.gdlvl")), L = fly(+arg("--secs", 20));
+  const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }, file = arg("--out", path.join(__dirname, "..", "levels", "gdlm_135_santa_sleigh.gdlvl")), L = fly(+arg("--secs", TOWN.END / V));
   const lv = process.argv.includes("--bare") ? L : dress(L), rec = GD.newRecord("GDLM 135 Santa Sleigh", "Made by evgiz0r. GitHub: evgiz0r GDWorkbench"); GD.setField(rec, "k45", "i", String(SONG.id));
   lv.header = /(^|,)kA13,/.test(lv.header) ? lv.header.replace(/(^|,)kA13,[-0-9.]+/, "$1kA13," + SONG.at) : lv.header + ",kA13," + SONG.at;
   writeGdlvl(file, rec, lv); fs.writeFileSync(file.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: L.events }));
