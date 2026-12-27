@@ -880,12 +880,16 @@ chimney (his yes), the wave, the ball (deer jumping from side to side), mountain
   drawn player keeps to the hitbox's size (the skier: ~37 units tall on screen, Santa now 44); he turns fully with his flight, not by a token tilt; the
   ground is ONE plane with marks on it, no layers sliding against it; the view stands still up and down so every click shows; prove the plain
   movement before places are drawn.
-- **He turns like GD's own ship: `tools/shipposes.js`**, for any drawn flyer. The figure is drawn once per 4 degrees and one is on at a time, picked from the
-  REAL player: a one-object probe follows his height 0.13 s ago (1814), a stack of bands (collision blocks 1816) is locked to him, collision triggers
-  (1815) switch the pose. tests/santa.js: within ~4 degrees of the ship's angle (median), 9 of 10 within 10, for the plan and for random presses alike.
+- **Round 2, "way too glitchy ... moving way too much"**: the sleigh drawn once per 4 degrees with one picture on at a time showed every tap as a jump, and the
+  deer all faced along the axis. He wants them to turn "just like the skis of the original ski guy".
+- **Round 3: `tools/flyturn.js`**, for any drawn flyer and what follows it. One drawing, turned by the REAL flight: a one-object probe rides at his height
+  0.36 s ago (1814), nested boxes (1816) are locked on him, one per 2 degrees; each box the probe goes into turns the sleigh by 2 degrees over 0.3 s, leaving
+  it turns it back (1815 -> rotate), so nothing drifts. The averaging is about one tap long, so single taps do not shake him, only his bends turn him (5.4
+  turns back a second -> 1), and he turns ~0.3 s late. Each deer gets the same turns by a spawn delay (1268), where it runs. The planned flight is slow
+  wide bends. tests/santa.js checks the angles of all four for the plan and for random presses.
 - The ski view (tilt 10), striped snow, candy cane rails he can slide on, trees and cottages on the hill only.
 - **The deer** run on HIS path 0.2 / 0.36 / 0.51 s later. Follow player y (1814) moves each OBJECT of its group to the height by itself, so a drawing would
   close up on one line: a one-object helper follows him, the drawing follows the helper (1347); lib/vfx.js draws that chain. His streak is one bead
   per delay. Legs swing by two spawned rotates in a loop that spawns itself (1268).
-- Open: his verdict on round 2; NOT played in GD yet (check there: the collision triggers on moving blocks, 1347 after a 1814 helper); the song.
+- Open: his verdict on round 3; NOT played in GD yet (check there: the collision triggers on moving blocks, 1347 after a 1814 helper); the song.
 
