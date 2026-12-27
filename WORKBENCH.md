@@ -58,10 +58,15 @@ A level with no custom song (`official: 0`, GD's default) shows "no song": give 
 
 ## Using it
 
-- Left list: levels newest first, search box. `#<base>` / `#<base>--t40` links open a level at a second (`tools/link.js`).
+- Left list: levels newest first, search box. `#<base>` / `#<base>--t40` links open a level at a second (`tools/link.js`); `--both` at the end opens it as game + layout.
+- **⬒ game + layout** (key S; 2026-12-27, Evgeni: "this view where I have the game and the layout in the bottom"): the game on top, the
+  layout below it, always the same moment, on any level, remembered on his device. The layout is drawn flat on a plain dark board (also
+  where the game's picture is tilted, Snow Games) by the version's own engine, and looks at the middle of the next 2 s of the route, so
+  the way ahead is in view in any direction. Drag or scroll it = go through the level (the game goes along), Ctrl+wheel / pinch its own
+  zoom, double-click plays from there, 📍 mark works on it. Page code only (`setSplit`, `layView`, `drawLayout`): old versions have it too.
 - Drag pans, pinch or Ctrl+wheel zooms, a plain wheel moves ALONG the route (on a tower the view climbs with the floors),
-  Shift+wheel moves up / down, double-click plays from there. Keys: space play, F follow, M mark, 0 whole level, 1 game zoom,
-  L layout only, +/- zoom, arrows.
+  Shift+wheel moves up / down, double-click plays from there. Keys: space play, F full screen, M mark, S game + layout, 0 whole level,
+  1 game zoom, L level list, +/- zoom, arrows.
 - The timeline (beat lines from viewer/song_grids.js, marks, the ghost past a death) and the overview strip below it (the
   whole level, x and y scaled apart so a tower's floors stack) both seek / move the view on click or drag.
 - 📍 mark, tap the spot, type: it saves as he types (db collection `marks`, one doc per mark:
