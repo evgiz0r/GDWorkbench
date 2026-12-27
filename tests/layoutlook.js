@@ -6,6 +6,9 @@ const kind = o => { const p = LL.piece(GD.parseLevel("kA4,0;" + o + ";").objects
 assert.strictEqual(kind("1,1,2,45,3,15"), "solid"); assert.strictEqual(kind("1,1,2,45,3,15,121,1"), null, "a block with no touch is no part of the play");
 assert.strictEqual(kind("1,8,2,45,3,15"), "kill"); assert.strictEqual(kind("1,211,2,45,3,15"), null, "deco is left out");
 for (const id of [36, 35, 10, 201]) assert(kind(`1,${id},2,45,3,45`), "orb, pad, gate and speed gate are drawn: " + id);
+// which orb goes off: a yellow orb over the start, pressed; a second one far above is passed by
+{ const L = require("../lib/scene.js").prepare("kA4,0;1,36,2,195,3,75;1,36,2,195,3,225;1,1,2,1005,3,15;", [{ tick: 60, type: "press" }, { tick: 66, type: "release" }, { tick: 128, type: "press" }, { tick: 134, type: "release" }]), h = LL.hits(L);
+  assert.deepStrictEqual([...h.keys()], [0], "only the orb he presses is set off"); assert(Math.abs(h.get(0)[0].k - 128) < 3 && Math.abs(h.get(0)[0].x - 195) < 40, JSON.stringify([...h])); }
 let chromium; try { ({ chromium } = require("playwright")); } catch (e) { console.log("ok layout look (no playwright here: the picture not tested)"); process.exit(0); }
 (async () => {
   const fs = require("fs"), os = require("os"), path = require("path"), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "laylook-")), b = await chromium.launch();
