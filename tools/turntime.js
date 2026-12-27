@@ -57,4 +57,4 @@ function clock(A) {
   for (const [b, col] of [[231, [120, 255, 190]], [271, [140, 226, 255]]]) trg.push(K.colour(xB(b), lamp, col, 0.6));
 }
 module.exports = { clock, countAt, readCounter, ICON };
-if (require.main === module) { const { YEARS } = require("./turnskins.js"); for (let b = 0; b <= 400; b += 4) { const q = countAt(YEARS, b); process.stdout.write(`${b}: ${q.n} ${q.unit}${b % 20 === 16 ? "\n" : " | "}`); } console.log(); }
+if (require.main === module) { const { YEARS } = require("./turnskins.js"), END = require("./turnplay.js").ENDB; for (let b = 0; b <= END; b += 4) { const q = countAt(YEARS, b); process.stdout.write(`${b}: ${q.n} ${q.unit}${b % 20 === 16 ? "\n" : " | "}`); } console.log(); }
