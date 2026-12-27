@@ -100,7 +100,7 @@ details.help{color:var(--dim);font-size:12px;padding:0 10px 8px}details.help sum
 <!--LIBS-->
 <script>
 "use strict";
-let S = GD.SCENE; const TPS = 240, $ = id => document.getElementById(id);
+let S = GD.SCENE; const LAY = GD.LAYOUTLOOK, TPS = 240, $ = id => document.getElementById(id);
 const cv = $("cv"), ctx = cv.getContext("2d"), lay = $("lay"), lctx = lay.getContext("2d"), tl = $("tl"), tctx = tl.getContext("2d"), ov = $("ov");
 const DPR = () => Math.min(2, window.devicePixelRatio || 1);
 const store = { get(k, d) { try { const v = localStorage.getItem("wb:" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -237,7 +237,8 @@ function fitAll() { const b = st.L.box; st.view.scale = Math.min(W / (b.x1 - b.x
 function setFollow(on) { st.follow = on; $("bFollow").classList.toggle("on", on); if (on && st.L) applyFollow(S.follow(st.L, st.k, W, H, st.view.scale)); dirty = true; }
 function saveView() { if (st.cur) store.set("view:" + st.cur, { view: st.view, k: st.k }); }
 // a mirror portal flips the picture while the view rides with him: what he points at is on the other side
-const flipped = () => !!(st.L && st.follow && S.mirrorAt && S.mirrorAt(st.L, st.k) < 0);
+const bare = () => st.layout || W / st.view.scale > 30 * 260;   // the layout drawing (always; or so far out that the game's own would be left out)
+const flipped = () => !!(st.L && st.follow && !bare() && S.mirrorAt && S.mirrorAt(st.L, st.k) < 0);
 const toWorld = (px, py, plain) => ({ x: st.view.cx + (px - W / 2) / st.view.scale * (!plain && flipped() ? -1 : 1), y: st.view.cy - (py - H / 2) / st.view.scale });
 function zoomAt(f, px, py) { if (!st.playing && flipped()) { px = W - px; setFollow(false); } const a = toWorld(px, py); st.view.scale = Math.max(0.004, Math.min(12, st.view.scale * f)); const b = toWorld(px, py); st.view.cx += a.x - b.x; st.view.cy += a.y - b.y; if (!st.playing) setFollow(false); dirty = true; }
 function panPx(dx, dy) { if (flipped()) dx = -dx; st.view.cx -= dx / st.view.scale; st.view.cy += dy / st.view.scale; setFollow(false); if (!st.playing) st.k = S.tickNear(st.L, st.view.cx, st.view.cy); dirty = true; }
@@ -277,13 +278,7 @@ function layView(f) {
   const near = (v, c, r) => Math.max(c - r, Math.min(c + r, v));
   return { cx: near(cx / m, s.x, w * 0.3 / scale), cy: near(cy / m, s.y, h * 0.28 / scale), scale, W: w, H: h };
 }
-// the layout stands on a plain dark board: the level's own sky and ground (white snow, big soft shapes) are left out while it draws
-function drawLayout(f) {
-  const V = layView(f), K = LOOKS.get(S), was = K && [K.drawBackground, K.drawGround]; let r;
-  if (K) { K.drawBackground = (c, v) => { c.fillStyle = "#10141f"; c.fillRect(0, 0, v.W, v.H); }; K.drawGround = (c, v) => { const y = Math.max(0, v.sy(0)); c.fillStyle = "#232a3b"; c.fillRect(0, y, v.W, v.H - y); }; }
-  try { r = S.draw(lctx, st.L, V, st.k, { route: true, layout: true, f }); } finally { if (K) [K.drawBackground, K.drawGround] = was; }
-  st.lv = V; drawBeats(r, lctx, V); drawMarks(r, lctx, V);
-}
+function drawLayout(f) { const V = layView(f), r = LAY.draw(lctx, st.L, V, st.k, { route: true, f, look: LOOKS.get(S) }); st.lv = V; drawBeats(r, lctx, V); drawMarks(r, lctx, V); }
 // moving the layout moves the moment: the game above goes there too
 function scrub(dpx) { const p = st.L.path, n = p.length - 1, a = p[Math.max(0, st.k - 24)], b = p[Math.min(n, st.k + 24)], v = Math.max(1, Math.min(4, Math.hypot(b.x - a.x, b.y - a.y) / 48)) * st.lv.scale, back = b.x < a.x ? -1 : 1;
   scrubAt = Math.max(0, Math.min(n, (Math.round(scrubAt) === st.k ? scrubAt : st.k) + dpx * back / v)); if (st.playing) stop(); st.k = Math.round(scrubAt); setFollow(true); saveViewSoon(); }
@@ -328,7 +323,8 @@ function draw() {
   if (!st.L) { for (const c of [ctx, lctx]) { c.fillStyle = "#0b0d14"; c.fillRect(0, 0, c.canvas.width, c.canvas.height); } tctx.clearRect(0, 0, tl.width, tl.height); return; }
   const L = st.L, V = Object.assign({ W, H }, st.view);
   const f = st.playing ? Math.max(0, Math.min(1, tFloat * TPS - st.k)) : 0;
-  let r; try { r = S.draw(ctx, L, V, st.k, { route: st.route, layout: st.layout, f, mirror: st.follow }); } catch (e) { console.error(e); ctx.fillStyle = "#300"; ctx.fillRect(0, 0, W, H); return; }
+  let r;
+  try { r = bare() ? LAY.draw(ctx, L, V, st.k, { route: st.route, f, look: LOOKS.get(S) }) : S.draw(ctx, L, V, st.k, { route: st.route, f, mirror: st.follow }); } catch (e) { console.error(e); ctx.fillStyle = "#300"; ctx.fillRect(0, 0, W, H); return; }
   drawBeats(r, ctx, V); drawMarks(r, ctx, V);
   if (st.split) try { drawLayout(f); } catch (e) { console.error(e); }
   const t = st.k / TPS; $("time").textContent = `${t.toFixed(1)} / ${L.dur.toFixed(1)} s` + (st.songNote ? " · " + st.songNote : "");
