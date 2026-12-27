@@ -60,10 +60,14 @@ A level with no custom song (`official: 0`, GD's default) shows "no song": give 
 
 - Left list: levels newest first, search box. `#<base>` / `#<base>--t40` links open a level at a second (`tools/link.js`); `--both` at the end opens it as game + layout.
 - **⬒ game + layout** (key S; 2026-12-27, Evgeni: "this view where I have the game and the layout in the bottom"): the game on top, the
-  layout below it, always the same moment, on any level, remembered on his device. The layout is drawn flat on a plain dark board (also
-  where the game's picture is tilted, Snow Games) by the version's own engine, and looks at the middle of the next 2 s of the route, so
+  layout below it, always the same moment, on any level, remembered on his device. It looks at the middle of the next 2 s of the route, so
   the way ahead is in view in any direction. Drag or scroll it = go through the level (the game goes along), Ctrl+wheel / pinch its own
   zoom, double-click plays from there, 📍 mark works on it. Page code only (`setSplit`, `layView`, `drawLayout`): old versions have it too.
+- **The layout drawing** (the lower half of game + layout, and ⋯ "layout only"; `lib/layoutlook.js`, 2026-12-27, Evgeni on a box per object:
+  "it's just way too cubey ... I don't know what I'm looking at"): a plain dark board with a grid of blocks, all blocks, slopes and the
+  ground as whole shapes with one outline, everything that kills in red (spikes as spikes, saws as saws), orbs, pads and gates in GD's
+  colours with each gate's name, the route yellow where he holds. Flat also where the game's picture is tilted. It is page code, not part
+  of a version's engine, so every old version shows it too; also drawn when the view is over 260 blocks wide. ~0.5 ms a frame. Test `node tests/layoutlook.js`.
 - Drag pans, pinch or Ctrl+wheel zooms, a plain wheel moves ALONG the route (on a tower the view climbs with the floors),
   Shift+wheel moves up / down, double-click plays from there. Keys: space play, F full screen, M mark, S game + layout, 0 whole level,
   1 game zoom, L level list, +/- zoom, arrows.
