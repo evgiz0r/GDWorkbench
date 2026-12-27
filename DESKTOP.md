@@ -75,6 +75,11 @@ His words: "let's think of those as like GD levels, and inside we'll do some sma
 - Ten kinds of spike, one per program (loose pixels, a warning, torn paper, a plug, a bug, broken glass, the song's bars, an angry face, a cone ...), same hitbox, same hot pink.
 - The chat is his list of comments first, each once; the older ones stand small and pale behind.
 
+### After round 3's GD play: the jump before each climb
+Round 3 cleared real GD on the first try (home PC, 2026-12-27). Its pictures showed the jump onto CTRL Z (55 s) passing half a block under the red underside of the REJECTED window, which did kill.
+Now the whole window he lands on after a throw has a plain pale underside, with no hidden saws in it (`shaft.far`, `shaft.c` in tools/desktopchaos.js), and the key itself has an amber top, up arrows
+on both sides of its words, a spring under it and three blinking arrows over it before he arrives. REDO the same. Fewer killers, same presses: clears in the sim, no click can be left out; not played in GD yet.
+
 ## Real GD
 Cleared 2 of 2 on the first try, a steady 60 fps (2026-12-23; knowledge/labs/gdlm_concepts_runs.md "Round 5"). Not installed, not uploaded.
 Played there as GDLM 125, renamed 126 the same evening (the doll house tower has 125).

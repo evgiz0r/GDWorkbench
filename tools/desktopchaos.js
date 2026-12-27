@@ -82,8 +82,9 @@ function layout() {
   // a killing edge of one storey never stands where he passes on another
   // where he is thrown from storey to storey the shelf stops short, under the window he lands on: the way up is open and wide, with nothing hot beside it
   // (Evgeni 2026-12-27: "it looks like we are going into a hazard ... those red blocks we are passing in the middle")
-  const shaft = [S.UNDO, S.REDO].map((b, i) => { let t = P.tickOf(b) + 20; while (!P.path[t].grounded) t++; const p = P.pads.find(p => P.path[t].x > p.x0 - 16 && P.path[t].x < p.x1 + 16 && Math.abs(P.path[t].y - 15 - p.y) < 4), X = F.x(F.at[i], i), e = F.x(p.x0) + (i ? 1 : -1) * 26; return { X, e, y0: P.kicks.filter(k => !k.air)[i].y + 40, y1: p.y - 30, far: Math.abs(e - X) }; });
-  const open = o => shaft.some(h => o.y > h.y0 && o.y < h.y1 && o.x > Math.min(h.X, h.e) - (h.e > h.X ? 90 : 0) && o.x < Math.max(h.X, h.e) + (h.e < h.X ? 90 : 0));
+  // and the whole window he lands on is one plain slab: the last jumps before the key pass close under it, so its underside may not kill either
+  const shaft = [S.UNDO, S.REDO].map((b, i) => { let t = P.tickOf(b) + 20; while (!P.path[t].grounded) t++; const p = P.pads.find(p => P.path[t].x > p.x0 - 16 && P.path[t].x < p.x1 + 16 && Math.abs(P.path[t].y - 15 - p.y) < 4), X = F.x(F.at[i], i), e = F.x(p.x0) + (i ? 1 : -1) * 26, s = i ? 1 : -1, clear = Math.max(Math.abs(e - X), s * (F.x(p.x1) - X) - 20); return { X, e, c: X + s * clear, y0: P.kicks.filter(k => !k.air)[i].y + 40, y1: p.y - 30, far: clear }; });
+  const open = o => shaft.some(h => o.y > h.y0 && o.y < h.y1 && o.x > Math.min(h.X, h.c) - (h.c > h.X ? 90 : 0) && o.x < Math.max(h.X, h.c) + (h.c < h.X ? 90 : 0));
   const objects = F.objects(q.objects).filter(o => String(o.id) !== "1705" || !open(o) && !near(way, o.x, o.y, BP.SAW_R * (+o.props["32"] || 1)));
   return { P, F, E, S, last, X0, X1, objects, guards: q.guards, thorns: q.thorns, header: P.header, events: P.events, path: F.path(), way, shelf, shaft, song: SONG, Y0 };
 }
