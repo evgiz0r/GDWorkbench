@@ -14,9 +14,11 @@ const assert = require("assert"), G = require("../tools/gdruns.js");
 // he then meets the turned gravity portal at 8013 a tick early (the wrong spin had hidden it). To fix: the landing at 7822.
 // 19: 11 before GDLM_ROBOTRISE, which lifts its robot at 21708 as GD does; the jump there still starts two ticks late (a ship on the ground, held, into a
 // robot portal), so it comes down later and parts on three more ticks of the same stretch. To fix: that jump.
-const OPEN = { 18: 2, 19: 14, 20: 33, 22: 82 }, OPEN2 = { 16: 5, 20: 3 };
+// "NN.roomy": the easier routes (tools/roomy.js) as GD played them on 2026-12-27, all 22 cleared; same open spots as above.
+const OPEN = { 18: 2, 19: 14, 20: 33, 22: 82, "07.roomy": 2, "18.roomy": 5, "19.roomy": 15, "20.roomy": 46, "22.roomy": 82 }, OPEN2 = { 16: 5, 20: 3 };
 let seen = 0, bad = 0;
-for (const n of G.list()) {
+const roomy = G.list().map(n => String(n).padStart(2, "0") + ".roomy");
+for (const n of [...G.list(), ...roomy]) {
   let run, sim;
   try { ({ run, sim } = G.compare(n)); } catch (e) { if (/ENOENT|not found|no level|install/i.test(e.message)) { console.log(`skip ${n}: ${e.message.split("\n")[0]}`); continue; } throw e; }
   seen++;
@@ -26,5 +28,5 @@ for (const n of G.list()) {
   if (!ok) bad++;
   console.log(`${ok ? "ok  " : "FAIL"} ${n}: game ${run.outcome} ${run.tick}, sim ${sim.dead ? "died" : "cleared"} ${sim.path.length - 1}, ${parts} parting(s)${OPEN[n] ? ` (${OPEN[n]} known)` : ""}${run.rows2 ? `, second player ${parts2}${OPEN2[n] ? ` (${OPEN2[n]} known)` : ""}` : ""}`);
 }
-console.log(seen ? `${seen - bad} of ${seen} levels play in the simulation as in GD` : "no level files or GD runs here: nothing compared");
+console.log(seen ? `${seen - bad} of ${seen} plays go in the simulation as in GD` : "no level files or GD runs here: nothing compared");
 assert.equal(bad, 0);
