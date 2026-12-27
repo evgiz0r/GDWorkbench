@@ -4,6 +4,14 @@ Evgeni, 2026-11-28: a page he can point anyone to (players, creators with an aud
 what the project can do -- layouts, section generators, solver paths, videos, themes, animations, use cases, the main
 levels' difficulty, a review of Hellgate. Plus a short first message (`intro.md`).
 
+**Rebuilt 2026-12-27 round the turning tower** (Evgeni: "get rid of all the junk ... build on the design of the tower and how it works";
+"upgrade the maturity, just by one"; "your honest opinion"). The page is now `index.html` + `img/tower/` only: the climb age by age, an
+interactive drawing of how the turn works (`R sin a`), plan against finished picture, the rounds, Claude's ratings, the released levels, how to
+start. Maturity moved one step on both scales (2 -> 3 of 5; Clubstep -> Nine Circles). Pictures and films: `node tools/showcase_tower.js`
+(all three parts 1 min 44 in the cloud; `layers` alone 10 s), our own renderer. After a new tower round: rerun it, look at every picture,
+update the "How it got here" list and the "Still open" note. The old sections (theme gallery, generators, main levels, Hellgate review) are off
+the page; their files stay here because tools still write them, and the notes below about them are history. The claude.ai copy of the page answered "not found" on 2026-12-27, so the site is the only public copy.
+
 - Draft as a private artifact: `link:welcome` (publish `showcase/index.html` with its
   `gens.js` and `img/` as files).
 - **Public rules:** every picture is our own renderer (`shoot.js --shapes`, `levelmap.js --shapes`), never GD art; no song

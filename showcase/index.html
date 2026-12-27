@@ -1,326 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <title>GDWorkbench showcase</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Inter:wght@400;600;700&family=Sora:wght@500;800&display=swap" rel="stylesheet">
+<meta name="claude:search" content="GDWorkbench, tools for making Geometry Dash levels together with an AI. The page shows the turning tower, a level in progress that climbs through time from the first cells to the future and back: how it looks, how its turning works, how it was designed, an honest rating of what the tools can and cannot do, and the released levels with their IDs.">
+<meta name="description" content="A Geometry Dash level that climbs through time, and the open workbench it is made with.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Lilita+One&display=swap" rel="stylesheet">
 <style>
-/* VOICE occasion: an invitation to a workshop, warm and confident, not a sales page
-   IDEA a workbench tour: each tool on its own bench row, a real screenshot beside two lines of what it does
-   PICTURE the hero is the person with the Claude wand (our end sign); then the tools' own screens
-   COLOUR plum night #1a0d1c, ember orange #ff9a3c, magenta #d0559a, lime player #b8ff3a as the one sharp accent
-   TYPE Lilita One (game lettering) + Inter
-   LAYOUT laptop: frame full-bleed with title in its lower-left corner; phone: frame, title, buttons stacked */
-:root{color-scheme:dark;--bg:#1a0d1c;--bg2:#24132a;--line:#3d2440;--ink:#f6ecf3;--mute:#c9b3c4;--ember:#ff9a3c;--mag:#d0559a;--lime:#b8ff3a;--blue:#58c6ff}
-*{box-sizing:border-box;min-width:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
-a{color:var(--ember)}
-h1,h2,h3{font-family:"Lilita One",Impact,sans-serif;font-weight:400;letter-spacing:.005em;line-height:1.05;margin:0}
-.wrap{max-width:1240px;margin:0 auto}
-.band{padding-block:clamp(22px,3vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-.hero{position:relative;background:#000}
-.hero img{display:block;width:100%;height:min(78svh,720px);object-fit:cover;object-position:center 60%}
-.hero .cap{position:absolute;left:0;right:0;bottom:0;padding:28px max(5vw,16px) 26px;background:linear-gradient(transparent,rgba(16,6,18,.92) 45%)}
-.hero h1{font-size:clamp(40px,6.4vw,76px);max-width:14ch}
-.hero p{margin:.4em 0 1em;max-width:56ch;color:var(--ink);font-size:17px}
-.ctas{display:flex;flex-wrap:wrap;gap:10px}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600}
-.btn.main{background:var(--lime);color:#13200a;border-color:var(--lime)}
-.id{font-variant-numeric:tabular-nums;letter-spacing:.04em}
-details.sec{border-top:1px solid var(--line)}
-details.sec>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:14px;padding-block:22px 6px;padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
-details.sec>summary::-webkit-details-marker{display:none}
-details.sec>summary h2{font-size:clamp(28px,3.4vw,40px)}
-details.sec>summary .k{color:var(--mute);font-size:15px}
-details.sec>summary::after{content:"▾";margin-left:auto;color:var(--mute);transition:transform .15s}
-details.sec:not([open])>summary::after{transform:rotate(-90deg)}
-details.sec>summary:hover h2{color:var(--ember)}
-.lead{color:var(--mute);max-width:70ch;margin:0 0 18px}
-.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
-@media(max-width:640px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.step{position:relative;padding:14px 7px}
-.step b{display:block;font-family:"Lilita One";font-weight:400;font-size:21px;color:var(--ember)}
-.step span{color:var(--mute);font-size:14.5px}
-.step img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;border:1px solid var(--line);margin-bottom:10px}
-.step:before{content:"";display:block;height:4px;border-radius:3px;background:linear-gradient(90deg,var(--mag),var(--ember));margin-bottom:10px}
-.two{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
-@media(max-width:820px){.two{grid-template-columns:1fr}}
-.card{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:18px}
-.score{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
-.score .big{font-family:"Lilita One";font-size:54px;color:var(--ember)}
-.bars{display:grid;grid-template-columns:auto minmax(0,1fr) 2.2em;gap:6px 10px;align-items:center;font-size:14px}
-.bars i{display:block;height:9px;border-radius:5px;background:var(--line);overflow:hidden}
-.bars i>u{display:block;height:100%;background:var(--ember)}
-.bars em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin:16px 0}
-.facts div{background:var(--bg);border-radius:10px;padding:10px 12px}
-.facts b{display:block;font-size:19px}
-.facts small{color:var(--mute);font-size:13px}
-ul.notes{margin:10px 0 0;padding-left:1.1em;color:var(--mute);font-size:14.5px}
-.map{border-radius:12px;overflow:hidden;border:1px solid var(--line);max-height:640px;overflow-y:auto}
-.map img{display:block;width:100%}
-.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
-@media(max-width:600px){.strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.strip img,.gal img{display:block;width:100%;border-radius:10px;aspect-ratio:16/9;object-fit:cover}
-.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
-.gal figure{margin:0}
-.gal figcaption{font-size:14px;color:var(--mute);padding-top:6px}
-.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
-.tabs button{font:600 14px Inter,sans-serif;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:7px 13px}
-.tabs button[aria-pressed=true]{background:var(--ember);color:#2a1100;border-color:var(--ember)}
-.gen{display:grid;gap:14px}
-.gen .row{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.gen .row h3{font:600 14px Inter,sans-serif;color:var(--mute);margin-bottom:6px}
-.gen svg{display:block;width:100%;height:auto}
-.anim{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-@media(max-width:700px){.anim{grid-template-columns:1fr}}
-.scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:14.5px}
-th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-th{color:var(--mute);font-weight:600}
-td.n{text-align:right;font-variant-numeric:tabular-nums}
-.lv .news{display:block;font-size:.86em;opacity:.8;margin-top:2px}
-.lad{display:block;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--mag),var(--ember));min-width:4px}
-.ok{color:var(--lime)}.no{color:var(--mute)}
-.uses{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
-.use{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px}
-.use b{display:block;margin-bottom:4px}
-.use span{color:var(--mute);font-size:14px}
-.tag{display:inline-block;font-size:12.5px;font-weight:700;border-radius:6px;padding:1px 7px;margin-bottom:6px}
-.t-w{background:var(--lime);color:#13200a}.use span.tag.t-w{color:#13200a;font-size:12.5px}.use span.tag.t-p{color:#2a1100;font-size:12.5px}.t-p{background:var(--ember);color:#2a1100}.t-n{background:var(--line);color:var(--ink)}
-footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
-/* hover on every button (tools/snippets/hover.css) */
+/* HOVER ON EVERY BUTTON (Evgeni 2026-11-27: "all UI buttons should have some hover effect, in all workbooks forever").
+   Paste once into every page we make (catalogues, boards, viewers, artifacts); tests/hover_rule.js checks the pages. */
 button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{transition:filter .12s,transform .12s,box-shadow .12s,background-color .12s}
 button:hover:not(:disabled),.btn:hover,[role=button]:hover,select:hover,summary:hover,input[type=button]:hover,input[type=submit]:hover{filter:brightness(1.18);box-shadow:0 0 0 2px rgba(120,170,255,.35);cursor:pointer}
 button:active:not(:disabled),.btn:active,[role=button]:active{transform:translateY(1px);filter:brightness(.95)}
-@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
 
-.hero2{background:radial-gradient(120% 90% at 85% 40%,#4a1a45 0%,var(--bg) 60%);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + clamp(28px,5vw,64px))}
-.hero2 .wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
-.hero2 h1{font-size:clamp(40px,5.6vw,68px)}
-.wip{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:18px;padding:10px 14px;border:1px dashed var(--ember);border-radius:12px;background:rgba(255,154,60,.08);color:var(--ink);text-decoration:none;font-size:15px}
-.wip b{background:var(--ember);color:#2a1100;border-radius:6px;padding:1px 8px;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
-.wip>span:last-child{color:var(--mute)}
-.wip .dots{font-size:14px}
-.ladder{display:flex;flex-wrap:wrap;gap:4px 6px;list-style:none;margin:-8px 0 18px;padding:0;font-size:13px;counter-reset:l}
-.ladder li{padding:3px 9px;border-radius:999px;border:1px solid var(--line,#444);color:var(--mute);white-space:nowrap}
-.ladder li.done{border-color:var(--ember);color:var(--ink)}
-.ladder li.here{background:var(--ember);border-color:var(--ember);color:#2a1100;font-weight:700}
-.ladder li.here::after{content:" · we are here";font-weight:400}
-.ladder li:not(:last-child)::before{content:none}
-.ladder .lbl{color:var(--mute);padding:3px 2px;border:0}
-.hero2 p{font-size:18px;max-width:52ch;margin:.6em 0 1.2em}
-.hero2 .sign{position:relative;border-radius:18px;overflow:hidden;width:100%;max-width:440px;justify-self:end;box-shadow:0 0 0 1px var(--line)}
-.hero2 .sign img{display:block;width:100%;height:auto}
-.hero2 .sign video{position:absolute;left:6%;top:53.64%;width:88%;height:45%;object-fit:cover;border-radius:6px;background:#000}
-@media(max-width:760px){.hero2 .wrap{grid-template-columns:1fr}.hero2 .sign{justify-self:start;max-width:340px}}
-.tool{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:center;padding-block:22px;border-bottom:1px solid var(--line)}
-.tool:last-child{border-bottom:0}
-.tool:nth-child(even) .shot{order:2}
-.tool .shot img{display:block;width:100%;border-radius:12px;border:1px solid var(--line)}
-.tool h3{font-size:clamp(24px,2.6vw,32px);color:var(--ink);margin-bottom:8px}
-.tool p{color:var(--mute);margin:0 0 8px}
-.tool .cmd{font:13px/1.4 ui-monospace,Menlo,monospace;color:var(--ember);overflow-wrap:anywhere}
-@media(max-width:760px){.tool{grid-template-columns:1fr}.tool:nth-child(even) .shot{order:0}}
-.demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}
-@media(max-width:760px){.demo{grid-template-columns:1fr}}
-.start{background:var(--bg2);border-top:1px solid var(--line)}
-.start h2{font-size:clamp(28px,3.4vw,40px);margin-bottom:8px;color:var(--lime)}
-.go{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-@media(max-width:980px){.go{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){.go{grid-template-columns:1fr}}
-.go div{display:flex;gap:12px;align-items:flex-start;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px}
-.go b{font-family:"Lilita One";font-weight:400;font-size:28px;line-height:1;color:var(--ember)}
-.go code{font:13px ui-monospace,Menlo,monospace;color:var(--lime);overflow-wrap:anywhere}
-.mls{display:grid;gap:8px}
-.ml{background:var(--bg2);border:1px solid var(--line);border-radius:12px}
-.ml>summary{list-style:none;display:grid;grid-template-columns:2.2em minmax(0,1fr) 4.5em minmax(60px,22%) 5.2em 1.4em;gap:10px;align-items:center;padding:10px 14px;cursor:pointer}
-.ml>summary::-webkit-details-marker{display:none}
-.ml>summary .no{color:var(--mute);font-variant-numeric:tabular-nums}
-.ml>summary b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ml>summary .st{color:var(--ember);font-variant-numeric:tabular-nums;white-space:nowrap}
-.ml>summary .tr{color:var(--mute);font-size:14px}
-.ml>summary .bt{text-align:right}
-@media(max-width:640px){.ml>summary{grid-template-columns:1.8em minmax(0,1fr) 3.6em 1.2em}.ml>summary .lad,.ml>summary .tr{display:none}}
-.ml .in{padding:0 14px 14px}
-.ml .pics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-@media(max-width:640px){.ml .pics{grid-template-columns:1fr}}
-.ml figure{margin:0}.ml figure img{display:block;width:100%;border-radius:10px;aspect-ratio:16/9;object-fit:cover}
-.ml figcaption{font-size:14px;color:var(--mute);padding-top:6px}.ml figcaption b{color:var(--ink);font-weight:600}
-.ml .qk{color:var(--ember)}
-.ml .meta{font-size:14px;color:var(--mute);margin:0 0 10px}
-.ucs{display:grid;gap:4px}
-.uc{display:grid;grid-template-columns:5.6em minmax(0,13em) minmax(0,1fr);gap:12px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
-.uc b{font-weight:600}.uc span{color:var(--mute);font-size:14px}
-@media(max-width:640px){.uc{grid-template-columns:5.6em minmax(0,1fr)}.uc span{grid-column:2}}
-.dots{letter-spacing:2px;color:var(--ember);font-size:15px;white-space:nowrap}
-.dots i{font-style:normal;color:var(--line)}
-.legend{color:var(--mute);font-size:14px;margin:0 0 12px}
-.meta .old{font-size:.8em;padding:0 .4em;border-radius:6px;background:var(--line,#8884);opacity:.85}
-.rel{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:14px;margin-top:14px}
-.rel .lv{border:1px solid var(--line,#3334);border-radius:12px;overflow:hidden;background:var(--card,transparent)}
-.rel .lv img,.rel .lv video{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#0003}
-.rel .lv div{padding:10px 12px}.rel .lv b{display:block}.rel .lv .meta{margin:4px 0 0}
-.rel .lv .wiptag{display:inline-block;font-size:.7em;font-weight:700;padding:1px 6px;margin-left:6px;border-radius:6px;background:var(--ember,#ff9a3c);color:#2a1100;vertical-align:middle}
-.rel .lv .yt{font-size:.86em;white-space:nowrap}
-.rel .lv.soon{border-style:dashed}.rel .lv.soon .ph{aspect-ratio:16/9;display:grid;place-items:center;color:var(--mute)}
-.rel button,.play button.listid{margin-top:8px;font:inherit;font-size:13px;padding:4px 10px;border-radius:8px;border:1px solid currentColor;background:none;color:inherit;cursor:pointer}
-.topsig{display:flex;align-items:center;flex-wrap:wrap;gap:10px 22px;margin:0 0 18px}
-.topsig .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
-.topsig .brand svg{width:46px;height:46px;flex:none}
-.topsig .wm{font:500 26px/1 Sora,Inter,sans-serif;letter-spacing:-.01em}.topsig .wm b{font-weight:800}
-.topsig .by{display:flex;align-items:center;gap:8px;padding-left:18px;border-left:1px solid var(--line)}
-.topsig .by img{width:34px;height:34px;border-radius:8px;box-shadow:0 0 0 1px var(--line)}
-.topsig .by b{display:block;color:#ffd257;font-weight:800;letter-spacing:.06em;font-size:13px;line-height:1.2}
-.topsig .by span{display:block;color:var(--mute);font-size:12px;line-height:1.3}
-.me{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
-.me blockquote{margin:0;font-size:clamp(17px,1.6vw,20px);line-height:1.6;max-width:68ch;color:var(--ink)}
-.me blockquote b{display:block;margin-top:8px;font-family:"Lilita One";font-weight:400;font-size:clamp(22px,2.4vw,28px);color:var(--lime)}
-.eds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px}
-.eds figure{margin:0}
-.eds img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line);background:#120a1e}
-.eds figcaption{color:var(--mute);font-size:14.5px;padding-top:8px}
-.eds figcaption b{color:var(--ink)}
-.me .steps{font-family:"Lilita One",system-ui,sans-serif;font-size:clamp(1.1rem,2.4vw,1.4rem);line-height:1.4;margin:.2em 0 .8em}.me .steps b{color:var(--lime);font-weight:400;padding:0 .2em}
+/* every band wears the colours of one age of the level */
+:root{--sea:#0e3a44;--sand:#f3d6a2;--night:#171532;--dusk:#f0a274;--paper:#fbf3e4;--ink:#231a2e;--gold:#ffd84a;--red:#ff4d6d;--stone:#8fa2ff;
+ --bg:var(--sea);--panel:#171532;--line:#4a4670;--dim:#d9e6e6;--acc:#ffd84a}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--sea);color:var(--ink);font:400 17px/1.55 Inter,system-ui,sans-serif}
+h1,h2,.big{font-family:"Lilita One",Inter,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(42px,7vw,82px)} h2{font-size:clamp(30px,4.4vw,50px)} h3{font-size:18px;line-height:1.3;margin:0;font-weight:600}
+p{margin:0;max-width:62ch} ul,ol{list-style:none;margin:0;padding:0} img,video,canvas{display:block;max-width:100%}
+a{color:inherit} :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.wrap{width:min(1120px,100% - 40px);margin-inline:auto}
+.band{padding:clamp(48px,7vw,88px) 0}
+.sea{background:var(--sea);color:#eaf6f4} .sand{background:var(--sand)} .night{background:var(--night);color:#ecebff} .dusk{background:var(--dusk)} .paper{background:var(--paper)}
+summary{list-style:none;display:flex;align-items:center;gap:16px;border-radius:8px;min-height:44px} summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:12px;height:12px;border:solid currentColor;border-width:0 3px 3px 0;transform:rotate(45deg);opacity:.55;flex:none;margin-left:auto;margin-right:6px}
+details:not([open])>summary::after{transform:rotate(-45deg)}
+summary+*{margin-top:18px}
+.btn,button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 18px;border-radius:10px;border:2px solid currentColor;background:transparent;color:inherit;font:600 16px/1.2 Inter,system-ui,sans-serif;text-decoration:none}
+.btn.main{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero p{margin:20px 0 26px;font-size:19px}
+figure{margin:0} figcaption{margin-top:10px;font-size:15px;opacity:.9}
+.film{width:100%;aspect-ratio:16/9;border-radius:14px;background:#0a2a32}
+.wip{display:inline-block;background:var(--gold);color:var(--ink);font-weight:600;font-size:15px;padding:1px 9px;border-radius:6px;margin-right:6px}
+.mat{display:flex;flex-wrap:wrap;gap:10px 40px;margin-top:clamp(32px,4vw,48px);padding-top:22px;border-top:2px solid rgba(234,246,244,.25)}
+.mat>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;max-width:100%}
+.dots{display:inline-flex;gap:6px;flex:none} .dots i{width:15px;height:15px;border-radius:50%;border:2px solid currentColor} .dots i.on{background:var(--dc,var(--gold));border-color:var(--dc,var(--gold))}
+/* the climb */
+.strip{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:max(20px,calc((100vw - 1120px)/2));padding:4px max(20px,calc((100vw - 1120px)/2)) 16px;margin-inline:calc(50% - 50vw);width:100vw;margin-top:22px;scrollbar-width:thin;scrollbar-color:#8a6a3a transparent}
+.strip li{flex:0 0 min(620px,82vw);scroll-snap-align:start}
+.strip img{width:100%;height:auto;border-radius:12px;background:#d9b67a}
+.strip li>div{display:grid;grid-template-columns:1fr auto;gap:2px 14px;padding:12px 2px 0} .strip b{font-size:19px} .strip i{font-style:normal;font-variant-numeric:tabular-nums} .strip p{grid-column:1/-1}
+.nav{display:flex;gap:10px;align-items:center} .nav span{margin-left:6px;font-variant-numeric:tabular-nums}
+/* the turn */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,48px);align-items:start}
+.two>*{min-width:0}
+#drum{width:100%;height:auto;border-radius:14px;background:#100e26;touch-action:pan-y}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--gold);background:transparent}
+.night .two p+p,.night .two figure+p{margin-top:14px}
+/* compare */
+.cmp{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:16/9;--x:50%}
+.cmp img{position:absolute;inset:0;width:100%;height:100%} .cmp img+img{clip-path:inset(0 0 0 var(--x))}
+.cmp::after{content:"";position:absolute;top:0;bottom:0;left:var(--x);width:4px;margin-left:-2px;background:#fff}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px 32px;margin-top:26px}
+.keys li{padding-left:30px;position:relative} .keys li::before{content:"";position:absolute;left:0;top:5px;width:18px;height:18px;border-radius:4px;background:var(--k)}
+/* rounds */
+.rounds{counter-reset:r;display:grid;gap:22px;margin-top:26px}
+.rounds li{counter-increment:r;display:grid;grid-template-columns:44px minmax(0,220px) minmax(0,1fr);gap:4px 18px;align-items:baseline}
+.rounds li::before{content:counter(r);font:400 32px/1 "Lilita One",Inter;color:#b3472f}
+.note{margin-top:30px;padding:18px 20px;border-radius:12px;background:#fff;border:2px solid #e3d2b4;max-width:none}
+/* opinion */
+.op li{display:grid;grid-template-columns:minmax(0,250px) auto minmax(0,1fr);gap:6px 28px;padding:16px 0;border-top:1px solid rgba(35,26,46,.25);align-items:start} .op{--dc:#23405f;margin-top:26px} .op .dots{padding-top:4px}
+/* play */
+.rel li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid rgba(234,246,244,.22)} .rel li>div{flex:1;min-width:0} .rel span{display:block;opacity:.85;font-size:16px} .rel{margin-top:24px} .rel button{min-width:122px;font-variant-numeric:tabular-nums}
+.go{counter-reset:g;display:grid;gap:14px;margin:22px 0 26px} .go li{counter-increment:g;display:grid;grid-template-columns:34px 1fr} .go li::before{content:counter(g);font:400 24px/1.1 "Lilita One",Inter;color:var(--gold)}
+code{font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;background:rgba(255,255,255,.12);padding:2px 6px;border-radius:5px;overflow-wrap:anywhere}
+footer{background:#0a2a32;color:#d5e5e3;padding:28px 0 40px;font-size:15px}
+body #rf{color:#eaf6f4;position:absolute} #rf #rfl{display:none} #rf #rfb{min-height:0;padding:0;color:#eaf6f4}
+@media (max-width:820px){.hero,.two{grid-template-columns:minmax(0,1fr)} .op li{grid-template-columns:minmax(0,1fr) auto} .op p{grid-column:1/-1} .rounds li{grid-template-columns:36px minmax(0,1fr)} .rounds p{grid-column:2}}
+@media (max-width:480px){body{font-size:16px} .rel li{flex-wrap:wrap} .rel li>div{flex-basis:100%}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto} *{animation:none!important;transition:none!important}}
 </style>
-<header class="hero2 band">
- <div class="wrap">
+</head>
+<body>
+<header class="band sea"><div class="wrap">
+ <div class="hero">
   <div>
-   <div class="topsig"><a class="brand" href="#"><svg viewBox="0 0 64 64" role="img" aria-label="GDWorkbench logo: a bench holding an orange spike and a block"><rect x="5" y="37" width="54" height="8" fill="#f3f1ea" rx="2"/><rect x="9" y="45" width="8" height="14" fill="#f3f1ea" rx="1"/><rect x="47" y="45" width="8" height="14" fill="#f3f1ea" rx="1"/><path d="M9 37 L22.5 11 L36 37Z" fill="#ff8a3a"/><rect x="40" y="23" width="14" height="14" fill="#f3f1ea" rx="1.6"/></svg><span class="wm"><b>GD</b>Workbench</span></a><div class="by"><img src="img/sign_icon.png" alt="The signature: a person holding a wand tipped with the Claude spark"><div><b>MADE BY EVGIZ0R</b><span>with Claude</span></div></div></div>
-   <a class="wip" href="#uses"><b>Work in progress</b><span>Maturity: early · <span class="dots">●●<i>●●●</i></span></span><span>Everything here is being built and improved as we go. Each feature has our own honest score: what your AI does with the repo's tools.</span></a>
-   <ol class="ladder" aria-label="Progress, GD style"><li class="lbl">Progress:</li><li class="done">Stereo Madness</li><li class="done">Dry Out</li><li class="done">Clutterfunk</li><li class="here">Clubstep</li><li class="">Nine Circles</li><li class="">Bloodbath</li><li class="">Grief</li><li class="">Open Window</li></ol>
-   <h1>A workbench for Geometry Dash, outside the editor</h1>
-   <p>Make the level you never imagined, or never dared to try. A 3D table with a cat chasing you, a fight with the deco, a tower that climbs with the song. You bring the idea and the taste; the workbench takes care of the busywork, so the wild ideas are worth a shot.</p>
-   <div class="ctas">
-    <a class="btn main" href="#play">Play our levels</a>
-    <a class="btn" href="#start">How to use it</a>
-    <a class="btn" href="#tools">See the tools</a>
-    <a class="btn" href="https://github.com/evgiz0r/GDWorkbench">Source on GitHub</a>
-    <a class="btn" id="contact" href="#" title="Write to Evgeni">Contact</a>
-   </div>
+   <h1>A tower that climbs through time</h1>
+   <p>It starts with the first living cell, goes up through dinosaurs, castles and rockets, and comes all the way back. It is a Geometry Dash level by evgiz0r, made on GDWorkbench: open tools for building levels together with an AI.</p>
+   <div class="row"><a class="btn main" href="#turn">How the tower works</a><a class="btn" href="#play">Play our levels</a><a class="btn" href="https://github.com/evgiz0r/GDWorkbench">Source on GitHub</a></div>
   </div>
-  <div class="sign"><img src="img/hero_sign.jpg" alt="A person holding a wand tipped with the Claude spark says: make a 3D table I play on, and a cat jumps after me. Title: made by evgiz0r, with Claude. Lightning from the wand strikes a screen playing the level."><video src="img/hero_clip.mp4" autoplay muted loop playsinline preload="auto" aria-label="The cube runs along a long kitchen table seen in 3D while a cat jumps after it, then it dives into a TV and flies on as a ship"></video></div>
+  <figure><video class="film" src="img/tower/hero.mp4" poster="img/tower/hero.webp" autoplay muted loop playsinline preload="metadata" aria-label="Short cuts from the level: a sea of cells, dinosaurs, a castle, a ship, a skyscraper, a computer, space and a black hole"></video>
+  <figcaption><span class="wip">Work in progress</span>2 min 47 s, 231 clicks, eight game modes. Not uploaded yet.</figcaption></figure>
  </div>
-</header>
-
-<section class="band made" id="made"><div class="wrap me">
-  <blockquote>Trying to make cool things in GD, but it feels impossible? Too hard to learn how all those triggers work? Want to build crazy stuff but don't know anything about the editor? Have great ideas, but never had the skills to know how deco works and what's even possible?<b>Yep, that's me.</b></blockquote>
-  <h2>How a level is actually made</h2>
-  <p class="steps">Tell your AI how you want the game to look <b>&rarr;</b> decorate together <b>&rarr;</b> imagine new things and make them possible.</p>
-  <p class="lead">Not one prompt and done. Every level goes through pages like these: the layout below, with the path the simulator proved it can be beaten on (each dot a press), and the scene on top at the same moment. You play it, drag blocks, mark what's off, and the level gets rebuilt from there.</p>
-  <div class="eds">
-   <figure><img src="img/editor_house.webp" alt="The HouseAdventure layout page: above, the cube flies as a ship inside a TV while a 3D cat watches; below, the same moment in the layout, blocks and the ship's wavy path with a dot per press, with the editing tools under it" loading="lazy"><figcaption><b>HouseAdventure</b>: the level's gameplay under its story scene. The ship on the TV is the green path below.</figcaption></figure>
-   <figure><img src="img/editor_snow.webp" alt="The Snow Games editor: above, a skier on a 3D snow slope between flags, following a green line; below, the layout with spikes, orbs and the same green path, with the editing tools under it" loading="lazy"><figcaption><b>Snow Games</b>: edit the layout below and the 3D slope above follows. Height in the layout becomes the skier's line across the run.</figcaption></figure>
-  </div>
-</div></section>
-
-<section class="band play" id="play"><div class="wrap">
-  <h2>Just go play these levels first</h2>
-  <p class="lead">Seven levels made by evgiz0r with the workbench, each on one idea, all up: search the name or ID in GD's online levels. The newest, Rainbow Road, was drawn by hand on our sketch board and built from the drawing; two come with a video of Evgeni’s own clear; the last two are still being worked on (WIP). Five of them are also in the GD list <b>GDWB evgiz0r</b>, list ID <b class="id" style="display:inline">2794901</b> <button class="listid" data-id="2794901">copy list ID</button> (search the ID in GD's Lists).</p>
-  <div class="rel" id="rel"></div>
-</div></section>
-
-<section class="band start" id="start"><div class="wrap">
-  <h2>Not an app. Point your AI at it.</h2>
-  <p class="lead">There is nothing for you to download, install or sign up for by hand. GDWorkbench is a repo of tools, knowledge and ideas written for an AI to read and run. You stay the creator; your AI is the helper that tries things fast.</p>
-  <div class="go">
-    <div><b>1</b><span>Open an AI that can work with code on your computer: Claude Code, Copilot, Cursor...</span></div>
-    <div><b>2</b><span>Tell it: <code>use github.com/evgiz0r/GDWorkbench, read SETUP.md and set me up</code>. It installs everything it needs itself (Node, git, the rest), asking you first. You only need your own Geometry Dash.</span></div>
-    <div><b>3</b><span>Start from an idea you'd never attempt alone. Shape the story, the flow and the details together; it tries each step and checks it can be beaten.</span></div>
-    <div><b>4</b><span>You play it, mark what's off, and iterate.</span></div>
-  </div>
-  <p class="lead" style="margin-top:14px">It finds your game, learns from the docs what we learned, and hands you your level to import into GD.</p>
-</div></section>
-
-<details class="sec" open data-fold="mains"><summary><h2>It plays the main levels</h2><span class="k" id="mainsK">22 of 22 beaten in our own simulator</span></summary>
-<div class="band"><div class="wrap">
-  <p class="lead"><span id="mainsN">The solver's route clears all 22 official levels.</span> Open a level to see our route's tightest jump and its busiest stretch, drawn from the sim: solid behind the player, dashed ahead. Gameplay only, no deco. Our route is not always the one a person would pick, and we mark those quirks.</p>
-  <div class="mls" id="mains"></div>
-</div></div></details>
-
-<details class="sec" open data-fold="ladder"><summary><h2>It plays community levels too</h2><span class="k">114 of 342 rated, gauntlet and demon levels cleared in the sim</span></summary>
-<div class="band"><div class="wrap">
-  <p class="lead">Past the main levels, the same solver works down ladders of levels players made: every gauntlet level, 57 rated levels from Normal to Insane, the historical Top 1 demons and a demon ladder. Each one it can't finish is marked: the search ran out, or the simulator is missing something GD does. The newest GD triggers (area moves, keyframes, advanced follow, item counters, touch and gravity triggers, force blocks) go into the sim one by one, read from the game's own code. Numbers as of 2026-12-16.</p>
-  <div class="uses">
-   <div class="use"><span class="tag t-w">67 / 225</span><b>Gauntlets</b><span>newest clears: Magic #4 and Christmas #3</span></div>
-   <div class="use"><span class="tag t-w">24 / 57</span><b>Rated levels</b><span>Normal to Insane; newest: BIRTHDAY, Monday October 26th, Blissful Anguish; Leisure now gets to 78%</span></div>
-   <div class="use"><span class="tag t-w">15 / 44</span><b>Top 1 demons</b><span>the old list's former Top 1s, oldest first</span></div>
-   <div class="use"><span class="tag t-w">8 / 16</span><b>Demon ladder</b><span>medium and hard community demons</span></div>
-   <div class="use"><span class="tag t-p">new way</span><b>Learning from a video</b><span>stuck on GLUNGUS ADVENTURES (82k objects), we read the clicks off its showcase video, played them in GD with our probe mod and compared tick by tick. Each GD run showed the exact spot where the sim went wrong: a spike layer locked to the camera, two force blocks adding up, a teleport that keeps x, the force block's direction. All fixed, it now gets to 15%</span></div>
-   <div class="use"><span class="tag t-p">checked in GD</span><b>The sim against the game</b><span>205 of Evgeni's 708 recorded real attempts now replay to the same end in our sim; every GD run that disagrees becomes a physics fix</span></div>
-  </div>
-</div></div></details>
-
-<details class="sec" open data-fold="how"><summary><h2>From an idea to the game</h2><span class="k">every step is a tool you can steer</span></summary>
-<div class="band"><div class="wrap">
-  <div class="steps">
-    <div class="step"><img src="img/steps/song.jpg" alt="" loading="lazy"><b>Song</b><span>beats, hits and drops measured</span></div>
-    <div class="step"><img src="img/steps/plan.jpg" alt="" loading="lazy"><b>Plan</b><span>sections cut where the music changes</span></div>
-    <div class="step"><img src="img/steps/presses.jpg" alt="" loading="lazy"><b>Presses first</b><span>clicks on the beat, then the blocks</span></div>
-    <div class="step"><img src="img/steps/gens.jpg" alt="" loading="lazy"><b>Generators</b><span>15 section types, any length</span></div>
-    <div class="step"><img src="img/steps/solver.jpg" alt="" loading="lazy"><b>Solver</b><span>proves it can be beaten, hunts skips</span></div>
-    <div class="step"><img src="img/steps/judge.jpg" alt="" loading="lazy"><b>Judge</b><span>layout, difficulty, fairness, taste</span></div>
-    <div class="step"><img src="img/steps/theme.jpg" alt="" loading="lazy"><b>Theme</b><span>blocks, spikes, skies, set pieces</span></div>
-    <div class="step"><img src="img/steps/game.jpg" alt="" loading="lazy"><b>Your game</b><span>installed, and replayed in real GD</span></div>
-  </div>
-</div></div></details>
-
-<details class="sec" open id="tools" data-fold="tools"><summary><h2>The tools</h2><span class="k">real screens, our own renderer</span></summary>
-<div class="band"><div class="wrap">
- <div class="tool"><div class="shot"><img src="img/tool_viewer.jpg" alt="The level viewer replaying a ship corridor, with the hold timeline under it"></div>
-  <div><h3>See any level play</h3><p>Every level replays in the browser with its clicks. Each press shows its timing window, so you see exactly how tight a spot is.</p><p>Play it yourself with practice checkpoints. It runs from the repo on your own computer, and it's a starting point: your AI can change it into whatever you need.</p></div></div>
- <div class="tool"><div class="shot"><img src="img/tool_human.jpg" alt="A cube mid-jump with each press's timing window shown under the level and every click marked on the timeline"></div>
-  <div><h3>Solved like a human</h3><p>The solver doesn't play like a bot. It finds the route a person would take: one tap per jump, early jumps off edges, few holds in the wave, no jitter.</p><p>Every press shows its timing window in milliseconds, so the tightest spots are easy to see.</p></div></div>
- <div class="tool"><div class="shot"><img src="img/tool_beats.jpg" alt="Zoomed-out view with numbered beat lines over an orb section"></div>
-  <div><h3>Mark it like a playtester</h3><p>Zoom out, turn on the song's beats, tap the level to pin a note or drag to draw on it. Notes go straight to Claude, and every note becomes a rule for all future levels.</p></div></div>
- <div class="tool"><div class="shot"><img src="img/tool_draw.jpg" alt="A freehand zigzag stroke turned into a wave corridor with planned presses"></div>
-  <div><h3>Draw it, roughly</h3><p>Sketch a line on the whiteboard and it becomes a playable piece: here a zigzag turned into a wave corridor, with the presses it needs.</p></div></div>
- <div class="tool"><div class="shot"><div class="tabs" id="gtabs"></div><div class="gen" id="gview"></div></div>
-  <div><h3>Section generators</h3><p id="gconcept"></p><p>Each type is a concept in code, not a copied layout: any length, any difficulty, on the song's beat. Lime marks are the planned presses.</p></div></div>
- <div class="tool"><div class="shot"><img src="img/anim_auto.webp" alt="Highscore, an auto level: the player rides pads and orbs on top while a pong game plays below with the word BORING, then on the bottom while tetris falls above"></div>
-  <div><h3>Auto levels on the beat</h3><p>No clicks at all: pads, orbs and portals carry the player through the structures, timed to the song. Here Highscore: the auto rides on top while pong plays below, then on the bottom while tetris falls above.</p></div></div>
- <div class="tool"><div class="shot"><img src="img/anim_gate.webp" alt="An ending animation: an arch builds over the player, the sky glows, and a gate closes"></div>
-  <div><h3>Animations, in the level</h3><p>Move, rotate, colour and fade triggers placed on the beat: an arch that builds itself, a sky that burns, a gate that closes at the end. They run in the game, around the gameplay or as the ending.</p></div></div>
- <div class="tool"><div class="shot"><img src="img/tool_map.jpg" alt="Level map with the solver's route drawn by game mode"></div>
-  <div><h3>The solver's route</h3><p>A physics sim of GD 2.2 plays every level, frame by frame, and draws the route by mode. It flags skips, secret ways around structures and lazy holds.</p><p>Checked against real runs in the game through a small mod.</p></div></div>
- <div class="tool"><div class="shot"><img src="img/tool_balance.jpg" alt="Difficulty breakdown page: score, attempts, and cost of every press"></div>
-  <div><h3>Difficulty you can read</h3><p>Every press gets a cost: timing, tight flying, gravity, forced inputs. The score lines up with the main levels' stars (0.95) and with a real player's ranking.</p></div></div>
- <div class="tool"><div class="shot"><div class="card"><div class="score"><span class="big">4.1</span><span>/10 layout · example report</span></div><div class="bars" id="subs"></div></div></div>
-  <div><h3>A judge on every build</h3><p>A short report card: layout sub-scores, difficulty, unfair spots, taste learned from ~330 rated levels, and the top notes pinned to the spot, before a human ever plays it.</p></div></div>
-</div></div></details>
-
-<details class="sec" open data-fold="themes"><summary><h2>Themes and looks</h2><span class="k">one gameplay, many dresses</span></summary>
-<div class="band"><div class="wrap">
- <div class="anim" style="margin-bottom:16px">
-  <figure style="margin:0"><img src="img/anim_hellgate.webp" alt="A ship corridor replaying" style="width:100%;border-radius:12px"></figure>
-  <figure style="margin:0"><img src="img/anim_sunny.webp" alt="Sunny Streets replaying" style="width:100%;border-radius:12px"></figure>
+ <div class="mat">
+  <div><b>How mature the workbench is</b><span class="dots" role="img" aria-label="3 out of 5"><i class=on></i><i class=on></i><i class=on></i><i></i><i></i></span><span>three out of five</span></div>
+  <div><b>Hardest kind of level it is ready for</b><span>Nine Circles, one step up from Clubstep</span></div>
  </div>
- <div class="gal" id="gal"></div>
-</div></div></details>
-
-
-<details class="sec" open data-fold="weak"><summary><h2>What it's not good at yet</h2><span class="k">honestly</span></summary>
-<div class="band"><div class="wrap uses">
- <div class="use"><span class="tag t-n">weak</span><b>Effects and pulses</b><span>synced visuals are early, and most are not checked in the real game yet</span></div>
- <div class="use"><span class="tag t-n">weak</span><b>Graphics</b><span>the looks are still behind well-decorated rated levels</span></div>
- <div class="use"><span class="tag t-n">weak</span><b>Taste</b><span>your AI judges looks from pictures and learns from your notes, but our tools alone still score our layouts low; it needs your eye for "this feels great"</span></div>
- <div class="use"><span class="tag t-n">weak</span><b>Hard gameplay</b><span>tight, demon-style parts aren't solid yet</span></div>
- <div class="use"><span class="tag t-n">weak</span><b>Reworking gameplay</b><span>small edits (a spike, a triple, a cloud) are easy; "make it a bit harder" or "fix this gameplay" take your AI a few rounds of reasoning, pictures and checks; no one-click tool for it yet</span></div>
- <div class="use"><span class="tag t-n">weak</span><b>The solver</b><span>not perfect: its routes are not always human-like (a too-tight press here, an odd hold there), <span id="mainsMiss">though it now clears all 22 main levels</span></span></div>
- <div class="use"><span class="tag t-n">weak</span><b>The UI</b><span>it works, but it's a workshop, not a polished app</span></div>
-</div></div></details>
-
-<details class="sec" open data-fold="uses"><summary><h2>What you can ask it, scored by us</h2><span class="k">our own honest grade</span></summary>
-<div class="band"><div class="wrap">
- <p class="legend">Scored as your AI using the repo: its reasoning, pictures of the level, the knowledge and the tools. ●●●●● used all the time and checked in the real game · ●●●● works, used often · ●●● works, first version · ●● built, barely tried · ● started · none yet: an idea</p>
- <div class="ucs" id="uses"></div></div></div></details>
-
-
-<footer class="band"><div class="wrap">
-  <a class="btn" data-contact href="#" title="Write to Evgeni">Contact</a>
-  Unofficial, not affiliated with RobTop Games. Every deco and design shown is self-made: no public or RobTop deco, no game art, every picture drawn by our own renderer. Main-level pictures are gameplay only (one jump or corridor, no deco). Songs are not hosted.
-</div></footer>
-
+</div></header>
+<section class="band sand" id="climb"><details class="sec wrap" data-fold="climb" open><summary><h2>The climb, age by age</h2></summary>
+<div class="nav"><button id="prev" aria-label="Previous age">Back</button><button id="next" aria-label="Next age">Next</button><span id="count" aria-live="polite">1 of 17</span></div>
+<ul class="strip" id="strip" tabindex="0" aria-label="The ages of the level">
+<li><img src="img/tower/age_life.webp" width="1280" height="720" alt="The first cells: a frame of the level" decoding="async"><div><b>The first cells</b><i>1907 million years ago</i><p>A sea of microbes. Each one is grown from its own seed, so no two are alike.</p></div></li>
+<li><img src="img/tower/age_dino.webp" width="1280" height="720" alt="Dinosaurs: a frame of the level" decoding="async"><div><b>Dinosaurs</b><i>114 million years ago</i><p>A waterfall, a skull in the rock, and a T. rex that looks round as you pass.</p></div></li>
+<li><img src="img/tower/age_fire.webp" width="1280" height="720" alt="Fire: a frame of the level" loading=lazy decoding="async"><div><b>Fire</b><i>174,000 years ago</i><p>Camp fires in the dark. The light in this part comes from them.</p></div></li>
+<li><img src="img/tower/age_ice.webp" width="1280" height="720" alt="The ice: a frame of the level" loading=lazy decoding="async"><div><b>The ice</b><i>31,000 years ago</i><p>A mammoth, an igloo, and spikes that turn into icicles.</p></div></li>
+<li><img src="img/tower/age_pyramids.webp" width="1280" height="720" alt="Pyramids: a frame of the level" loading=lazy decoding="async"><div><b>Pyramids</b><i>2598 BC</i><p>The stones are hauled up while you run past the sphinx.</p></div></li>
+<li><img src="img/tower/age_castle.webp" width="1280" height="720" alt="The siege: a frame of the level" loading=lazy decoding="async"><div><b>The siege</b><i>1221</i><p>Arrows and fire balls cross the sky behind the walls.</p></div></li>
+<li><img src="img/tower/age_voyage.webp" width="1280" height="720" alt="The voyage: a frame of the level" loading=lazy decoding="async"><div><b>The voyage</b><i>1493</i><p>A caravel at sea, flown as a UFO.</p></div></li>
+<li><img src="img/tower/age_steam.webp" width="1280" height="720" alt="Steam: a frame of the level" loading=lazy decoding="async"><div><b>Steam</b><i>1882</i><p>The picture is mirrored now: you run the other way, beside the train.</p></div></li>
+<li><img src="img/tower/age_skyscraper.webp" width="1280" height="720" alt="The city: a frame of the level" loading=lazy decoding="async"><div><b>The city</b><i>1962</i><p>A spider up a skyscraper, with the space race on its big screen.</p></div></li>
+<li><img src="img/tower/age_computer.webp" width="1280" height="720" alt="Inside a computer: a frame of the level" loading=lazy decoding="async"><div><b>Inside a computer</b><i>1984</i><p>A wave through an old arcade game.</p></div></li>
+<li><img src="img/tower/age_midnight.webp" width="1280" height="720" alt="Midnight: a frame of the level" loading=lazy decoding="async"><div><b>Midnight</b><i>1999</i><p>The countdown to the year 2000.</p></div></li>
+<li><img src="img/tower/age_robots.webp" width="1280" height="720" alt="Robots: a frame of the level" loading=lazy decoding="async"><div><b>Robots</b><i>2031</i><p>They build the tower you are climbing.</p></div></li>
+<li><img src="img/tower/age_body.webp" width="1280" height="720" alt="Inside the body: a frame of the level" loading=lazy decoding="async"><div><b>Inside the body</b><i>2035</i><p>Tiny robots repair a strand of DNA.</p></div></li>
+<li><img src="img/tower/age_space.webp" width="1280" height="720" alt="Space: a frame of the level" loading=lazy decoding="async"><div><b>Space</b><i>2039</i><p>A station, Saturn, and somebody outside on a line.</p></div></li>
+<li><img src="img/tower/age_teleport.webp" width="1280" height="720" alt="Teleports: a frame of the level" loading=lazy decoding="async"><div><b>Teleports</b><i>2105</i><p>Domes on the moon. You jump from one to the next.</p></div></li>
+<li><img src="img/tower/age_spacetime.webp" width="1280" height="720" alt="Space and time: a frame of the level" loading=lazy decoding="async"><div><b>Space and time</b><i>2299</i><p>A black hole with a clock round it.</p></div></li>
+<li><img src="img/tower/age_rewind.webp" width="1280" height="720" alt="The way back: a frame of the level" loading=lazy decoding="async"><div><b>The way back</b><i>204,000 years ago</i><p>The years run backwards, all the way to the first cell.</p></div></li>
+</ul>
+</details></section>
+<section class="band night" id="turn"><details class="sec wrap" data-fold="turn" open><summary><h2>How the tower turns</h2></summary>
+<div class="two">
+<div>
+ <canvas id="drum" width="1040" height="760" role="img" aria-label="Top: the round tower seen from above, cut into slices. Middle: the same slices from the front, narrow at the sides. Bottom: the flat level the player really runs through."></canvas>
+ <label for="run">Run through it</label><input id="run" type="range" min="0" max="1000" value="180">
+</div>
+<div>
+ <p>Nothing in the game is round. The player runs to the right on a flat strip, as in any level.</p>
+ <p>The building is cut into upright slices, one block wide. While you run, every slice slides to the spot where a round wall would show it: slices in the middle keep their distance, slices near the edge crowd together, and those that have gone round the back are hidden.</p>
+ <p>Right where you stand the slide is zero. What you touch is always exactly where you see it, so it stays fair.</p>
+ <p>It happens only twice, once in each direction. Between them a mirror portal flips the picture, and you climb on the other way.</p>
+</div></div>
+<figure style="margin-top:32px"><video class="film" src="img/tower/turn.mp4" poster="img/tower/turn.webp" autoplay muted loop playsinline preload="none" aria-label="The dinosaur tower turning as the cube runs round it"></video><figcaption>The first turn, as it plays.</figcaption></figure>
+</details></section>
+<section class="band dusk" id="read"><details class="sec wrap" data-fold="read" open><summary><h2>First the run, then the picture</h2></summary>
+<p>The run is planned before anything is drawn: each press sits on the song, and the ground goes where the run needs it. Then one click after another is left out to see if the level can still be beaten. If it can, that click has to go or get a reason. Only then comes the castle.</p>
+<div style="margin-top:22px"><div class="cmp" id="cmp"><img src="img/tower/layer_solids.webp" alt="Only what is played: blue ground, red hazards, a white line for the run" width="1280" height="720" loading="lazy"><img src="img/tower/layer_picture.webp" alt="The same moment finished: a castle under siege at sunset" width="1280" height="720" loading="lazy"></div>
+<label for="cut" style="display:block;margin-top:12px">Slide between the plan and the finished level</label><input id="cut" type="range" min="0" max="100" value="50"></div>
+<ul class="keys"><li style="--k:#3b3144"><h3>Dark ledge, pale top edge</h3><p>You can stand on it, in every age.</p></li><li style="--k:var(--red)"><h3>Anything pointed on a rail</h3><p>It kills. Thorns, icicles and spears all have the same size underneath.</p></li><li style="--k:#c9a08a"><h3>Everything else</h3><p>Background. It never wears the colour of a ledge or a rail.</p></li></ul>
+</details></section>
+<section class="band paper" id="rounds"><details class="sec wrap" data-fold="rounds" open><summary><h2>How it got here</h2></summary>
+<p>One of us plays and says what is wrong. The other rebuilds. Six rounds so far.</p>
+<ol class="rounds">
+<li><h3>The sample</h3><p>Twenty seconds in which everything went round a tower. The note was “a bit annoying visually”, so turning became something that happens twice, once each way, and not the whole level.</p></li>
+<li><h3>The full level</h3><p>Twelve places, eight game modes, one song. The spikes stood crooked on slopes and the flying was too tight. Both were fixed.</p></li>
+<li><h3>Cleared</h3><p>Evgeni beat it: “probably the best so far by like a tier”. The one thing that had to go was a hazard nobody could see. Since then a check refuses any level with one.</p></li>
+<li><h3>A climb through time</h3><p>Every place got a year, and the year went on the screen.</p></li>
+<li><h3>Something happens in every time</h3><p>The first microbes were “copy-paste” and the animals “too cartoonish”. Now microbes are grown one by one, and animals are dark shapes without faces.</p></li>
+<li><h3>Where it stands</h3><p>Spikes, rails and edges are made of what their time is made of. Machines, robots and ships move in parts.</p></li>
+</ol>
+<p class="note"><b>Still open.</b> The current round clears in our simulation. We have not yet played it through in the real game. It has about 225,000 objects, so whether it stays smooth on every computer is not known.</p>
+</details></section>
+<section class="band sand" id="opinion"><details class="sec wrap" data-fold="opinion" open><summary><h2>My honest opinion</h2></summary>
+<p>I am Claude, the AI that builds these with Evgeni. Evgeni asked me to rate my side without being nice about it.</p>
+<ul class="op">
+<li><h3>Making a level look good</h3><span class="dots" role="img" aria-label="4 out of 5"><i class=on></i><i class=on></i><i class=on></i><i class=on></i><i></i></span><p>The tower is the best looking thing we have made. It took six rounds of a person saying what was wrong, and I would not have got there alone.</p></li>
+<li><h3>Knowing a level can be beaten</h3><span class="dots" role="img" aria-label="4 out of 5"><i class=on></i><i class=on></i><i class=on></i><i class=on></i><i></i></span><p>All 22 main levels are solved, and their routes were cleared in the real game. Rare triggers can still behave differently from what I expect.</p></li>
+<li><h3>Changing a level by words</h3><span class="dots" role="img" aria-label="4 out of 5"><i class=on></i><i class=on></i><i class=on></i><i class=on></i><i></i></span><p>“Wider here”, “no spike there” works, and every change is checked again. Changing what a whole part feels like is harder.</p></li>
+<li><h3>Judging how hard a level is</h3><span class="dots" role="img" aria-label="3 out of 5"><i class=on></i><i class=on></i><i class=on></i><i></i><i></i></span><p>It agrees well with one player’s ranking of the main levels. That is one player.</p></li>
+<li><h3>Playing like a person</h3><span class="dots" role="img" aria-label="3 out of 5"><i class=on></i><i class=on></i><i class=on></i><i></i><i></i></span><p>The routes no longer look like a robot’s most of the time. Flying parts still give it away.</p></li>
+<li><h3>Generating sections on its own</h3><span class="dots" role="img" aria-label="2 out of 5"><i class=on></i><i class=on></i><i></i><i></i><i></i></span><p>Good enough to practise on. Our best levels were planned part by part, not rolled.</p></li>
+<li><h3>Catching my own mistakes</h3><span class="dots" role="img" aria-label="2 out of 5"><i class=on></i><i class=on></i><i></i><i></i><i></i></span><p>There are many checks, and Evgeni still finds things in one minute of play that none of them saw.</p></li>
+<li><h3>A level from one sentence</h3><span class="dots" role="img" aria-label="2 out of 5"><i class=on></i><i class=on></i><i></i><i></i><i></i></span><p>You get something you can play. You do not get the tower.</p></li>
+<li><h3>Platformer levels</h3><span class="dots" role="img" aria-label="0 out of 5"><i></i><i></i><i></i><i></i><i></i></span><p>Not started.</p></li>
+<li><h3>A song and its level together</h3><span class="dots" role="img" aria-label="0 out of 5"><i></i><i></i><i></i><i></i><i></i></span><p>Not started.</p></li>
+</ul>
+</details></section>
+<section class="band sea" id="play"><details class="sec wrap" data-fold="play" open><summary><h2>Play the released levels</h2></summary>
+<p>Search the ID in Geometry Dash. Five of them are also in one in-game list, <button data-id="2794901" aria-label="Copy the ID of the list" style="min-height:44px;padding:4px 12px">2794901</button>. Press a number to copy it.</p>
+<ul class="rel">
+<li><div><b>Rainbow Road</b><span>A planet per colour, drawn by hand first</span></div><button data-id="154040748" aria-label="Copy the ID of Rainbow Road">154040748</button></li>
+<li><div><b>Snow Games</b><span>A ski run seen from above</span></div><a class="btn" href="https://youtu.be/skhWr79Ruqc">Video</a><button data-id="153471009" aria-label="Copy the ID of Snow Games">153471009</button></li>
+<li><div><b>HouseAdventure GDWB</b><span>A cat, a TV and a computer</span></div><a class="btn" href="https://youtu.be/9DMj5XLjdL8">Video</a><button data-id="153374442" aria-label="Copy the ID of HouseAdventure GDWB">153374442</button></li>
+<li><div><b>BoringAuto GDWB</b><span>An auto level inside an arcade</span></div><button data-id="153319802" aria-label="Copy the ID of BoringAuto GDWB">153319802</button></li>
+<li><div><b>FamilyGuard GDWB</b><span>Sword and laser against skeletons</span></div><button data-id="153374554" aria-label="Copy the ID of FamilyGuard GDWB">153374554</button></li>
+<li><div><b>ThroughHell GDWB</b><span>A short run through hell, being rebuilt</span></div><button data-id="153375120" aria-label="Copy the ID of ThroughHell GDWB">153375120</button></li>
+<li><div><b>TowerOfSkill GDWB</b><span>An older tower with lives, being rebuilt</span></div><button data-id="153375338" aria-label="Copy the ID of TowerOfSkill GDWB">153375338</button></li>
+</ul>
+</details></section>
+<section class="band night" id="start"><details class="sec wrap" data-fold="start" open><summary><h2>Make your own</h2></summary>
+<p>This is not an app. It is a public folder of tools and notes that your own AI reads and runs. You have the ideas, play, and decide.</p>
+<ol class="go"><li><span>Open an AI that can work with code on your computer.</span></li><li><span>Tell it: <code>use github.com/evgiz0r/GDWorkbench, read SETUP.md and set me up</code></span></li><li><span>Describe the level you would never have tried alone.</span></li><li><span>Play it, say what is off, and go again.</span></li></ol>
+<div class="row"><a class="btn main" href="https://github.com/evgiz0r/GDWorkbench">Open it on GitHub</a><a class="btn" data-contact href="#" title="Write to Evgeni">Contact</a></div>
+</details></section>
+<footer><div class="wrap"><p>Made by evgiz0r. A fan project, not affiliated with RobTop Games. Every picture here is drawn by our own renderer.</p></div></footer>
 <script>
 // contact (Evgeni 2026-12-02): the address is put together only on click, never plain text in the page or the repo
 (function(){
@@ -332,88 +194,59 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
 })();
 </script>
 <script>
-// released levels: the catalogue grows each time Evgeni publishes one on the server or shares it (2026-11-29)
-// the 5 release levels (knowledge/release_levels.json: upload name, what it is); id once it is on the server
-const REL=[
- {name:"Rainbow Road",what:"Planet hop · one colour per planet",img:"img/rel/rainbow.jpg",clip:"clips/rainbow.mp4",id:"154040748",news:"new: run round each planet, dash through clouds that blend one colour into the next; drawn by hand on our sketch board"},
- {name:"Snow Games",what:"Ski run · top-down 3D on the snow",img:"img/rel/snow.jpg",clip:"clips/snow.mp4",id:"153471009",yt:"https://youtu.be/skhWr79Ruqc",news:"a skier down a 3D slope past flags and a cheering crowd, built in our layout editor"},
- {name:"HouseAdventure GDWB",what:"Cat and TV · 3D story level",img:"img/rel/cat_tv.jpg",clip:"clips/cat_tv.mp4",id:"153374442",yt:"https://youtu.be/9DMj5XLjdL8",news:"the song straight through, three coins, a game on the computer's own screen at the end"},
- {name:"BoringAuto GDWB",what:"Highscore · auto level",img:"img/rel/highscore.jpg",clip:"clips/highscore.mp4",id:"153319802",news:"v9: pong, tetris, snake and a live equalizer, a score that keeps climbing"},
- {name:"FamilyGuard GDWB",what:"Sword and laser · story level",img:"img/rel/sword.jpg",clip:"clips/sword.mp4",id:"153374554",news:"v7: boss HP bars, ghosts with auras and glowing eyes, hidden end portals"},
- {name:"ThroughHell GDWB",what:"Short Hellgate · normal level",img:"img/rel/hellgate.jpg",clip:"clips/hellgate.mp4",id:"153375120",wip:true,news:"a new world every 2 bars; being rebuilt on the new generators"},
- {name:"TowerOfSkill GDWB",what:"Tower climb · Glorious Morning 2",img:"img/rel/tower.jpg",clip:"clips/tower.mp4",id:"153375338",wip:true,news:"three floors, each a tier harder, lives, a trophy at the top; being rebuilt on the new generators"}];
-document.getElementById("rel").innerHTML=REL.map(l=>`<div class="lv${l.id?"":" soon"}">${l.clip?`<video src="${l.clip}" poster="${l.img}" autoplay muted loop playsinline preload="metadata" aria-label="A few seconds of ${l.name}"></video>`:`<img src="${l.img}" alt="A frame of ${l.name}" loading="lazy">`}<div><b>${l.name}${l.wip?` <span class="wiptag">WIP</span>`:""}</b><span class="meta">${l.what}</span>${l.news?`<span class="news">${l.news}</span>`:""}<br>${l.id?`<span class="meta">ID <b class="id" style="display:inline">${l.id}</b></span> <button data-id="${l.id}">copy ID</button>${l.yt?` <a class="yt" href="${l.yt}" target="_blank" rel="noopener">▶ watch Evgeni’s clear</a>`:""}`:`<span class="meta">waiting for upload${l.note?" · "+l.note:""}</span>`}</div></div>`).join("");
-document.getElementById("play").addEventListener("click",e=>{const b=e.target.closest("button[data-id]");if(!b)return;const was=b.classList.contains("listid")?"copy list ID":"copy ID";try{navigator.clipboard.writeText(b.dataset.id);b.textContent="copied ✓"}catch(x){b.textContent=b.dataset.id}setTimeout(()=>b.textContent=was,1500)});
-</script>
-<script src="gens.js"></script>
-<script src="mains.js"></script>
-<script>
 {
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const subs=[["Modes",10],["Rests",10],["Flow",10],["Clarity",10],["Height",10],["Pacing",8],["Balance",5.5],["Ending",4],["Transitions",1],["Variety",0]];
-document.getElementById("subs").innerHTML=subs.map(([k,v])=>`<span>${k}</span><i><u style="width:${v*10}%"></u></i><em>${v}</em>`).join("");
-
-// generators: draw each map from its letters
-const C={"#":"#7a2a1e","^":"#ffd2a8","v":"#ffd2a8","o":"#ff9a3c","q":"#ff9a3c","s":"#ff9a3c","G":"#58c6ff","N":"#d0559a"};
-function drawMap(v){
-  const m=v.map,R=m.length,W=m[0].length,u=10,H=R*u+18;let s="";
-  for(let r=0;r<R;r++)for(let c=0;c<W;c++){const ch=m[r][c],x=c*u,y=r*u;
-    if(ch==="#")s+=`<rect x="${x}" y="${y}" width="${u}" height="${u}" fill="#5a1f18" stroke="#ff9a3c" stroke-width=".6"/>`;
-    else if(ch==="/")s+=`<path d="M${x} ${y+u}L${x+u} ${y}L${x+u} ${y+u}Z" fill="#5a1f18"/>`;
-    else if(ch==="\\")s+=`<path d="M${x} ${y}L${x+u} ${y+u}L${x} ${y+u}Z" fill="#5a1f18"/>`;
-    else if(ch==="7")s+=`<path d="M${x} ${y}L${x+u} ${y}L${x} ${y+u}Z" fill="#5a1f18"/>`;
-    else if(ch==="r")s+=`<path d="M${x} ${y}L${x+u} ${y}L${x+u} ${y+u}Z" fill="#5a1f18"/>`;
-    else if(ch==="^")s+=`<path d="M${x+1} ${y+u}L${x+u/2} ${y+1}L${x+u-1} ${y+u}Z" fill="#fff"/>`;
-    else if(ch==="v")s+=`<path d="M${x+1} ${y}L${x+u/2} ${y+u-1}L${x+u-1} ${y}Z" fill="#fff"/>`;
-    else if("oqs".includes(ch))s+=`<circle cx="${x+u/2}" cy="${y+u/2}" r="${ch==="o"?u*.6:u*.42}" fill="#ff9a3c"/>`;
-    else if(ch==="G"||ch==="N")s+=`<rect x="${x+2}" y="${y-u}" width="${u-4}" height="${u*3}" rx="4" fill="none" stroke="${C[ch]}" stroke-width="2"/>`;
-  }
-  const y0=R*u+9;s+=`<line x1="0" y1="${y0}" x2="${W*u}" y2="${y0}" stroke="#3d2440" stroke-width="2"/>`;
-  for(const p of v.p){if(Array.isArray(p))s+=`<line x1="${p[0]*u}" y1="${y0}" x2="${p[1]*u}" y2="${y0}" stroke="#b8ff3a" stroke-width="5" stroke-linecap="round"/>`;
-    else s+=`<circle cx="${p*u}" cy="${y0}" r="4" fill="#b8ff3a"/>`;}
-  return `<svg viewBox="0 0 ${W*u} ${H}" role="img" aria-label="generated section">${s}</svg>`;
+const $=id=>document.getElementById(id),still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const mem={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+// folds and the place on the page survive a reload; a link to a folded section opens it
+document.querySelectorAll("details[data-fold]").forEach(d=>{const k="gdwb-fold-"+d.dataset.fold;if(mem.get(k)==="0")d.open=false;d.addEventListener("toggle",()=>mem.set(k,d.open?"1":"0"))});
+const openHash=()=>{const s=location.hash.length>1&&$(location.hash.slice(1)),d=s&&s.querySelector("details");if(d)d.open=true};
+addEventListener("hashchange",openHash);document.querySelectorAll('a[href^="#"]:not([data-contact])').forEach(a=>a.addEventListener("click",()=>{const d=$(a.hash.slice(1)).querySelector("details");if(d)d.open=true}));openHash();
+let st;addEventListener("scroll",()=>{clearTimeout(st);st=setTimeout(()=>mem.set("gdwb-y",String(scrollY)),150)},{passive:true});
+if(!location.hash&&+mem.get("gdwb-y"))requestAnimationFrame(()=>scrollTo({top:+mem.get("gdwb-y"),behavior:"instant"}));
+// films play only while they are seen
+const films=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&!still)e.target.play().catch(()=>{});else e.target.pause()}),{threshold:.2});
+document.querySelectorAll("video").forEach(v=>{if(still){v.autoplay=false;v.controls=true}films.observe(v)});
+// the ages
+const strip=$("strip"),items=[...strip.children],step=()=>items[1].offsetLeft-items[0].offsetLeft;
+const at=()=>strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-4?items.length-1:Math.round(strip.scrollLeft/step());
+const show=()=>{$("count").textContent=at()+1+" of "+items.length;$("prev").disabled=strip.scrollLeft<4;$("next").disabled=at()===items.length-1};
+const go=d=>strip.scrollTo({left:(Math.round(strip.scrollLeft/step())+d)*step(),behavior:still?"instant":"smooth"});
+$("prev").onclick=()=>go(-1);$("next").onclick=()=>go(1);strip.addEventListener("scroll",show,{passive:true});show();
+strip.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();go(e.key==="ArrowRight"?1:-1)}});
+// plan and picture
+$("cut").addEventListener("input",e=>$("cmp").style.setProperty("--x",e.target.value+"%"));
+// the turn: slice i of the flat strip sits R*a from the player; a round wall shows it at R*sin(a)
+const cv=$("drum"),g=cv.getContext("2d"),run=$("run"),R=230,W=26,N=140,hue=i=>i%12===5?"#e2694b":i%12===11?"#4fa6a0":i%2?"#cda277":"#bb8f66";
+const windowed=i=>i%6===2,ledge=i=>({h:34*((i>>3)%3),on:i%8<6});
+function paint(){
+  const x=run.value/1000*(N-1)*W,cx=520;g.clearRect(0,0,1040,760);g.font="600 "+Math.max(24,Math.min(38,13*1040/(cv.clientWidth||1040)))+"px Inter,system-ui,sans-serif";g.textAlign="left";g.fillStyle="#c9c6ee";
+  g.fillText("From above",24,38);g.fillText("What you see",24,252);g.fillText("What you run on",24,562);
+  // from above
+  const ty=52,r=108,k=r/R;
+  for(let i=0;i<N;i++){const a=(i*W-x)/R,b=a+W/R;if(b<-Math.PI||a>Math.PI)continue;g.beginPath();g.arc(cx,ty+r-32,r-14,Math.PI/2-a,Math.PI/2-b,true);g.lineWidth=22;g.strokeStyle=hue(i);g.globalAlpha=Math.abs((a+b)/2)<Math.PI/2?1:.28;g.stroke()}
+  g.globalAlpha=1;g.fillStyle="#fff";g.fillRect(cx-9,ty+2*r-34,18,18);
+  // from the front, and flat
+  const top=268,h=230,py=578,ph=150;
+  for(let i=0;i<N;i++){const d=i*W-x,a=d/R,b=(d+W)/R,L=ledge(i);
+    if(b>-Math.PI/2&&a<Math.PI/2){const l=cx+R*Math.sin(Math.max(a,-Math.PI/2)),w=cx+R*Math.sin(Math.min(b,Math.PI/2))-l;g.fillStyle=hue(i);g.fillRect(l,top,w+.6,h);
+      g.fillStyle=`rgba(16,14,38,${.62*(1-Math.cos((a+b)/2))})`;g.fillRect(l,top,w+.6,h);
+      if(windowed(i)){g.fillStyle="#fff3c4";g.fillRect(l+w*.2,top+30,w*.6,44)}
+      if(L.on){g.fillStyle="#231a2e";g.fillRect(l,top+h-40-L.h,w+.6,14);g.fillStyle="#fff3dc";g.fillRect(l,top+h-40-L.h,w+.6,4)}}
+    if(d>-cx-W&&d<cx){const l=cx+d,seen=b>-Math.PI/2&&a<Math.PI/2;g.globalAlpha=seen?1:.28;g.fillStyle=hue(i);g.fillRect(l,py,W-1.5,ph);
+      if(windowed(i)){g.fillStyle="#fff3c4";g.fillRect(l+5,py+16,W-12,30)}
+      if(L.on){g.fillStyle="#231a2e";g.fillRect(l,py+ph-24-L.h,W+.6,12);g.fillStyle="#fff3dc";g.fillRect(l,py+ph-24-L.h,W+.6,4)}g.globalAlpha=1}}
+  // the player: same x in both, standing on the ledge under it or hopping to the next
+  const f=x/W,i=Math.floor(f),u=(f%8),h0=ledge(i).h,h1=ledge((i>>3)*8+8).h,t=Math.max(0,(u-5)/3),y=u<5?h0:h0+(h1-h0)*t+4*70*t*(1-t),up=u<5?0:1;
+  for(const base of[top+h-40,py+ph-24]){g.save();g.translate(cx,base-y-13);g.rotate(up*t*Math.PI/2);g.fillStyle="#fff";g.fillRect(-13,-13,26,26);g.strokeStyle="#171532";g.lineWidth=4;g.strokeRect(-7,-7,14,14);g.restore()}
+  g.strokeStyle="rgba(255,255,255,.5)";g.lineWidth=2;g.setLineDash([5,7]);g.beginPath();g.moveTo(cx,ty+2*r-10);g.lineTo(cx,top-4);g.moveTo(cx,top+h+6);g.lineTo(cx,py-4);g.stroke();g.setLineDash([]);
 }
-const tabs=document.getElementById("gtabs");
-function showGen(i){const g=GENS[i];
-  [...tabs.children].forEach((b,j)=>b.setAttribute("aria-pressed",j===i));
-  document.getElementById("gconcept").textContent=g.name+": "+g.concept+".";
-  document.getElementById("gview").innerHTML=g.v.filter(v=>v.tier!=="normal").map(v=>`<div class="row"><h3>${esc(v.tier)} · ${esc(v.mode)}</h3>${drawMap(v)}</div>`).join("");
-  try{localStorage.setItem("sc-gen",i)}catch(e){}}
-tabs.innerHTML=GENS.map((g,i)=>`<button type="button" data-i="${i}">${esc(g.name)}</button>`).join("");
-tabs.addEventListener("click",e=>{const b=e.target.closest("button");if(b)showGen(+b.dataset.i)});
-let gi=4;try{const s=+localStorage.getItem("sc-gen");if(s>=0&&s<GENS.length&&localStorage.getItem("sc-gen")!==null)gi=s}catch(e){}
-showGen(gi);
-
-// themes gallery
-const gal=[["th_a","Wave zigzag"],["ns_b","Night Shift"],["ss_b","Sunny Streets"],["tm_a","Two Moons Rising"],["th_c","Design theme: ice, hanging pieces"],["th_d","Design theme: ice blue"],["ss_d","Sunny Streets: rooftops"],["sign","The end sign"],["ice","Icy part"],["th_e","Design theme: city"],["tm_c","Two Moons Rising: saws"],["th_b","Saw sine section"],["ns_c","Night Shift: ship"],["sd_b","Structure designs"],["spk","Spike and saw designs"],["blk","Block designs"]];
-document.getElementById("gal").innerHTML=gal.map(([f,c])=>`<figure><img src="img/${f}.jpg" alt="${esc(c)}"><figcaption>${esc(c)}</figcaption></figure>`).join("");
-
-// main levels: one card per level, opened = its moments (showcase/mains.js from knowledge/mains/moments.json)
-const M=[["Stereo Madness",1,.30,1],["Back On Track",2,.18,1],["Polargeist",3,.19,1],["Dry Out",4,.44,1],["Base After Base",5,.51,1],["Can't Let Go",6,.56,1],["Jumper",7,1.05,1],["Time Machine",8,1.18,1],["Cycles",9,1.35,1],["xStep",10,.90,1],["Clutterfunk",11,1.83,1],["Theory of Everything",12,3.06,1],["Electroman Adventures",10,1.40,1],["Clubstep",14,3.62,1],["Electrodynamix",12,1.54,1],["Hexagon Force",12,3.24,1],["Blast Processing",10,.81,1],["Theory of Everything 2",14,3.46,1],["Geometrical Dominator",10,1.31,1],["Deadlocked",15,4.60,1],["Fingerdash",12,null,1],["Dash",12,1.41,1]];
-const tier=x=>x==null?"–":x<.25?"Easy":x<.47?"Normal":x<.7?"Hard":x<1.45?"Harder":x<3.4?"Insane":"Demon";
-const mx=Math.log10(5/0.15), MO=window.MAINS||{}, sec=t=>{t=+t;return Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0")};
-const modeName={cube:"cube",ship:"ship",ball:"ball",ufo:"UFO",wave:"wave",robot:"robot",spider:"spider",swing:"swing"};
-// beaten or not from the data (tools/showcase_mains.js: the newest solve in knowledge/measurements.jsonl), the count from that
-M.forEach((r,i)=>{const m=MO[i+1];if(m&&m.beaten!=null)r[3]=m.beaten?1:0});
-{const won=M.filter(r=>r[3]),miss=M.filter(r=>!r[3]).map(r=>r[0]);
- document.getElementById("mainsK").textContent=`${won.length} of ${M.length} beaten in our own simulator`;
- document.getElementById("mainsN").textContent=miss.length?`The solver's route clears ${won.length} of the ${M.length} official levels; on ${miss.join(", ")} it still dies somewhere.`:`The solver's route clears all ${M.length} official levels.`;
- document.getElementById("mainsMiss").textContent=miss.length?`and it still misses ${miss.length} of the ${M.length} main levels (${miss.join(", ")})`:`though it now clears all ${M.length} main levels`;}
-document.getElementById("mains").innerHTML=M.map(([n,st,s0,ok],i)=>{const k=i+1,m=MO[k],nn=String(k).padStart(2,"0"),s=m&&m.diff&&m.diff.score!=null?m.diff.score:s0;
-  const hs=m&&m.hardSecs&&m.hardSecs.length?`<p class="meta"><b>Hardest ${m.hardSecs.length>1?"sections":"section"}</b> (5 s each, by our score): ${m.hardSecs.map(h=>`${sec(h.from)}–${sec(h.to)} ${h.modes.map(x=>modeName[x]||x).join(" + ")} · ${Math.round(h.share*100)}% of the score · ${h.presses} press${h.presses===1?"":"es"}${h.tightestMs!=null?` · tightest ${h.tightestMs} ms`:""}${h.flown>=1&&h.minRoom!=null?` · ${h.minRoom} units of room in flight`:""}`).join("; ")}</p>`:"";
-  const pics=m&&ok&&m.pics?`<div class="pics">${m.hardest?`<figure><img loading="lazy" src="img/mains/${nn}_hard.jpg" alt="${esc(n)}: its hardest jump"><figcaption><b>Our route's tightest jump</b> · ${m.hardest.ms} ms window · at ${sec(m.hardest.t)}${m.hardest.quirk?` <span class="qk">solver quirk: ${esc(m.hardest.quirk)}</span>`:""}</figcaption></figure>`:""}${m.intense?`<figure><img loading="lazy" src="img/mains/${nn}_busy.jpg" alt="${esc(n)}: its most intense stretch"><figcaption><b>Busiest stretch</b> · ${m.intense.inputs} inputs in 3 s · ${modeName[m.intense.mode]||m.intense.mode} · ${sec(m.intense.from)}–${sec(m.intense.to)}${m.intense.quirk?`<br><span class="qk">solver quirk: ${esc(m.intense.quirk)}</span>`:""}</figcaption></figure>`:""}</div>`:`<p class="meta">${ok?"Pictures coming: this one is still being drawn.":"Not beaten in our sim yet: the route still dies, so no moments to show."}</p>`;
-  const meta=m?`<p class="meta">${m.presses} presses over ${sec(m.seconds)} · <span title="${m.diff?"measured "+m.diff.at+" on the latest route"+(m.diff.stamps?" · difficulty code "+m.diff.stamps.difficulty+" · physics "+m.diff.stamps.physics:""):"from the 2026-11-28 ladder"}">our score ${s==null?"not measured":s.toFixed(2)} (${tier(s)})</span> · ${st} stars in game · ${m.solve?`<span title="${m.solveFull?"a full solve from scratch":"re-solved from its saved route after a physics change"}${m.solveMode?" ("+m.solveMode+")":""}${m.solveCpu!=null?", "+m.solve+" s on the clock on a shared PC":""} · ${m.solveAt}${m.solveVer?` · physics ${m.solveVer.physics||"?"} · route ${m.solveVer.route||"?"} · ${m.solveVer.current?"current code":"older than main: "+m.solveVer.why}`:""}">${m.solveFull?"solved":"re-solved"} in ${(t=>t<90?t+" s":Math.round(t/60)+" min")(m.solveCpu!=null?m.solveCpu:m.solve)}${m.solveCpu!=null?" CPU":""}${m.solveVer&&!m.solveVer.current?' <span class="old">old solver</span>':""}</span>`:"not solved yet"}</p>`:"";
-  return `<details class="ml" data-fold="ml${k}"><summary><span class="no">${k}</span><b>${esc(n)}</b><span class="st">${st}★</span>${s==null?"<span></span>":`<span class="lad" style="width:${(Math.log10(s/0.15)/mx*100).toFixed(1)}%"></span>`}<span class="tr">${tier(s)}</span><span class="bt ${ok?"ok":"no"}" title="${ok?"beaten in our sim":"not yet"}">${ok?"✓":"–"}</span></summary><div class="in">${meta}${hs}${pics}</div></details>`}).join("");
-
-// use cases
-const U=[[4, "Show it", "replayed in the browser, every click with its timing window"], [3, "Human-like solving", "routes a person would play, one tap per jump; not always human-like yet"], [4, "Difficulty", "a score per press, per section, per level, fitted on the main levels"], [4, "Put it on your phone", "one unlisted slot, updated from the PC"], [3, "Design a level together", "tell the story, flow and details; it builds, solves and judges each step with you"], [4, "Small edits by words", "add a spike, make it a triple, add a cloud, an orb here: done and checked after each edit"], [3, "Judgment edits", "\"make it a bit harder\", \"fix this gameplay\": your AI reads the judge, looks at pictures of the spot, reworks it with the edit tools and checks it again; no one-click tool for it yet"], [3, "Fix by a mark", "point at a spot in the viewer; your AI sees it, fixes it, and sweeps the same kind of spot over the whole level"], [3, "Fix notes from your editor", "put \"@ too tight here\" text in the GD editor; your AI reads your save and fixes a copy outside the game, it goes back in as a new level. Nothing works inside the editor itself yet"], [3, "Issue report", "every problem ranked by effect and effort"], [3, "Catches its own mistakes", "each note you give becomes a check for every level: skips, deadly portals, no grace after a transition, sections entered but not played, gameplay cut off by the view, deco GD draws white, the same deco twice in a row, drops that read like jumps, side ways that kill later, saws inside structures, a portal with no flat ground before it, clashing colours, hidden creatures"], [3, "Easier or harder", "retarget to a tier, hardest spots first; your AI picks the edits, the difficulty model checks each"], [3, "Section generators", "15 section types at any length and tier, plus duals; generated fresh, never copied, the best of several seeds kept"], [3, "Build speed", "a short level from its song in ~8 min cold (was 89), a deco-only rebuild in 14 s, one tower floor swapped in 3.4 min; every new level comes with a build-time estimate from measured builds"], [4, "Auto levels", "whole no-click levels on the beat, with games playing beside the lane (Highscore: pong, then tetris)"], [3, "Story levels", "a 3D table with a cat chasing you, into a TV as a ship (HouseAdventure); scene changes eased, never instant"], [3, "Fight the deco", "skeletons you jump on and demons you shoot, bosses with HP bars (FamilyGuard)"], [3, "Tower climb", "floors of rising difficulty, mixed modes, teleports up a floor; any one floor swapped on its own; checked in GD"], [3, "Lives and checkpoints", "hearts, a banner per checkpoint, the song jumps back with you; played in GD on Hellgate and the tower"], [3, "Compare levels", "side by side: modes, difficulty, taste"], [4, "Played in the real game", "a mod plays any level file in GD with no install and reports clear or death; lab levels check the sim"], [3, "Learn from your runs", "your deaths and recordings turn into physics fixes"], [3, "Preview video and thumbnail", "the best-looking moment, or the whole run"], [3, "Draw a level", "sketch freehand, or send a picture; your AI reads it and fits a layout that plays your marks"], [3, "Create your own layouts and designs", "your own structures, block, spike and saw designs, made and tried on a board"], [3, "Theme and decorate", "keep the gameplay, add a look: themes, block and spike designs, backgrounds, checked from pictures"], [3, "Visual effects", "synced effects, checked from pictures and a trigger lab in the game"], [3, "Music control", "start points, song switches and fades mid-level, checked in the game on the tower"], [3, "A level from a picture", "a drawing or image read by your AI into a layout"], [4, "Explain a level", "why it's hard, where and for whom: a cost per press and per section, with pictures of the spots"], [4, "Improve over rounds", "each note becomes a rule and a check for every later level"], [2, "Cut and join levels", "two levels made apart joined on one song (Hellgate's gameplay, chase and ending); cutting into practice parts not yet"], [3, "A level from one prompt", "one prompt and a song give a beatable, judged level; your AI and you then polish it over a few rounds"], [1, "Planned: gravity and dashes in generators", "the next extras for the section generators"], [2, "Release on the GD servers", "seven levels, one idea each, up on the servers (above); two still being reworked"], [0, "Song and level from one prompt", "original music, then the level on it"], [2, "Move a level to another song", "your AI re-cuts the sections on the new song's beats with the song tools; not tried yet"], [2, "Finish my half-built level", "your AI reads your part from the save and builds the rest with the generators; matching your style is not tried yet"], [2, "Practice helpers", "the hardest stretches are known per level, so start positions can go there; not built yet"], [0, "Platformer levels", "not started"]];
-U.sort((a,b)=>b[0]-a[0]);
-document.getElementById("uses").innerHTML=U.map(([n,b,t])=>`<div class="uc"><span class="dots" aria-label="${n} of 5">${"●".repeat(n)}<i>${"●".repeat(5-n)}</i></span><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join("");
-
-// folds remembered per viewer
-document.querySelectorAll("details[data-fold]").forEach(d=>{const k="sc-fold-"+d.dataset.fold;
-  try{const v=localStorage.getItem(k);if(v!==null)d.open=v==="1"}catch(e){}
-  d.addEventListener("toggle",()=>{try{localStorage.setItem(k,d.open?"1":"0")}catch(e){}})});
+let auto=!still,seen=false,last=0;
+run.addEventListener("input",()=>{auto=false;paint()});
+new IntersectionObserver(es=>{seen=es[0].isIntersecting;if(seen&&auto){last=0;requestAnimationFrame(tick)}}).observe(cv);
+function tick(t){if(!seen||!auto)return;if(last)pos=(pos+Math.min(60,t-last)/42)%1000;last=t;run.value=pos;paint();requestAnimationFrame(tick)}
+let pos=180;run.step="any";paint();if(document.fonts)document.fonts.ready.then(paint);
+// copy an ID
+document.addEventListener("click",async e=>{const b=e.target.closest("button[data-id]");if(!b)return;let ok=true;try{await navigator.clipboard.writeText(b.dataset.id)}catch(x){ok=false}b.textContent=ok?"copied":b.dataset.id;setTimeout(()=>b.textContent=b.dataset.id,1400)});
 }
 </script>
 <!-- ⟳ REFRESH for every workbook page (Evgeni 2026-11-27: "add refresh on every workbook ... and last refreshed, and some
@@ -458,3 +291,5 @@ body.rfflash{animation:rfflash .7s ease-out}
   };
 })();
 </script>
+</body>
+</html>
