@@ -26,7 +26,7 @@ function layout(o = {}) {
   // the same for a change of size in the middle of a script: whoever holds or taps there comes to rest on the other side
   const across = (b, rows, secs = 0.55) => { const p = P.path[P.tickOf(b)], y = p.y - p.grav * (p.mini ? 9 : 15); P.pad(p.x - 50, p.x + secs * P.speedNow, y + p.grav * rows * B, -p.grav, { b, roof: true }); };
   // (rows of the way, and of the decks in `lands`, are counted from where he is when it starts)
-  const line = (way, q = {}, y = S().y) => Object.assign({ way: way.map(([b, r]) => [b, y + r * B]), tol: 24, amp: 210, gap: 0.5 }, q, q.lands ? { lands: q.lands.map(([a, c, r, gap]) => [a, c, y + r * B - 15, gap]) } : {});
+  const line = (way, q = {}, y = S().y) => Object.assign({ way: way.map(([b, r]) => [b, y + r * B]), tol: 24, amp: 210, gap: 0.5 }, q, q.lands ? { lands: q.lands.map(([a, c, r, gap = 64]) => [a, c, y + r * B + (S().grav < 0 ? 15 - gap : -15), gap]) } : {});
   const fly = (kind, b1, way, q) => P.fly(kind, b1, line(way, q)), fork = (kind, b1, main, other, q) => P.fork(kind, b1, line(main, Object.assign({ endY: 3, endV: 1 }, q)), line(other, Object.assign({ endY: 3, endV: 1 }, q)));
   const SECTIONS = [
     [0, () => {
@@ -43,7 +43,11 @@ function layout(o = {}) {
     // round the masts of the mills, down onto a loft he has to land on, then over or under the big mill, and one more loft
     fly("ship", 75.5, [[64, 0], [65.5, 2.5], [67, 0], [69, 4.5], [70.5, 1], [72, 4], [73.4, 1], [75.5, 1]], { hall: true, lands: [[73.75, 75, 1]] });
     fork("ship", 84, [[75.5, 0], [77.2, 2.8], [78.7, 4], [81, 4], [82.5, 2.4], [84, 0]], [[75.5, 0], [77.2, -2.8], [78.7, -4], [81, -4], [82.5, -2.4], [84, 0]]);
-    fly("ship", 96, [[84, 0], [85.4, -1.5], [87.3, 3.5], [88.6, 3], [90, 3], [91.5, 5], [93, 2], [94.5, 4.5], [96, 4]], { hall: true, lands: [[88.75, 90, 3]], endV: 2, quiet: 1.25 });
+    // the middle of a long flight hangs upside down for a phrase (Evgeni 2026-12-27: "we could have a reverse in the middle there" in the
+    // ships and the ufo; "no reverse in the wave ... a bit too hard")
+    fly("ship", 85.5, [[84, 0], [85.5, 0]], { endV: 1, quiet: 1 }); P.gate("up", 85.5);
+    fly("ship", 93.5, [[85.5, 0], [87.3, 3], [89, 0], [90.7, 3.5], [92.3, 0], [93.5, 0]], { hall: true, endV: 1, quiet: 1 }); P.gate("down", 93.5);
+    fly("ship", 96, [[93.5, 0], [94.7, 1], [96, 1]], { endV: 2, quiet: 1 });
     // robot: short hops and long ones, up to the lamp
     }],
     [96, () => { P.gate("robot", 96);
@@ -62,7 +66,8 @@ function layout(o = {}) {
     }],
     [160, () => { P.gate("ufo", 160);
     // round the chimney pots, down onto a roof, over or under the balloon
-    fly("ufo", 170.5, [[160, 0], [162, 2], [164.5, -1], [166.5, 2.5], [168.4, 0], [170.5, 0]], { tol: 30, gap: 1, hall: true, lands: [[168.75, 170, 0, 76]] });
+    fly("ufo", 162.5, [[160, 0], [161.5, 0], [162.5, -1]], { tol: 30, gap: 1, endV: 1 }); P.gate("up", 162.5);
+    fly("ufo", 170.5, [[162.5, 0], [164.5, 1], [166.5, -1], [168.4, 1], [170.5, 1]], { tol: 30, gap: 1, hall: true, lands: [[168.75, 170, 1, 76]] }); P.gate("down", 170.5);
     fork("ufo", 180, [[170.5, 0], [172, 2.7], [174, 5], [177, 5], [178.5, 2.7], [180, 0]], [[170.5, 0], [172, -2.7], [174, -5], [177, -5], [178.5, -2.7], [180, 0]], { tol: 26, gap: 1, amp: 260, endV: 0.3, endY: 2 });
     fly("ufo", 184, [[180, 0], [181.5, 2], [184, 0.5]], { tol: 30, gap: 1, endV: 1, quiet: 1.75 });
     // mushrooms throw him up to the bells
@@ -101,7 +106,9 @@ function layout(o = {}) {
     }],
     [336, () => { P.gate("ship", 336);
     // down onto a dock, out again, small through the pipes; under or over the wheel
-    fly("ship", 352, [[336, 0], [337.5, 3], [339, 0], [341, 4.5], [342.6, 2], [344.2, 2], [346, 5], [348, 1], [350, 4], [352, 2.5]], { hall: true, lands: [[342.75, 344.25, 2]], release: false }); P.gate("mini", 352);
+    fly("ship", 340, [[336, 0], [337.5, 3], [339, 1], [340, 1]], { hall: true, endV: 1, quiet: 1 }); P.gate("up", 340);
+    fly("ship", 348, [[340, 0], [341.3, 2], [342.6, 1], [344.2, 1], [346, -2], [348, 0]], { hall: true, lands: [[342.75, 344.25, 1]], endV: 1, quiet: 1 }); P.gate("down", 348);
+    fly("ship", 352, [[348, 0], [349.7, 2.5], [352, 1]], { release: false }); P.gate("mini", 352);
     fly("ship", 356, [[352, 0], [353.5, -2], [355, 1], [356, 0]], {}); fork("ship", 364, [[356, 0], [357.5, 3], [359, 5], [361.4, 5], [362.8, 1.5], [364, 0]], [[356, 0], [357.5, -3], [359, -5], [361.4, -5], [362.8, -1.5], [364, 0]]);
     fly("ship", 368, [[364, 0], [366, 4], [368, 1]], { endV: 2, quiet: 1.25 }); P.gate("big", 368);
     }],

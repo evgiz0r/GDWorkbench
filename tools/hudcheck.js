@@ -14,12 +14,15 @@
 //   GAP        from the first HUD shown to the last, 0.3 s+ with no HUD copy on screen (a relock late after a door)
 //   UIBLOT     a near-black disk in a UI group 1.5x+ wider than the icon on it (a face's ring read as a black blot)
 //   TELEPORT   a teleport 200+ up or down with no HUD lock within 50 blocks after its exit (GD lost the tower's hearts there)
+//   NARROW     whole on a 16:9 screen, cut on a 16:10 one (Evgeni 2026-12-27, the turning tower's year sign on the laptop: "a bit
+//              out of screen"): GD keeps the height and shows 512 units across instead of 569. Everything pinned to the screen in
+//              front of the play is looked at: huge HUDs, signs shown for a moment, the end signature and UI groups too
 // What the sim cannot see: GD after a respawn teleport (LIVES.md v7/v8). check(file) -> {name, huds, issues}; rules.js "hud".
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path");
 const SV = require("./sceneview.js");
-const VFX = require("../lib/vfx.js").VFX;
+const VFX = require("../lib/vfx.js").VFX, CAM = require("../lib/camera.js");
 const isSig = q => { const p = q.props || {}, ch = +(p[21] || 0), gs = String(p[57] || "").split(".").map(Number); return (ch >= 976 && ch <= 989) || gs.some(g => g >= 960 && g <= 969); };   // tools/signature.js: channels 976-989, groups 960-969
 
 // UI-TRIGGER HUDs (LIVES.md v16; GDLM 99 UI lab, both rounds in GD 2026-11-30): a group made UI by a 3613 (51 = group, 71 =
@@ -54,6 +57,36 @@ function uiCheck(objs, out, dark = new Set()) {
   }
 }
 
+// NARROW: pinned pieces in front of the play (T2 and up: T1 is the blocks' own layer, scenery too) whose outer edge is inside the 16:9 view but past a 16:10 one's. A group
+// that reaches past both sides is a frame or a cover, meant to run off the screen; so is a piece past the 16:9 edge itself.
+const FULL = CAM.WIDE_HW, NEAR = CAM.NARROW_HW;
+function narrowUi(objs, out) {
+  const byG = new Map(); for (const q of objs) for (const g of String((q.props || {})[57] || "").split(".").filter(Boolean).map(Number)) { if (!byG.has(g)) byG.set(g, []); byG.get(g).push(q); }
+  for (const t of objs.filter(q => q.id === 3613)) { const p = t.props || {}, tgt = (byG.get(+p[71]) || [])[0], mem = (byG.get(+p[51]) || []).filter(q => q.id !== 3613); if (!tgt || (+p[385] || 2) !== 2) continue;
+    const e = mem.map(q => [q.x - tgt.x - halfW(q), q.x - tgt.x + halfW(q)]), l = Math.min(...e.map(a => a[0])), r = Math.max(...e.map(a => a[1]));
+    if (l < -NEAR && r > NEAR) continue;
+    const cut = Math.max(-NEAR - l, r - NEAR); if (cut > 2) out.issues.push(`NARROW: UI group ${+p[51]}: ${Math.round(cut)} units cut on a 16:10 screen (keep it within ${NEAR} of the middle)`); }
+}
+// the still disks 1764 / 1765 are 8 units across at scale 1, not 30
+function halfW(q) { const k = q.id === 1764 || q.id === 1765 ? 4 / 15 : 1, [w, h] = SV.sizeOf(q).map(v => v * k), a = (+q.rot || 0) * Math.PI / 180; return Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a)); }
+function narrow(P, out) {
+  const { objs, V } = P, locked = new Set(); for (const e of V.events || []) if (e.kind === "move" && e.e && e.e.lockX) locked.add(+e.g);   // to the camera's x or the player's: both stand still on the screen
+  if (!locked.size) return;
+  const size = new Map(), mine = new Map(); for (const i of P.drawn) for (const g of V.groups[i] || []) size.set(+g, (size.get(+g) || 0) + 1);
+  // each piece by the smallest group of 2+ it is in that the camera carries: one sign, not the whole sky it may ride with
+  for (const i of P.drawn) { const gs = (V.groups[i] || []).map(Number); if (SV.zOf(objs[i]) < 7 || !gs.some(g => locked.has(g))) continue;
+    const g = gs.filter(k => size.get(k) >= 2).sort((a, b) => size.get(a) - size.get(b))[0] ?? gs[0]; if (!mine.has(g)) mine.set(g, []); mine.get(g).push(i); }
+  const worst = new Map();
+  for (let t = 0.9; t <= P.endT; t += 0.25) { const st = P.state(t), v = P.view(t, st), z = 2 * FULL / (v.x1 - v.x0), mid = (v.x0 + v.x1) / 2;
+    for (const [g, ms] of mine) { let l = Infinity, r = -Infinity; for (const i of ms) { if (P.alphaOf(i, st) <= 0.3) continue; const q = VFX.pose(V, st, objs[i], i); if (!q) continue; const x = (q.x - mid) * z, w = halfW(objs[i]) * z; if (x + w < -FULL || x - w > FULL) continue; l = Math.min(l, x - w); r = Math.max(r, x + w); }
+      if (l === Infinity || (l < -NEAR && r > NEAR) || l < -FULL - 1 || r > FULL + 1) continue;
+      const cut = Math.max(-NEAR - l, r - NEAR); if (cut <= 2) continue; const w = worst.get(g) || { n: ms.length, cut: 0, t0: t, s: 0, l: 1e9 };
+      if (Math.abs(l - w.l) < 3) w.s += 0.25; w.l = l; if (cut > w.cut) w.cut = cut; worst.set(g, w); } }
+  // held there, not on its way in or out
+  const bad = [...worst].filter(([, w]) => w.s >= 0.75).sort((a, b) => b[1].cut * b[1].s - a[1].cut * a[1].s); if (!bad.length) return;
+  const [g, w] = bad[0]; out.issues.push(`NARROW: ${bad.length} pinned group(s) cut on a 16:10 screen, worst group ${g} (${w.n} objects) by ${Math.round(w.cut)} units for ${w.s.toFixed(1)} s from ${w.t0.toFixed(1)} s (keep it within ${NEAR} of the middle)`);
+}
+
 function check(file, o = {}) {
   const P = SV.prepare(file, o), objs = P.objs, V = P.V, out = { name: P.R.name, file, huds: [], issues: [] };
   // groups locked to the camera's x, with the time of their first lock
@@ -61,7 +94,7 @@ function check(file, o = {}) {
   const long = Math.min(20, 0.5 * P.endT), lockT = new Map();
   for (const e of V.events || []) if (e.kind === "move" && e.e && e.e.lockX && objs[e.src] && (objs[e.src].props || {})[141] === "1" && (e.dur < 0 || e.dur >= long)) { if (!lockT.has(e.g) || e.t < lockT.get(e.g)) lockT.set(e.g, e.t); }
   const dark = new Set(); for (const m of (((P.R.level.header || "").match(/kS38,([^,]*)/) || [])[1] || "").split("|")) { const kv = m.split("_"), f = {}; for (let i = 0; i + 1 < kv.length; i += 2) f[kv[i]] = +kv[i + 1]; if (f[6] && Math.max(f[1], f[2], f[3]) < 60) dark.add(f[6]); }
-  uiCheck(objs, out, dark);
+  uiCheck(objs, out, dark); narrowUi(objs, out); narrow(P, out);
   if (!lockT.size) return out;
   const memb = new Map(); for (const i of P.drawn) for (const g of V.groups[i] || []) if (lockT.has(+g)) { if (!memb.has(+g)) memb.set(+g, []); memb.get(+g).push(i); }
   // nested groups: keep the largest group per object (a heart inside the HUD counts once, by the HUD)
