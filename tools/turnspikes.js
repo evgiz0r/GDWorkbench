@@ -1,6 +1,6 @@
 // tools/turnspikes.js -- a spike drawn as something of its own time and place (Evgeni 2026-12-27: "I want the spikes to be thematic, to the section"):
 // coral, a fang, a flame, an icicle, a bronze spear, an iron lance, a harpoon, a drill, a spire, stepped pixels, a needle, a crystal, a bolt, a clock hand.
-//   spike(Q, kind, [left, right, tip], { ink, z, zo, g, small })     Q = tools/brush.js; the points are [x, y]: any size, any way up
+//   spike(Q, kind, [left, right, tip], { ink, z, zo, g, small, line })     Q = tools/brush.js; the points are [x, y]: any size, any way up
 //   KINDS[kind].saw = the colour of a saw in the same place          for any level: only the drawing changes, the hitbox is the caller's own
 // What stays the same in all of them, so that a hazard is read as one at once: a dark outline, a light rim, one point, and something red or hot in it.
 "use strict";
@@ -26,14 +26,14 @@ const KINDS = {
 // which one belongs to which time of the turning tower (its section's name in tools/turnskins.js)
 const OF = { "first life": "coral", dinosaurs: "fang", fire: "flame", ice: "icicle", pyramids: "spear", castle: "lance", voyage: "harpoon", steam: "drill", skyscraper: "spire", "inside the computer": "pixel", midnight: "pixel", "robots build": "auger", "robots cure": "needle", space: "crystal", teleport: "bolt", "space-time": "hand", "first life again": "coral" };
 
-function spike(Q, kind, [l, r, t], { ink = "#141020", z = "B2", zo = 50, g, small = false } = {}) {
+function spike(Q, kind, [l, r, t], { ink = "#141020", z = "B2", zo = 50, g, small = false, line = true } = {}) {
   const q = KINDS[kind], M = [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2], hw = Math.hypot(r[0] - l[0], r[1] - l[1]) / 2, h = Math.hypot(t[0] - M[0], t[1] - M[1]);
   const at = (u, v) => [M[0] + u * (r[0] - l[0]) / 2 + v * (t[0] - M[0]), M[1] + u * (r[1] - l[1]) / 2 + v * (t[1] - M[1])];
   // `grow` units further out all round (less than none: further in)
   const put = (pts, grow, col, n) => { const fu = 1 + grow / hw, fv = 1 + 1.5 * grow / h; Q.poly(pts.map(([u, v]) => at(u * fu, v < 0.01 ? -0.6 * Math.max(0, grow) / h : v * fv)), col, z, zo + n, g); };
   if (small) {
     const [a, b, lean] = q.s, T = [[-a, 0], [a, 0], [lean, b]], [mc, mv, mh, mw] = q.m, half = v => Math.max(0.05, a * (1 - v / b)) * mw * 0.72, m = v => lean * v / b;
-    put(T, 2.6, ink, 0); put(T, 0, q.rim, 1); put(T, -Math.min(3, hw * 0.34), q.body, 2);
+    if (line) put(T, 2.6, ink, 0); put(T, 0, q.rim, 1); put(T, -Math.min(3, hw * 0.34), q.body, 2);
     // (the mark is one straight bar: there are thousands of these)
     const w = Math.min(half(mv), a * (1 - (mv + mh / 2) / b) * 0.8), p0 = at(m(mv) - w, mv), p1 = at(m(mv) + w, mv); Q.bar(p0[0], p0[1], p1[0], p1[1], mh * h, mc, z, zo + 3, g); return;
   }
