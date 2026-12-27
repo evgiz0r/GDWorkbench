@@ -356,4 +356,7 @@ full loop clears at 95.85 s, rules 0 FAIL (9 min, estimate 4-9).
 - what worked: planning every click on the song first; one builder file; checks side by side.
 - what broke: a jump with no `y` has no landing (only for a jump into an orb); a portal lower than the run could be passed under (hidden copies catch it);
   a held button rode past 5+ clicks (`holdSpikes`, which refuses a spike that makes a click tighter than 115 ms or a gate unfair).
+- round 2, the same day, his notes: a spike hung in the air at 37 s (`holdSpikes` put its spike on nothing; it now stands on a pillar down from the platform
+  behind), and "blue orbs or dashes or other orb timings" might be awkward: they were late-tight, so every orb hangs 12 units past the beat (`AHEAD`), a
+  jump into a dash comes half a beat before it, and most dashes kept held end at the next platform. Every orb now has 60 ms late and 80 ms early (tests/cuberun.js).
 - open: not played in real GD. tools/climbs.js and tools/sightread.js still flag it: climbs.js ignores the camera zoom, sightread.js judged a run of its own, not the planned one.
