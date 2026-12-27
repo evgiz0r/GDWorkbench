@@ -33,6 +33,18 @@ viewer at that level, the level's thread), and a note box for him.
   not signed off yet. Six sections, one mode each (cube upside down, ship, ball, wave, robot 2x, spider 2x), 2% ending, no jump
   indicators; landskip / cliffspikes / gateseal / spiketop all 0. It becomes the release build when Evgeni says so.
 
+## Published after the first five
+
+`later` in the json (the page and `examples/release/` show only the first five):
+
+| level | online ID | shared | file, doc |
+|---|---|---|---|
+| Snow Games | 153471009 | 2026-12-04 | DEPTH3D.md |
+| Rainbow Road | 154040748 | 2026-12-16 | LOOP.md |
+| Singularity Race | 154695147 | 2026-12-27 | `levels/gdlm_123_turning_tower.gdlvl` at commit f26f6e94, TOWERS.md |
+
+A new version goes in with `tools/install.js` (GD closed), which keeps the online ID, so his Share updates the same level.
+
 ## Files
 
 - `knowledge/release_levels.json` -- the data, by hand. **Each level's thread updates its own entry** when its state moves
