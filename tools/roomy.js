@@ -56,8 +56,8 @@ function check(GD_, w, events, o) {
       if (!easy) for (const far of [Math.max(60, P[k + 1] - x.tick < 360 ? P[k + 1] - x.tick + 60 : 0), 480, 840]) {
         const to = x.tick + far; if (to <= last || path.slice(x.tick, to).some(s => !GROUND[s.mode])) continue;
         const r = RL.roomy(GD, w, ev, { from, to, mend }); if (!r) continue;
-        last = r.back; const end = r.back + 240, was = hard(room(w, ev, from, end, 16)), now = hard(room(w, r.events, from, end, 16));
-        lines.push({ from, back: r.back, end, was, now, ev: r.events }); debug(`  ${x.tick}, ${from}-${r.back}: ${was.toFixed(1)} -> ${now.toFixed(1)}`);
+        last = r.back; const shift = r.shift, end = r.back + 240, was = hard(room(w, ev, from, end, 16)), now = hard(room(w, r.events, from, end, 16));
+        lines.push({ from, back: r.back, shift, end, was, now, ev: r.events }); debug(`  ${x.tick}, ${from}-${r.back}: ${was.toFixed(1)} -> ${now.toFixed(1)}`);
         if (now < was - 2 && !room(w, r.events, from, r.back, 16).some(y => Math.min(y.early, y.late) < under)) { easy = true; break; }
       }
     }
@@ -68,20 +68,25 @@ function check(GD_, w, events, o) {
       if (c.now < c.was - 2 && (!best || c.now - c.was < best.now - best.was)) best = c;
     }
     const row = { tick: x.tick, sec: +(x.tick / TPS).toFixed(2), block: +(GD.worldXY(path[x.tick])[0] / 30).toFixed(1), mode: x.mode, room: [x.early, x.late] };
-    if (best) { Object.assign(row, { from: best.from, to: best.back, was: +best.was.toFixed(1), now: +best.now.toFixed(1),
+    if (best) { Object.assign(row, { from: best.from, to: best.back, shift: best.shift, was: +best.was.toFixed(1), now: +best.now.toFixed(1),
       line: room(w, best.ev, best.from, best.back).map(y => [y.tick, y.early, y.late]) }); if (o.fix) { ev = best.ev; Object.defineProperty(row, "ev", { value: ev }); } }
     spots.push(row); if (o.each) o.each(row, ev);
   } }
   return { events: ev, spots };
 }
 
-// the lines found by the parts of a level (each part began from the same route), put into it one after another, where it still clears
+// the lines found by the parts of a level (each part began from the same route), put into it one after another, where it still clears. A line
+// can leave the rest of the level a tick or two ahead (shift): the lines of the other parts behind it move along
 function join(w, events, rows) {
-  let ev = events, n = 0;
+  let ev = events, n = 0; const moves = [];
   for (const x of rows) {
-    const v = ev.filter(e => e.tick < x.from).concat(x.ev.filter(e => e.tick >= x.from && e.tick < x.to), ev.filter(e => e.tick >= x.to));
-    if (v.some((e, i) => i && (e.type === v[i - 1].type || e.tick <= v[i - 1].tick)) || !clears(w, v)) continue;
-    if (hard(room(w, v, x.from - 240, x.to + 240, 16)) < hard(room(w, ev, x.from - 240, x.to + 240, 16)) - 1) { ev = v; n++; }
+    const off = moves.reduce((m, q) => m + (q.at <= x.from && (q.taken ? q.part !== x.part : q.part === x.part) ? (q.taken ? q.d : -q.d) : 0), 0);
+    const from = x.from + off, to = x.to + off, d = x.shift || 0;
+    let v = ev.filter(e => e.tick < from).concat(x.ev.map(e => ({ ...e, tick: e.tick + off })), ev.filter(e => e.tick >= to).map(e => ({ ...e, tick: e.tick + d })));
+    const order = !v.some((e, i) => i && (e.type === v[i - 1].type || e.tick <= v[i - 1].tick)); if (order && !clears(w, v)) v = RL.nudge(GD, w, v, to + d) || v;
+    const taken = order && !!clears(w, v) &&
+      hard(room(w, v, from - 240, to + 240 + d, 16)) < hard(room(w, ev, from - 240, to + 240, 16)) - 1;
+    if (d) moves.push({ at: x.to, d, part: x.part, taken }); if (taken) { ev = v; n++; }
   }
   return { events: ev, taken: n };
 }
@@ -140,7 +145,7 @@ if (require.main === module) (async () => {
     const lane = async () => { while (todo.length) { const p = todo.shift(); await new Promise(ok => {
       const c = require("child_process").spawn(process.execPath, [__filename, String(n), "--under", String(under), ...(a.includes("--debug") ? ["--debug"] : [])], { windowsHide: true, stdio: ["ignore", "pipe", "inherit"], env: Object.assign({}, process.env, { GDLM_ROOMY_PART: p }) });
       let buf = ""; c.stdout.on("data", d => { buf += d; let k; while ((k = buf.indexOf("\n")) >= 0) { const l = buf.slice(0, k); buf = buf.slice(k + 1); if (l[0] !== "{") continue; const x = JSON.parse(l);
-        if (p[0] === "f") { if (x.ev) { flown.push(x); console.log(`   ${(x.from / TPS).toFixed(2)}-${(x.to / TPS).toFixed(2)} s ${modeAt.get(x.from)}: an unsteady hand dies ${x.was} -> ${x.now}, presses ${x.presses.join(" -> ")}`); } } else { rows.push(x); console.log(say(x)); } } });
+        if (p[0] === "f") { if (x.ev) { flown.push(x); console.log(`   ${(x.from / TPS).toFixed(2)}-${(x.to / TPS).toFixed(2)} s ${modeAt.get(x.from)}: an unsteady hand dies ${x.was} -> ${x.now}, presses ${x.presses.join(" -> ")}`); } } else { x.part = p; rows.push(x); console.log(say(x)); } } });
       c.on("close", ok); }); } };
     await Promise.all(Array.from({ length: jobs }, lane));
     const easy = rows.filter(x => x.now !== undefined), g = join(w, events, easy); bad += easy.length + flown.length;
