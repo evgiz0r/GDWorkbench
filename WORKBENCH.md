@@ -111,6 +111,11 @@ presses died in the page. Fixed for every level:
   clears on none goes to `workbench/held/<base>/` (kept, not listed).
 - Put from the checkout that built the level: its engine goes along. Test: `node tests/workbench_page.js` (the real page, headless).
 
+## The main levels (2026-12-27)
+`node tools/mains_view.js [n ...] [--note "20=..."] [--dry]` puts RobTop's main levels with our routes of today (knowledge/mains/routes.json) in the viewer as
+"Main N: name", session `mains`, so Evgeni can say what he would not play (DIFFICULTY.md "Hard for nothing"). The levels come from `local/official_NN.json`: they
+stay in `local/` and in his private viewer. Songs: `songs/90000NN.mp3`. A dual part draws the second player too (lib/scene.js), his way in light blue.
+
 ## Open
 
 - PC sessions can't put directly (no project files on the PC).

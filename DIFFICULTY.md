@@ -1072,6 +1072,49 @@ In this order, each step kept only when the level still clears with no portal sk
    Let Go at 634 was called an empty jump, and dies without it).
 4. taps a hold takes become the hold (`holdRoute`); `difficulty_solve.js --replan` folds them too since 2026-12-24.
 
+**Hard for nothing: `tools/roomy.js <n ...> [--fix]` (2026-12-27).** Evgeni watched our routes for Deadlocked and Can't Let Go in the
+workbench viewer (`node tools/mains_view.js [n ...]` puts them there): orbs passed with a hard timing instead of taken, a jump where a
+fall goes, "the flying in the corridor is way too tight. It's better to click there more times". mainquirks.js said 0 quirks for both,
+because (1) it counted a press as fine when no SMALL change round it was easier (`easierRoute` moves one press, so a line with three easy
+presses for one hard one was never seen), (2) an orb left out on purpose went on the level's list of bait orbs, (3) nothing measured how
+near the walls a wave flies, and the calmest flight (fewest presses) was preferred to the roomiest.
+- **On the ground** (cube, ball, robot, spider): each press's room = the ticks it can come earlier / later with the rest of the route fixed.
+  Under 7 on one side, the stretch round it is played again by **lib/roomyline.js**: short taps, only where he stands or is in reach of an
+  orb (moved orbs too), every line that is back on the old route where that stands, priced by the room of its presses.
+- **In the air** (wave, ship): `calmfly.js ease`: when the unsteady hand (lib/flyhand.js) dies in over 6% of the spots, the stretch is flown
+  with several weights for the walls and the flight the hand survives best is taken, more presses or not.
+- After it the route needs `node tools/mains.js export`, and it has only cleared in the simulation until it is played in GD again.
+Results are in the "Hard for nothing" table below; tests `node tests/roomyline.js`, `node tests/calmfly.js`.
+
+<!-- roomy table -->
+| main level | tight presses | made easy | hardness before -> after |
+|---|---|---|---|
+| Stereo Madness | 6 | 3 | 96 -> 79 |
+| Back On Track | 9 | 6 | 104 -> 61 |
+| Polargeist | 12 | 9 | 141 -> 107 |
+| Dry Out | 12 | 7 | 143 -> 84 |
+| Base After Base | 12 | 7 | 163 -> 136 |
+| Can't Let Go | 4 | 4 | 98 -> 88 |
+| Jumper | 25 | 7 | 358 -> 308 |
+| Time Machine | 10 | 3 | 201 -> 197 |
+| Cycles | 11 | 6 | 177 -> 141 |
+| xStep | 8 | 5 | 213 -> 210 |
+| Clutterfunk | 31 | 20 | 386 -> 340 |
+| Theory of Everything | 20 | 10 | 477 -> 404 |
+| Electroman Adventures | 20 | 11 | 484 -> 359 |
+| Clubstep | 37 | 21 | 730 -> 566 |
+| Electrodynamix | 22 | 9 | 423 -> 344 |
+| Hexagon Force | 24 | 8 | 490 -> 353 |
+| Blast Processing | 13 | 10 | 351 -> 254 |
+| Theory of Everything 2 | 32 | 18 | 672 -> 505 |
+| Geometrical Dominator | 14 | 13 | 393 -> 293 |
+| Deadlocked | 62 | 33 | 1064 -> 647 |
+| Fingerdash | 60 | 47 | 774 -> 282 |
+| Dash | 36 | 11 | 490 -> 378 |
+
+Made easy = lines and flights replaced (one can hold several presses). Hardness = the sum of lib/roomyline.js `hardOf` over the ground presses. Deadlocked (three waves, the first 13 s) and Can't Let Go (opening,
+58 s, 61.4 s) had been done by hand first, so their rows start from there. The full run took 1-22 min a level in the cloud (2 at a time); with `--mins` it stops at 10.
+
 Standing rule (the user, 2026-11-24): RobTop's 22 main levels always have a current, human-like solve, and a main level
 whose route fails is the **highest priority** heavy job ("If we have it failed then its highest priority").
 - `node tools/mains.js status` (~10 s, no solving): each level's raw solve and human route replayed on today's sim, and
