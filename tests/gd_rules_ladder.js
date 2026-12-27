@@ -858,9 +858,12 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   let seen = 0; for (let x = 330; x < 420; x += 1) { const p = run([0, 1].map(i => o(1339, 270 + 60 * i, 15 + 30 * i)).concat(o(747, x, 75, { 54: "200" }))).path;
     const i = p.findIndex((q, k) => k > 1 && p[k - 1].onSlope && !q.onSlope && / portal$/.test(q.act || "") && q.vy > 1); if (i < 0) continue; seen++; assert(p[i + 1].rot < p[i].rot, "back, portal at " + x); }
   assert(seen, "a portal at the slope's end"); }
-if (process.env.GDLM_TIPNEAR === "1") { // (off by default, unconfirmed) a cube that comes down just short of a peak, less than a unit under it, falls on and stands on it the tick after (91446593, 1021-1022; GDLM_TIPNEAR)
+{ // a cube that comes down just short of a peak, less than a unit under it, falls on and stands on it the tick after (91446593, 1021-1022; GDLM_TIPNEAR)
   let seen = 0; for (let x = 165; x < 171; x += 0.5) for (let h = 170; h < 190; h++) { const p = run([o(747, 100, 45, { 54: String(h) }), o(1338, x, 75), o(1338, x + 30, 75, {}, { rot: 90 })]).path;
     const i = p.findIndex((q, k) => k > 80 && q.grounded && q.y > 60); if (i < 0) continue; const k = 15 * Math.tan(Math.PI / 8), foot = p[i - 1].x + k - x - 15, y = p[i - 1].y; if (foot < -0.9 || foot > -0.01 || y - 15 > 90 + foot - 0.01 || p[i - 1].vy > -3) continue;
     seen++; near(p[i].y, 105, 1e-6, "level on the peak"); }
   assert(seen, "it comes down just short of it"); }
+{ // a stop trigger ends an endless lock to the player's x: the floor that ran along with him stays behind (116662608, 2138; GDLM_LOCKSTOP)
+  const p = run([o(747, 40, 45, { 54: "75" }), o(901, 100, 400, { 51: "5", 58: "1", 10: "-1", 57: "13" }), o(1616, 500, 400, { 51: "13" }), o(1, 100, 45, { 57: "5", 128: "5", 32: "5", 129: "1" })]).path;
+  const at = x => p.find(q => q.x > x); near(at(480).y, 75, 1e-6, "the floor runs along"); assert(at(700) && at(700).y < 60, "he runs off it once it has stopped"); }
 console.log("ok");
