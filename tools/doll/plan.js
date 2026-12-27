@@ -10,13 +10,13 @@
 if (require.main === module) require("../heavy.js").claim();
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
 const { GD } = require("../io.js"), BP = require("../../lib/beatplan.js"), FH = require("../../lib/flyhand.js");
-const ROOT = path.resolve(__dirname, "..", ".."), SONG = 763723, PERIOD = 0.379704, T0 = 0.0794, Y0 = 300, B = 30, TPS = 240;
+const ROOT = path.resolve(__dirname, "..", ".."), Y0 = 300, B = 30, TPS = 240;
 const FLYING = ["ship", "wave", "swing", "ufo"];
 
 // the floors: [first beat (a bar of the song), rows high, way up at its end, speed, tier 0..1, the mode of each of its rooms]
 // A floor on foot and a floor in the air take turns, so the mode always changes whatever rooms a run gets, and a floor lasts about nine
 // seconds: long enough to get into it (Evgeni 2026-12-23: "sections a bit too short", no stretches of one or two clicks)
-const FLOORS = [
+const DOLL = { SONG: 763723, PERIOD: 0.379704, T0: 0.0794, FILE: path.join(ROOT, "specs/125_dollhouse_plan.json.gz"), END: 397, FLOORS: [
   [8, 8, "stairs", "1x", 0.0, ["cube", "robot", "cube"]],
   [32, 11, "door", "1x", 0.08, ["ship", "ufo", "swing"]],
   [56, 9, "spring", "1x", 0.16, ["ball", "cube", "robot"]],
@@ -33,8 +33,12 @@ const FLOORS = [
   [340, 11, "orbs", "2x", 0.85, ["ship", "wave", "swing"]],
   [364, 9, "door", "2x", 1.0, ["spider", "cube", "robot"]],
   [384, 9, "roof", "1x", 0.1, ["cube"]],
-];
-const END = 397;
+] };
+
+// the same planner for another tower: planner({SONG, PERIOD, T0, FILE, END, FLOORS}) (tools/cards/plan.js: a house of cards). A room is a mode, or
+// {mode, d, ...} = a mode with a tier of its own, so that one floor can hold easy and hard rooms. Left unindented: it is this whole file
+function planner(C) {
+const { SONG, PERIOD, T0, FILE, END, FLOORS } = C;
 const BASES = []; { let r = 0; for (const f of FLOORS) { BASES.push(r); r += f[1]; } }
 const row = r => Y0 + r * B;
 
@@ -164,12 +168,12 @@ function column(F, c) { const out = [], end = c.dir > 0 ? row(F.f) : row(F.f + F
 // least `clear` units off every spot the planned run passes. -> {ok, skips, lazy, tight, wins, guards: [{x, y, r}]}
 function judge(P, F, way, objs, seam, held, o = {}) {
   const gx = (way.path.find(q => q.mode === o.mode) || way.path[0]).x + (o.mode === "cube" ? 0 : P.speedNow * 0.55);
-  const near = P.objs.filter(q => q.x > seam.x - 400), T = P.tickOf(F.bX), E = way.events, end = way.end.s, air = FLYING.includes(o.mode), clear = o.clear || (air ? 40 : 47), gr = air ? 13 : 15, guards = []; let w;
+  const near = P.objs.filter(q => q.x > seam.x - 400), T = P.tickOf(F.bX), E = way.events, end = way.end.s, air = FLYING.includes(o.mode), clear = o.clear || F.clear || (air ? 40 : 47), gr = air ? 13 : 15, guards = []; let w;
   const make = () => { w = GD.playWorld(GD.makeWorld(near.concat(way.objs, objs, guards.map(g => BP.saw(g.x, g.y, g.r)), P.FAR), P.header)); }; make();
   const cp = q => ({ ...q, used: [] });
   const run = (ev, upto, tr, dx = 0) => { const q = cp(seam); q.x += dx; let j = 0, h = held; while (q.tick < upto && !q.dead) { let pr = false; while (j < ev.length && ev[j].tick <= q.tick) { h = ev[j].type === "press"; if (h) pr = true; j++; } GD.step(w, q, { press: pr, held: h }); if (tr) tr.push([q.x, q.y]); } return q; };
   const off = (x, y) => { let m = 1e9; for (const p of way.path) if (Math.abs(p.x - x) < 80) m = Math.min(m, Math.hypot(p.x - x, p.y - y)); return m; };
-  const guard = (ev, upto, dx = 0) => { if (guards.length >= (o.guards ?? 7)) return false; const tr = []; run(ev, upto, tr, dx); let best = null; for (let i = 0; i < tr.length; i += 3) { const [x, y] = tr[i]; if (y < row(F.f) + 30 || y > row(F.f + F.h) - 30 || x > P.xAt(F.bX) - 90 || x < gx || guards.some(g => Math.hypot(g.x - x, g.y - y) < 50)) continue; const d = off(x, y); if (d >= clear && (!best || d > best.d + 6)) best = { x: Math.round(x), y: Math.round(y), r: gr, d }; if (best && x > best.x + 160) break; } if (!best) return false; guards.push(best); make(); return true; };
+  const guard = (ev, upto, dx = 0) => { if (guards.length >= (o.guards ?? F.guards ?? 7)) return false; const tr = []; run(ev, upto, tr, dx); let best = null; for (let i = 0; i < tr.length; i += 3) { const [x, y] = tr[i]; if (y < row(F.f) + 30 || y > row(F.f + F.h) - 30 || x > P.xAt(F.bX) - 90 || x < gx || guards.some(g => Math.hypot(g.x - x, g.y - y) < 50)) continue; const d = off(x, y); if (d >= clear && (!best || d > best.d + 6)) best = { x: Math.round(x), y: Math.round(y), r: gr, d }; if (best && x > best.x + 160) break; } if (!best) return false; guards.push(best); make(); return true; };
   const good = q => !q.dead && q.grounded && q.mode === "cube" && q.grav > 0 && Math.abs(q.y - end.y) < 2, r = run(E, T), out = { ok: good(r), why: r.why, x: r.x, y: r.y, skips: [], lazy: 0, tight: 999, wins: [], guards }; if (!out.ok) return out;
   const beat = t => +((t / TPS - T0) / PERIOD).toFixed(2), pr = []; E.forEach((e, i) => { if (e.type === "press") pr.push([i, E[i + 1] ? i + 1 : -1]); });
   // (a little to either side too: in the folded tower a block's edge he only just misses here can carry him)
@@ -230,6 +234,7 @@ function explore(P, F, mode, o = {}) {
 }
 
 // ---- the whole house: floor after floor, three rooms each, and the way up. -> {F, seam, rooms, up} a floor
+// `only`: one room of every floor (its index); the rooms of a floor end alike, so runs with different ones can be made side by side and put together (tools/cards/plan.js)
 function house(o = {}) {
   const P = BP.plan({ GD, period: PERIOD, t0: T0, y: row(1) + 15, speed: FLOORS[0][3], mode: "cube" }), out = [], log = o.log || (() => {}); P.upTo(3); P.old = [];
   const n = Math.min(FLOORS.length, o.floors || 99);
@@ -237,9 +242,9 @@ function house(o = {}) {
     const F = floorOf(k), t = Date.now(); if (k === 0) { P.ground([[3.8, "jump", { y: 1 }], [5.3, "jump", { y: 1, spikes: 1 }], [6.8, "jump", { y: 1 }]], F.bS, { base: Y0 }); }
     if (P.speedNow !== BP.V[F.speed]) P.die("speed");
     P.upTo(P.tickOf(F.bS)); if (k === 0) P.pre = JSON.parse(JSON.stringify(P.mark().len && Object.fromEntries(Object.keys(P.mark().len).map(q => [q, P[q]])))); const rooms = []; const seam = P.copy(); log(`floor ${k}  beats ${F.b0}-${F.b1}  ${F.speed}  ${F.way}  rows ${F.f}-${F.f + F.h}  at ${Math.round(seam.x)},${Math.round(seam.y)} ${seam.grounded ? "" : "IN THE AIR"}`);
-    if (F.way === "roof") { const m = P.mark(), b = Math.ceil(F.bS); P.ground([[b, "jump", { y: F.f + 1, spikes: 1 }], [b + 2, "jump", { y: F.f + 2 }], [b + 4, "jump", { y: F.f + 1 }]], END, { base: Y0, tail: 400 }); P.upTo(P.tickOf(END)); const up = P.back(m); P.take(up); out.push({ F, seam, rooms, up }); break; }
-    const avoid = []; F.modes.forEach((mode, v) => { let e; for (let r = 0; r < 4; r++) { e = explore(P, F, mode, { seed: v + (o.seed || 0) * 7 + r * 3, avoid, ease: 1 - r * 0.05, ...(r ? { tries: 700, keep: 60 } : {}) }); if (e.best) break; } if (e.best) { rooms.push({ mode, ...e.best }); avoid.push(...Object.keys(e.best.kinds).filter(q => q !== "jump")); }
-      log(`   ${mode.padEnd(6)} ${e.best ? `seed ${e.best.way.seed}  presses ${e.best.way.events.filter(q => q.type === "press").length}  tightest ${e.best.r.tight} ms, ${e.best.r.guards.length} guards (needs ${Math.round(need(F, mode))})  ${e.best.way.moves.join(" ").slice(0, 110)}` : "NONE"}  [${e.n} planned; ${Object.entries(e.why).map(q => q.join(" ")).join(", ")}]`); });
+    if (F.way === "roof") { const m = P.mark(), b = Math.ceil(F.bS); P.ground(C.ROOF ? C.ROOF(b, F.f) : [[b, "jump", { y: F.f + 1, spikes: 1 }], [b + 2, "jump", { y: F.f + 2 }], [b + 4, "jump", { y: F.f + 1 }]], END, { base: Y0, tail: 400 }); P.upTo(P.tickOf(END)); const up = P.back(m); P.take(up); out.push({ F, seam, rooms, up }); break; }
+    const avoid = []; F.modes.forEach((room, v) => { if (F.modes.length > 1 && o.only !== undefined && v !== o.only) return; const { mode, d = F.d, clear, guards } = typeof room === "string" ? { mode: room } : room, G = { ...F, d, clear, guards }; let e; for (let r = 0; r < 4; r++) { e = explore(P, G, mode, { seed: v + (o.seed || 0) * 7 + r * 3, avoid, ease: 1 - r * 0.05, ...(r ? { tries: 700, keep: 60 } : {}) }); if (e.best) break; log(`   ${mode} not yet  [${e.n} planned; ${Object.entries(e.why).map(q => q.join(" ")).join(", ")}]`); } if (e.best) { rooms.push({ mode, v, ...e.best }); avoid.push(...Object.keys(e.best.kinds).filter(q => q !== "jump")); }
+      log(`   ${mode.padEnd(6)} ${e.best ? `seed ${e.best.way.seed}  presses ${e.best.way.events.filter(q => q.type === "press").length}  tightest ${e.best.r.tight} ms, ${e.best.r.guards.length} guards (needs ${Math.round(need(G, mode))})  ${e.best.way.moves.join(" ").slice(0, 110)}` : "NONE"}  [${e.n} planned; ${Object.entries(e.why).map(q => q.join(" ")).join(", ")}]`); });
     log(`   ${Math.round((Date.now() - t) / 100) / 10} s`); if (!rooms.length) throw new Error("floor " + k + " has no room"); const ends = new Set(rooms.map(r => [r.way.end.s.x, r.way.end.s.y, r.way.end.s.vy, r.way.end.s.grounded, r.way.end.s.mode].join())); if (ends.size > 1) log("   !! rooms end differently: " + [...ends].join(" | "));
     P.take(rooms[0].way); const m = P.mark(), nx = FLOORS[k + 1]; WAYS[F.way].go(P, F.b1, BASES[k + 1]); if (nx[3] !== F.speed) { const x = P.state().x; P.put(BP.O(BP.ID[nx[3]], x + 45, row(BASES[k + 1] + 2.5))); P.gates.push({ kind: nx[3], x: x + 45, y: row(BASES[k + 1] + 2.5) }); const v = BP.V[nx[3]]; let i = 0; for (;;) { const a = P.state().x; P.go(false); if (Math.abs((P.state().x - a) * TPS - v) < 1) break; if (++i > 90) P.die("speed gate missed"); } P.speedNow = v; }
     P.upTo(P.tickOf(floorOf(k + 1).bS)); const up = P.back(m); P.take(up); out.push({ F, seam, rooms, up }); P.objs = P.objs.filter(q => q.x > P.state().x - 700 || q.id === 3801); P.state().used = []; P.put(); }
@@ -249,13 +254,17 @@ function house(o = {}) {
 // the finished plan kept on disk (local/dollhouse/), by what made it: this file, beatplan and the physics
 // The plan the tower is built from is kept in git (planning takes ~6 min): cached() reads it, `node tools/doll/plan.js --fresh` flies the house again
 // and writes it (after a change to FLOORS, lib/beatplan.js or the physics that breaks a room: tools/dolltower.js --check says so).
-const FILE = path.join(ROOT, "specs/125_dollhouse_plan.json.gz");
 function cached(o = {}) {
-  const fs = require("fs"), zlib = require("zlib"); if (!o.fresh && !o.seed && !o.floors && fs.existsSync(FILE)) return JSON.parse(zlib.gunzipSync(fs.readFileSync(FILE)));
-  const { P, floors } = house(o), out = { header: P.header, pre: P.pre, floors: floors.map(q => ({ F: q.F, seam: q.seam, up: q.up, rooms: q.rooms.map(r => ({ mode: r.mode, way: r.way, cols: r.cols || [], guards: r.r.guards, tight: r.r.tight })) })), end: P.copy() };
-  const text = JSON.stringify(out, (k, v) => typeof v === "number" ? +v.toFixed(3) : v); if (!o.floors && !o.seed) fs.writeFileSync(FILE, zlib.gzipSync(text, { level: 9 })); return JSON.parse(text);
+  const fs = require("fs"), zlib = require("zlib"); if (!o.fresh && o.only === undefined && !o.seed && !o.floors && fs.existsSync(FILE)) return JSON.parse(zlib.gunzipSync(fs.readFileSync(FILE)));
+  return finish(house(o), o);
+}
+function finish({ P, floors }, o = {}) {
+  const fs = require("fs"), zlib = require("zlib"), out = { header: P.header, pre: P.pre, floors: floors.map(q => ({ F: q.F, seam: q.seam, up: q.up, rooms: q.rooms.map(r => ({ mode: r.mode, v: r.v, way: r.way, cols: r.cols || [], guards: r.r.guards, tight: r.r.tight })) })), end: P.copy() };
+  const text = JSON.stringify(out, (k, v) => typeof v === "number" ? +v.toFixed(3) : v); if (!o.floors && !o.seed && o.only === undefined) fs.writeFileSync(FILE, zlib.gzipSync(text, { level: 9 })); return JSON.parse(text);
 }
 
-module.exports = { cached, floorOf, room, explore, house, columns, column, lava, judge, need, FLOORS, BASES, END, WAYS, SONG, PERIOD, T0, Y0, B, TPS, FLYING, ROOT, row, rng, pick, DOOR };
+return { cached, finish, FILE, floorOf, room, explore, house, columns, column, lava, judge, need, FLOORS, BASES, END, WAYS, SONG, PERIOD, T0, Y0, B, TPS, FLYING, ROOT, row, rng, pick, DOOR, planner };
+}
+module.exports = planner(DOLL);
 
-if (require.main === module) { const a = process.argv, g = k => { const i = a.indexOf("--" + k); return i > 0 ? +a[i + 1] : undefined; }; (a.includes('--floors') ? house : cached)({ fresh: a.includes('--fresh'), log: m => console.log(m), floors: g("floors"), seed: g("seed") }); }
+if (require.main === module) { const a = process.argv, g = k => { const i = a.indexOf("--" + k); return i > 0 ? +a[i + 1] : undefined; }; (a.includes('--floors') ? module.exports.house : module.exports.cached)({ fresh: a.includes('--fresh'), log: m => console.log(m), floors: g("floors"), seed: g("seed") }); }
