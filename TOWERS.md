@@ -107,10 +107,13 @@ left through the forest and the clock tower) and a second one turns it back.
   - Animals as they came (`CAST.beast`, 15 kinds; `CAST.upright` = from all fours to a man with a spear): shapes, no faces.
   - Years: slow from 2027, towers in 2030, everything up to space by 2040; the rewind takes 22 beats.
   - Open: "when it's reversed, it looks weird, by the way, in the viewer" = the wave part between the two mirror portals drawn in the workbench viewer. He said later; not looked at.
-- **Round seven: the second half of his stream** (2026-12-27). Where it stands: in the viewer, the sim clears, **not yet played in real GD by us**; 222,981 objects in the file
-  (224,684 the round before), so watch the frame rate. Same presses as round six.
+- **Round seven: the second half of his stream** (2026-12-27). Where it stands: PR 972 was played twice in real GD on the PC the same day and cleared both
+  times, median 60 fps, 1% low 56. What its pictures showed is fixed below (sim and viewer checked, not re-shot in GD); 221,075 objects in the file. Same presses as round six.
   - "Things happen on the tower": `ride` (tools/rig.js) puts a drawn actor on the wall, so it goes round with it and is hidden behind it: dinosaurs, lizards and a waterfall on the
     rock, a crane, lifts, window cleaners and planes on the skyscraper. An actor crossing the screen in front of a turning tower looks loose.
+  - From the GD pictures: an animal on the wall is only there while all of it is on the wall (`ride` measures its width, `reach`; the T. rex had stood half off the edge), and the year's
+    plate is away for the ~0.8 s GD takes to turn the picture over at a mirror portal and for the last 4 beats, where it slid to the side (tools/turntime.js). Known and left: cloud
+    slices for a moment in GD's own turn, small steps in ledges at the tower's curved edges (they are made of 30-unit slices).
   - A split's two ways have the same height (`forkMs`, `forkPad` in lib/beatplan.js `edges`; test: within 5%).
   - Spikes are hard-edged: dark outline, lit face, dark face. The wave's slide begins and ends inside the wall it belongs to.
   - Cost: a right-angled triangle is one GD piece and a rectangle one square (`rights`, `square` in tools/brush.js); the builder runs objopt before it writes. **Count objects from the

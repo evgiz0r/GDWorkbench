@@ -51,6 +51,10 @@ function clock(A) {
   SK.forEach((S, i) => { const f = ICON[S.icon]; if (!f) return; const b1 = SK[i + 1] ? SK[i + 1].b : 999, m = turned(S.b, FACE), g = c.group(), x = hx + (m ? 1 : -1) * (PW - 28), y = hy, s = m ? -1 : 1, P = [...G, g];
     f({ rect: (a, b, d, e, col, z = 0) => rect(Math.min(x + s * a, x + s * d), y + b, Math.max(x + s * a, x + s * d), y + e, col, "T4", 84 + z, P), disk: (a, b, w, h, col, z = 0) => Q.disk(x + s * a, y + b, w, h, col, "T4", 84 + z, P), bar: (a, b, d, e, w, col, z = 0) => Q.bar(x + s * a, y + b, x + s * d, y + e, w, col, "T4", 84 + z, P), poly: (p, col, z = 0) => { const q = p.map(v => [x + s * v[0], y + v[1]]); Q.poly(s < 0 ? q.reverse() : q, col, "T4", 84 + z, P); } }); swap(g, S.b, b1); });
   al(xB(2.5), hud, 1, 0.5);
+  // GD turns the whole picture over in half a second at a mirror portal, the plate with it (seen in real GD, 2026-12-27: squashed and back to front): it is away for that
+  // moment. And it is gone before the level's last step, where GD lets go of the picture and the plate slid to the side
+  for (const b of FACE) { al(xB(b - 0.5), hud, 0, 0.15); al(xB(b + 1.6), hud, 1, 0.25); }
+  al(xB(END - 4), hud, 0, 0.6);
   // it keeps its corner when the camera goes further out or closer in
   for (let i = 1; i < A.ZOOMS.length; i++) { const [b, z] = A.ZOOMS[i], p = home(A.ZOOMS[i - 1][1]), q = home(z), quick = b === 271.6; trg.push(K.move(xB(b), hud, +(q[0] - p[0]).toFixed(2), +(q[1] - p[1]).toFixed(2), quick ? 0.25 : 1.1, quick ? 3 : 1)); }
   // its light: a lamp, a green screen, cold blue
