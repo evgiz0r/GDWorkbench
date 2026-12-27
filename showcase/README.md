@@ -6,7 +6,7 @@ levels' difficulty, a review of Hellgate. Plus a short first message (`intro.md`
 
 **The page is about the workbench itself, not about a level** (Evgeni 2026-12-27, on the version built round the turning tower: "No, I
 don't want it. I wanted to be still about the workbench itself, not the level"). His other asks of that day stay: no old junk, maturity one
-step up (3 of 5; Clubstep -> Nine Circles), honest ratings, the tower as work in progress (one card of eight). Sections: what it is, how a
+step up (3 of 5; Clubstep -> Nine Circles), honest ratings, the tower as one card of eight (published the same evening as Singularity Race, 154695147). Sections: what it is, how a
 level gets made (one second in four steps), how it gets tested (the viewer), notes that became checks (his real words), made on it so far (IDs),
 Claude's ratings, how to start. Files: `index.html` + `img/bench/`; pictures: `node tools/showcase_bench.js` (~50 s in the cloud), our own
 renderers; look at every one. New level worth showing: a line in LEVEL and MADE there and a card in `ul.made`. When one is uploaded, its
