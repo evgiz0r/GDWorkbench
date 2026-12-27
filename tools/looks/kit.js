@@ -62,6 +62,8 @@ function convex(P) {
 const ccw = P => area(P) < 0 ? P.slice().reverse() : P;
 
 // ---------------------------------------------------------------- the level as shapes
+// hazards that are lower than a whole block: height, and how far the centre stands over the foot (GD's pit spikes, the medium spike)
+const LOW = { 9: [14, 2], 103: [20, 9] };
 function read(level, o) {
   const GD = o.GD, objs = level.objects, info = q => GD.objInfo(q.id) || {};
   const run = GD.run(GD.makeWorld(objs, level.header), o.events || []), path = run.path || run, X = path.map(s => s.x);
@@ -70,19 +72,25 @@ function read(level, o) {
   const xOfT = t => { const k = Math.round(t * TPS); return k < X.length ? X[Math.max(0, k)] : X[X.length - 1] + (k - X.length) / TPS * 311.58; };
   const off = q => q.props && (q.props[121] === "1" || q.props[134] === "1"), key = (c, r) => c + "," + r, cell = q => [Math.floor(q.x / U), Math.floor(q.y / U)];
   const blocks = objs.filter(q => info(q).kind === "solid" && q.id !== 1755 && !off(q)), slopes = objs.filter(q => info(q).kind === "slope" && !off(q));
-  const cells = new Set(blocks.map(b => key(...cell(b)))), sl = [];
+  // blocks a look draws at their own size (o.thin: half slabs) or not at all as a structure (o.bed: a hidden floor under a pit)
+  const thin = o.thin ? blocks.filter(o.thin) : [], notCell = new Set([...thin, ...(o.bed ? blocks.filter(o.bed) : [])]), thins = [];
+  for (const q of thin.slice().sort((a, b) => a.y - b.y || a.x - b.x)) { const h = (info(q).hit || info(q)).h || 14, l = thins[thins.length - 1], b = { x0: q.x - 15, x1: q.x + 15, y0: q.y - h / 2, y1: q.y + h / 2 };
+    if (l && Math.abs(l.y0 - b.y0) < 1 && Math.abs(l.x1 - b.x0) < 2) l.x1 = b.x1; else thins.push(b); }
+  const cells = new Set(blocks.filter(b => !notCell.has(b)).map(b => key(...cell(b)))), sl = [];
   for (const b of slopes) { const [c, r] = cell(b); if (!cells.has(key(c, r))) sl.push({ c, r, flipX: !!b.flipX, flipY: !!b.flipY }); }
   const boxed = OL.boxedSlopes(sl, (c, r) => cells.has(key(c, r))); for (const s of boxed) cells.add(key(s.c, s.r));
   const slo = sl.filter(s => !boxed.includes(s));
   // what stands on the ground runs on down out of the view (no level is played on GD's own ground)
-  for (const k of [...cells]) { const [c, r] = k.split(",").map(Number); if (r === 0) for (let q = 1; q <= DOWN; q++) cells.add(key(c, -q)); }
+  for (const k of [...cells]) { const [c, r] = k.split(",").map(Number); if (r === 0 || (o.floor && r === -1)) for (let q = 1; q <= DOWN; q++) cells.add(key(c, -q)); }
+  // a ceiling laid as one row of blocks (o.roof) goes on up out of the view
+  if (o.roof) for (const b of blocks.filter(o.roof)) { const [c, r] = cell(b); for (let q = 1; q <= 5; q++) cells.add(key(c, r + q)); }
   for (const s of slo) if (s.r === 0 && !s.flipY) for (let q = 1; q <= DOWN; q++) cells.add(key(s.c, -q));
   const spikes = [], saws = [], hazards = [];
   for (const q of objs) { const d = info(q); if (d.kind !== "hazard" || off(q) || (q.props && q.props[135] === "1")) continue; const s = +((q.props && (q.props[128] || q.props[32])) || 1);
     hazards.push(q);
     if (d.shape === "saw") saws.push({ x: q.x, y: q.y, r: d.r * s, o: q });
-    else { const a = (q.rot || 0) * Math.PI / 180, f = q.flipY ? -1 : 1, v = [Math.sin(a) * f, Math.cos(a) * f], u = [v[1], -v[0]]; const h = d.hit && d.hit.h <= 7 ? 15 : 30;
-      spikes.push({ x: q.x, y: q.y, s, rot: q.rot || 0, u, v, w: U * s, h: h * s, base: [q.x - v[0] * h * s / 2, q.y - v[1] * h * s / 2], o: q }); } }
+    else { const a = (q.rot || 0) * Math.PI / 180, f = q.flipY ? -1 : 1, v = [Math.sin(a) * f, Math.cos(a) * f], u = [v[1], -v[0]]; const sz = LOW[q.id], h = sz ? sz[0] : d.hit && d.hit.h <= 7 ? 15 : 30, to = sz ? sz[1] : h / 2;
+      spikes.push({ x: q.x, y: q.y, s, rot: q.rot || 0, u, v, w: U * s, h: h * s, base: [q.x - v[0] * to * s, q.y - v[1] * to * s], o: q }); } }
   // smooth walls (tools/smoothfly.js): the chain of edge pieces (channel 891), the solid on the side its fill (890) lies
   const by = ch => objs.filter(q => q.id === 211 && q.props && +q.props[21] === ch), fill = by(890), curves = [];
   for (const q of by(891).sort((a, b) => a.x - b.x)) { const L = +(q.props[128] || 1) * U / 2, a = -(q.rot || 0) * Math.PI / 180, p0 = [q.x - Math.cos(a) * L, q.y - Math.sin(a) * L], p1 = [q.x + Math.cos(a) * L, q.y + Math.sin(a) * L];
@@ -100,7 +108,7 @@ function read(level, o) {
   for (let i = 1; i < path.length; i++) { const a = path[i - 1], b = path[i]; if (/ship|wave|swing|ufo/.test(b.mode)) continue;
     if (!a.grounded && b.grounded) lands.push({ t: i / TPS, x: b.x, y: b.y - 15 * b.grav, side: b.grav > 0 ? 1 : -1, air: lands.length || jumps.length ? i / TPS - (jumps.length ? jumps[jumps.length - 1].t : 0) : 0 });
     if (a.grounded && !b.grounded) jumps.push({ t: i / TPS, x: a.x, y: a.y - 15 * a.grav, side: a.grav > 0 ? 1 : -1, press: Math.abs(b.vy) > 3 }); }
-  return { GD, objs, path, tOfX, xOfT, yOfX, cells, slopes: slo, sloAt: new Map(slo.map(s => [key(s.c, s.r), s])), blocks, slopeObjs: slopes, spikes, saws, hazards, curves, smooth, lands, jumps, key, endX: X[X.length - 1], info };
+  return { GD, objs, path, tOfX, xOfT, yOfX, cells, slopes: slo, sloAt: new Map(slo.map(s => [key(s.c, s.r), s])), blocks, thins, slopeObjs: slopes, spikes, saws, hazards, curves, smooth, lands, jumps, key, endX: X[X.length - 1], info };
 }
 
 // a convex polygon (counter-clockwise) as the fewest GD shapes: a fan of triangles from its best corner (a triangle = one right triangle,
@@ -233,7 +241,7 @@ function dress(level, o) {
     S.pits = []; for (let c = Math.floor(Math.max(sec.x0, -900) / U); c * U < sec.x1; c++) if (!W.cells.has(key(c, -1)) && inX((c + 0.5) * U)) { const l = S.pits[S.pits.length - 1]; if (l && l[1] === c * U) l[1] += U; else S.pits.push([c * U, c * U + U]); }
 
     // ---- hazards, smooth walls, landings
-    S.spikes = W.spikes.filter(s => inX(s.x)); S.saws = W.saws.filter(s => inX(s.x)); S.spikeRuns = [];
+    S.thins = W.thins.filter(q => inX(q.x0 + 1)); S.spikes = W.spikes.filter(s => inX(s.x)); S.saws = W.saws.filter(s => inX(s.x)); S.spikeRuns = [];
     for (const s of S.spikes.slice().sort((a, b) => a.rot - b.rot || a.base[1] * Math.abs(a.v[1]) - b.base[1] * Math.abs(b.v[1]) || a.x - b.x || a.y - b.y)) { const r = S.spikeRuns[S.spikeRuns.length - 1], l = r && r[r.length - 1];
       if (l && l.rot === s.rot && l.s === s.s && Math.abs(Math.hypot(l.x - s.x, l.y - s.y) - s.w) < 3 && Math.abs((s.x - l.x) * s.v[0] + (s.y - l.y) * s.v[1]) < 1) r.push(s); else S.spikeRuns.push([s]); }
     S.curves = []; for (const c of W.curves) { const pts = c.pts.filter(p => p[0] >= sec.x0 - 6 && p[0] <= sec.x1 + 6); if (pts.length > 2) { const n = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, m = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]; return c.roof ? [-m[0], -m[1]] : m; }); S.curves.push({ pts, n, roof: c.roof, side: c.roof ? -1 : 1 }); } }
@@ -247,7 +255,8 @@ function dress(level, o) {
     S.wallFill = (c, col, z, zo, d = 0, a) => { const s = c.roof ? d : -d; for (let i = 0; i + 1 < c.pts.length;) { const j = straight(c, i, 2), p = c.pts[i], q = c.pts[j]; i = j; if (q[0] - p[0] < 1) continue;
       const lo = (c.roof ? Math.max(p[1], q[1]) : Math.min(p[1], q[1])) + s, y1 = lo - s + (c.roof ? 330 : -330); S.box(p[0] - 0.3, lo, q[0] + 0.3, y1, col, z, zo, a); S.poly(c.roof ? [[p[0], p[1] + s], [q[0], q[1] + s], [p[1] < q[1] ? p[0] : q[0], lo + 0.4]] : [[p[0], p[1] + s], [q[0], q[1] + s], [p[1] > q[1] ? p[0] : q[0], lo - 0.4]], col, z, zo, Object.assign({ min: 0.2 }, a)); } };
     const flat = (e, side) => side > 0 ? e.side === "top" : e.side === "bottom";
-    const surf = l => { const e = S.edges.find(e => flat(e, l.side) && Math.abs(e.a[1] - l.y) < 9 && Math.min(e.a[0], e.b[0]) <= l.x + 12 && Math.max(e.a[0], e.b[0]) >= l.x - 12); return e ? Object.assign({}, l, { a: Math.min(e.a[0], e.b[0]), b: Math.max(e.a[0], e.b[0]), y: e.a[1], edge: e }) : null; };
+    const onThin = l => { const q = W.thins.find(q => Math.abs((l.side > 0 ? q.y1 : q.y0) - l.y) < 3 && q.x0 <= l.x + 16 && q.x1 >= l.x - 16); return q ? Object.assign({}, l, { a: q.x0, b: q.x1, y: l.side > 0 ? q.y1 : q.y0, edge: { side: l.side > 0 ? "top" : "bottom" }, thin: q }) : null; };
+    const surf = l => { const e = S.edges.find(e => flat(e, l.side) && Math.abs(e.a[1] - l.y) < 9 && Math.min(e.a[0], e.b[0]) <= l.x + 12 && Math.max(e.a[0], e.b[0]) >= l.x - 12); return e ? Object.assign({}, l, { a: Math.min(e.a[0], e.b[0]), b: Math.max(e.a[0], e.b[0]), y: e.a[1], edge: e }) : onThin(l); };
     S.lands = W.lands.filter(l => inX(l.x)).map(surf).filter(Boolean); S.jumps = W.jumps.filter(l => l.press && inX(l.x)).map(surf).filter(Boolean);
 
     // ---- far scenery, movement

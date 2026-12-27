@@ -1355,3 +1355,5 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - **What repeats all through a section has that section's shape, not only its colour** (same day: spikes, rails, wall insides, ledge ends): `tools/turnspikes.js`, `tools/turntrim.js`.
 - **Jump marks are off unless asked for** (same day: "I'm not a fan of indicators in generally ... better for the gameplay not to have them"); what shows where play goes on after a turn or a teleport stays.
 - **A dash orb reads as GD's own at a glance** (same day): green ring, bold arrow the way it goes.
+- **No spike hangs in the air, also one put in later to stop a skip** (Evgeni 2026-12-27 on GDLM 134, a spike at 37 s): it stands on a block that reaches a platform. `tools/spikebase.js` (rules.js "spike base"); `wip.js put` says so too.
+- **An orb or dash has room on the late side too** (GDLM 134, 2026-12-27): hang it ~12 units past the spot the beat gives, jump into a dash half a beat before it, and let the next platform stop a dash kept held. `node tests/cuberun.js` checks that level (60 ms late, 80 ms early); no check for every level yet.

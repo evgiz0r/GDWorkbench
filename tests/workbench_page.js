@@ -5,6 +5,7 @@
 // 4. the newest version dies (put by an older tool): the page opens the one before it and says so
 // 5. an engine file whose text is not what its name says is not run
 // 6. the volume slider: per level, kept after a reload
+// 7. game + layout: both pictures drawn at the same moment, dragging the layout moves both, kept after a reload, a --both link opens in it
 "use strict";
 const fs = require("fs"), path = require("path"), os = require("os"), zlib = require("zlib"), assert = require("assert");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "wbpage-")), DIR = path.join(tmp, "workbench"); process.env.GDLM_WORKBENCH_DIR = DIR;
@@ -45,8 +46,18 @@ const put = (base, r, o) => { try { return W.putRow(r, base, "test", o); } catch
     await open("b"); assert.deepStrictEqual(await vol(), [50, 25]); await slide(20); assert.deepStrictEqual(await vol(), [20, 4]);
     await open("c"); assert.deepStrictEqual(await vol(), [20, 4], "a level never set: the last volume"); await slide(80); await open("b"); assert.deepStrictEqual(await vol(), [20, 4], "each level keeps its own");
     await pg.click("#bMute"); assert(await pg.evaluate(() => st.mute)); await slide(30); assert(!await pg.evaluate(() => st.mute), "moving the slider turns the sound back on");
+    // game + layout
+    const pane = () => pg.evaluate(() => { draw(); const seen = c => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data, s = new Set(); for (let i = 0; i < d.length; i += 404) s.add(d[i] + "," + d[i + 1] + "," + d[i + 2]); return s.size; };
+      const a = cv.getBoundingClientRect(), b = lay.getBoundingClientRect(), p = st.L.path[st.k]; return { k: st.k, game: a.height, lay: b.height, apart: b.height > 0 && b.top >= a.bottom - 2, drawn: b.height ? seen(lay) : 0, him: b.height ? Math.abs(p.x - st.lv.cx) * st.lv.scale < st.lv.W / 2 : null }; });
+    const one = await pane(); assert.strictEqual(one.lay, 0, "off until asked for"); await pg.click("#bSplit"); const two = await pane();
+    assert(two.apart && two.lay > 100 && two.game > two.lay && two.drawn > 3 && two.him, "the layout is drawn under the game, with him in it: " + JSON.stringify(two));
+    const box = await pg.locator("#lay").boundingBox(), go = async dx => { await pg.mouse.move(box.x + 500, box.y + 60); await pg.mouse.down(); await pg.mouse.move(box.x + 500 + dx, box.y + 60, { steps: 5 }); await pg.mouse.up(); };
+    await go(-200); const later = await pane(); assert(later.k > two.k + 20 && await pg.evaluate(() => st.follow), "dragging the layout moves the moment, the game goes along: " + JSON.stringify(later));
+    await go(200); assert(Math.abs((await pane()).k - two.k) < 30, "and back");
     if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT });
-    await pg.reload(); await pg.waitForFunction(() => st.levels.size === 3); await open("b"); assert.deepStrictEqual(await vol(), [30, 9], "kept after a reload");
+    await pg.reload(); await pg.waitForFunction(() => st.levels.size === 3); await open("b"); assert.deepStrictEqual(await vol(), [30, 9], "kept after a reload"); assert((await pane()).apart, "game + layout kept after a reload");
+    await pg.keyboard.press("s"); assert.strictEqual((await pane()).lay, 0, "S takes it away");
+    await pg.goto("about:blank"); await pg.goto("https://wb.test/#b--t0.5--both"); await pg.waitForFunction(() => st.L); const L = await pane(); assert(L.apart && L.k === 120, "a --both link opens in it: " + JSON.stringify(L));
     assert.deepStrictEqual(errs, []); await b.close();
     console.log("ok workbench page: dying replays refused, each version plays on the engine it was checked with");
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }

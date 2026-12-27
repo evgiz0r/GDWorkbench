@@ -867,3 +867,26 @@ changed, and what catches it now: `tools/seeplay.js` (SMALL, LIGHTS, WASHED, SAM
 - GD draws a layer's blending objects under its plain ones: the light pools have layer B4 to themselves, the banks are on B5.
 - **Lights are written for GD**: blending adds the opacity squared, so `glow(rgb, g)` writes sqrt(g) (VISUALS.md "Blending at part opacity").
 - GD runs: knowledge/labs/gdlm121_runs.md (round 1 on v1: 60 fps with 30.9k objects; what it changed is v2). Open: no swing-specific scenery.
+
+## Santa's sleigh (GDLM 135, first look, 2026-12-27)
+
+Evgeni: a ski-style level with Santa as the main figure and the deer as the trail behind him; first only a ship stretch with no layout, not small
+on screen, "not that awkward or too instant". Later: the wave, the ball (deer jumping from side to side), mountains, a chimney, the town, a bridge.
+Build: `node tools/santa.js` (~5 s) -> `levels/gdlm_135_santa_sleigh.gdlvl`; test `node tests/santa.js`. Song 785100 from 15 s is a stand-in.
+
+- **Straight view, not the ski levels' tilt**: a horizon with sky, mountains, town and woods, each a layer locked to player x with its own share
+  (1, .96, .9, .8, .55; the snow in front -.35). The ground does not slide against him; his shadow on it gives his height.
+- **The sleigh** is locked to the player (x and y). Its nose tips up on a press and down on a release: event trigger 3604 (69 / 70) spawns a relative
+  rotate, so it answers the real player and the two always add up to nothing.
+- **The deer** run on HIS path 0.38 / 0.66 / 0.93 s later. Follow player y (1814) moves each OBJECT of its group to the height by itself, so a
+  drawing would close up on one line: a one-object helper follows him, the drawing follows the helper (1347). lib/vfx.js draws that chain since then.
+  The string of lights is one bead per delay (a group of one each).
+- **Gallop**: each leg pair swings by two spawned rotates in a loop that spawns itself (1268), not by hundreds of triggers.
+- **The town and the chimney** (`tools/santatown.js`, his yes 2026-12-27; 31 s in all): roofs to slide on, hung lights, a church belfry with two posts in
+  front of him and two behind, a bridge with a train, stairs of roofs, then a big house cut open like a doll house: down the bent chimney, out of the
+  fireplace into a living room (chair, lamp, tree, table), out of its window. Geometry = `SOLIDS` + `WISH`, read by both play and drawing. He looks
+  130 x 95 but his box is 30 x 30, so the hidden blocks stand proud of the drawing (runners on a roof, hat under a beam, nose at a wall).
+  Dark outline = in his way, no outline = background. Windows light up and gifts drop as he passes. tests/santa.js flies it with an unsteady hand
+  (lib/flyhand.js): 0 % die since the shaft and the lamp got more room (it was 67 % at two spots).
+- Open: his verdict; NOT played in GD yet (check there: 1347 following a 1814 helper, the spawned rotates on a locked group, the frame rate:
+  a deer pair is ~1,700 objects, the sleigh about as many); the song.
