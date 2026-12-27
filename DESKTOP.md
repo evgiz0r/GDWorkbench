@@ -1,4 +1,19 @@
-# DESKTOP.md -- GDLM 126 Desktop chaos
+# DESKTOP.md -- GDLM 126, "Clean Slate" (first name: Desktop chaos)
+
+**Name in GD: `Clean Slate`** (his pick, 2026-12-27); the files keep gdlm_126_desktop_chaos.
+
+## Round of 2026-12-27 (his notes, by voice, after playing it)
+- **The story now**: a creator's messy desktop of levels gets cleaned up. Windows are UNNAMED 7, COPY OF COPY, FINAL 2; errors NOT SYNCED, NO DECO; the copy is MY LEVEL; mail PLS RATE,
+  FREE STARS, SUB 4 SUB; the bin REJECTED, ATTEMPTS; the wheel is VERIFYING, sticks at 98% and starts ATTEMPT 4812; the chat is comments (FIX THE WAVE, MORE DECO); at home CLEAN UP is
+  pressed and one file is left, this level. He did not want a "my first level" punch line.
+- **54 s**: the two platforms before CTRL Z were solid and never drawn (the scanner's list ended before them). Drawn now; the throw is marked with arrows and the landing lit before he
+  steps on the key, at both turns; the shelf between two storeys lies higher, so early jumps no longer hit it. New check: tools/airfloor.js (it finds exactly those two in the old version).
+- **Dash orbs** `T.dash`; **windows leave** in eight ways `T.close(..., kinds)`; **gates** stand on the block and end under what hangs over them.
+- **Flown parts have play in them**: MAIL a hall with stamps on poles, a landing on the tray (beat 76.75), a split round the FILTER (78-84), a landing at double speed (88.75); the UFO a landing
+  (138.75); PAINT and the crash a short ride on a ledge; the crash's second half a hall. `line` / `air` / `split` in play(), as in tools/turnplay.js. lib/flyhand.js's imperfect hand dies nowhere.
+- **Pictures**: PAINT has a clean line, colour poured in, chalk drawings on the walls and an eraser behind him; letters, bars and windows fall away behind him (`T.behind`); records and notes in
+  the player; cogs, files and a light in the wheel; windows leaving trails in the crash, then only a terminal.
+- 100.6 s, 121 clicks, 50k objects (44k before). Not played in real GD yet.
 
 Evgeni picked it on 2026-12-23 out of the four samples of CONCEPTS.md round 2: "Desktop chaos", as the first of them built into a full level.
 **The idea:** he is a file that got loose on somebody's computer. The mouse pointer is always a moment behind and closes each window he leaves; every
