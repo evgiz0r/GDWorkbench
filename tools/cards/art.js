@@ -93,7 +93,7 @@ function dress(plan, L, D) {
   { const p = plan.pre, tags = p.pads.map(q => { const t = c.group(); deck(q.x0, q.x1, q.y, q.dir, BACK, null, [], t); return t; }); if (!p.pads.some(q => q.x0 < 0)) deck(-240, Math.min(...p.pads.map(q => q.x0), 1e9) - 6, path[0].y - 15, 1, BACK, null, []); dips(p.pads, p.path, tags); for (const q of p.spikes) spikeAt(q.x, q.y, q.dir, -1, []); }
   all.forEach((f, k) => { const w = f.up; if (!w) return; const at = L.spots.balcony.find(q => q.k === k + 1), g = q => at && q.x1 > at.x - 45 && q.x0 < at.x1 - 8 && q.y > at.y - 62 ? [G.climb(k + 1)] : [], as = q => ({ x0: q.x - 16, x1: q.x + 16, y: q.y }), roof = k === FLOORS, tags = [];
     if (w.on1 && f.rooms.length && w.on1.x1 > w.path[0].x + 2) deck(w.path[0].x - 4, w.on1.x1, w.on1.y, w.on1.dir, BACK, null, []);
-    for (const p of w.pads) { const t = c.group(); tags.push(t); if (roof && p.x1 > endX + 60) p.x1 = endX + 165; if (w.objs.some(q => q.id === 40 && q.x > p.x0 && q.x < p.x1 && Math.abs(q.y - p.y + 7) < 2)) { const u = g(p).concat(t); rect(p.x0 - 3, p.y - 17, p.x1 + 3, p.y + 3, INK, "B2", 300, u); rect(p.x0, p.y - 14, p.x1, p.y, BACK.body, "B2", 301, u); rect(p.x0, p.y - 14, p.x1, p.y - 9, BACK.low, "B2", 302, u); rect(p.x0, p.y - 5, p.x1, p.y, CREAM, "B2", 306, u); } else deck(p.x0, p.x1, p.y, p.dir, BACK, null, g(p), t); }
+    for (const p of w.pads) { const t = c.group(); tags.push(t); if (roof && p.x1 > endX + 60) p.x1 = endX + 295; if (w.objs.some(q => q.id === 40 && q.x > p.x0 && q.x < p.x1 && Math.abs(q.y - p.y + 7) < 2)) { const u = g(p).concat(t); rect(p.x0 - 3, p.y - 17, p.x1 + 3, p.y + 3, INK, "B2", 300, u); rect(p.x0, p.y - 14, p.x1, p.y, BACK.body, "B2", 301, u); rect(p.x0, p.y - 14, p.x1, p.y - 9, BACK.low, "B2", 302, u); rect(p.x0, p.y - 5, p.x1, p.y, CREAM, "B2", 306, u); } else deck(p.x0, p.x1, p.y, p.dir, BACK, null, g(p), t); }
     dips(w.pads, w.path, tags); for (const q of w.spikes) spikeAt(q.x, q.y, q.dir, -1, g(as(q))); for (const q of w.kicks) kickAt(q, g(as(q))); for (const q of w.orbs) orbAt(q, g(as(q))); for (const q of w.gates) gateAt(q, q.y > LEV.rowsOf(f)[1] ? k + 1 : k, g(as(q)), 24); });
   for (const b of L.spots.balcony) deck(b.x - 45, b.x1 - 12, b.y - 15, 1, BACK, null, [G.balcony(b.k)]);
 
@@ -108,7 +108,7 @@ function dress(plan, L, D) {
   // ---- the house around the floors: cards that lean on each other, two storeys under every floor and one over it; other houses far off
   const lean = (x, y, w, h, col, z, zo, t, g) => { bar(x, y, x + w / 2, y + h, t, col, z, zo, g); bar(x + w, y, x + w / 2, y + h, t, mix(col, INK, 0.22), z, zo, g); }, storey = (a, b, y, h, col, z, zo, t) => { const n = Math.max(1, Math.round((b - a) / 120)), w = (b - a) / n; for (let i = 0; i < n; i++) lean(a + i * w, y, w, h, col, z, zo, t); bar(a, y + h, b, y + h, t, mix(col, "#ffffff", 0.12), z, zo + 1); };
   for (let k = 0; k < FLOORS; k++) { const [y0, y1] = LEV.rowsOf(all[k]), a = k ? right(k - 1) + 14 : left(0), b = right(k); for (const j of [1, 2]) storey(a + (j - 1) * 60, b, y0 - 8 - j * 148, 142, "#5f5286", "B4", 380, 6); storey(left(k), k + 1 < FLOORS ? left(k + 1) - 16 : right(k), y1 + 10, 142, "#5f5286", "B4", 380, 6); }
-  { const y = LEV.rowsOf(all[FLOORS])[0]; for (const j of [0, 1]) storey(right(FLOORS - 1) + 24, endX + 165, y - 12 - (j + 1) * 128, 122, "#5f5286", "B4", 380, 6); }   // and under the roof
+  { const y = LEV.rowsOf(all[FLOORS])[0]; for (const j of [0, 1]) storey(right(FLOORS - 1) + 24, endX + 295, y - 12 - (j + 1) * 128, 122, "#5f5286", "B4", 380, 6); }   // and under the roof
   const far = (x, y, n, s) => { for (let r = 0; r < n; r++) for (let i = 0; i < n - r; i++) lean(x + (i + r / 2) * s, y + r * s * 1.2, s, s * 1.2, FAR, "B5", 20, 5); };
   for (let k = 0; k <= FLOORS; k++) { const x = k ? E0(k - 1) : 0, y = LEV.rowsOf(all[k])[0]; far(x - 700, y + 60, 4, 80); far(x + 330, y - 230 + 20 * k, 5, 74); far(x + 900, y - 90, 3, 96); }
 
@@ -130,7 +130,7 @@ function dress(plan, L, D) {
   // ---- the camera: a floor at a time, all of it in view, a little ahead of him; up the steps with him
   const ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u), mid = k => k < FLOORS ? (LEV.rowsOf(all[k])[0] + LEV.rowsOf(all[k])[1]) / 2 : top + 128, soft = (fn, t, w) => { let s = 0, q = 0; for (let i = -6; i <= 6; i++) { const k = 1 + Math.cos(Math.PI * i / 6.5); s += k * fn(t + i / 6.5 * w); q += k; } return s / q; };
   const cy = t => { let y = mid(0); for (let k = 0; k < FLOORS; k++) y += (mid(k + 1) - mid(k)) * ease((t - tB(all[k].F.bX) + 0.4) / (tB(all[k + 1].F.bS) - tB(all[k].F.bX) - 0.4)); const p = soft(u => P(u).y, t, 0.12); return Math.max(p - 70, Math.min(p + 105, y)); };
-  const cam = t => { const e = ease((t - tB(PL.END - 8)) / 2.6), x = soft(u => u < 0 ? path[0].x + 88 + V * u : P(u).x + 88, t, 0.35); return [x + (hx + 70 - x) * e, soft(cy, t, 0.2) + (top + 196 - soft(cy, t, 0.2)) * e]; }, STEP = 0.25, still = (t, d, xy, g) => { const a = c.group(); out.push(K.obj(211, xy[0], xy[1], { groups: [MACH, a], props: { 135: "1" } })); return on(t, x => K.trig(1914, x, { 71: String(a), 10: String(d), 30: "0", 85: "2" }), g); };
+  const cam = t => { const e = ease((t - tB(PL.END - 8)) / 2.6), x = soft(u => u < 0 ? path[0].x + 88 + V * u : P(u).x + 88, t, 0.35); return [x + (hx + 110 - x) * e, soft(cy, t, 0.2) + (top + 196 - soft(cy, t, 0.2)) * e]; }, STEP = 0.25, still = (t, d, xy, g) => { const a = c.group(); out.push(K.obj(211, xy[0], xy[1], { groups: [MACH, a], props: { 135: "1" } })); return on(t, x => K.trig(1914, x, { 71: String(a), 10: String(d), 30: "0", 85: "2" }), g); };
   for (let t = 0.75; t < tEnd - 0.05; t += STEP) still(t, STEP, cam(t + STEP));
   const Z = k => all[k].F.speed === "2x" ? 0.84 : 0.9, UP = 0.78, zoom = (t, z, d) => on(t, x => FX.T.zoomE(x, z, d, 1)); trg.push(FX.T.zoom(-12, Z(0), 0), FX.T.hideGameUI(-2), K.trig(1819, -11, {})); on(0.75, x => FX.T.zoom(x, Z(0), 0)); for (let k = 0; k < FLOORS; k++) { zoom(tB(all[k].F.bX) - 0.9, UP, 0.8); if (k + 1 < FLOORS) zoom(tB(all[k + 1].F.bS) - 0.3, Z(k + 1), 0.9); } zoom(tB(PL.END - 8), 0.6, 2.4);
   // coming back: what belongs to the floors before is switched off before he is carried over it, and the balcony has a camera of its own
@@ -139,6 +139,8 @@ function dress(plan, L, D) {
 
   // ---- put together
   c.hideAtStart(MACH);
+  // GD ends a level a little after its last thing, whatever that is: nothing stands past the end of the roof, or he would run off it first
+  for (const list of [out, trg]) { const q = list.filter(o => o.x <= endX + 290); list.length = 0; for (const o of q) list.push(o); }
   const cov = require("../startfade.js").cover(out, path.slice(0, 400), { group: c.group(), until: 0.62, fade: 0.22 }), ORB = new Set([36, 84, 141, 1022, 1330, 1333, 1704, 1751]);
   for (const q of L.objects) if (ORB.has(q.id)) q.props = Object.assign({}, q.props, { 24: "3", 25: "720" }); else if (q.id !== 3801 && !(L.sys && L.sys.objects.includes(q))) q.props = Object.assign({}, q.props, { 135: "1" });
   const ink = { rgb: hex(ROOM) }, header = c.header(K.channels(L.header, { 1000: ink, 1001: ink, 1009: ink, 1002: ink })), pr = c.prelude();

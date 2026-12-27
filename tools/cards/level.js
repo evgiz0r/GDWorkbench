@@ -38,7 +38,7 @@ function level(plan, o = {}) {
   all.forEach((f, k) => {
     const [a, b] = rowsOf(f);
     f.rooms.forEach((r, v) => { if (o.fixed && o.fixed[k] !== v) return; for (const q of roomSolids(f, r)) if (!(q.id === 1 && (q.y > b || q.y < a))) out.push(o.fixed ? Object.assign({}, q) : inG(Object.assign({}, q), G.card(k, v))); });
-    for (const q of f.up ? f.up.objs : []) if (k < FLOORS || q.x < p0[p0.length - 1].x + 150) out.push(q);   // (GD ends a level a little after its last thing)
+    for (const q of f.up ? f.up.objs : []) if (k < FLOORS || q.x < p0[p0.length - 1].x + 280) out.push(q);   // (GD ends a level a little after its last thing)
     if (!f.rooms.length) return;
     for (const q of PL.lava(f.F, xAt(f.F.bS) - 60, xAt(f.F.bX) - 40)) { out.push(q); spots.lava.push({ x: q.x, y: q.y, r: 20, side: q.y > (a + b) / 2 ? -1 : 1 }); }
     // under the way up: whoever misses a step falls into the same hazard
