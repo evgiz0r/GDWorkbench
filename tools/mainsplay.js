@@ -32,7 +32,7 @@ function record(n, route, logf, events, dir = path.join(K, "gdruns")) {
 function rowsOf(rows) { const out = []; for (const l of rows) { const c = l.split("\t"); out[+c[0] - 1] = { x: +c[1], y: +c[2] - 90, vy: +c[3], mode: c[4], grav: +c[5] > 0 ? 1 : -1, mini: c[6] === "1", sp: +c[7], held: c[8] === "1" }; } return out; }
 
 // seconds since a key or the mouse was touched, GD open, other probe plays / recorders (as tools/ladderplay.js asks)
-const PS = `Add-Type 'using System;using System.Runtime.InteropServices;public class I{[StructLayout(LayoutKind.Sequential)]public struct L{public uint s;public uint t;}[DllImport("user32.dll")]public static extern bool GetLastInputInfo(ref L l);public static uint Idle(){L l=new L();l.s=8;GetLastInputInfo(ref l);return ((uint)Environment.TickCount-l.t)/1000;}}'
+const PS = `Add-Type 'using System;using System.Runtime.InteropServices;public class I{[StructLayout(LayoutKind.Sequential)]public struct L{public uint s;public uint t;}[DllImport("user32.dll")]public static extern bool GetLastInputInfo(ref L l);public static long Idle(){L l=new L();l.s=8;GetLastInputInfo(ref l);return (long)unchecked((uint)Environment.TickCount-l.t)/1000;}}'
 $o=@(Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match 'probe\\.js"?\\s+play|record\\.js' }).Count
 $g=@(Get-Process GeometryDash -ErrorAction SilentlyContinue).Count
 "$([I]::Idle()) $g $o"`;
