@@ -7,14 +7,14 @@ const { GD } = require("./io.js"), BP = require("../lib/beatplan.js");
 const SONG = 743197, PERIOD = 0.400007, T0 = 0.0416, Y0 = 300, B = 30;
 // the parts of the tower and of the song, in beats: [name, from, to]
 const PARTS = [["light", 0, 128], ["tree", 128, 200], ["clock", 200, 272], ["rocket", 272, 336], ["station", 336, 400]];
-const ENDB = 400;
+const ENDB = 416;
 
 // how early / late a press may come in the flown parts before a wall is there (lib/beatplan.js edges). The ufo has the ship's room, 9 rows and
 // more: at 5.5 it was "a bit too tight" (Evgeni 2026-12-23); its falls are as steep as they come, so it needs height, not only time
 const ROOM = { ms: { wave: 80, ship: 130, ufo: 190 }, slack: { ufo: { reach: 45, slack: 55 } }, decks: true };
 
 // posts into the pockets of the halls (drawn by tools/turntower.js: nothing in his way may be invisible)
-const SOLID = { thorns: { halls: true, stalk: 7, gap: 150, out: 34 } };
+const SOLID = { thorns: { halls: true, stalk: 7, gap: 118, out: 28, deck: 340 } };
 
 function layout(o = {}) {
   // one section alone (o.only) starts four beats before its gate, so it can be changed in a second
@@ -22,7 +22,7 @@ function layout(o = {}) {
   const floor = () => { const s = S(), on = P.on(); return on && s.grounded ? on.y : Math.round((s.y - s.grav * 15 - Y0) / B) * B + Y0; };
   const G = (script, end, q = {}) => { P.ground(script, end, Object.assign({ base: floor() }, q)); };
   // a ceiling to come to rest on for a button still held at the gate
-  const roof = (rows, secs = 0.5) => { const x = S().x; P.pad(x - 40, x + secs * P.speedNow, floor() + S().grav * rows * B, -S().grav, { b: P.beatNow(), roof: true }); };
+  const roof = (rows, secs = 0.5, after = -40) => { const x = S().x; P.pad(x + after, x + secs * P.speedNow, floor() + S().grav * rows * B, -S().grav, { b: P.beatNow(), roof: true }); };
   // the same for a change of size in the middle of a script: whoever holds or taps there comes to rest on the other side
   const across = (b, rows, secs = 0.55) => { const p = P.path[P.tickOf(b)], y = p.y - p.grav * (p.mini ? 9 : 15); P.pad(p.x - 50, p.x + secs * P.speedNow, y + p.grav * rows * B, -p.grav, { b, roof: true }); };
   // (rows of the way, and of the decks in `lands`, are counted from where he is when it starts)
@@ -32,22 +32,22 @@ function layout(o = {}) {
     [0, () => {
     // ---- THE LIGHTHOUSE, morning. A quiet start, up the first steps
     G([[4, "jump", { y: 1 }], [6, "jump", { y: 1, spikes: 1 }], [8, "jump", { y: 3 }], [9.5, "jump", { y: 4 }], [11, "jump"], [11.75, "yellow", { y: 6 }], [13.5, "jump", { y: 6, spikes: 1 }], [15, "fall", { y: 4 }], [16, "jump", { y: 5 }],
-      [17.5, "pad", { y: 9 }], [19.5, "jump", { y: 9, spikes: 2 }], [21, "jump", { y: 10 }], [22.5, "fall", { y: 8 }], [23.5, "jump"], [24.25, "pink", { y: 9 }], [25.75, "jump", { y: 10 }], [27, "jump", { y: 10, spikes: 1 }], [28.5, "jump", { y: 11 }], [30, "jump", { y: 12 }]], 32);
+      [17.5, "pad", { y: 9 }], [19.5, "jump", { y: 9, spikes: 2 }], [21, "jump", { y: 10 }], [22.5, "fall", { y: 8 }], [23.5, "jump"], [24, "dash", { hold: 1.25, y: 9 }], [26.5, "jump", { y: 10 }], [28, "jump", { y: 10, spikes: 1 }], [29.5, "jump", { y: 12 }]], 32);
     // the beat comes in: a ball between two rails
     P.gate("ball", 32); roof(4);
-    G([[33, "jump", { y: 4 }], [34, "jump", { y: 1 }], [35.5, "fall", { y: 0 }], [36.5, "jump", { y: 4 }], [37.5, "jump", { y: 1 }], [38.5, "jump", { y: 5 }], [39.5, "fall", { y: 6 }], [40.5, "jump", { y: 2 }], [41.5, "jump"], [42, "blue", { y: 2 }], [43.5, "jump", { y: 6 }], [44.5, "jump", { y: 3 }],
-      [45.5, "jump", { y: 7 }], [46.5, "fall", { y: 8 }], [48, "jump", { y: 4 }], [49, "jump", { y: 8 }], [50, "jump", { y: 5 }], [51, "jump"], [51.5, "yellow", { y: 9 }], [53, "jump", { y: 5 }], [54, "jump", { y: 9 }], [55, "fall", { y: 10 }], [56, "jump", { y: 6 }], [57, "fall", { y: 5 }], [58, "jump", { y: 9 }], [59, "jump", { y: 6 }], [60, "jump", { y: 10 }], [61.5, "jump", { y: 6 }]], 64);
+    G([[33, "jump", { y: 4 }], [34, "jump", { y: 2 }], [35.5, "fall", { y: 0 }], [36.5, "jump", { y: 4 }], [37.5, "jump", { y: 1 }], [38.5, "jump", { y: 4 }], [39.5, "fall", { y: 6 }], [40.5, "jump", { y: 2 }], [41.5, "jump"], [42, "blue", { y: 2 }], [43.5, "jump", { y: 6 }], [44.5, "jump", { y: 3 }],
+      [45.5, "jump", { y: 6 }], [46.5, "fall", { y: 8 }], [48, "jump", { y: 4 }], [49, "jump", { y: 8 }], [50, "jump", { y: 5 }], [51, "jump"], [51.5, "yellow", { y: 9 }], [53, "jump", { y: 5 }], [54, "jump", { y: 8 }], [55, "fall", { y: 10 }], [56, "jump", { y: 7 }], [57, "fall", { y: 5 }], [58, "jump", { y: 9 }], [59, "jump", { y: 6 }], [60, "jump", { y: 10 }], [61.5, "jump", { y: 6 }]], 64);
     // out on the wing of a gull
     }],
     [64, () => { P.gate("ship", 64);
     // round the masts of the mills, down onto a loft he has to land on, then over or under the big mill, and one more loft
     fly("ship", 75.5, [[64, 0], [65.5, 2.5], [67, 0], [69, 4.5], [70.5, 1], [72, 4], [73.4, 1], [75.5, 1]], { hall: true, lands: [[73.75, 75, 1]] });
-    fork("ship", 84, [[75.5, 0], [77.2, 3.5], [78.7, 6], [81, 6], [82.5, 4.5], [84, 2]], [[75.5, 0], [77.2, -1.5], [78.7, -3], [81, -3], [82.5, -1], [84, 2]]);
-    fly("ship", 96, [[84, 0], [85.5, 1], [87, 4.5], [88.6, 2], [90, 2], [91.5, 4], [93, 1], [94.5, 3.5], [96, 3]], { hall: true, lands: [[88.75, 90, 2]], endV: 2, quiet: 1.25 });
+    fork("ship", 84, [[75.5, 0], [77.2, 2.8], [78.7, 4.5], [81, 4.5], [82.5, 2.5], [84, 0]], [[75.5, 0], [77.2, -2.8], [78.7, -4.5], [81, -4.5], [82.5, -2.5], [84, 0]]);
+    fly("ship", 96, [[84, 0], [85.4, -1.5], [87.3, 3.5], [88.6, 3], [90, 3], [91.5, 5], [93, 2], [94.5, 4.5], [96, 4]], { hall: true, lands: [[88.75, 90, 3]], endV: 2, quiet: 1.25 });
     // robot: short hops and long ones, up to the lamp
     }],
     [96, () => { P.gate("robot", 96);
-    G([[96.3, "fall", { y: -2 }], [97.5, "jump", { y: -1, hold: 0.25 }], [99.5, "jump", { y: 1, hold: 0.5 }], [101.5, "jump", { y: 1, hold: 0.25, spikes: 1 }], [103, "fall", { y: -1 }], [104, "jump", { y: 1, hold: 0.55 }], [106, "jump", { y: 1, hold: 0.25, spikes: 1 }], [107.5, "jump", { hold: 0.2 }], [108.25, "yellow", { y: 3 }],
+    G([[96.3, "fall", { y: -2 }], [97.5, "jump", { y: -1, hold: 0.25 }], [99.5, "jump", { y: 1, hold: 0.5 }], [101.5, "jump", { y: 2, hold: 0.25 }], [103, "fall", { y: 0 }], [104, "jump", { y: 1, hold: 0.55 }], [106, "jump", { y: 1, hold: 0.25, spikes: 1 }], [107.5, "jump", { hold: 0.2 }], [108.25, "yellow", { y: 3 }],
       [110, "jump", { y: 5, hold: 0.55 }],
       // under the bridge: the same hops upside down, for a whole phrase of the song
       [111.75, "up", { y: 10 }], [114, "jump", { y: 10, hold: 0.25, spikes: 1 }], [115.5, "jump", { y: 8, hold: 0.55 }], [117.25, "fall", { y: 10 }], [118.5, "jump", { y: 9, hold: 0.3 }], [120, "jump", { y: 9, hold: 0.25, spikes: 1 }], [121.5, "jump", { hold: 0.2 }], [122.25, "yellow", { y: 7 }], [124, "jump", { y: 7, hold: 0.25, spikes: 1 }],
@@ -63,8 +63,8 @@ function layout(o = {}) {
     [160, () => { P.gate("ufo", 160);
     // round the chimney pots, down onto a roof, over or under the balloon
     fly("ufo", 170.5, [[160, 0], [162, 2], [164.5, -1], [166.5, 2.5], [168.4, 0], [170.5, 0]], { tol: 30, gap: 1, hall: true, lands: [[168.75, 170, 0, 76]] });
-    fork("ufo", 180, [[170.5, 0], [172, 3.5], [174, 7], [177, 8], [180, 2.5]], [[170.5, 0], [172, -1.5], [174, -3], [177, -3], [178.5, -0.5], [180, 2.5]], { tol: 26, gap: 1, amp: 260, endV: 0.3, endY: 2 });
-    fly("ufo", 184, [[180, 0], [181.5, 0.5], [184, -2]], { tol: 30, gap: 1, endV: 1, quiet: 1.75 });
+    fork("ufo", 180, [[170.5, 0], [172, 2.7], [174, 5], [177, 5], [178.5, 2.7], [180, 0]], [[170.5, 0], [172, -2.7], [174, -5], [177, -5], [178.5, -2.7], [180, 0]], { tol: 26, gap: 1, amp: 260, endV: 0.3, endY: 2 });
+    fly("ufo", 184, [[180, 0], [181.5, 2], [184, 0.5]], { tol: 30, gap: 1, endV: 1, quiet: 1.75 });
     // mushrooms throw him up to the bells
     }],
     [184, () => { P.gate("cube", 184);
@@ -102,19 +102,35 @@ function layout(o = {}) {
     [336, () => { P.gate("ship", 336);
     // down onto a dock, out again, small through the pipes; under or over the wheel
     fly("ship", 352, [[336, 0], [337.5, 3], [339, 0], [341, 4.5], [342.6, 2], [344.2, 2], [346, 5], [348, 1], [350, 4], [352, 2.5]], { hall: true, lands: [[342.75, 344.25, 2]], release: false }); P.gate("mini", 352);
-    fly("ship", 356, [[352, 0], [353.5, -2], [355, 1], [356, 0]], {}); fork("ship", 364, [[356, 0], [357.5, 3.5], [359, 6], [361.4, 6], [362.8, 3], [364, 1]], [[356, 0], [357.5, -2.5], [359, -4], [361.4, -4], [362.8, -1], [364, 1]]);
-    fly("ship", 368, [[364, 0], [366, 1.5], [368, 0.5]], { endV: 2, quiet: 1.25 }); P.gate("big", 368);
+    fly("ship", 356, [[352, 0], [353.5, -2], [355, 1], [356, 0]], {}); fork("ship", 364, [[356, 0], [357.5, 3], [359, 5], [361.4, 5], [362.8, 1.5], [364, 0]], [[356, 0], [357.5, -3], [359, -5], [361.4, -5], [362.8, -1.5], [364, 0]]);
+    fly("ship", 368, [[364, 0], [366, 4], [368, 1]], { endV: 2, quiet: 1.25 }); P.gate("big", 368);
     }],
-    [368, () => { P.gate("spider", 368.6); roof(5, 0.85);
+    [368, () => { P.gate("spider", 368.6);
+    // the roof over this gate begins only where he is a spider: over the gate its front stood in the way of the ship that comes down there (Evgeni 2026-12-27: "that block in the transition ... on the top. I hit it like 4 times")
+    roof(5, 0.85, 97);
     G([[369, "fall", { y: -4 }], [370, "jump", { y: 5 }], [371.5, "jump", { y: -1 }], [372.5, "jump", { y: 4 }], [373.5, "fall", { y: 5 }], [374.5, "jump", { y: 1 }], [375.5, "jump", { y: 5 }], [376.5, "jump", { y: 2 }], [377.5, "jump", { y: 6 }], [378.5, "fall", { y: 7 }], [379.5, "jump", { y: 3 }], [380.5, "jump", { y: 7 }], [381.5, "jump", { y: 3 }]], 384);
     }],
     [384, () => { P.gate("cube", 384);
-    G([[385, "jump", { y: 1 }], [386.5, "jump", { y: 1, spikes: 1 }], [388, "jump"], [388.75, "yellow", { y: 3 }], [390.5, "jump", { y: 4 }], [392, "jump"], [392.5, "dash", { hold: 1.5, y: 4 }], [395, "jump", { y: 5 }], [396.5, "pad", { y: 9 }]], ENDB, { tail: 420 });
+    G([[385, "jump", { y: 1 }], [386.5, "jump", { y: 1, spikes: 1 }], [388, "jump"], [388.75, "yellow", { y: 3 }], [390.5, "jump", { y: 4 }], [392, "jump"], [392.5, "dash", { hold: 1.5, y: 4 }], [395, "jump", { y: 5 }], [396.5, "pad", { y: 9 }],
+      // the clicks are over but for three slow steps up, while time runs back past him (Evgeni 2026-12-27: "the whole reverse to be a bit slower ... we have space there")
+      [400, "jump", { y: 10 }], [403, "jump", { y: 11 }], [406, "jump", { y: 12 }]], ENDB, { tail: 420 });
     P.upTo(P.tickOf(ENDB + 0.6));
     }],
   ];
   if (o.list) return SECTIONS.map(q => q[0]);
   try { SECTIONS.forEach(([b0, play], i) => { if (o.only != null && i !== o.only) return; if (o.only != null && i) { P.upTo(12); P.ground([], b0); P.upTo(P.tickOf(b0) - 6); } play(); }); } catch (e) { Object.defineProperty(e, "P", { value: P }); throw e; }
+  return tidy(P);
+}
+
+// after the run is flown: two surfaces of one height with a small hole between them become one (Evgeni 2026-12-27: "there's like a gap on the
+// upper structure"), and where a flight ends the platform he comes down on begins under the gate, with a pier below it down to the wall, so
+// the only way through is over the platform ("I want to avoid the ship trying to somehow fly from below")
+function tidy(P) {
+  const flies = m => ["ship", "ufo", "wave", "swing"].includes(m), put = (p, x0, x1) => P.objs.push(...BP.strip(x0, x1, p.y, p.dir, p.slide)); P.piers = [];
+  for (const a of P.pads) if (!a.slide && !a.land) { const n = P.pads.filter(q => q !== a && !q.slide && !q.land && q.dir === a.dir && Math.abs(q.y - a.y) < 1 && q.x0 > a.x1 + 0.5 && q.x0 - a.x1 < 75).sort((u, v) => u.x0 - v.x0)[0]; if (!n) continue; if (P.path.some(q => q.x > a.x1 - 15 && q.x < n.x0 + 15 && (q.y - a.y) * a.dir < 5)) continue; put(a, a.x1 - 30, n.x0 + 30); a.x1 = n.x0; }
+  for (const g of P.gates) if (flies(g.mode) && !flies(g.kind) && g.kind !== "big" && g.kind !== "mini") {
+    const p = P.pads.filter(q => q.dir > 0 && !q.slide && q.x0 > g.x - 60 && q.x0 < g.x + 160 && q.y < g.y).sort((u, v) => u.x0 - v.x0)[0]; if (!p) continue;
+    const x0 = Math.min(g.x, ...P.gates.filter(q => Math.abs(q.x - g.x) < 130 && q.kind === "big").map(q => q.x)) - 46; if (x0 < p.x0) { put(p, x0, p.x0 + 30); p.x0 = x0; } P.piers.push({ x: p.x0, y: p.y - 90, pad: p, gate: g }); }
   return P;
 }
 module.exports = { layout, ROOM, SOLID, SONG, PERIOD, T0, Y0, B, PARTS, ENDB };
