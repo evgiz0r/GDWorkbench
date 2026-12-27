@@ -1087,6 +1087,8 @@ near the walls a wave flies, and the calmest flight (fewest presses) was preferr
 - **Then the taps: `tools/tapcentre.js <n ...> [--fix]`** (2026-12-27, after the first plays of these routes in GD: 17 of 18 cleared, Hexagon Force died at 48.1 s on a
   mini UFO flap that lived on 2 ticks). roomOf moves the press alone, so a tap let go on the very tick of its landing looked roomy; this moves press and release together, as a
   finger does, lists what has under 3 ticks on a side and moves it to the middle of its room, or holds it a bit longer or shorter. Run it last, before the export.
+  State 2026-12-27: centred in git for the levels GD has not cleared yet: Hexagon Force 15 -> 2, Geometrical Dominator 6 -> 1, Deadlocked 19 -> 5, Fingerdash 8 -> 4 (Dash was
+  stopped after 45 min, not centred). The 17 GD cleared (`knowledge/mains/gdplays.jsonl`) keep the exact presses they cleared with, so `node tools/mainsplay.js` plays only 16, 19-22.
 Results are in the "Hard for nothing" table below; tests `node tests/roomyline.js`, `node tests/calmfly.js`.
 
 <!-- roomy table -->
