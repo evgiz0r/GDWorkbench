@@ -107,6 +107,14 @@ left through the forest and the clock tower) and a second one turns it back.
   - Animals as they came (`CAST.beast`, 15 kinds; `CAST.upright` = from all fours to a man with a spear): shapes, no faces.
   - Years: slow from 2027, towers in 2030, everything up to space by 2040; the rewind takes 22 beats.
   - Open: "when it's reversed, it looks weird, by the way, in the viewer" = the wave part between the two mirror portals drawn in the workbench viewer. He said later; not looked at.
+- **Round seven: the second half of his stream** (2026-12-27). Where it stands: in the viewer, the sim clears, **not yet played in real GD by us**; 222,981 objects in the file
+  (224,684 the round before), so watch the frame rate. Same presses as round six.
+  - "Things happen on the tower": `ride` (tools/rig.js) puts a drawn actor on the wall, so it goes round with it and is hidden behind it: dinosaurs, lizards and a waterfall on the
+    rock, a crane, lifts, window cleaners and planes on the skyscraper. An actor crossing the screen in front of a turning tower looks loose.
+  - A split's two ways have the same height (`forkMs`, `forkPad` in lib/beatplan.js `edges`; test: within 5%).
+  - Spikes are hard-edged: dark outline, lit face, dark face. The wave's slide begins and ends inside the wall it belongs to.
+  - Cost: a right-angled triangle is one GD piece and a rectangle one square (`rights`, `square` in tools/brush.js); the builder runs objopt before it writes. **Count objects from the
+    file** (`readGdlvl`): the builder's own number leaves out the play and had said 8,000 too few.
 
 ## B. The doll house tower (GDLM 124, `tools/dollhouse.js`, rooms in `tools/dollrooms.js`)
 

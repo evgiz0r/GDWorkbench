@@ -1,6 +1,6 @@
 // node tests/xmas.js -- the Christmas places (tools/xmas/, XMAS.md) on the bare stage of the looks: the play stays exactly as it was,
 // nothing the player can touch is added, every piece is one GD can hold. With the main level's file on this computer: the whole
-// remake too -- lifted off the ground, its route clears. ~12 s
+// remake too -- lifted off the ground, its route clears, another run takes all three coins, blocks on the grid. ~25 s
 "use strict";
 const fs = require("fs"), io = require("../tools/io.js"), LD = require("../tools/lookdress.js"), { STAGE } = require("../tools/lookdemo.js"), { PLACES } = require("../tools/xmas/places.js");
 const GD = io.GD, kind = q => (GD.objInfo(q.id) || {}).kind || "decoration", isPlay = q => !/^(decoration|trigger)$/.test(kind(q));
@@ -23,5 +23,8 @@ let has = true; try { require("../tools/corpus.js").official(1); } catch (e) { h
 if (!has) console.log("skip the whole remake: the main level's file is not on this computer");
 else { const X = require("../tools/xmasmadness.js"), b = X.build(), low = b.level.objects.filter(isPlay).reduce((m, q) => Math.min(m, q.y), 1e9);
   if (!b.done) bad("the remake's route dies: " + JSON.stringify(b.why)); if (low < X.LIFT - 60) bad("a play object left near GD's ground: y " + low); holds("the remake", b.level.objects, false); // io.js cuts wide squares as it writes
+  const c = X.coinRoute(b); if (!c || !c.done || c.of !== 3 || c.coins !== 3) bad("no run takes all three coins: " + JSON.stringify(c && [c.done, c.coins, c.of]));
+  // a block is drawn in its grid square, so no block with a spike on it may stand off the grid
+  const off = b.level.objects.filter(q => kind(q) === "solid" && !X.isSlab(q) && (Math.abs(((q.x % 30) + 30) % 30 - 15) > 0.5 || Math.abs(((q.y % 30) + 30) % 30 - 15) > 0.5)); if (off.length) bad(off.length + " blocks off the grid, drawn beside their spikes: x " + off.slice(0, 4).map(q => q.x));
   if (!fail) console.log(`ok   the whole remake clears, ${b.level.objects.length} objects, lowest play object ${low} units up`); }
 console.log(fail ? fail + " problem(s)" : "all ok"); process.exitCode = fail ? 1 : 0;
