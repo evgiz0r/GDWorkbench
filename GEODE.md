@@ -146,6 +146,46 @@ After a stopped run, check `play.json` is not left waiting in the mod's folder (
 - Open: a level opened from its record in a batch (one launch per level is what `--launch` does anyway). Main levels: done in v0.5.0 (`official:N`, practice mode only; "Overnight batch 2026-11-26" below).
 
 
+## Test plays on the home PC (2026-12-27; how a PC thread plays a level for Evgeni, and what was played)
+
+One play of a level FILE in the real game, nothing installed, nothing saved. Read this before the first launch.
+
+- **Whose go:** Evgeni's (his words in the thread, or attached by the coordinator). A go to test-play is not a go to install: the copies
+  in My Levels stay as they are.
+- **The command:** `node tools/playtest.js <level.gdlvl> [--events f.json] [--shots "60:66:0.2,73:75:0.2"]`. It replays the presses in the
+  sim, starts GD through `probe.js play file:... --launch`, stops when a person uses the PC, and prints the result, the frame times and
+  picture sheets (`local/playtests/`). 60-140 pictures a run are fine; each costs GD 2-3 frames, so a level's own lag is only what stays
+  away from the pictures. A 167 s level takes about 190 s from start to finish. Test without GD: `node tests/playtest.js`.
+  *It is the scratch script of the plays below, tidied up: its test passes, but this version itself has not launched GD yet.*
+- **Main levels:** `node tools/mainsplay.js` (its own waiting and records in knowledge/mains/). It does not stop when a person comes back.
+- **Play from a fresh worktree, not the main checkout** (that one is often behind and holds other sessions' uncommitted work):
+  `git worktree add --detach <scratch>/wt origin/main`, then `node tools/link_local.js` inside it. **To remove it, unlink `local` first**
+  (`cmd //c rmdir "$(cygpath -w <scratch>/wt/local)"`, check it is gone, then `git worktree remove --force`): `local` is a link to the
+  shared folder, and a recursive delete could follow it.
+- **Is the PC free:** GD open and not started by us = leave it and say so. GD's own start makes one or two "input" blips in its first
+  8 s with the cursor unmoved; a person moves the cursor or keeps typing.
+- **Steam: one computer at a time.** The account runs GD on the PC or the laptop, not both. On 2026-12-27 a launch
+  here was stopped by a Steam dialog and GD never started (no attempt log); the dialog was gone before anyone read it, so that it was
+  this limit is a guess. Leave such a dialog alone, tell the coordinator what it says, and do not try again
+  until Evgeni says the other computer is free. He may start GD on the laptop at any time.
+- **16:9 only.** GD here is a 1600x900 window. Asked for 1600x720 (20:9, a phone) by SetWindowPos on our own run's window, it went to
+  1280x720 at once and the picture stayed 16:9 (2276x1280 shots, 569 units wide; a 20:9 phone shows about 711). So the PC cannot show the
+  strips at a phone's sides: use `node tools/phoneview.js <level>` and the viewer for those. A way in that keeps his settings is not known.
+- **What a clear means:** our planned presses work in GD. It says nothing about an awkward entry by a person.
+- **Afterwards:** GD closed, no `play.json` left in `%LOCALAPPDATA%/GeometryDash/geode/mods/gdlm.probe/`, and the save files' md5
+  (CCGameManager.dat, CCLocalLevels.dat) the same as before when the run was unusual.
+
+**Played 2026-12-27** (all cleared, none installed):
+
+| level | version | result |
+|---|---|---|
+| Singularity Race (`gdlm_123_turning_tower`) | f26f6e94 | 60 fps; the whale hung in the air at 66 s (fixed since) |
+| | 0c140cc1 (PR 994, phone fixes), 2 runs | 60 fps; a floor under the UFO gate at 64 s, the flip about 1 s later; early in the 16:9 view: sand streaks 38.0 s, castle banners 50.8 s, a faint "3" 105.2 s |
+| | d7218a29 (PR 995) | 60 fps; those three no longer come early, no gap where things fade in, nothing flashing by the towers. The old scene now lingers as a faint ghost for part of a second after two gates (castle to 64.8 s, palms at 74.2 s). The side strips a phone adds are not tested |
+| Clean Slate | d0218a27, 1496b4ae, 3c8ff64d | the last has nothing left on the list: climbs clear, keys marked, about 2 blocks of free space, red edge whole |
+| Christmas | first version and version 4 (f00ae8bc) | end sign full for about 1.8 s; the tree's star dips at 84.0-84.3 s. This level is never committed or uploaded |
+| main levels 16, 19, 20, 21, 22 | routes in knowledge/mains/routes.json | with these all 22 main levels are cleared in the real game (knowledge/mains/gdplays.jsonl) |
+
 ## Overnight batch 2026-11-26: every main level and our GDLM levels in the real game (mod v0.5.1)
 
 The user said yes (2026-11-26, before going to sleep) to GD launching while they slept. 21 main levels (all with a saved
