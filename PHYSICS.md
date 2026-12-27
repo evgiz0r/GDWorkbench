@@ -2356,6 +2356,8 @@ towers played, and the only ones off (up to 1.4 units); the 77 fresh taps have g
 A ball tapped on a rising slope takes a quarter of the slope's launch on top of its jump, and does not get the launch itself after:
 0.3 x (11.420 + 0.25 x 3.729) = 3.7057, GD 3.7056 (Hexagon Force, log 1797080856014 tick 4369, a full 2:1 ride at 2x; one sample).
 The sim had flipped it and then launched it the wrong way (-3.729), so Hexagon Force's saved route died at 20.2%.
+The quarter is of the FULL launch however short the ride (2026-12-27, the same level played again: tapped 1 tick after it met the slope
+3.706, tick 4327; after 14 ticks 3.835 with a tick of gravity, tick 4713); the sim had let it grow with the ride. `GDLM_BALLTAPFULL=0`.
 `GDLM_BALLSLOPETAP=old`; `node tests/slope_launch.js`. The cube's measured +0.741 / +0.400 are the same quarter at the launch's 0.4
 floor; a cube jump after a LONG ride should then get up to +1.85, no GD log has one (open; a lab would be a cube jumping after 3 slopes).
 
@@ -2587,6 +2589,7 @@ behaviour) in lib/physics.js:
 | the inner box that dies inside a block shrinks with a mini cube: 5.4 instead of 9. ONE sighting | 146888885 13019-13025 | `GDLM_MINIINNER=0` |
 | an upside-down ball flying up past the low end of a lone ceiling slope is held there a tick and thrown off at 2.222 the way it falls; the level block behind does not take it | 137210453 260-262 | `GDLM_UDBALLTIP=0` |
 | a UFO whose feet are more than ~18 under the foot of a rising slope when its box meets it is not lifted onto it | 137210453 8160 | `GDLM_UFODEEP=0` |
+| a MINI UFO is caught by a rising slope's foot like a cube: more than 10 under it and it falls past (12 under: missed) | Hexagon Force 11541-11544 (2026-12-27) | `GDLM_MINIUFOFOOT=0` = like a full-size one |
 | a black orb throws a UFO at 11.2 (0.8 x the ship's 14), not 15 | 150599400 2893 | `GDLM_UFODROP=0` |
 | an upside-down cube dies on the ground at any speed, not only faster than 4 | 149027 8121, 122 plays | `GDLM_FLIP_SOFT=old` |
 | but not where an H block (1859) lies in the ground: its head is safe there and it stands. The robot by the same rule is unmeasured | Swaggy 152702190 1289 (vy -2.76) and 1460 (-2.97) | `GDLM_HGROUND=0` |

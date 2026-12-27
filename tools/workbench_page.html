@@ -110,7 +110,9 @@ const st = { levels: new Map(), cur: null, curPath: null, L: null, row: null, k:
   route: true, layout: false, speed: 1, mute: store.get("mute", false), markMode: false, marks: [], editMark: null, seen: store.get("seen", {}), split: store.get("split", false), lz: store.get("lz", 1) };
 let FL = null, DB = null, dirty = true, W = 0, H = 0;
 const msg = t => { $("msg").textContent = t || ""; $("msg").style.display = t ? "" : "none"; };
-const pretty = base => base.replace(/^gdlm_/, "").replace(/_/g, " ");
+const plain = base => base.replace(/^gdlm_/, "").replace(/_/g, " ");
+let NAMES = {};   // workbench/names.json: the name a level has in GD, once it has one of its own (links and marks keep the file name)
+const pretty = base => typeof NAMES[base] === "string" && NAMES[base] || plain(base);
 const ago = t => { const s = (Date.now() - t) / 1000; return s < 90 ? "just now" : s < 5400 ? Math.round(s / 60) + " min ago" : s < 129600 ? Math.round(s / 3600) + " h ago" : Math.round(s / 86400) + " d ago"; };
 // ---- project files: workbench/levels/<base>/<stamp>__<session>.json.gz (tools/workbench.js put; WORKBENCH.md)
 function files() { if (!FL) FL = Promise.race([window.claude && window.claude.use ? window.claude.use("files").catch(() => null) : Promise.resolve(null), new Promise(r => setTimeout(() => r(null), 20000))]); return FL; }
@@ -150,6 +152,7 @@ async function scan(user) {
       const [, base, stamp, session] = m, t = Date.parse(stamp.replace(/(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)/, "$1-$2-$3T$4:$5:$6Z"));
       if (!lv.has(base)) lv.set(base, { base, vers: [] }); lv.get(base).vers.push({ path: e.path, stamp, session, t, size: e.size }); }
     for (const v of lv.values()) { v.vers.sort((a, b) => b.t - a.t); v.t = v.vers[0].t; }
+    try { NAMES = JSON.parse(await (await readAll(root + "/names.json")).text()) || {}; } catch (e) {}
     try { for (const e of await listAll(root + "/songs")) { const m = e.path.match(/songs\/(\d+)\.(mp3|ogg)$/); if (m) songs.set(m[1], e.path); } } catch (e) {}
     st.levels = lv; st.songs = songs; renderList(); renderVers();
     $("rfl").textContent = "checked " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -160,7 +163,7 @@ async function scan(user) {
 function renderList() {
   const q = $("q").value.trim().toLowerCase(), box = $("list"); box.textContent = "";
   for (const v of [...st.levels.values()].sort((a, b) => b.t - a.t)) {
-    if (q && !pretty(v.base).includes(q) && !v.vers.some(x => x.session.includes(q))) continue;
+    if (q && !pretty(v.base).toLowerCase().includes(q) && !plain(v.base).includes(q) && !v.vers.some(x => x.session.includes(q))) continue;
     const d = document.createElement("div"); d.className = "lv" + (v.base === st.cur ? " cur" : "");
     const dot = document.createElement("span"); dot.className = "dot" + (st.seen[v.base] !== v.vers[0].stamp ? " new" : "");
     const tx = document.createElement("div"), a = document.createElement("div"), b = document.createElement("div");

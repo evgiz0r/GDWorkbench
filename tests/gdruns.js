@@ -14,7 +14,7 @@ const assert = require("assert"), G = require("../tools/gdruns.js");
 // he then meets the turned gravity portal at 8013 a tick early (the wrong spin had hidden it). To fix: the landing at 7822.
 // 19: 11 before GDLM_ROBOTRISE, which lifts its robot at 21708 as GD does; the jump there still starts two ticks late (a ship on the ground, held, into a
 // robot portal), so it comes down later and parts on three more ticks of the same stretch. To fix: that jump.
-const OPEN = { 16: 9, 18: 2, 19: 14, 20: 33, 22: 82 }, OPEN2 = { 16: 10, 20: 3 };
+const OPEN = { 18: 2, 19: 14, 20: 33, 22: 82 }, OPEN2 = { 16: 5, 20: 3 };
 let seen = 0, bad = 0;
 for (const n of G.list()) {
   let run, sim;

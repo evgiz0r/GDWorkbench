@@ -67,6 +67,12 @@ function gridOf(id) {
 }
 function writeRow(f, row) { const tmp = f + "." + process.pid + ".tmp"; fs.writeFileSync(tmp, zlib.gzipSync(JSON.stringify(row))); fs.renameSync(tmp, f); }
 const readRow = f => JSON.parse(zlib.gunzipSync(fs.readFileSync(f)));
+// the name in GD of a level that has one of its own (not "GDLM ..."): the viewer's list shows it instead of the file name
+function nameIt(base, name) {
+  const dir = DIR(); if (!dir || !name || /^GDLM\b/i.test(name)) return; const f = path.join(dir, "names.json"); let n = {};
+  try { n = JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) { if (e.code !== "ENOENT") return; }   // never write over a file that cannot be read
+  if (n[clean(base)] === name) return; n[clean(base)] = name; const tmp = f + "." + process.pid + ".tmp"; fs.writeFileSync(tmp, JSON.stringify(n, null, 1)); fs.renameSync(tmp, f);
+}
 // one version of a level into the folder, only if its replay reaches the end in the viewer's own code (throws code "DIES") (the same made time = the same file: the background solve fills in its route)
 function putRow(row, base, session, { ghost = false } = {}) {
   // GDLM_WORKBENCH=0: a build made only to be timed or tested stays out of his viewer (2026-12-23: two timed section swaps had
@@ -86,7 +92,7 @@ function putRow(row, base, session, { ghost = false } = {}) {
   try { const g = gridOf(row.song && row.song.id); if (g) row.grid = g; } catch (e) {}
   const d = path.join(dir, "levels", clean(base)); fs.mkdirSync(d, { recursive: true });
   const f = path.join(d, `${stampOf(row.made || row.updated)}__${clean(session)}.json.gz`);
-  writeRow(f, row);
+  writeRow(f, row); try { nameIt(base, row.name); } catch (e) {}
   try { const id = row && row.song && row.song.id; if (id) { const r = ensureSong(id, clean(base)); if (r.missing) console.log(r.missing); } } catch (e) {}
   return f;
 }
@@ -177,4 +183,4 @@ if (require.main === module) {
     const dir = DIR(); for (const b of fs.readdirSync(path.join(dir, "levels"))) console.log(b, fs.readdirSync(path.join(dir, "levels", b)).join("  "));
   } else console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(0, 16).join("\n"));
 }
-module.exports = { putRow, check, engineText, runEngine, loadEngine, saveEngine, engines, readRow, writeRow, build, stampOf, DIR, ensureSong, songTable };
+module.exports = { putRow, check, engineText, runEngine, loadEngine, saveEngine, engines, readRow, writeRow, build, stampOf, DIR, ensureSong, songTable, nameIt };

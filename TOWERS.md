@@ -7,7 +7,7 @@ both in full, 2026-12-23: "Build both towers, and always let's try to reuse all 
 What was weak in the old one (GDLM 120, RANDOM_LAYOUTS.md): it never looks like a tower. He runs to the right through one corridor after
 another and a teleport says "floor 2". You never see how high you are, never see the floor you left or the one that is coming.
 
-## A. The turning tower (GDLM 123, `tools/turntower.js`), BUILT IN FULL 2026-12-23, round three (a climb through time) 2026-12-24
+## A. The turning tower = SINGULARITY RACE in GD, online ID 154695147 (GDLM 123, `tools/turntower.js`), BUILT IN FULL 2026-12-23, round three (a climb through time) 2026-12-24
 
 161 s on Time Shaper (NG 743197): a run through twelve places, 243 clicks, seven modes. **Only two stretches turn, one each way round** (lighthouse
 and clock tower: 16% of the run); between them he runs past places that stand still (harbour, windmills, viaduct, great tree, lantern forest,
@@ -118,8 +118,8 @@ left through the forest and the clock tower) and a second one turns it back.
   - Spikes are hard-edged: dark outline, lit face, dark face. The wave's slide begins and ends inside the wall it belongs to.
   - Cost: a right-angled triangle is one GD piece and a rectangle one square (`rights`, `square` in tools/brush.js); the builder runs objopt before it writes. **Count objects from the
     file** (`readGdlvl`): the builder's own number leaves out the play and had said 8,000 too few.
-- **Round eight: SINGULARITY RACE** (2026-12-27, notes from the laptop, `Singularity Race` is its name in GD; file names and the key 123 stay). Sim and viewer checked, **not yet
-  played in real GD**; 211,615 objects, 232 presses. **Install with GD closed** (`node tools/install.js levels/gdlm_123_turning_tower.gdlvl` after a pull) or queued: the mod's
+- **Round eight: SINGULARITY RACE** (2026-12-27, notes from the laptop, `Singularity Race` is its name in GD; file names and the key 123 stay). **PUBLISHED by Evgeni 2026-12-27 19:44 UTC,
+  online ID 154695147** (the version of commit f26f6e94, installed on the laptop from GD closed; he had just played it there). The probe mod has not played this version yet; 211,615 objects, 232 presses. **Install with GD closed** (`node tools/install.js levels/gdlm_123_turning_tower.gdlvl` after a pull) or queued: the mod's
   running install only takes `GDLM ...` names. It comes in beside the old "GDLM 123 turning tower".
   - The play changed in three places only: a gravity gate and one back in each long flight (ship 85.5-93.5, ufo 162.5-170.5, ship 340-348, in beats), a loft to rest UNDER in two of them.
     `P.fly` `lands` works upside down; none in the wave ("a bit too hard").

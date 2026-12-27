@@ -21,4 +21,10 @@ for (const [name, w] of [["an orb that stands", level(still)],
   ok(after.every(x => Math.min(x.early, x.late) > low + 2), "each with more room: " + after.map(x => `${x.early}/${x.late}`).join(" "));
   ok(JSON.stringify(RM.check(GD, w, q.events, { fix: true }).events) === JSON.stringify(q.events), "an easy line stays as it is");
 }
+// tools/tapcentre.js: a whole click a tick from its death goes to the middle of its room, and stays there
+{ const TC = require("../tools/tapcentre.js"), w = level(still, []), ev = tightRoute(level({ id: 1, x: 900, y: 600 })), base = RM.check(GD, w, ev, { fix: true }).events, i = base.length - 2;
+  let v = base; for (let d = 1; d < 80; d++) { const q = base.map((e, k) => ({ ...e, tick: e.tick + (k >= i ? d : 0) })); if (!GD.run(w, q).done) break; v = q; }
+  const was = TC.rooms(GD, w, v), q = TC.centre(GD, w, v); ok(was.length > 0 && was.some(x => x.i === i && x.late === 0), "a click on its last tick is seen: " + was.map(x => `-${x.early} +${x.late}`).join(" "));
+  ok(q.moved > 0 && GD.run(w, q.events).done && !TC.rooms(GD, w, q.events).some(x => x.i === i), "moved to where it has room");
+  ok(TC.centre(GD, w, q.events).moved === 0, "and left alone there"); }
 process.exit(bad ? 1 : 0);
