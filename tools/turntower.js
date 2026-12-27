@@ -8,9 +8,10 @@
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path");
 const { GD, writeGdlvl } = require("./io.js"), BP = require("../lib/beatplan.js"), K = require("./scenekit.js"), FX = require("./effects.js"), KIT = require("./fxkit.js"), SG = require("./signature.js"), EDGE = require("./gdedge.js"), GLYPH = require("./glyphs.js");
-const { tuckEnd } = require("./islandkit.js"), { brush, mix, hex, rng, thorn } = require("./brush.js"), { Drum } = require("./drum.js"), { curve, rig } = require("./rig.js"), { blobby } = require("./germs.js"), { flatGate } = require("./flatgate.js"), { spike, KINDS, OF } = require("./turnspikes.js"), TRIM = require("./turntrim.js"), PLACES = require("./turnplaces.js"), TIME = require("./turntime.js"), PLAY = require("./turnplay.js"), { SKINS, SKY, YEARS, rnd, mod } = require("./turnskins.js");
+const { tuckEnd } = require("./islandkit.js"), { brush, mix, hex, rng, thorn } = require("./brush.js"), { Drum } = require("./drum.js"), { WHOLE } = require("./widesplit.js"), { curve, rig } = require("./rig.js"), { blobby } = require("./germs.js"), { flatGate } = require("./flatgate.js"), { spike, KINDS, OF } = require("./turnspikes.js"), TRIM = require("./turntrim.js"), PLACES = require("./turnplaces.js"), TIME = require("./turntime.js"), PLAY = require("./turnplay.js"), { SKINS, SKY, YEARS, rnd, mod } = require("./turnskins.js");
 const { SONG, PERIOD, T0, Y0, B, ENDB } = PLAY, ROOT = path.resolve(__dirname, ".."), TPS = 240;
-const NAME = "GDLM 123 turning tower", BASE = "gdlm_123_turning_tower";
+// its name in GD (Evgeni 2026-12-27: "Let's call it singularity race"); the files keep the old one
+const NAME = "Singularity Race", BASE = "gdlm_123_turning_tower";
 const W = 30, SLICES = 64, TURN = W * SLICES, R = TURN / (2 * Math.PI), RAIL = 13, STEP = 14, STOP = 60;   // one turn = 1920 units = 7.7 s at 1x
 // how near the view is, beat by beat: further out where the way is wide, close in the quiet
 const ZOOMS = [[0, 0.88], [16, 0.82], [32, 0.8], [64, 0.76], [75.8, 0.66], [84.5, 0.82], [96, 0.86], [112, 0.8], [128, 0.8], [160, 0.8], [170.4, 0.68], [180.4, 0.8], [184, 0.86], [200, 0.8], [216, 0.84], [232, 0.8], [262, 0.95], [271.6, 0.8], [288, 0.8], [304, 0.8], [320, 0.84], [336, 0.76], [352, 0.82], [355.6, 0.66], [364.4, 0.8], [384, 0.84], [406.5, 0.74]];
@@ -29,7 +30,7 @@ function dress(L, opt = {}) {
   const xEnd = end.x - STOP, xB = b => c.xAt(P.beatT(b)), [oa, ob] = opt.only || [-9, 999], xa = oa < 0 ? -1e9 : xB(oa) - 700, xb = ob > ENDB ? 1e9 : xB(ob) + 700, on = X => X > xa && X < xb;
   // the stretches that turn, and the building in the middle of each
   const TURNS = SKINS.map((S, i) => S.tex && { a: xB(S.b), b: xB(SKINS[i + 1].b), R, S }).filter(Boolean);
-  const D = new Drum({ trg, out, group: () => c.group(), tAt: x => c.tAt(x), W, xEnd, turns: TURNS }), at = P.path, deck = P.pads[P.pads.length - 1], TOP = deck.y;
+  const D = new Drum({ trg, out, group: () => c.group(), tAt: x => c.tAt(x), W, xEnd, turns: TURNS, SEES: { [STEP]: 0.98 } }), at = P.path, deck = P.pads[P.pads.length - 1], TOP = deck.y;
   const al = (x, g, v, d) => trg.push(K.alpha(x, g, v, d)), mv = (x, g, dx, dy, d, e, r) => trg.push(K.move(x, g, dx, dy, d, e, r)), yAt = x => at[Math.max(0, Math.min(at.length - 1, Math.round(c.tAt(Math.max(0, Math.min(end.x, x))) * TPS)))].y;
   const kSec = (list, b) => { let i = 0; while (i + 1 < list.length && b >= list[i + 1].b) i++; return i; }, seams = SKINS.map(s => s.b ? xB(s.b) : -1e9), skinAt = X => { let i = 0; while (i + 1 < SKINS.length && X >= seams[i + 1]) i++; return i; };
   // ---- the camera climbs with him along a smooth line, a little ahead of him
@@ -122,7 +123,7 @@ function dress(L, opt = {}) {
         for (const u of thick > 20 ? [-7.5, 7.5] : [0]) spike(Q, OF[S.name], thorn([x0, a], [x1, b], -d, { at: 0.5 + u / W, half: 8.5 * v, h: 20.5 * v, lift: 5, lean }), { ink: S.ink, zo: 16, g, small: true, line: thick <= 20 }); }); } }
 
   // ---- THE LEDGES: dark, one lit edge to stand on. Ahead of him they swing up into place while they come into the view and stand still a second before
-  // he needs them (tools/awkward.js "lost"), behind him some let go; a landing dips them and
+  // he needs them (tools/awkward.js "lost"); on a turning tower they are there only while they are inside its edge (SEES); a landing dips them and
   // lights their edge
   const press = P.events.filter(e => e.type === "press").map(e => at[e.tick]).filter(q => q && q.grounded);
   P.pads.forEach((p, i) => { if (p.slide || p.land || !on((p.x0 + p.x1) / 2)) return; const d = p.dir, last = p === deck, flat = p.up = D.of(p.x0) || D.of(p.x1) || p.x0 < 470 || last ? null : c.group(), n = Math.max(1, Math.round((p.x1 - p.x0) / W)), w = (p.x1 - p.x0) / n, dip = c.group(), lt = c.hideAtStart(c.group()), T = (y0, y1) => [Math.min(p.y - d * y0, p.y - d * y1), Math.max(p.y - d * y0, p.y - d * y1)];
@@ -145,7 +146,7 @@ function dress(L, opt = {}) {
         if (!last) for (const [e, xx, s2] of [[j === 0, a, -1], [j === n - 1, b, 1]]) if (e) TRIM.cap(Q, S.style, { at: (s, v) => [xx + s2 * s, p.y - d * v], g, S: SKINS[skinAt(X)] });
         bx(a - (j ? 0 : 1), -1, b + (j === n - 1 ? 1 : 0), 6.5, "#ffffff", 66, [].concat(g, lt));
         if (n < 3 ? j === 0 : j % 4 === 1) { const m = n < 3 ? (p.x0 + p.x1) / 2 : X; bx(m - 7, t, m + 7, t + 13, ink, 57, g); bx(m - 4.5, t, m + 4.5, t + 10.5, S.trim, 58, g); bx(m - 11, t + 10, m + 11, t + 16, ink, 57, g); } });
-      if (own && trn) { const x = X - 1.55 * R, len = 0.36 * R, dy = d * 18; al(-16, own, 0, 0); mv(-14, own, 0, -dy, 0, 0); mv(x, own, 0, dy, +(c.tAt(x + len) - c.tAt(x)).toFixed(3), 3, 2); al(x, own, 1, 0.12); if (!last && i % 3 === 1 && X + 1.3 * R < xEnd) { mv(X + 0.62 * R, own, 0, -d * 60, 0.4, 2, 2); al(X + 0.62 * R, own, 0, 0.3); } } }
+      if (own && trn) { const x = X - 1.55 * R, len = 0.36 * R, dy = d * 18; al(-16, own, 0, 0); mv(-14, own, 0, -dy, 0, 0); mv(x, own, 0, dy, +(c.tAt(x + len) - c.tAt(x)).toFixed(3), 3, 2); al(x, own, 1, 0.12); } }
     // where nothing turns the whole ledge comes up as one, and some let go when he has left them
     if (flat) { const x = Math.max(8, p.x0 - 500 - (i % 3) * 24), dy = d * (26 + 10 * (i % 2)); al(-16, flat, 0, 0); mv(-14, flat, 0, -dy, 0, 0); mv(x, flat, 0, dy, 0.6, 3, 2); al(x, flat, 1, 0.16); if (i % 3 === 1 && p.x1 + 240 < xEnd) mv(p.x1 + 190, flat, 0, -d * 200, 0.6, 2, 2); }
     // landing on it
@@ -159,7 +160,11 @@ function dress(L, opt = {}) {
     if (up) { const x = Math.max(6, s.x - 1.45 * R); al(-16, up, 0, 0); mv(-14, up, 0, -d * 30, 0, 0); al(x, up, 1, 0.03); mv(x, up, 0, d * 30, 0.3, 2, 2); } });
   // (each on a rod from the wall that is not on his side of it: no saw floats loose in the air)
   for (const q of L.guards) whole(q.x, RAIL, g0 => { const up = q.y > yAt(q.x), far = up ? E.hi(q.x) + 6 : E.lo(q.x) - 6; for (const [w, col, zo] of [[4.5, SI(q.x), 40], [2.5, SKINS[skinAt(q.x)].ledge.trim, 41]]) rect(q.x - w, Math.min(q.y, far), q.x + w, Math.max(q.y, far), col, "B3", zo, g0); const S = q.r + 7, sp = c.group(), hub = c.group(), g = [g0, sp]; Q.put(211, q.x, q.y, { groups: [g0, hub], props: { 135: "1" } }); for (const [w, col, zo] of [[S * 1.5 + 5, SI(q.x), 690], [S * 1.5, RIM, 691], [S * 1.5 - 7, KINDS[OF[SKINS[skinAt(q.x)].name]].saw, 692]]) for (let i = 0; i < 4; i++) Q.put(211, q.x, q.y, { ch: Q.C(col), z: "B1", zo, s: w / 30, rot: i * 22.5, groups: g }); disk(q.x, q.y, q.r, q.r, mix(KINDS[OF[SKINS[skinAt(q.x)].name]].saw, "#200818", 0.55), "B1", 693, g0); disk(q.x, q.y, q.r * 0.4, q.r * 0.4, RIM, "B1", 694, g0); const x = Math.max(8, q.x - 1.4 * R), e = Math.min(xEnd, q.x + 1.4 * R); if (e > x) trg.push(K.rotate(x, sp, -540, +(c.tAt(e) - c.tAt(x)).toFixed(2), { centre: hub, ease: 0 })); });
-  for (const k of P.kicks) whole(k.x, STEP, g => { const d = k.dir || 1, r = (w, a, b, col, zo) => rect(k.x - w, Math.min(k.y + d * a, k.y + d * b), k.x + w, Math.max(k.y + d * a, k.y + d * b), col, "B1", zo, g); r(24, 0, 10, SI(k.x), 710); r(20, 0, 6.5, "#c98a12", 711); r(16, 0, 10, "#ffd21f", 712); r(8, 0, 14, "#fff3b0", 713); const l = c.hideAtStart(c.group()); for (const s of [-1, 0, 1]) bar(k.x + s * 11, k.y + d * 18, k.x + s * 16, k.y + d * (s ? 40 : 52), 4, "#ffe87a", "B1", 714, [g, l]); al(k.x - 14, l, 1, 0.03); al(k.x + 10, l, 0, 0.3); });
+  for (const k of P.kicks) whole(k.x, STEP, g => { const d = k.dir || 1, p = (pts, col, zo) => { const q = pts.map(v => [k.x + v[0], k.y + d * v[1]]); poly(d < 0 ? q.reverse() : q, col, "B1", zo, g); };
+    // cut like the spikes, with a dark outline, a lit and a dark face (Evgeni 2026-12-27 on the pile of yellow bars it was: "compared to the spikes, for example"): a dark shoe, a
+    // gold wedge with sharp ends, a bright edge on top and an arrow that says up
+    const y = "#ffd21f"; p([[-29, 0], [29, 0], [20, 17], [-20, 17]], SI(k.x), 710); p([[-24, 2.5], [24, 2.5], [17.5, 14], [-17.5, 14]], y, 711); p([[0, 2.5], [24, 2.5], [17.5, 14], [0, 14]], "#d99a10", 712); p([[-18.6, 12], [18.6, 12], [17, 15], [-17, 15]], "#fff8d0", 713);
+    p([[-11, 3.5], [0, 10.6], [0, 6.6], [-5.4, 3.5]], "#ffffff", 714); p([[0, 10.6], [11, 3.5], [5.4, 3.5], [0, 6.6]], "#fff0b0", 714); const l = c.hideAtStart(c.group()); for (const s of [-1, 0, 1]) bar(k.x + s * 11, k.y + d * 18, k.x + s * 16, k.y + d * (s ? 40 : 52), 4, "#ffe87a", "B1", 714, [g, l]); al(k.x - 14, l, 1, 0.03); al(k.x + 10, l, 0, 0.3); });
   // POSTS hang from the walls of the open parts, and an island splits the way: everything on them that kills is a red thorn, like on the rails
   for (const q of L.thorns) whole(q.x, RAIL, g => { const S = SKINS[skinAt(q.x)], d = q.dir, far = q.wall + d * 10, y0 = q.y, T = (pts, zo) => spike(Q, OF[S.name], pts, { ink: S.ink, zo, g, small: true });
     rect(q.x - 8.5, Math.min(y0, far), q.x + 8.5, Math.max(y0, far), S.ink, "B2", 34, g); rect(q.x - 6, Math.min(y0, far), q.x + 6, Math.max(y0, far), S.ledge.body, "B2", 35, g); rect(q.x - 6, Math.min(y0, far), q.x - 3, Math.max(y0, far), S.ledge.trim, "B2", 36, g);
@@ -206,21 +211,24 @@ function dress(L, opt = {}) {
 
 
   // ---- THE WORLD BEHIND. The sky stays put and changes colour; clouds, islands, stars and worlds slide the other way as he goes round
-  const cam0 = camC(c.xAt(0.75)), sky = { g: c.group(), my: 1 }, LAY = [], HX = 455, HY = 262, ST = 20, own = [], SIDE = 5;   // SIDE: more sky left and right, seen only while a mirror portal squeezes the picture
+  const cam0 = camC(c.xAt(0.75)), sky = { g: c.group(), my: 1 }, LAY = [], HX = 455, HY = 262, ST = 20, own = [];   // under each row one square as wide as eighty pictures, in one piece: while a mirror portal folds the picture narrow GD draws nothing whose centre is beside it, and its own cave showed there
   const skyAt = (q, v) => { const u = v * 5, i = Math.min(4, Math.floor(u)); return mix(q.c[i], q.c[i + 1], u - i); };
-  for (let i = 0; i < ST; i++) { const ch = c.channel(hex(skyAt(SKY[0], (i + 0.5) / ST)), { own: true }), y0 = cam0 - HY + i * 2 * HY / ST; own.push(ch); for (let j = -SIDE; j < 7 + SIDE; j++) Q.put(211, -HX + (j + 0.5) * 130, y0 + HY / ST, { ch, z: "B5", zo: 1, sx: 131 / 30, sy: (2 * HY / ST + 1) / 30, groups: [sky.g] }); }
+  for (let i = 0; i < ST; i++) { const ch = c.channel(hex(skyAt(SKY[0], (i + 0.5) / ST)), { own: true }), y0 = cam0 - HY + i * 2 * HY / ST; own.push(ch); Q.put(211, 0, y0 + HY / ST, { ch, z: "B5", zo: 0, sx: 1600, sy: (2 * HY / ST + 1) / 30, groups: [sky.g], props: { ...WHOLE } }); for (let j = 0; j < 7; j++) Q.put(211, -HX + (j + 0.5) * 130, y0 + HY / ST, { ch, z: "B5", zo: 1, sx: 131 / 30, sy: (2 * HY / ST + 1) / 30, groups: [sky.g] }); }
   SKY.forEach((q, i) => { if (i) own.forEach((ch, j) => trg.push(K.colour(xB(q.b) + 0.1 * j, ch, hex(skyAt(q, (j + 0.5) / ST)), q.secs))); });
   // GD's own background lies behind that sky and shows at both sides while a mirror portal turns the picture round: it takes the sky's middle colour
   SKY.forEach((q, i) => { if (i) trg.push(K.colour(xB(q.b), 1000, hex(mix(skyAt(q, 0.5), "#3a1c50", 0.2)), q.secs)); });
   // A DEPTH behind him (tools/turnplaces.js has the words): it goes with him at mx of his speed between beat b0 and b1, stands still in the view where a
   // building turns before or after that, and fades in and out there. mx over 1 = it slides the other way, as the far side does while he goes round
+  // what rides with him rides with the CAMERA for the last beats: GD's camera stops at the end of the level while he runs on, and all that was held to him (the year,
+  // the sky, his name) went with him to the right (real GD, 2026-12-27)
+  const HOLD = xB(ENDB - 6), ride = (a, e, g, m) => { if (e <= HOLD) return trg.push(K.lockX(a, g, +(c.tAt(e) - c.tAt(a)).toFixed(3), m)); if (a < HOLD - 4) trg.push(K.lockX(a, g, +(c.tAt(HOLD) - c.tAt(a)).toFixed(3), m)); const x = Math.max(a, HOLD); trg.push(FX.T.lockCamera(x, g, +(c.tAt(e) - c.tAt(x) + 1.5).toFixed(3), { modX: m, y: false })); };
   const turning = b => TURNS.some(w => xB(b) >= w.a && xB(b) < w.b), layer = (mx, my, b0, b1, late) => { const g = c.group(), x0 = b0 <= 0 ? 0 : xB(b0), x1 = b1 >= ENDB ? xEnd : xB(b1), sIn = b0 > 0 && mx < 1 && turning(b0 - 1), sOut = b1 < ENDB && mx < 1 && turning(b1 + 1), xs = b0 <= 0 ? 0 : xB(b0 - (sIn ? 10 : 3)), xe = b1 >= ENDB ? xEnd : xB(b1 + (sOut ? 8 : 4));
     const sX = px => px <= xs ? 0 : sIn && px <= x0 ? px - xs : (() => { const a = sIn ? x0 : xs, base = sIn ? x0 - xs : 0, e = sOut ? x1 : xe, q = Math.min(px, e); return base + mx * (q - a) + (px > e ? px - e : 0); })();
     const Y0 = camC(xs), U = b => xB(b) - sX(xB(b)), yOf = px => my * (camC(px) - Y0), L = { g, mx, my, xs, xe, sX, U };
     L.at = (b, sx, sy) => { const px = Math.min(xEnd, xB(b)); return [px + sx - sX(px), camC(px) + sy - yOf(px)]; };
     const u0 = xs, u1 = xe - sX(xe), pxOf = u => { let a = xs, b = xe; if (u <= u0) return sIn ? x0 : xs; if (u >= u1) return sOut ? x1 : xe; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (m - sX(m) < u) a = m; else b = m; } return b; };
     L.Y = (u, sy) => { const px = pxOf(u); return camC(px) + sy - yOf(px); }; L.span = [u0 - 470, u1 + 470];
-    const lock = (a, e, m) => { if (e - a > 4 && m) trg.push(K.lockX(a, g, +(c.tAt(e) - c.tAt(a)).toFixed(3), m)); }; if (mx > 1 || !sIn) lock(Math.max(xs, -6), sOut ? x1 : xe, mx); else { lock(xs, x0, 1); lock(x0, sOut ? x1 : xe, mx); } if (sOut) lock(x1, xe, 1);
+    const lock = (a, e, m) => { if (e - a > 4 && m) ride(a, e, g, m); }; if (mx > 1 || !sIn) lock(Math.max(xs, -6), sOut ? x1 : xe, mx); else { lock(xs, x0, 1); lock(x0, sOut ? x1 : xe, mx); } if (sOut) lock(x1, xe, 1);
     if (late === "stage") { if (b0 > 0) { al(-16, g, 0, 0); al(xs + 1, g, 1, 0); } if (b1 < ENDB) al(xB(b1), g, 0, 0.1); LAY.push(L); return L; }
     if (b0 > 0) { al(-16, g, 0, 0); al(late && sIn ? xB(b0 - 2.5) : xs + 2, g, 1, late || !sIn ? 1.1 : 1.6); } if (b1 < ENDB) al(sOut ? x1 + 60 : x1 - 40, g, 0, 1.1); LAY.push(L); return L; };
   // a PLACE grows up out of the depth as its time begins, and the one before it sinks away
@@ -264,6 +272,9 @@ function dress(L, opt = {}) {
     { const R = 130.5, n = 48, st = 2 * Math.PI / n; for (let i = 0; i < n; i++) { const a = (i + 0.37) * st, w = 2 * R * Math.tan(st / 2); for (const m of [0.24, -0.1, 0.8]) bar(x + m * R * Math.cos(a), y + m * R * Math.sin(a), x + R * Math.cos(a), y + R * Math.sin(a), w, "#bff0d4", "B4", 8, G); } }
     // what is in it: it is the cell all began with
     { const g2 = { g: [sky.g, g] }, r = rig(kitA, g2, x, y, { z: "B4", zo: 9 }); r.on().blob(blobby(46, 9, 0.12, 5).map(q => [q[0] + 52, q[1] * 0.8 - 66]), "#8ad4b4", 0).blob(blobby(26, 8, 0.15, 8).map(q => [q[0] + 56, q[1] * 0.8 - 62]), "#5aae98", 1); for (const [u, v, w, h] of [[-78, -52, 30, 18], [-52, -84, 20, 14], [-96, 14, 16, 24], [94, 34, 20, 28], [70, 78, 30, 16], [-66, 80, 26, 18], [4, -104, 26, 13], [-20, 98, 14, 10]]) r.on().disk(u, v, w, h, "#98dcc0", 1).disk(u + 1, v + 1, w * 0.6, h * 0.55, "#d8fae6", 2); }
+    // round it a clock that runs backwards until he is over the line, faster than any clock (Evgeni 2026-12-27: "I want the clock to keep spinning in the end, until the end")
+    { const r = rig(kitA, { g: [sky.g, g] }, x, y, { zo: 6 }), TAU = 2 * Math.PI, Rk = 172; r.part("h", 0, 0).part("m", 0, 0); for (let i = 0; i < 48; i++) { const a = i / 48 * TAU, b = (i + 1.06) / 48 * TAU; r.on().bar(Rk * Math.cos(a), Rk * Math.sin(a), Rk * Math.cos(b), Rk * Math.sin(b), 5, "#d8fae6", 2); } for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, q = i % 3 ? 158 : 150; r.on().bar(q * Math.cos(a), q * Math.sin(a), Rk * Math.cos(a), Rk * Math.sin(a), i % 3 ? 4 : 7, "#d8fae6", 2); }
+      r.on("h").bar(0, 0, 0, 152, 12, "#fff2c4", 3); r.on("m").bar(0, 0, 0, 167, 7, "#ffffff", 4); const b0 = ENDB - 12.4, n = ENDB + 0.2 - b0; r.turn("m", b0, -180 * n, n, 0).turn("h", b0, -45 * n, n, 0); }
     // his name on it: it comes in with the moon and rides on it
     const sg = c.hideAtStart(c.group()), put = (t, dy, h, col) => { for (const o of GLYPH.text(x, y + dy, t, { h, style: "block", ch: Q.C(col), layer: -1, z: 90, g: sky.g })) { o.props["57"] += "." + g + "." + sg; out.push(o); } }; put("MADE BY", 44, 15, "#2f7a78"); put("EVGIZ0R", 14, 30, "#0f3a4a"); put("GDWORKBENCH", -20, 14, "#2f7a78"); al(xB(ENDB - 9), sg, 1, 0.6);
     al(-16, g, 0, 0); mv(-14, g, 660, -200, 0, 0); al(xB(ENDB - 12.4), g, 1, 0.02); /* it comes in whole from the side: a fade would show its pieces */ mv(xB(ENDB - 12), g, -660, 200, 1.9, 2, 2); }
@@ -275,12 +286,12 @@ function dress(L, opt = {}) {
   drift(272, 279, 14, 0.55, 0, -640, (x, y, g, i) => rect(x - 1.6, y - 50, x + 1.6, y + 50, i % 3 ? "#ffcf8a" : "#ffffff", "B5", 28, g), 5);
   drift(346, 366, 8, 2.6, -700, -300, (x, y, g, i) => { bar(x, y, x + 46, y + 20, 2.4, "#cfe0ff", "B5", 28, g); Q.put(1764, x, y, { ch: Q.C("#ffffff"), z: "B5", zo: 29, s: 0.8, groups: g }); }, 7);
   // ---- THE YEAR: on the screen all the way, and what happens when one time gives way to the next (tools/turntime.js)
-  TIME.clock({ Q, c, K, trg, out, xB, cam0, sky: sky.g, ZOOMS, SKINS, YEARS, FACE, xEnd, END: ENDB });
+  TIME.clock({ Q, c, K, trg, out, xB, cam0, sky: sky.g, ZOOMS, SKINS, YEARS, FACE, xEnd, END: ENDB, FAST: 389 });
   // the light goes down before a change and comes back with it; a soft flash on the big ones
-  { const sheet = (rgb, z, zo) => { const ch = c.channel(rgb, { own: true, opacity: 0 }); for (let i = -SIDE; i < 7 + SIDE; i++) for (let j = 0; j < 4; j++) Q.put(211, -HX + (i + 0.5) * 130, cam0 - HY + (j + 0.5) * 131, { ch, z, zo, sx: 130 / 30, sy: 131 / 30, groups: [sky.g] }); return ch; };
+  { const sheet = (rgb, z, zo) => { const ch = c.channel(rgb, { own: true, opacity: 0 }); for (let i = 0; i < 7; i++) for (let j = 0; j < 4; j++) Q.put(211, -HX + (i + 0.5) * 130, cam0 - HY + (j + 0.5) * 131, { ch, z, zo, sx: 130 / 30, sy: 131 / 30, groups: [sky.g] }); return ch; };
     const dk = [13, 11, 36], dim = sheet(dk, "B3", 60), fl = sheet([255, 244, 220], "B3", 61); for (const [b, o, s] of DIM) trg.push(K.colour(xB(b), dim, dk, s, o)); for (const [b, k, t] of SHAKE) trg.push(FX.T.shake(xB(b), k, t)); for (const [b, o] of FLASH) { trg.push(K.colour(xB(b), fl, [255, 244, 220], 0, o)); trg.push(K.colour(xB(b) + 6, fl, [255, 244, 220], 0.7, 0)); } }
   // what stays in the middle rides with his x; the layers behind also follow part of the climb
-  trg.push(K.lockX(-6, sky.g, +c.tAt(xEnd).toFixed(2), 1));
+  ride(-6, xEnd, sky.g, 1);
 
   // ---- the camera: he stays in the middle. A new aim every 0.4 s, one of them exactly where his speed changes
   const CAM0 = 0.75, tEnd = c.tAt(xEnd), tv = P.gates.filter(g => g.speed).map(g => { let t = P.beatT(g.b) - 0.2; const v = (a) => (c.xAt(a + 0.02) - c.xAt(a)) / 0.02, v0 = v(t); while (Math.abs(v(t) - v0) < 5 && t < P.beatT(g.b) + 0.6) t += 1 / TPS; return t + 0.018; }), ts = []; for (let t = CAM0; t < tEnd - 0.03;) { ts.push(t); const n = t + 0.4, s = tv.find(q => q > t + 0.02 && q < n + 0.1); t = s || n; } ts.push(tEnd);

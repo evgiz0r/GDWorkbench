@@ -118,6 +118,17 @@ left through the forest and the clock tower) and a second one turns it back.
   - Spikes are hard-edged: dark outline, lit face, dark face. The wave's slide begins and ends inside the wall it belongs to.
   - Cost: a right-angled triangle is one GD piece and a rectangle one square (`rights`, `square` in tools/brush.js); the builder runs objopt before it writes. **Count objects from the
     file** (`readGdlvl`): the builder's own number leaves out the play and had said 8,000 too few.
+- **Round eight: SINGULARITY RACE** (2026-12-27, notes from the laptop, `Singularity Race` is its name in GD; file names and the key 123 stay). Sim and viewer checked, **not yet
+  played in real GD**; 211,615 objects, 232 presses. **Install with GD closed** (`node tools/install.js levels/gdlm_123_turning_tower.gdlvl` after a pull) or queued: the mod's
+  running install only takes `GDLM ...` names. It comes in beside the old "GDLM 123 turning tower".
+  - The play changed in three places only: a gravity gate and one back in each long flight (ship 85.5-93.5, ufo 162.5-170.5, ship 340-348, in beats), a loft to rest UNDER in two of them.
+    `P.fly` `lands` works upside down; none in the wave ("a bit too hard").
+  - The year sign was cut on a 16:10 laptop at both sides (GD keeps the height, shows 512 units across, not 569): `NARROW_HW`, `hudcheck.js` NARROW.
+  - The year runs until he is over the line, a clock turns backwards round the last cell, the rewind goes 1.3 times as fast. All that rides with him is held to the camera for the last
+    6 beats (`ride` in tools/turntower.js), because GD's camera stops before he does.
+  - After 2030: a tower of seven big floors, few machines, one that goes wrong, five cells, two worlds of 3 s instead of four of 1.6, a curtain of light between them. `CAST.starship`
+    kind 4: a ray with wings that open and a ring that carries it, instead of the rocket.
+  - Pads drawn like the spikes. Behind the two mirror turns every row of sky is one square 80 pictures wide (`WHOLE` in tools/widesplit.js), so GD's own cave never shows.
 
 ## B. The doll house tower (GDLM 124, `tools/dollhouse.js`, rooms in `tools/dollrooms.js`)
 

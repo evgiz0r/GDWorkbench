@@ -14,4 +14,7 @@ assert(Math.abs(near(300, 300).reduce((a, o) => a + area(o), 0) - 900 * 20) < 1,
 assert(pieces.some(o => o.props[57] === "7" && +o.props[129] === 12), "a turned group's square stays whole");
 const rot = pieces.filter(o => Math.hypot(o.x - 600, o.y - 600) < 200);
 assert(rot.length >= 2 && rot.every(o => Math.abs(o.x - 600) < 1), "a square turned 90 degrees is cut along its own axis (pieces stacked in y)");
+const sky = { objects: [sq(0, 0, 200, 1, W.WHOLE), sq(0, 90, 200, 1)] };
+assert.strictEqual(W.check(sky).skipped, 1); W.split(sky);
+assert.strictEqual(sky.objects.filter(o => o.y === 0).length, 1, "a square marked whole stays whole"); assert(sky.objects.length > 30);
 console.log("widesplit ok");
