@@ -9,7 +9,11 @@
 //                 edge to edge along the square's own axes (rotated ones too). A square whose group a rotate (1346) or scale
 //                 (2067) trigger targets is left whole (its pieces would turn / scale each about itself) and counted as skipped.
 // tools/io.js writeGdlvl runs split() on every write (GDLM_WIDESPLIT=0 = off); rules.js "wide pieces" reports what is left.
-const MAX = 150, SQ = 211;
+//                 A square marked `whole` (key 61 = 99, an editor layer nobody uses: `props: { ...WHOLE }`) is left whole on purpose too:
+//                 a sky as wide as the picture and more, whose centre is always in view. A mirror portal folds the picture narrow and
+//                 shows what is beside it, and GD draws no piece whose own centre is out there (turning tower, 2026-12-27).
+const MAX = 150, SQ = 211, WHOLE = { 61: "99" };
+const meant = o => (o.props || {})[61] === "99";
 
 function turners(level) {   // groups a rotate / scale trigger acts on
   const s = new Set();
@@ -24,7 +28,7 @@ function check(level, max = MAX) {
   let skipped = 0;
   for (const o of level.objects) { if (o.id !== SQ) continue; const { sx, sy } = dims(o);
     if (30 * Math.abs(sx) <= max + 0.5 && 30 * Math.abs(sy) <= max + 0.5) continue;
-    const keep = groupsOf(o).some(g => tg.has(g)); if (keep) skipped++;
+    const keep = meant(o) || groupsOf(o).some(g => tg.has(g)); if (keep) skipped++;
     wide.push({ x: Math.round(o.x), y: Math.round(o.y), w: Math.round(30 * sx), h: Math.round(30 * sy), keep }); }
   return { wide, skipped };
 }
@@ -34,7 +38,7 @@ function split(level, max = +(process.env.GDLM_WIDESPLIT_MAX || MAX)) {
   for (const o of level.objects) {
     if (o.id !== SQ) { out.push(o); continue; }
     const { sx, sy, s } = dims(o), W = 30 * Math.abs(sx), H = 30 * Math.abs(sy);
-    if ((W <= max + 0.5 && H <= max + 0.5) || groupsOf(o).some(g => tg.has(g))) { out.push(o); continue; }
+    if ((W <= max + 0.5 && H <= max + 0.5) || meant(o) || groupsOf(o).some(g => tg.has(g))) { out.push(o); continue; }
     const nx = Math.max(1, Math.ceil(W / max - 0.003)), ny = Math.max(1, Math.ceil(H / max - 0.003)), pw = W / nx, ph = H / ny;
     const a = (o.rot || 0) * Math.PI / 180, ux = [Math.cos(a), -Math.sin(a)], uy = [Math.sin(a), Math.cos(a)];   // key 6 turns clockwise
     for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
@@ -49,7 +53,7 @@ function split(level, max = +(process.env.GDLM_WIDESPLIT_MAX || MAX)) {
   return { fixed, added };
 }
 
-module.exports = { check, split, MAX };
+module.exports = { check, split, MAX, WHOLE, meant };
 
 if (require.main === module) {
   const io = require("./io.js"), files = process.argv.slice(2).filter(a => !a.startsWith("--")), fix = process.argv.includes("--fix");

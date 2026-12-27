@@ -19,6 +19,10 @@ const cat = own(T.check(R("levels/gdlm_90_cat_and_tv.gdlvl"))); ok(!cat.issues.l
 // the lives HUD sits top left, fixed (lives v8)
 const lv = H.check(R("levels/gdlm_87_lives_lab.gdlvl")); ok(lv.huds.length >= 1 && !lv.issues.length && lv.huds[0].x < 0.3 && lv.huds[0].y > 0.7, "hudcheck: the lives lab's HUD is in the top-left corner, fixed");
 const hg = H.check(R("levels/gdlm_44_hellgate.gdlvl")); ok(!hg.huds.length, "hudcheck: plain Hellgate has no HUD (backdrops locked to the camera are not one)");
+// pinned to the screen and cut on a 16:10 one: the turning tower's year sign as it stands is whole, moved to where it was (29 units further out) it is flagged
+{ const f = R("levels/gdlm_123_turning_tower.gdlvl"), n = a => a.issues.filter(q => /^NARROW/.test(q)).length; ok(!n(H.check(f)), "hudcheck: the turning tower's year sign is whole on a 16:10 screen");
+  const io = require("../tools/io.js"), L = io.readGdlvl(f), lvl = io.GD.parseLevel(L.levelStr), objs = lvl.objects, z = objs.filter(o => { const zl = +(o.props && o.props["24"]); return zl === 11; }); for (const o of z) o.x -= 29;
+  const tmp = require("path").join(require("os").tmpdir(), "seechecks_narrow.gdlvl"); io.writeGdlvl(tmp, L.rec, Object.assign(lvl, { objects: objs })); ok(n(H.check(tmp)) === 1, "hudcheck: the same sign 29 units further out is cut there"); }
 // the depth lab has no death burst; cat and tv (depth3d deathBurst) does
 ok(D.check(R("levels/gdlm_depth_lab.gdlvl")).issues.length > 0, "deathvis: the depth lab's hidden player has no on-death burst");
 ok(!D.check(R("levels/gdlm_90_cat_and_tv.gdlvl")).issues.length, "deathvis: cat and tv shows a death");

@@ -4,6 +4,7 @@
 // all, so what he touches is where it is drawn.
 //   const D = new Drum({ trg, out, group: c.group, tAt: c.tAt, W: 30, xEnd, turns: [{ a, b, R: 305 }] });
 //   D.on(k, d, g => rect(..., g))      draws on slice k at radius R + d (d = +13 stands out of the wall, -100 = a thinner tower)
+//   SEES: { [d]: angle }               things at R + d are shown up to this angle only (1.22 = to the edge of the wall)
 //   D.turn()                           writes the moves, after everything is drawn. A slice met during a speed change moves in small steps
 // ONLY A STRETCH TURNS (Evgeni 2026-12-23: "we can't have all the level rotating ... some rotation in some bigger paths, as a feature").
 // turns = the stretches, a..b in x. What stands outside them is an ordinary flat level and costs no move at all (g is null there). The
@@ -14,7 +15,7 @@
 const K = require("./scenekit.js");
 const f3 = v => +v.toFixed(3);
 class Drum {
-  constructor(o) { Object.assign(this, { TILT: 0.1, A0: 1.6, RATE: 2.82, SEE: 1.22 }, o); this.turns = this.turns || [{ a: 0, b: this.xEnd, R: this.R }]; this.g = new Map(); this.moves = 0; }
+  constructor(o) { Object.assign(this, { TILT: 0.1, A0: 1.6, RATE: 2.82, SEE: 1.22, SEES: {} }, o); this.turns = this.turns || [{ a: 0, b: this.xEnd, R: this.R }]; this.g = new Map(); this.moves = 0; }
   // the stretch that column X turns in (null = flat), and the place of the axis when he is at px
   // wide = the wall itself: it also has the sides he sees before the turn starts and after it ends
   of(X, wide) { const m = wide ? 1.6 : 0; return this.turns.find(w => X >= w.a - m * w.R && X <= w.b + m * w.R) || null; }
@@ -29,7 +30,7 @@ class Drum {
   turn() {
     const { W, trg, A0, RATE, TILT, SEE, xEnd, tAt } = this, n0 = trg.length;
     for (const q of this.g.values()) {
-      const { X, g, d, w } = q, R = w.R, A = R * (A0 - Math.sin(A0)), H = R * TILT, HP = R * Math.PI / 2, see = d > 0 ? SEE : Math.min(SEE, Math.asin(1 - W / 2 / (R + d))), seen0 = X - R * see, seen1 = X + R * see, from = X - A0 * R, to = X + A0 * R, b1 = Math.min(w.b, xEnd);
+      const { X, g, d, w } = q, R = w.R, A = R * (A0 - Math.sin(A0)), H = R * TILT, HP = R * Math.PI / 2, see = d > 0 ? this.SEES[d] || SEE : Math.min(SEE, Math.asin(1 - W / 2 / (R + d))), seen0 = X - R * see, seen1 = X + R * see, from = X - A0 * R, to = X + A0 * R, b1 = Math.min(w.b, xEnd);
       const smooth = X - 2 * A0 * R >= Math.max(4, w.a) && to <= b1 && this.even(Math.max(0, X - 2 * A0 * R), to);
       let [sx, sy] = smooth ? [-2 * A + d, H] : this.shift(X, Math.max(w.a, from), d, w);
       const sx0 = sx; for (const o of q.objs) { o.x = f3(o.x + sx); o.y = f3(o.y + sy); }

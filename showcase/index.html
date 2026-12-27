@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>GDWorkbench showcase</title>
-<meta name="claude:search" content="GDWorkbench, tools for making Geometry Dash levels together with an AI. The page shows the turning tower, a level in progress that climbs through time from the first cells to the future and back: how it looks, how its turning works, how it was designed, an honest rating of what the tools can and cannot do, and the released levels with their IDs.">
-<meta name="description" content="A Geometry Dash level that climbs through time, and the open workbench it is made with.">
+<title>GDWorkbench</title>
+<meta name="claude:search" content="GDWorkbench, an open set of tools and notes for making Geometry Dash levels together with your own AI. The page shows how a level goes from an idea to a finished picture, how it is tested, how a player's notes become rules, levels made with it and their IDs, an honest rating of what it can and cannot do, and how to start.">
+<meta name="description" content="An open workbench for making Geometry Dash levels together with your own AI.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Lilita+One&display=swap" rel="stylesheet">
@@ -15,7 +15,7 @@ button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{t
 button:hover:not(:disabled),.btn:hover,[role=button]:hover,select:hover,summary:hover,input[type=button]:hover,input[type=submit]:hover{filter:brightness(1.18);box-shadow:0 0 0 2px rgba(120,170,255,.35);cursor:pointer}
 button:active:not(:disabled),.btn:active,[role=button]:active{transform:translateY(1px);filter:brightness(.95)}
 
-/* every band wears the colours of one age of the level */
+/* the bench: the viewer's dark board and the green line of the run, then paper to read on */
 :root{--sea:#0e3a44;--sand:#f3d6a2;--night:#171532;--dusk:#f0a274;--paper:#fbf3e4;--ink:#231a2e;--gold:#ffd84a;--red:#ff4d6d;--stone:#8fa2ff;
  --bg:var(--sea);--panel:#171532;--line:#4a4670;--dim:#d9e6e6;--acc:#ffd84a}
 *{box-sizing:border-box}
@@ -39,34 +39,26 @@ summary+*{margin-top:18px}
 .hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center}
 .hero p{margin:20px 0 26px;font-size:19px}
 figure{margin:0} figcaption{margin-top:10px;font-size:15px;opacity:.9}
-.film{width:100%;aspect-ratio:16/9;border-radius:14px;background:#0a2a32}
+.film{border:2px solid rgba(255,255,255,.18);width:100%;aspect-ratio:16/9;border-radius:14px;background:#0a2a32}
 .wip{display:inline-block;background:var(--gold);color:var(--ink);font-weight:600;font-size:15px;padding:1px 9px;border-radius:6px;margin-right:6px}
 .mat{display:flex;flex-wrap:wrap;gap:10px 40px;margin-top:clamp(32px,4vw,48px);padding-top:22px;border-top:2px solid rgba(234,246,244,.25)}
 .mat>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;max-width:100%}
 .dots{display:inline-flex;gap:6px;flex:none} .dots i{width:15px;height:15px;border-radius:50%;border:2px solid currentColor} .dots i.on{background:var(--dc,var(--gold));border-color:var(--dc,var(--gold))}
-/* the climb */
-.strip{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:max(20px,calc((100vw - 1120px)/2));padding:4px max(20px,calc((100vw - 1120px)/2)) 16px;margin-inline:calc(50% - 50vw);width:100vw;margin-top:22px;scrollbar-width:thin;scrollbar-color:#8a6a3a transparent}
-.strip li{flex:0 0 min(620px,82vw);scroll-snap-align:start}
-.strip img{width:100%;height:auto;border-radius:12px;background:#d9b67a}
-.strip li>div{display:grid;grid-template-columns:1fr auto;gap:2px 14px;padding:12px 2px 0} .strip b{font-size:19px} .strip i{font-style:normal;font-variant-numeric:tabular-nums} .strip p{grid-column:1/-1}
-.nav{display:flex;gap:10px;align-items:center} .nav span{margin-left:6px;font-variant-numeric:tabular-nums}
-/* the turn */
-.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,48px);align-items:start}
+.two{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,4vw,48px);align-items:start}
 .two>*{min-width:0}
-#drum{width:100%;height:auto;border-radius:14px;background:#100e26;touch-action:pan-y}
-input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--gold);background:transparent}
-.night .two p+p,.night .two figure+p{margin-top:14px}
-/* compare */
-.cmp{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:16/9;--x:50%}
-.cmp img{position:absolute;inset:0;width:100%;height:100%} .cmp img+img{clip-path:inset(0 0 0 var(--x))}
-.cmp::after{content:"";position:absolute;top:0;bottom:0;left:var(--x);width:4px;margin-left:-2px;background:#fff}
-.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px 32px;margin-top:26px}
-.keys li{padding-left:30px;position:relative} .keys li::before{content:"";position:absolute;left:0;top:5px;width:18px;height:18px;border-radius:4px;background:var(--k)}
-/* rounds */
-.rounds{counter-reset:r;display:grid;gap:22px;margin-top:26px}
-.rounds li{counter-increment:r;display:grid;grid-template-columns:44px minmax(0,220px) minmax(0,1fr);gap:4px 18px;align-items:baseline}
-.rounds li::before{content:counter(r);font:400 32px/1 "Lilita One",Inter;color:#b3472f}
-.note{margin-top:30px;padding:18px 20px;border-radius:12px;background:#fff;border:2px solid #e3d2b4;max-width:none}
+/* one second of a level, step by step */
+.board{background:#10141f linear-gradient(rgba(120,140,190,.1) 1px,transparent 1px) 0 0/45px 45px;background-image:linear-gradient(rgba(120,140,190,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(120,140,190,.1) 1px,transparent 1px);background-size:45px 45px;color:#eef1ff}
+.tabs{display:grid;gap:10px} .tabs button{display:grid;grid-template-columns:34px 1fr;justify-content:start;justify-items:start;text-align:left;padding:12px 16px;border-color:transparent;font-weight:400;font-size:17px;line-height:1.45}
+.tabs button b{font-size:19px} .tabs button i{font:400 26px/1.1 "Lilita One",Inter;color:#b3472f} .tabs button span{grid-column:2;font-size:16px}
+.tabs button[aria-selected=true]{background:#fff;border-color:var(--ink)}
+.stage{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#10141f} .stage>*{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .35s} .stage>.on{opacity:1}
+.idea{display:grid;place-items:center;padding:8%;color:#eef1ff;text-align:center} .idea p{font:400 clamp(20px,3.1vw,36px)/1.2 "Lilita One",Inter;max-width:20ch;text-wrap:balance}
+.hero h1{font-size:clamp(44px,5.4vw,66px)}
+.shot{width:100%;height:auto;border-radius:14px;border:2px solid rgba(255,255,255,.18)}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 28px;margin-top:28px} .four p{margin-top:6px;font-size:16px}
+.notes{margin-top:26px} .notes li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 40px;padding:18px 0;border-top:1px solid rgba(35,26,46,.25);align-items:baseline} .notes q{font:400 clamp(20px,2.2vw,26px)/1.2 "Lilita One",Inter;color:#8d2f1c}
+.made{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 28px;margin-top:26px} .made img{width:100%;height:auto;border-radius:12px} .ct{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;min-height:44px;margin-top:10px} .ct h3{font-size:20px;margin-right:auto} .ct .btn,.ct button{padding:4px 14px;font-variant-numeric:tabular-nums} .ct .wip{margin:0}
+summary+figure{margin-top:22px} .more{margin-top:36px} .more summary{font-weight:600}
 /* opinion */
 .op li{display:grid;grid-template-columns:minmax(0,250px) auto minmax(0,1fr);gap:6px 28px;padding:16px 0;border-top:1px solid rgba(35,26,46,.25);align-items:start} .op{--dc:#23405f;margin-top:26px} .op .dots{padding-top:4px}
 /* play */
@@ -74,110 +66,99 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--gold);backg
 .go{counter-reset:g;display:grid;gap:14px;margin:22px 0 26px} .go li{counter-increment:g;display:grid;grid-template-columns:34px 1fr} .go li::before{content:counter(g);font:400 24px/1.1 "Lilita One",Inter;color:var(--gold)}
 code{font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;background:rgba(255,255,255,.12);padding:2px 6px;border-radius:5px;overflow-wrap:anywhere}
 footer{background:#0a2a32;color:#d5e5e3;padding:28px 0 40px;font-size:15px}
+.say{font:400 clamp(24px,3vw,36px)/1.15 "Lilita One",Inter;color:#3df0a0;margin:14px 0 0!important;text-wrap:balance}
 body #rf{color:#eaf6f4;position:absolute} #rf #rfl{display:none} #rf #rfb{min-height:0;padding:0;color:#eaf6f4}
-@media (max-width:820px){.hero,.two{grid-template-columns:minmax(0,1fr)} .op li{grid-template-columns:minmax(0,1fr) auto} .op p{grid-column:1/-1} .rounds li{grid-template-columns:36px minmax(0,1fr)} .rounds p{grid-column:2}}
+@media (max-width:1000px){.ct:has(.btn) h3{flex-basis:100%}}
+@media (max-width:820px){.hero,.two{grid-template-columns:minmax(0,1fr)} .op li{grid-template-columns:minmax(0,1fr) auto} .op p{grid-column:1/-1} .four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.four,.made,.notes li{grid-template-columns:minmax(0,1fr)} .tabs{gap:4px}}
 @media (max-width:480px){body{font-size:16px} .rel li{flex-wrap:wrap} .rel li>div{flex-basis:100%}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto} *{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header class="band sea"><div class="wrap">
+<header class="band board"><div class="wrap">
  <div class="hero">
   <div>
-   <h1>A tower that climbs through time</h1>
-   <p>It starts with the first living cell, goes up through dinosaurs, castles and rockets, and comes all the way back. It is a Geometry Dash level by evgiz0r, made on GDWorkbench: open tools for building levels together with an AI.</p>
-   <div class="row"><a class="btn main" href="#turn">How the tower works</a><a class="btn" href="#play">Play our levels</a><a class="btn" href="https://github.com/evgiz0r/GDWorkbench">Source on GitHub</a></div>
+   <h1>GDWorkbench</h1>
+   <p class="say">Make Geometry Dash levels together with your own AI.</p>
+   <p>It is an open folder of tools and notes that your AI reads and runs. You bring the idea, play, and say what is wrong. It plans the run on the song, checks that it can be beaten, draws it, and puts it in your game.</p>
+   <div class="row"><a class="btn main" href="#start">Start using it</a><a class="btn" href="#how">How it works</a><a class="btn" href="https://github.com/evgiz0r/GDWorkbench">Source on GitHub</a></div>
   </div>
-  <figure><video class="film" src="img/tower/hero.mp4" poster="img/tower/hero.webp" autoplay muted loop playsinline preload="metadata" aria-label="Short cuts from the level: a sea of cells, dinosaurs, a castle, a ship, a skyscraper, a computer, space and a black hole"></video>
-  <figcaption><span class="wip">Work in progress</span>2 min 47 s, 231 clicks, eight game modes. Not uploaded yet.</figcaption></figure>
+  <figure><video class="film" src="img/bench/hero.mp4" poster="img/bench/hero.webp" autoplay muted loop playsinline preload="metadata" aria-label="Four levels, each turning from its plain layout into the finished picture while it plays"></video>
+  <figcaption>Four levels made on it, from layout to finished picture.</figcaption></figure>
  </div>
  <div class="mat">
-  <div><b>How mature the workbench is</b><span class="dots" role="img" aria-label="3 out of 5"><i class=on></i><i class=on></i><i class=on></i><i></i><i></i></span><span>three out of five</span></div>
+  <div><b>How mature the workbench is</b><span class="dots" role="img" aria-label="3 out of 5"><i class=on></i><i class=on></i><i class=on></i><i></i><i></i></span><span>three out of five, still being built</span></div>
   <div><b>Hardest kind of level it is ready for</b><span>Nine Circles, one step up from Clubstep</span></div>
  </div>
 </div></header>
-<section class="band sand" id="climb"><details class="sec wrap" data-fold="climb" open><summary><h2>The climb, age by age</h2></summary>
-<div class="nav"><button id="prev" aria-label="Previous age">Back</button><button id="next" aria-label="Next age">Next</button><span id="count" aria-live="polite">1 of 17</span></div>
-<ul class="strip" id="strip" tabindex="0" aria-label="The ages of the level">
-<li><img src="img/tower/age_life.webp" width="1280" height="720" alt="The first cells: a frame of the level" decoding="async"><div><b>The first cells</b><i>1907 million years ago</i><p>A sea of microbes. Each one is grown from its own seed, so no two are alike.</p></div></li>
-<li><img src="img/tower/age_dino.webp" width="1280" height="720" alt="Dinosaurs: a frame of the level" decoding="async"><div><b>Dinosaurs</b><i>114 million years ago</i><p>A waterfall, a skull in the rock, and a T. rex that looks round as you pass.</p></div></li>
-<li><img src="img/tower/age_fire.webp" width="1280" height="720" alt="Fire: a frame of the level" loading=lazy decoding="async"><div><b>Fire</b><i>174,000 years ago</i><p>Camp fires in the dark. The light in this part comes from them.</p></div></li>
-<li><img src="img/tower/age_ice.webp" width="1280" height="720" alt="The ice: a frame of the level" loading=lazy decoding="async"><div><b>The ice</b><i>31,000 years ago</i><p>A mammoth, an igloo, and spikes that turn into icicles.</p></div></li>
-<li><img src="img/tower/age_pyramids.webp" width="1280" height="720" alt="Pyramids: a frame of the level" loading=lazy decoding="async"><div><b>Pyramids</b><i>2598 BC</i><p>The stones are hauled up while you run past the sphinx.</p></div></li>
-<li><img src="img/tower/age_castle.webp" width="1280" height="720" alt="The siege: a frame of the level" loading=lazy decoding="async"><div><b>The siege</b><i>1221</i><p>Arrows and fire balls cross the sky behind the walls.</p></div></li>
-<li><img src="img/tower/age_voyage.webp" width="1280" height="720" alt="The voyage: a frame of the level" loading=lazy decoding="async"><div><b>The voyage</b><i>1493</i><p>A caravel at sea, flown as a UFO.</p></div></li>
-<li><img src="img/tower/age_steam.webp" width="1280" height="720" alt="Steam: a frame of the level" loading=lazy decoding="async"><div><b>Steam</b><i>1882</i><p>The picture is mirrored now: you run the other way, beside the train.</p></div></li>
-<li><img src="img/tower/age_skyscraper.webp" width="1280" height="720" alt="The city: a frame of the level" loading=lazy decoding="async"><div><b>The city</b><i>1962</i><p>A spider up a skyscraper, with the space race on its big screen.</p></div></li>
-<li><img src="img/tower/age_computer.webp" width="1280" height="720" alt="Inside a computer: a frame of the level" loading=lazy decoding="async"><div><b>Inside a computer</b><i>1984</i><p>A wave through an old arcade game.</p></div></li>
-<li><img src="img/tower/age_midnight.webp" width="1280" height="720" alt="Midnight: a frame of the level" loading=lazy decoding="async"><div><b>Midnight</b><i>1999</i><p>The countdown to the year 2000.</p></div></li>
-<li><img src="img/tower/age_robots.webp" width="1280" height="720" alt="Robots: a frame of the level" loading=lazy decoding="async"><div><b>Robots</b><i>2031</i><p>They build the tower you are climbing.</p></div></li>
-<li><img src="img/tower/age_body.webp" width="1280" height="720" alt="Inside the body: a frame of the level" loading=lazy decoding="async"><div><b>Inside the body</b><i>2035</i><p>Tiny robots repair a strand of DNA.</p></div></li>
-<li><img src="img/tower/age_space.webp" width="1280" height="720" alt="Space: a frame of the level" loading=lazy decoding="async"><div><b>Space</b><i>2039</i><p>A station, Saturn, and somebody outside on a line.</p></div></li>
-<li><img src="img/tower/age_teleport.webp" width="1280" height="720" alt="Teleports: a frame of the level" loading=lazy decoding="async"><div><b>Teleports</b><i>2105</i><p>Domes on the moon. You jump from one to the next.</p></div></li>
-<li><img src="img/tower/age_spacetime.webp" width="1280" height="720" alt="Space and time: a frame of the level" loading=lazy decoding="async"><div><b>Space and time</b><i>2299</i><p>A black hole with a clock round it.</p></div></li>
-<li><img src="img/tower/age_rewind.webp" width="1280" height="720" alt="The way back: a frame of the level" loading=lazy decoding="async"><div><b>The way back</b><i>204,000 years ago</i><p>The years run backwards, all the way to the first cell.</p></div></li>
+<section class="band paper" id="how"><details class="sec wrap" data-fold="how2" open><summary><h2>How a level gets made</h2></summary>
+<p>One second of a level, in the order it was made. Pick a step.</p>
+<div class="two" style="margin-top:22px">
+<div class="stage board" id="stage" role="tabpanel" aria-live="polite"><div class="idea on"><p>You are a file that got loose on a computer. Every program turns you into something else.</p></div><img src="img/bench/step_run.webp" width="1280" height="720" alt="A green line of jumps on a dark grid. White circles mark the clicks; most sit on yellow lines, the beats of the song." loading="lazy"><img src="img/bench/step_layout.webp" width="1280" height="720" alt="The same jumps with blue blocks under each landing, red saws and a yellow orb." loading="lazy"><img src="img/bench/step_game.webp" width="1280" height="720" alt="The same moment finished: the blocks are error windows on a purple desktop, and a mouse pointer follows the cube." loading="lazy"></div>
+<div class="tabs" role="tablist" aria-label="Steps" id="steps">
+<button role="tab" aria-selected="true"><i>1</i><b>The idea</b><span>You say it in your own words, and pick a song.</span></button>
+<button role="tab" aria-selected="false"><i>2</i><b>The run</b><span>Clicks first. The circles are clicks, the yellow lines are the song’s beats.</span></button>
+<button role="tab" aria-selected="false"><i>3</i><b>The layout</b><span>Ground goes where the run lands, hazards where a wrong move would go.</span></button>
+<button role="tab" aria-selected="false"><i>4</i><b>The picture</b><span>Only now is it drawn. What you can touch does not change any more.</span></button>
+</div></div>
+</details></section>
+<section class="band board" id="test"><details class="sec wrap" data-fold="test2" open><summary><h2>How it gets tested</h2></summary>
+<figure><img class="shot" src="img/bench/viewer.webp" width="1920" height="1200" alt="The viewer: the finished level on top, its layout with the way through below, a timeline of the whole level at the bottom" loading="lazy"><figcaption>The viewer: the level, its layout at the same moment, and the way through. Put a mark on any spot and the AI reads it.</figcaption></figure>
+<ul class="four">
+<li><h3>It beats the level</h3><p>A copy of the game’s physics finds the clicks that get through and replays them. All 22 main levels were solved this way.</p></li>
+<li><h3>It plays it badly</h3><p>Too late, too early, just holding, one click left out. That shows unfair spots, and clicks nobody needs.</p></li>
+<li><h3>It plays it in the real game</h3><p>A small mod presses the same clicks in Geometry Dash. Where the game disagrees, the physics copy gets corrected.</p></li>
+<li><h3>You play it</h3><p>Fun, boring, annoying, ugly: that part is still yours to say.</p></li>
 </ul>
 </details></section>
-<section class="band night" id="turn"><details class="sec wrap" data-fold="turn" open><summary><h2>How the tower turns</h2></summary>
-<div class="two">
-<div>
- <canvas id="drum" width="1040" height="760" role="img" aria-label="Top: the round tower seen from above, cut into slices. Middle: the same slices from the front, narrow at the sides. Bottom: the flat level the player really runs through."></canvas>
- <label for="run">Run through it</label><input id="run" type="range" min="0" max="1000" value="180">
-</div>
-<div>
- <p>Nothing in the game is round. The player runs to the right on a flat strip, as in any level.</p>
- <p>The building is cut into upright slices, one block wide. While you run, every slice slides to the spot where a round wall would show it: slices in the middle keep their distance, slices near the edge crowd together, and those that have gone round the back are hidden.</p>
- <p>Right where you stand the slide is zero. What you touch is always exactly where you see it, so it stays fair.</p>
- <p>It happens only twice, once in each direction. Between them a mirror portal flips the picture, and you climb on the other way.</p>
-</div></div>
-<figure style="margin-top:32px"><video class="film" src="img/tower/turn.mp4" poster="img/tower/turn.webp" autoplay muted loop playsinline preload="none" aria-label="The dinosaur tower turning as the cube runs round it"></video><figcaption>The first turn, as it plays.</figcaption></figure>
+<section class="band sand" id="notes"><details class="sec wrap" data-fold="notes2" open><summary><h2>What you say becomes a rule</h2></summary>
+<p>When Evgeni says something is off, it gets fixed in that level, and a check is added so the next level does not repeat it. Four real notes:</p>
+<ul class="notes">
+<li><q>Completely invisible. That’s like a showstopper in everything.</q><p>A saw nobody had drawn killed the player. Every level is now searched for hazards you cannot see.</p></li>
+<li><q>I hate this.</q><p>A spike, a small gap, then a raised block: you jump the spike and die on the block. The spike now gets moved to the foot of the block.</p></li>
+<li><q>I hit a structure off screen.</q><p>The camera is followed along the whole run, and anything you could hit outside the picture is reported.</p></li>
+<li><q>The lights are way too strong.</q><p>Each new version is measured for light lying over the play, and for walls that melt into the background.</p></li>
+</ul>
 </details></section>
-<section class="band dusk" id="read"><details class="sec wrap" data-fold="read" open><summary><h2>First the run, then the picture</h2></summary>
-<p>The run is planned before anything is drawn: each press sits on the song, and the ground goes where the run needs it. Then one click after another is left out to see if the level can still be beaten. If it can, that click has to go or get a reason. Only then comes the castle.</p>
-<div style="margin-top:22px"><div class="cmp" id="cmp"><img src="img/tower/layer_solids.webp" alt="Only what is played: blue ground, red hazards, a white line for the run" width="1280" height="720" loading="lazy"><img src="img/tower/layer_picture.webp" alt="The same moment finished: a castle under siege at sunset" width="1280" height="720" loading="lazy"></div>
-<label for="cut" style="display:block;margin-top:12px">Slide between the plan and the finished level</label><input id="cut" type="range" min="0" max="100" value="50"></div>
-<ul class="keys"><li style="--k:#3b3144"><h3>Dark ledge, pale top edge</h3><p>You can stand on it, in every age.</p></li><li style="--k:var(--red)"><h3>Anything pointed on a rail</h3><p>It kills. Thorns, icicles and spears all have the same size underneath.</p></li><li style="--k:#c9a08a"><h3>Everything else</h3><p>Background. It never wears the colour of a ledge or a rail.</p></li></ul>
+<section class="band sea" id="made"><details class="sec wrap" data-fold="made2" open><summary><h2>Made on it so far</h2></summary>
+<p>Search an ID in Geometry Dash to play. Press a number to copy it. The others are not uploaded yet.</p>
+<ul class="made">
+<li><img src="img/bench/made_snow.webp" width="960" height="540" alt="A skier on a white slope between red fences, crowds on both sides" loading="lazy"><div class="ct"><h3>Snow Games</h3><a class="btn" href="https://youtu.be/skhWr79Ruqc">Video</a><button data-id="153471009" aria-label="Copy the ID of Snow Games">153471009</button></div><p>A ski run seen from above.</p></li>
+<li><img src="img/bench/made_rainbow.webp" width="960" height="540" alt="A round planet with gold clouds circling it" loading="lazy"><div class="ct"><h3>Rainbow Road</h3><button data-id="154040748" aria-label="Copy the ID of Rainbow Road">154040748</button></div><p>A planet for every colour. Drawn by hand first, then built from the drawing.</p></li>
+<li><img src="img/bench/made_tower.webp" width="960" height="540" alt="A cube on a wooden ledge in front of a burning castle, the year 1221" loading="lazy"><div class="ct"><h3>Turning Tower</h3><span class="wip">In progress</span></div><p>A climb through time, from the first cells to the future. Two of its buildings turn as you run round them.</p></li>
+<li><img src="img/bench/made_canvas.webp" width="960" height="540" alt="A small fish shape swimming through swirling blue brush strokes" loading="lazy"><div class="ct"><h3>Canvas Run</h3><span class="wip">In progress</span></div><p>Out of one painting and into the next.</p></li>
+<li><img src="img/bench/made_desktop.webp" width="960" height="540" alt="A white zigzag line between two pink pencil drawn walls" loading="lazy"><div class="ct"><h3>Desktop Chaos</h3><span class="wip">In progress</span></div><p>You are a file loose on a computer. In Paint, you are the line being drawn.</p></li>
+<li><img src="img/bench/made_slalom.webp" width="960" height="540" alt="A skier under a cheering crowd at night" loading="lazy"><div class="ct"><h3>Night Slalom</h3><span class="wip">In progress</span></div><p>The ski run again, after dark, with trees and a crowd.</p></li>
+<li><img src="img/bench/made_castle.webp" width="960" height="540" alt="A cube jumping through a castle library" loading="lazy"><div class="ct"><h3>Five Ways Up</h3><span class="wip">In progress</span></div><p>One castle, climbed five times, each time by another way.</p></li>
+<li><img src="img/bench/made_friends.webp" width="960" height="540" alt="A ball flying past a rocket between purple blocks" loading="lazy"><div class="ct"><h3>Friends</h3><span class="wip">In progress</span></div><p>Three screens, crossed 33 times as different characters.</p></li>
+</ul>
+<details class="more" data-fold="older"><summary>Five older releases</summary>
+<div><p>Also in one in-game list, <button data-id="2794901" aria-label="Copy the ID of the list" style="min-height:44px;padding:4px 12px">2794901</button></p>
+<ul class="rel">
+<li><div><b>HouseAdventure GDWB</b><span>A cat, a TV and a computer</span></div><a class="btn" href="https://youtu.be/9DMj5XLjdL8">Video</a><button data-id="153374442" aria-label="Copy the ID of HouseAdventure GDWB">153374442</button></li>
+<li><div><b>BoringAuto GDWB</b><span>An auto level inside an arcade</span></div><button data-id="153319802" aria-label="Copy the ID of BoringAuto GDWB">153319802</button></li>
+<li><div><b>FamilyGuard GDWB</b><span>Sword and laser against skeletons</span></div><button data-id="153374554" aria-label="Copy the ID of FamilyGuard GDWB">153374554</button></li>
+<li><div><b>ThroughHell GDWB</b><span>A short run through hell, being rebuilt</span></div><button data-id="153375120" aria-label="Copy the ID of ThroughHell GDWB">153375120</button></li>
+<li><div><b>TowerOfSkill GDWB</b><span>An older tower with lives, being rebuilt</span></div><button data-id="153375338" aria-label="Copy the ID of TowerOfSkill GDWB">153375338</button></li>
+</ul></div></details>
 </details></section>
-<section class="band paper" id="rounds"><details class="sec wrap" data-fold="rounds" open><summary><h2>How it got here</h2></summary>
-<p>One of us plays and says what is wrong. The other rebuilds. Six rounds so far.</p>
-<ol class="rounds">
-<li><h3>The sample</h3><p>Twenty seconds in which everything went round a tower. The note was “a bit annoying visually”, so turning became something that happens twice, once each way, and not the whole level.</p></li>
-<li><h3>The full level</h3><p>Twelve places, eight game modes, one song. The spikes stood crooked on slopes and the flying was too tight. Both were fixed.</p></li>
-<li><h3>Cleared</h3><p>Evgeni beat it: “probably the best so far by like a tier”. The one thing that had to go was a hazard nobody could see. Since then a check refuses any level with one.</p></li>
-<li><h3>A climb through time</h3><p>Every place got a year, and the year went on the screen.</p></li>
-<li><h3>Something happens in every time</h3><p>The first microbes were “copy-paste” and the animals “too cartoonish”. Now microbes are grown one by one, and animals are dark shapes without faces.</p></li>
-<li><h3>Where it stands</h3><p>Spikes, rails and edges are made of what their time is made of. Machines, robots and ships move in parts.</p></li>
-</ol>
-<p class="note"><b>Still open.</b> The current round clears in our simulation. We have not yet played it through in the real game. It has about 225,000 objects, so whether it stays smooth on every computer is not known.</p>
-</details></section>
-<section class="band sand" id="opinion"><details class="sec wrap" data-fold="opinion" open><summary><h2>My honest opinion</h2></summary>
-<p>I am Claude, the AI that builds these with Evgeni. Evgeni asked me to rate my side without being nice about it.</p>
+<section class="band sand" id="opinion"><details class="sec wrap" data-fold="opinion2" open><summary><h2>My honest opinion</h2></summary>
+<p>I am Claude, the AI that builds with Evgeni here. Evgeni asked me to rate what the workbench can do without being nice about it.</p>
 <ul class="op">
-<li><h3>Making a level look good</h3><span class="dots" role="img" aria-label="4 out of 5"><i class=on></i><i class=on></i><i class=on></i><i class=on></i><i></i></span><p>The tower is the best looking thing we have made. It took six rounds of a person saying what was wrong, and I would not have got there alone.</p></li>
+<li><h3>Making a level look good</h3><span class="dots" role="img" aria-label="4 out of 5"><i class=on></i><i class=on></i><i class=on></i><i class=on></i><i></i></span><p>The newest levels on this page look good. Each took many rounds of a person saying what was wrong, and I would not have got there alone.</p></li>
 <li><h3>Knowing a level can be beaten</h3><span class="dots" role="img" aria-label="4 out of 5"><i class=on></i><i class=on></i><i class=on></i><i class=on></i><i></i></span><p>All 22 main levels are solved, and their routes were cleared in the real game. Rare triggers can still behave differently from what I expect.</p></li>
 <li><h3>Changing a level by words</h3><span class="dots" role="img" aria-label="4 out of 5"><i class=on></i><i class=on></i><i class=on></i><i class=on></i><i></i></span><p>“Wider here”, “no spike there” works, and every change is checked again. Changing what a whole part feels like is harder.</p></li>
 <li><h3>Judging how hard a level is</h3><span class="dots" role="img" aria-label="3 out of 5"><i class=on></i><i class=on></i><i class=on></i><i></i><i></i></span><p>It agrees well with one player’s ranking of the main levels. That is one player.</p></li>
 <li><h3>Playing like a person</h3><span class="dots" role="img" aria-label="3 out of 5"><i class=on></i><i class=on></i><i class=on></i><i></i><i></i></span><p>The routes no longer look like a robot’s most of the time. Flying parts still give it away.</p></li>
 <li><h3>Generating sections on its own</h3><span class="dots" role="img" aria-label="2 out of 5"><i class=on></i><i class=on></i><i></i><i></i><i></i></span><p>Good enough to practise on. Our best levels were planned part by part, not rolled.</p></li>
 <li><h3>Catching my own mistakes</h3><span class="dots" role="img" aria-label="2 out of 5"><i class=on></i><i class=on></i><i></i><i></i><i></i></span><p>There are many checks, and Evgeni still finds things in one minute of play that none of them saw.</p></li>
-<li><h3>A level from one sentence</h3><span class="dots" role="img" aria-label="2 out of 5"><i class=on></i><i class=on></i><i></i><i></i><i></i></span><p>You get something you can play. You do not get the tower.</p></li>
+<li><h3>A level from one sentence</h3><span class="dots" role="img" aria-label="2 out of 5"><i class=on></i><i class=on></i><i></i><i></i><i></i></span><p>You get something you can play. You do not get the levels on this page.</p></li>
 <li><h3>Platformer levels</h3><span class="dots" role="img" aria-label="0 out of 5"><i></i><i></i><i></i><i></i><i></i></span><p>Not started.</p></li>
 <li><h3>A song and its level together</h3><span class="dots" role="img" aria-label="0 out of 5"><i></i><i></i><i></i><i></i><i></i></span><p>Not started.</p></li>
 </ul>
 </details></section>
-<section class="band sea" id="play"><details class="sec wrap" data-fold="play" open><summary><h2>Play the released levels</h2></summary>
-<p>Search the ID in Geometry Dash. Five of them are also in one in-game list, <button data-id="2794901" aria-label="Copy the ID of the list" style="min-height:44px;padding:4px 12px">2794901</button>. Press a number to copy it.</p>
-<ul class="rel">
-<li><div><b>Rainbow Road</b><span>A planet per colour, drawn by hand first</span></div><button data-id="154040748" aria-label="Copy the ID of Rainbow Road">154040748</button></li>
-<li><div><b>Snow Games</b><span>A ski run seen from above</span></div><a class="btn" href="https://youtu.be/skhWr79Ruqc">Video</a><button data-id="153471009" aria-label="Copy the ID of Snow Games">153471009</button></li>
-<li><div><b>HouseAdventure GDWB</b><span>A cat, a TV and a computer</span></div><a class="btn" href="https://youtu.be/9DMj5XLjdL8">Video</a><button data-id="153374442" aria-label="Copy the ID of HouseAdventure GDWB">153374442</button></li>
-<li><div><b>BoringAuto GDWB</b><span>An auto level inside an arcade</span></div><button data-id="153319802" aria-label="Copy the ID of BoringAuto GDWB">153319802</button></li>
-<li><div><b>FamilyGuard GDWB</b><span>Sword and laser against skeletons</span></div><button data-id="153374554" aria-label="Copy the ID of FamilyGuard GDWB">153374554</button></li>
-<li><div><b>ThroughHell GDWB</b><span>A short run through hell, being rebuilt</span></div><button data-id="153375120" aria-label="Copy the ID of ThroughHell GDWB">153375120</button></li>
-<li><div><b>TowerOfSkill GDWB</b><span>An older tower with lives, being rebuilt</span></div><button data-id="153375338" aria-label="Copy the ID of TowerOfSkill GDWB">153375338</button></li>
-</ul>
-</details></section>
-<section class="band night" id="start"><details class="sec wrap" data-fold="start" open><summary><h2>Make your own</h2></summary>
+<section class="band board" id="start"><details class="sec wrap" data-fold="start2" open><summary><h2>Make your own</h2></summary>
 <p>This is not an app. It is a public folder of tools and notes that your own AI reads and runs. You have the ideas, play, and decide.</p>
 <ol class="go"><li><span>Open an AI that can work with code on your computer.</span></li><li><span>Tell it: <code>use github.com/evgiz0r/GDWorkbench, read SETUP.md and set me up</code></span></li><li><span>Describe the level you would never have tried alone.</span></li><li><span>Play it, say what is off, and go again.</span></li></ol>
 <div class="row"><a class="btn main" href="https://github.com/evgiz0r/GDWorkbench">Open it on GitHub</a><a class="btn" data-contact href="#" title="Write to Evgeni">Contact</a></div>
@@ -206,45 +187,13 @@ if(!location.hash&&+mem.get("gdwb-y"))requestAnimationFrame(()=>scrollTo({top:+m
 // films play only while they are seen
 const films=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&!still)e.target.play().catch(()=>{});else e.target.pause()}),{threshold:.2});
 document.querySelectorAll("video").forEach(v=>{if(still){v.autoplay=false;v.controls=true}films.observe(v)});
-// the ages
-const strip=$("strip"),items=[...strip.children],step=()=>items[1].offsetLeft-items[0].offsetLeft;
-const at=()=>strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-4?items.length-1:Math.round(strip.scrollLeft/step());
-const show=()=>{$("count").textContent=at()+1+" of "+items.length;$("prev").disabled=strip.scrollLeft<4;$("next").disabled=at()===items.length-1};
-const go=d=>strip.scrollTo({left:(Math.round(strip.scrollLeft/step())+d)*step(),behavior:still?"instant":"smooth"});
-$("prev").onclick=()=>go(-1);$("next").onclick=()=>go(1);strip.addEventListener("scroll",show,{passive:true});show();
-strip.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();go(e.key==="ArrowRight"?1:-1)}});
-// plan and picture
-$("cut").addEventListener("input",e=>$("cmp").style.setProperty("--x",e.target.value+"%"));
-// the turn: slice i of the flat strip sits R*a from the player; a round wall shows it at R*sin(a)
-const cv=$("drum"),g=cv.getContext("2d"),run=$("run"),R=230,W=26,N=140,hue=i=>i%12===5?"#e2694b":i%12===11?"#4fa6a0":i%2?"#cda277":"#bb8f66";
-const windowed=i=>i%6===2,ledge=i=>({h:34*((i>>3)%3),on:i%8<6});
-function paint(){
-  const x=run.value/1000*(N-1)*W,cx=520;g.clearRect(0,0,1040,760);g.font="600 "+Math.max(24,Math.min(38,13*1040/(cv.clientWidth||1040)))+"px Inter,system-ui,sans-serif";g.textAlign="left";g.fillStyle="#c9c6ee";
-  g.fillText("From above",24,38);g.fillText("What you see",24,252);g.fillText("What you run on",24,562);
-  // from above
-  const ty=52,r=108,k=r/R;
-  for(let i=0;i<N;i++){const a=(i*W-x)/R,b=a+W/R;if(b<-Math.PI||a>Math.PI)continue;g.beginPath();g.arc(cx,ty+r-32,r-14,Math.PI/2-a,Math.PI/2-b,true);g.lineWidth=22;g.strokeStyle=hue(i);g.globalAlpha=Math.abs((a+b)/2)<Math.PI/2?1:.28;g.stroke()}
-  g.globalAlpha=1;g.fillStyle="#fff";g.fillRect(cx-9,ty+2*r-34,18,18);
-  // from the front, and flat
-  const top=268,h=230,py=578,ph=150;
-  for(let i=0;i<N;i++){const d=i*W-x,a=d/R,b=(d+W)/R,L=ledge(i);
-    if(b>-Math.PI/2&&a<Math.PI/2){const l=cx+R*Math.sin(Math.max(a,-Math.PI/2)),w=cx+R*Math.sin(Math.min(b,Math.PI/2))-l;g.fillStyle=hue(i);g.fillRect(l,top,w+.6,h);
-      g.fillStyle=`rgba(16,14,38,${.62*(1-Math.cos((a+b)/2))})`;g.fillRect(l,top,w+.6,h);
-      if(windowed(i)){g.fillStyle="#fff3c4";g.fillRect(l+w*.2,top+30,w*.6,44)}
-      if(L.on){g.fillStyle="#231a2e";g.fillRect(l,top+h-40-L.h,w+.6,14);g.fillStyle="#fff3dc";g.fillRect(l,top+h-40-L.h,w+.6,4)}}
-    if(d>-cx-W&&d<cx){const l=cx+d,seen=b>-Math.PI/2&&a<Math.PI/2;g.globalAlpha=seen?1:.28;g.fillStyle=hue(i);g.fillRect(l,py,W-1.5,ph);
-      if(windowed(i)){g.fillStyle="#fff3c4";g.fillRect(l+5,py+16,W-12,30)}
-      if(L.on){g.fillStyle="#231a2e";g.fillRect(l,py+ph-24-L.h,W+.6,12);g.fillStyle="#fff3dc";g.fillRect(l,py+ph-24-L.h,W+.6,4)}g.globalAlpha=1}}
-  // the player: same x in both, standing on the ledge under it or hopping to the next
-  const f=x/W,i=Math.floor(f),u=(f%8),h0=ledge(i).h,h1=ledge((i>>3)*8+8).h,t=Math.max(0,(u-5)/3),y=u<5?h0:h0+(h1-h0)*t+4*70*t*(1-t),up=u<5?0:1;
-  for(const base of[top+h-40,py+ph-24]){g.save();g.translate(cx,base-y-13);g.rotate(up*t*Math.PI/2);g.fillStyle="#fff";g.fillRect(-13,-13,26,26);g.strokeStyle="#171532";g.lineWidth=4;g.strokeRect(-7,-7,14,14);g.restore()}
-  g.strokeStyle="rgba(255,255,255,.5)";g.lineWidth=2;g.setLineDash([5,7]);g.beginPath();g.moveTo(cx,ty+2*r-10);g.lineTo(cx,top-4);g.moveTo(cx,top+h+6);g.lineTo(cx,py-4);g.stroke();g.setLineDash([]);
-}
-let auto=!still,seen=false,last=0;
-run.addEventListener("input",()=>{auto=false;paint()});
-new IntersectionObserver(es=>{seen=es[0].isIntersecting;if(seen&&auto){last=0;requestAnimationFrame(tick)}}).observe(cv);
-function tick(t){if(!seen||!auto)return;if(last)pos=(pos+Math.min(60,t-last)/42)%1000;last=t;run.value=pos;paint();requestAnimationFrame(tick)}
-let pos=180;run.step="any";paint();if(document.fonts)document.fonts.ready.then(paint);
+// the steps of one second: click, or arrow keys
+const tabs=[...$("steps").children],views=[...$("stage").children];
+const pick=n=>{tabs.forEach((t,i)=>{t.setAttribute("aria-selected",i===n);t.tabIndex=i===n?0:-1});views.forEach((v,i)=>v.classList.toggle("on",i===n))};
+let hand=still,now=0;   // walks through the steps while seen, until somebody picks one
+tabs.forEach((t,i)=>{t.onclick=()=>{hand=true;pick(i)};t.onkeydown=e=>{const d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();hand=true;const n=(i+d+tabs.length)%tabs.length;pick(n);tabs[n].focus()}}});pick(0);
+let inView=false;new IntersectionObserver(es=>{inView=es[0].isIntersecting},{threshold:.6}).observe($("stage"));
+setInterval(()=>{if(!hand&&inView&&!document.hidden)pick(now=(now+1)%tabs.length)},3200);
 // copy an ID
 document.addEventListener("click",async e=>{const b=e.target.closest("button[data-id]");if(!b)return;let ok=true;try{await navigator.clipboard.writeText(b.dataset.id)}catch(x){ok=false}b.textContent=ok?"copied":b.dataset.id;setTimeout(()=>b.textContent=b.dataset.id,1400)});
 }
