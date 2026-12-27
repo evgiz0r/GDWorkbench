@@ -80,8 +80,12 @@ function layout() {
   const E = { ...E0, lo: x => clamp(x, -1), hi: x => clamp(x, 1) }, near = (way, x, y, r) => way.some(p => Math.hypot(p[0] - x, p[1] - y) < 21 + r), turns = reach(P, 110, 134), way = turns.map(([x, y]) => [F.x(x), y]);
   const q = BP.solids(GD, P, E, { thorns: { r: 14, stalk: 7, gap: 150, out: 26, deck: 300 }, guards: { past: 1, r: 17, early: [24] }, free: (x, y, r) => !near(turns, x, y, r) });
   // a killing edge of one storey never stands where he passes on another
-  const objects = F.objects(q.objects).filter(o => String(o.id) !== "1705" || !near(way, o.x, o.y, BP.SAW_R * (+o.props["32"] || 1)));
-  return { P, F, E, S, last, X0, X1, objects, guards: q.guards, thorns: q.thorns, header: P.header, events: P.events, path: F.path(), way, shelf, song: SONG, Y0 };
+  // where he is thrown from storey to storey the shelf stops short, under the window he lands on: the way up is open and wide, with nothing hot beside it
+  // (Evgeni 2026-12-27: "it looks like we are going into a hazard ... those red blocks we are passing in the middle")
+  const shaft = [S.UNDO, S.REDO].map((b, i) => { let t = P.tickOf(b) + 20; while (!P.path[t].grounded) t++; const p = P.pads.find(p => P.path[t].x > p.x0 - 16 && P.path[t].x < p.x1 + 16 && Math.abs(P.path[t].y - 15 - p.y) < 4), X = F.x(F.at[i], i), e = F.x(p.x0) + (i ? 1 : -1) * 26; return { X, e, y0: P.kicks.filter(k => !k.air)[i].y + 40, y1: p.y - 30, far: Math.abs(e - X) }; });
+  const open = o => shaft.some(h => o.y > h.y0 && o.y < h.y1 && o.x > Math.min(h.X, h.e) - (h.e > h.X ? 90 : 0) && o.x < Math.max(h.X, h.e) + (h.e < h.X ? 90 : 0));
+  const objects = F.objects(q.objects).filter(o => String(o.id) !== "1705" || !open(o) && !near(way, o.x, o.y, BP.SAW_R * (+o.props["32"] || 1)));
+  return { P, F, E, S, last, X0, X1, objects, guards: q.guards, thorns: q.thorns, header: P.header, events: P.events, path: F.path(), way, shelf, shaft, song: SONG, Y0 };
 }
 
 module.exports = { play, layout, S, SONG, Y0 };
@@ -92,5 +96,5 @@ if (require.main === module) {
   if (process.argv.includes("--vet")) { // (i/n: a share of the presses, so n runs side by side do them all)
     const share = (process.argv[process.argv.indexOf("--vet") + 1] || "").split("/").map(Number), part = share.length === 2 ? share : null, v = BP.vet(GD, L.objects, L.header, L.events, { t0: L.P.t0, period: per, part }); console.log("skips", v.skips.join(" ") || "none", "| windows", v.wins.map(w => w.b + (w.up ? "u" : "") + ":" + w.ms).join(" "));
     const w = GD.playWorld(GD.makeWorld(L.objects, L.header)), taps = L.events.filter(q => q.type === "press"), far = []; for (const t of taps) { const n = GD.run(w, L.events.filter(q => q.tick < t.tick).concat({ tick: t.tick, type: "press" })).path.length, m = taps.filter(q => q.tick > t.tick && q.tick < n - 20).length; if (m > 1) far.push(b(t.tick).toFixed(1) + ":" + m); } console.log("held from press: gets past", far.join(" ")); }
-  if (process.argv.includes("--draw") || !process.argv.includes("--vet") && r.done) { const k = require("./desktoplook.js").draw(L), i = process.argv.indexOf("--out"); for (const o of L.objects) if (["1704", "36", "1333", "1332"].includes(String(o.id))) o.show = true; k.save(L.objects.filter(o => o.x <= L.path[L.path.length - 1].x), L.events, i > 0 ? process.argv[i + 1] : BASE, { cover: true, tuck: true }); }
+  if (process.argv.includes("--draw") || !process.argv.includes("--vet") && r.done) { const k = require("./desktoplook.js").draw(L), i = process.argv.indexOf("--out"); for (const o of L.objects) if (["1704", "36", "1333"].includes(String(o.id))) o.show = true; k.save(L.objects.filter(o => o.x <= L.path[L.path.length - 1].x), L.events, i > 0 ? process.argv[i + 1] : BASE, { cover: true, tuck: true }); }
 }
