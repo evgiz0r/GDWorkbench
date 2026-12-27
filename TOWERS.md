@@ -142,7 +142,9 @@ left through the forest and the clock tower) and a second one turns it back.
     **`tools/phoneview.js`** (GONE / POPS / SHORT) and `wbshots.js --phone` look at that width.
   - After those GD plays (same play, drawing only): sand streaks, castle and its banners, the palm islands and the dim "3 2 1" wait for their own gate or beat; things that came or went
     in one frame at a phone's sides fade over 0.25-0.3 s (stages, rigs, riders on the towers). phoneview 38 -> 15 findings. Accepted: flickering fire (32 s), the swap at the jump
-    out of the body (133 s), teleporting planets and ships (146-154 s), the fast rewind (157-160 s), the countdown digit (106 s, not a sheet). Not played in GD since.
+    out of the body (133 s), teleporting planets and ships (146-154 s), the fast rewind (157-160 s), the countdown digit (106 s, not a sheet). Played in real GD after it (d7218a29):
+    cleared first try, nothing early at 38, 51 and 105 s. Open, for a later version: the old scene stays as a faint ghost just after two gates (castle to 64.8 s, palms at 74.2 s).
+    A phone's side strips cannot be shown by GD on the PC (GEODE.md "Test plays on the home PC").
 
 ## B. The doll house tower (GDLM 124, `tools/dollhouse.js`, rooms in `tools/dollrooms.js`)
 
