@@ -2047,6 +2047,14 @@ outputs after a physics change.
   (records where a group's objects are; dry run only so far). The PC was in use from about 22:05, so eight solves gave no result yet: Power #4, Acid #3,
   Haunted #2, Inferno #5, Inferno #3, Portal #4, Portal #5, Treasure #5. An empty id list ran `demonladder` on all levels and overwrote the PC's saved routes of
   24 gauntlets (23 still clear in the simulation, Lava #3 stops at 75.6 % as before): restore those GD had cleared from their GD recordings. Both scripts refuse an empty list now.
+- **Where Run 16 stands: start here** (hand-off, 2026-12-27 midnight).
+  - Clear in real GD: 56 (gauntlets 36 of 225, rated 11 of 57, demon ladder 4 of 16, Top 1s 5 of 44). Clean in the simulation, 2026-12-26: rated 20, demons 7, Top 1s 7.
+  - Running on the home PC since 2026-12-27 23:55 local, with Evgeni's yes ("use the PC"): the five jobs at the top of `knowledge/ladder/pc_requests.md`.
+    Results land in `knowledge/ladder/run16.md` and `knowledge/ladder/top1.md` on branch `claude/project-thread-run16`; a job with no line there is not done.
+  - To take over: read that branch's run16.md, merge the branch into yours, run the quick tests, merge to main, start a PC session in the GDLevelMaker folder and
+    give it the jobs still open. Stop when somebody uses the PC; video work goes first; GD runs on one computer at a time (Steam): leave its dialog alone.
+  - Owed to Evgeni: the Top 1 table on today's rules, where each of the 44 stops and why, GRIEF included (he asked 2026-12-27).
+  - After those jobs: Power #1 (tick 7041), then points 2 to 6 of "Where Run 15 stands" below.
 - **Where Run 15 stands** (hand-off, 2026-12-26 evening; everything merged, PR 946). In order:
   1. Done in Run 16 (all 22 main levels pass); after new rules again, on the PC: `node tests/gdruns.js`. A new rule that makes a main level part more often is wrong or too wide: narrow it.
   2. The partings listed above, read with `node tools/gdruns.js <id.kind> --at a-b`; best evidence for the work: the plays the simulation clears and GD does
