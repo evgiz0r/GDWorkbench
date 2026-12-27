@@ -43,6 +43,12 @@ const near = (a, b, e, m) => assert(Math.abs(a - b) <= e, `${m}: ${a}, wanted ${
     if (post) objs.push(o(468, X, 45, {}, { rot: 90 }));
     return run([...objs, end], [60, 90, 115]).path.map(s => s.y.toFixed(3)).join(); };
   for (let X = 328; X < 352; X += 4) assert.equal(lev(true, X), lev(false, X), "the post at the slope's foot changes nothing, foot at x " + X); }
+{ // a mini UFO 12 under the foot of a rising 2:1 slope is not caught by it, a full-size one is; the mini one a little under the foot still is
+  // (Hexagon Force in GD, 2026-12-27, ticks 11541-11544)
+  const go = (mini, under) => { const h = mini ? 9 : 15, w = GD.makeWorld([o(1339, 330, 90), end], "kA2,3" + (mini ? ",kA3,1" : "")), s = GD.startState(w);
+    assert(s.mode === "ufo" && !!s.mini === mini, "it starts as asked"); Object.assign(s, { x: 299 - h, y: 75 - under + h, vy: -3, onGround: false });
+    for (let i = 0; i < 4; i++) GD.step(w, s, { press: false, held: false }); return s.vy === 0 || s.y > 75 - under + h; };
+  assert(!go(true, 12), "mini, 12 under the foot: it falls past"); assert(go(true, 6), "mini, 6 under: lifted"); assert(go(false, 12) && go(false, 6), "full size: lifted at both"); }
 { // the flat underside of a floor slope is a ceiling for an upside-down player (Theory of Everything 2, tick 9343)
   const objs = [o(11, 75, 45)];
   for (let x = 45; x < 600; x += 30) objs.push(o(1, x, 225));

@@ -1084,6 +1084,9 @@ near the walls a wave flies, and the calmest flight (fewest presses) was preferr
 - **In the air** (wave, ship): `calmfly.js ease`: when the unsteady hand (lib/flyhand.js) dies in over 6% of the spots, the stretch is flown
   with several weights for the walls and the flight the hand survives best is taken, more presses or not.
 - After it the route needs `node tools/mains.js export`, and it has only cleared in the simulation until it is played in GD again.
+- **Then the taps: `tools/tapcentre.js <n ...> [--fix]`** (2026-12-27, after the first plays of these routes in GD: 17 of 18 cleared, Hexagon Force died at 48.1 s on a
+  mini UFO flap that lived on 2 ticks). roomOf moves the press alone, so a tap let go on the very tick of its landing looked roomy; this moves press and release together, as a
+  finger does, lists what has under 3 ticks on a side and moves it to the middle of its room, or holds it a bit longer or shorter. Run it last, before the export.
 Results are in the "Hard for nothing" table below; tests `node tests/roomyline.js`, `node tests/calmfly.js`.
 
 <!-- roomy table -->
