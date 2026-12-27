@@ -406,7 +406,7 @@ tools/routecheck.js before / after: the same 14 already-broken routes, nothing n
   What still differs by a frame in the logs is the spider's teleport row, written one row early at the same x.
 - Next for the tower: g180 and the other open items in the handoff above.
 
-## The next random tower: concepts (2026-12-27, waiting for his pick)
+## The next random tower: concepts (2026-12-27; he picked HOUSE OF CARDS the same evening, balanced: TOWERS.md section C)
 
 Evgeni (2026-12-27, voice): redo the swapping tower; 3 or 5 floors; perhaps other decor per seed; towers of different difficulty, so you know at the
 end how hard the one you beat was; themes that join lives, respawns and towers. "The current live system is pretty bad": three

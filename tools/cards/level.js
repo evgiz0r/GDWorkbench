@@ -9,7 +9,7 @@
 "use strict";
 const { GD } = require("../io.js"), BP = require("../../lib/beatplan.js"), LV = require("../../lib/lives.js"), PL = require("./plan.js"), { O } = BP, { TPS, PERIOD, T0, FLYING } = PL;
 const tickOf = b => Math.round((T0 + b * PERIOD) * TPS);
-const G = { card: (k, v) => 1000 + k * 4 + v, balcony: k => 1100 + k, climb: k => 1110 + k, pick: j => 1200 + j, link: j => 1300 + j, hand: j => 1400 + j, clear: j => 1500 + j, last: j => 1600 + j, roll: 1700, lives: 2000 };
+const G = { card: (k, v) => 1000 + k * 4 + v, balcony: k => 1100 + k, climb: k => 1110 + k, pick: j => 1200 + j, link: j => 1300 + j, hand: j => 1400 + j, clear: j => 1500 + j, last: j => 1600 + j, points: j => 1700 + j, roll: 1799, lives: 2000 };
 const DEAL = 20, LIVES = 2, FLOORS = 5;     // the item that holds the hand's number
 const BACK_S = 1.5;                          // so long he walks on the balcony before the floor he died on begins
 const inG = (o, g) => { o.props = Object.assign({}, o.props, { 57: o.props && o.props["57"] ? o.props["57"] + "." + g : String(g) }); return o; };
@@ -25,7 +25,7 @@ const roomSolids = (f, r) => r.way.objs.concat(...r.cols.map(c => PL.column(f.F,
 const rowsOf = f => [PL.row(f.F.f), PL.row(f.F.f + f.F.h)];
 
 // where he comes back on floor k: on a balcony of cards that ends at the floor's ledge, at the song's place for it
-function balcony(plan, k) { const s = plan.floors[k].seam, v = 311.58 * (s.sp || 1) / 1; const p = pathOf(plan, [0, 0, 0, 0, 0]), t = tickOf(plan.floors[k].F.b0), dx = (p[t + 40].x - p[t].x) / 40, ticks = Math.round(BACK_S * TPS); return { x: s.x - dx * ticks, x1: s.x, y: s.y, t: t - ticks, dx, ticks, v }; }
+function balcony(plan, k) { const s = plan.floors[k].seam, p = pathOf(plan, [0, 0, 0, 0, 0]), dx = (p[s.tick + 40].x - p[s.tick].x) / 40, ticks = Math.round(BACK_S * TPS); return { x: s.x - dx * ticks, x1: s.x, y: s.y, t: s.tick - ticks, dx, ticks }; }
 
 function level(plan, o = {}) {
   const out = [], all = plan.floors, p0 = pathOf(plan, [0, 0, 0, 0, 0]), xAt = b => p0[tickOf(b)].x, spots = { lava: [], balcony: [] };
@@ -38,11 +38,11 @@ function level(plan, o = {}) {
   all.forEach((f, k) => {
     const [a, b] = rowsOf(f);
     f.rooms.forEach((r, v) => { if (o.fixed && o.fixed[k] !== v) return; for (const q of roomSolids(f, r)) if (!(q.id === 1 && (q.y > b || q.y < a))) out.push(o.fixed ? Object.assign({}, q) : inG(Object.assign({}, q), G.card(k, v))); });
-    for (const q of f.up ? f.up.objs : []) out.push(q);
+    for (const q of f.up ? f.up.objs : []) if (k < FLOORS || q.x < p0[p0.length - 1].x + 150) out.push(q);   // (GD ends a level a little after its last thing)
     if (!f.rooms.length) return;
     for (const q of PL.lava(f.F, xAt(f.F.bS) - 60, xAt(f.F.bX) - 40)) { out.push(q); spots.lava.push({ x: q.x, y: q.y, r: 20, side: q.y > (a + b) / 2 ? -1 : 1 }); }
     // under the way up: whoever misses a step falls into the same hazard
-    const next = all[k + 1], to = next ? xAt(next.F.bS || next.F.b0 + 2) : xAt(f.F.b1); for (let x = xAt(f.F.bX) - 22; x < to; x += 18) if (free(x, a + 4, 20, k)) saw(x, a + 4, 20, 1);
+    const next = all[k + 1], to = xAt(next.F.bS) + (k + 1 === FLOORS ? 420 : 0); for (let x = xAt(f.F.bX) - 22; x < to; x += 18) if (free(x, a + 4, 20, k)) saw(x, a + 4, 20, 1);
   });
   for (let x = 330; x < xAt(all[0].F.bS) - 60; x += 18) { const a = rowsOf(all[0])[0]; if (free(x, a + 4, 20, 0)) saw(x, a + 4, 20, 1); }
   let sys = null;
@@ -53,7 +53,7 @@ function level(plan, o = {}) {
       for (let x = c.x - 30; x < c.x1 - 14; x += 30) out.push(inG(O(1, +x.toFixed(2), c.y - 30, { 135: "1" }), G.balcony(k)));
       for (const q of all[k - 1].up.objs) if (q.x > c.x - 60 && q.x < c.x1 + 5 && q.y > c.y - 62) inG(q, G.climb(k));
       cps.push({ x: s.x + 45, floor: c.y - 15, y: c.y, mode: "cube", sp: s.sp, grav: 1, songMs: Math.round((c.t / TPS + (plan.songAt || 0)) * 1000) }); }
-    sys = LV.build(Object.assign({ lives: LIVES, gain: 1, checkpoints: cps, startSpeed: 1, endX, song: PL.SONG, minGroup: G.lives, groups: G.lives, respawn: false, marker: false, burst: false, hudUI: { refX: 2, refY: 6 } }, o.lives || {}));
+    sys = LV.build(Object.assign({ lives: LIVES, gain: 1, checkpoints: cps, startSpeed: 1, endX, song: PL.SONG, minGroup: G.lives, groups: G.lives, respawn: false, marker: false, burst: false, hudUI: { refX: 2, refY: 6, dx: 26 } }, o.lives || {}));
     const g = sys.groups, py = p0[60].y;
     for (const q of sys.objects) { const of = String(q.props["57"] || "").split(".").map(Number);
       if (q.id === 2902) q.y = py;
@@ -63,9 +63,10 @@ function level(plan, o = {}) {
     cps.forEach((c, i) => { const k = i + 1; out.push(toggle(27, 900 + 30 * k, G.balcony(k), 0), inG(toggle(77, 900 + 30 * k, G.balcony(k), 1), g.tp(k)), inG(toggle(77, 1100 + 30 * k, G.climb(k), 0), g.tp(k))); });
     // the deal. x 27 everything off; x 33 no lives left: forget the hand; x 45 no hand: deal one; x 57 its number switches on its five cards
     out.push(T(3641, 3, 1300, { 80: DEAL, 491: 1 }), toggle(21, 1330, G.roll, 0)); for (let k = 0; k < FLOORS; k++) for (let v = 0; v < 4; v++) out.push(toggle(21, 1400 + 30 * (k * 4 + v), G.card(k, v), 0));
-    hands.forEach((h, i) => { const j = i + 1, y = 2100 + 40 * i; for (const q of [G.hand(j), G.clear(j), G.last(j)]) out.push(toggle(21, y + q / 100, q, 0));
+    hands.forEach((h, i) => { const j = i + 1, y = 2100 + 40 * i; for (const q of [G.hand(j), G.clear(j), G.last(j), G.points(j)]) out.push(toggle(21, y + q / 100, q, 0));
       out.push(inG(count(33.5, y, DEAL, j, G.clear(j)), g.over), inG(add(39.5, y, DEAL, -j), G.clear(j)));
       out.push(inG(add(48, y, DEAL, j, SPAWNED), G.pick(j)), count(57.5, y, DEAL, j, G.hand(j)));
+      out.push(inG(toggle(70, y + 6, G.points(j), 1), G.hand(j)));
       h.forEach((v, k) => out.push(inG(toggle(70, y + k, G.card(k, v), 1), G.hand(j))));
       out.push(count(endX - 60, y, DEAL, j, G.last(j)), inG(add(endX - 50, y, DEAL, -j), G.last(j)));
       if (j < K) out.push(inG(T(1912, 51.5 + i * 0.01, y + 20, Object.assign({ 51: G.pick(j), 10: (100 / (K - i)).toFixed(3), 71: j === K - 1 ? G.pick(K) : G.link(j) }, i ? SPAWNED : {})), i ? G.link(i) : G.roll)); });

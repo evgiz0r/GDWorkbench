@@ -360,3 +360,11 @@ full loop clears at 95.85 s, rules 0 FAIL (9 min, estimate 4-9).
   behind), and "blue orbs or dashes or other orb timings" might be awkward: they were late-tight, so every orb hangs 12 units past the beat (`AHEAD`), a
   jump into a dash comes half a beat before it, and most dashes kept held end at the next platform. Every orb now has 60 ms late and 80 ms early (tests/cuberun.js).
 - open: not played in real GD. tools/climbs.js and tools/sightread.js still flag it: climbs.js ignores the camera zoom, sightread.js judged a run of its own, not the planned one.
+
+## GDLM 136 House of Cards, 2026-12-27 (cloud)
+- 75 s, five floors of four cards, 32 dealt towers, 59k objects. Planning the 20 cards takes ~7 min (four suits at once; robots and balls are the slow ones),
+  a full rebuild with drawing 4 s, all checks 12 s, so every look round was a rebuild.
+- what worked: the doll house's planner made into a factory (`planner(C)` in tools/doll/plan.js), so a new tower is a table of floors; difficulty measured on the
+  finished cards and the deals chosen from it; the way back tried in the sim and drawn as a picture before anything else was polished.
+- what broke: the roof run was planned last and failed after 6 minutes of good cards, twice (test the last part alone first); a random trigger rolls by its place
+  among the objects, so the dealt tower must be read back from the written file; a wave at tier 0.1 searches forever.
