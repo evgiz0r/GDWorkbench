@@ -348,3 +348,12 @@ full loop clears at 95.85 s, rules 0 FAIL (9 min, estimate 4-9).
   the no-skip check in three shares ~20 s; put with frames ~10 s; the GD runs ~6 min.
 - what worked: the run planned first on the song, then each program drawn round what stands there; one rule of colour (only hot pink kills).
 - what broke: grace after size gates, the no-skip check at 46 min (now in shares), words behind walls (seen first in GD's pictures).
+
+## GDLM 134 Cube Run, 2026-12-27 (cloud)
+- 60 s, cube only, 94 clicks, no deco (Evgeni: "just build a generic layout, just cube ... with reverse, with speed ups ... very tight to the beat").
+  `tools/cuberun.js`: the parts as a script of beats (lib/beatplan.js), then `grid` = its platforms as whole blocks with spikes at the foot of every gap.
+  A build with its checks takes ~15 s, so every round was a full rebuild. Song Mako [Resonate] by DJStriden (NG 588818, CC BY).
+- what worked: planning every click on the song first; one builder file; checks side by side.
+- what broke: a jump with no `y` has no landing (only for a jump into an orb); a portal lower than the run could be passed under (hidden copies catch it);
+  a held button rode past 5+ clicks (`holdSpikes`, which refuses a spike that makes a click tighter than 115 ms or a gate unfair).
+- open: not played in real GD. tools/climbs.js and tools/sightread.js still flag it: climbs.js ignores the camera zoom, sightread.js judged a run of its own, not the planned one.
