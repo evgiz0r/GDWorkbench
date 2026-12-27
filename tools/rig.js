@@ -72,7 +72,7 @@ function ride(A, D, q, make) {
   for (const back of q.back === false || wide ? [0] : [0, 1]) for (const run of back ? [-1, 1] : [0]) {
     // the beats it is on this side of the wall
     const ok = b => { const n = at(b), a = n.a; return !back ? Math.abs(a) <= EDGE && (d >= 30 || fits(n) && fits(at(b + step))) : Math.abs(a) >= EDGE && Math.abs(a) < 2.3 && Math.sign(b - q.b) === run; }, B = []; for (let b = Math.ceil(lo / step) * step; b <= hi; b += step) if (xB(b) > 4 && xB(b) < xEnd - 8 && ok(b)) B.push(b);
-    if (B.length < 2) continue; let p = at(B[0]); const b9 = B[B.length - 1] + step, r = make(p.x, p.y, back, B[0], b9); trg.push(K.alpha(-16, r.body, 0, 0), K.alpha(xB(B[0]), r.body, 1, back ? 0.04 : dim), K.alpha(back ? xB(b9) : c.xAt(c.tAt(xB(b9)) - dim + 0.04), r.body, 0, back ? 0.04 : dim)); r.b0 = B[0]; r.b1 = b9; r.back = back;
+    if (B.length < 2) continue; let p = at(B[0]); const b9 = B[B.length - 1] + step, r = make(p.x, p.y, back, B[0], b9); trg.push(K.alpha(-16, r.body, 0, 0), K.alpha(xB(B[0]), r.body, 1, B[0] === Math.ceil(lo / step) * step ? 0.3 : back ? 0.04 : dim), K.alpha(back ? xB(b9) : c.xAt(c.tAt(xB(b9)) - dim + 0.04), r.body, 0, back ? 0.04 : dim)); r.b0 = B[0]; r.b1 = b9; r.back = back;
     for (const b of B) { const n = at(b + step); trg.push(K.move(Math.max(3, xB(b)), r.body, +(n.x - p.x).toFixed(3), +(n.y - p.y).toFixed(3), +(c.tAt(xB(b + step)) - c.tAt(xB(b))).toFixed(3), 0)); p = n; }
     out.push(r); }
   return out;

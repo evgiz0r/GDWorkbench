@@ -230,8 +230,8 @@ function dress(L, opt = {}) {
     const u0 = xs, u1 = xe - sX(xe), pxOf = u => { let a = xs, b = xe; if (u <= u0) return sIn ? x0 : xs; if (u >= u1) return sOut ? x1 : xe; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (m - sX(m) < u) a = m; else b = m; } return b; };
     L.Y = (u, sy) => { const px = pxOf(u); return camC(px) + sy - yOf(px); }; L.span = [u0 - 480, u1 + 580];
     const lock = (a, e, m) => { if (e - a > 4 && m) ride(a, e, g, m); }; if (mx > 1 || !sIn) lock(Math.max(xs, -6), sOut ? x1 : xe, mx); else { lock(xs, x0, 1); lock(x0, sOut ? x1 : xe, mx); } if (sOut) lock(x1, xe, 1);
-    if (late === "stage") { if (b0 > 0) { al(-16, g, 0, 0); al(xB(b0 - 0.6), g, 1, 0); } if (b1 < ENDB) al(xB(b1), g, 0, 0.1); LAY.push(L); return L; }
-    if (b0 > 0) { al(-16, g, 0, 0); al(xB(b0 - (sIn ? 1.4 : 0.6)), g, 1, sIn ? 0.9 : 0.6); } if (b1 < ENDB) al(sOut ? x1 + 60 : x1 - 40, g, 0, 1.1); LAY.push(L); return L; };
+    if (late === "stage") { if (b0 > 0) { al(-16, g, 0, 0); al(xB(b0 - 0.6), g, 1, 0.24); } if (b1 < ENDB) al(xB(b1), g, 0, 0.3); LAY.push(L); return L; }
+    if (b0 > 0) { al(-16, g, 0, 0); al(xB(late === "gate" ? b0 : b0 - (sIn ? 1.4 : 0.6)), g, 1, sIn ? 0.9 : 0.6); } if (b1 < ENDB) al(sOut ? x1 + 60 : x1 - 40, g, 0, 1.1); LAY.push(L); return L; };
   // a PLACE grows up out of the depth as its time begins, and the one before it sinks away
   const sIn = b => turning(b - 1), age = (mx, my, b0, b1, dy = 190) => { const L = layer(mx, my, b0, b1, true), g = L.g; if (b0 > 0) { mv(-14, g, 0, -dy, 0, 0); mv(xB(b0 - (sIn(b0) ? 1.25 : 0.4)), g, 0, dy, 1, 10, 2); } if (b1 < ENDB) mv(xB(b1 - 1), g, 0, -dy, 1, 2, 2); return L; };
   // a STAGE stays in the view, so what acts on it goes where it is told to
