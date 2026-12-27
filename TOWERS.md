@@ -119,7 +119,9 @@ left through the forest and the clock tower) and a second one turns it back.
   - Cost: a right-angled triangle is one GD piece and a rectangle one square (`rights`, `square` in tools/brush.js); the builder runs objopt before it writes. **Count objects from the
     file** (`readGdlvl`): the builder's own number leaves out the play and had said 8,000 too few.
 - **Round eight: SINGULARITY RACE** (2026-12-27, notes from the laptop, `Singularity Race` is its name in GD; file names and the key 123 stay). **PUBLISHED by Evgeni 2026-12-27 19:44 UTC,
-  online ID 154695147** (the version of commit f26f6e94, installed on the laptop from GD closed; he had just played it there). The probe mod has not played this version yet; 211,615 objects, 232 presses. **Install with GD closed** (`node tools/install.js levels/gdlm_123_turning_tower.gdlvl` after a pull) or queued: the mod's
+  online ID 154695147** (the version of commit f26f6e94, installed on the laptop from GD closed; he had just played it there). The probe mod played it on the PC the same evening:
+  cleared on the first attempt, median 60 fps, no lag; flips, year sign and turns look right, GD's cave background is gone. Fixed on main after it, drawing only and not in the published
+  version: the whale at 66 s hung whole in the air, it stays in the water with its tail now. Left: clouds have stepped edges for 0.2 s in the mirror turns; 211,615 objects, 232 presses. **Install with GD closed** (`node tools/install.js levels/gdlm_123_turning_tower.gdlvl` after a pull) or queued: the mod's
   running install only takes `GDLM ...` names. It comes in beside the old "GDLM 123 turning tower".
   - The play changed in three places only: a gravity gate and one back in each long flight (ship 85.5-93.5, ufo 162.5-170.5, ship 340-348, in beats), a loft to rest UNDER in two of them.
     `P.fly` `lands` works upside down; none in the wave ("a bit too hard").
