@@ -40,9 +40,9 @@ function level(plan, o = {}) {
     f.rooms.forEach((r, v) => { if (o.fixed && o.fixed[k] !== v) return; for (const q of roomSolids(f, r)) if (!(q.id === 1 && (q.y > b || q.y < a))) out.push(o.fixed ? Object.assign({}, q) : inG(Object.assign({}, q), G.card(k, v))); });
     for (const q of f.up ? f.up.objs : []) if (k < FLOORS || q.x < p0[p0.length - 1].x + 280) out.push(q);   // (GD ends a level a little after its last thing)
     if (!f.rooms.length) return;
-    for (const q of PL.lava(f.F, xAt(f.F.bS) - 60, xAt(f.F.bX) - 40)) { out.push(q); spots.lava.push({ x: q.x, y: q.y, r: 20, side: q.y > (a + b) / 2 ? -1 : 1 }); }
+    let last = 0; for (const q of PL.lava(f.F, xAt(f.F.bS) - 60, xAt(f.F.bX) - 40)) { last = Math.max(last, q.x); out.push(q); spots.lava.push({ x: q.x, y: q.y, r: 20, side: q.y > (a + b) / 2 ? -1 : 1 }); }
     // under the way up: whoever misses a step falls into the same hazard
-    const next = all[k + 1], to = xAt(next.F.bS) + (k + 1 === FLOORS ? 420 : 0); for (let x = xAt(f.F.bX) - 22; x < to; x += 18) if (free(x, a + 4, 20, k)) saw(x, a + 4, 20, 1);
+    const next = all[k + 1], to = xAt(next.F.bS) + (k + 1 === FLOORS ? 420 : 0); for (let x = last + 18; x < to; x += 18) if (free(x, a + 4, 20, k)) saw(x, a + 4, 20, 1);
   });
   for (let x = 330; x < xAt(all[0].F.bS) - 60; x += 18) { const a = rowsOf(all[0])[0]; if (free(x, a + 4, 20, 0)) saw(x, a + 4, 20, 1); }
   let sys = null;
@@ -53,10 +53,10 @@ function level(plan, o = {}) {
       for (let x = c.x - 30; x < c.x1 - 14; x += 30) out.push(inG(O(1, +x.toFixed(2), c.y - 30, { 135: "1" }), G.balcony(k)));
       for (const q of all[k - 1].up.objs) if (q.x > c.x - 60 && q.x < c.x1 + 5 && q.y > c.y - 62) inG(q, G.climb(k));
       cps.push({ x: s.x + 45, floor: c.y - 15, y: c.y, mode: "cube", sp: s.sp, grav: 1, songMs: Math.round((c.t / TPS + (plan.songAt || 0)) * 1000) }); }
-    sys = LV.build(Object.assign({ lives: LIVES, gain: 1, checkpoints: cps, startSpeed: 1, endX, song: PL.SONG, minGroup: G.lives, groups: G.lives, respawn: false, marker: false, burst: false, hudUI: { refX: 2, refY: 6, dx: 26 } }, o.lives || {}));
+    sys = LV.build(Object.assign({ lives: LIVES, gain: 1, checkpoints: cps, startSpeed: 1, endX, song: PL.SONG, minGroup: G.lives, groups: G.lives, respawn: false, marker: false, burst: false, gainPop: false, hudOffX: xAt(PL.END - 9), hudUI: { refX: 2, refY: 6, dx: 26 } }, o.lives || {}));
     const g = sys.groups, py = p0[60].y;
     for (const q of sys.objects) { const of = String(q.props["57"] || "").split(".").map(Number);
-      if (q.id === 2902) q.y = py;
+      if (q.id === 2902) q.y = py; if (q.id === 2902 || q.id === 2064) q.props = Object.assign({}, q.props, { 116: "1" });   // no flash of GD's own at the two ends of the way back
       cps.forEach((c, i) => { const at = spots.balcony[i]; if (of.includes(g.exit(i + 1)) || (of.includes(g.tp(i + 1)) && q.x >= c.x && q.x < c.x + 40)) { q.x = +(q.x - c.x + at.x).toFixed(2); } });
       out.push(q); }
     // coming back on floor k: its balcony stands, the end of the climb under it does not
