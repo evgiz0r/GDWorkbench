@@ -139,7 +139,7 @@ function engines({ roots = [], history = ROOT, dry = false, only = null, log = c
 function build(out) {
   let html = fs.readFileSync(path.join(ROOT, "tools", "workbench_page.html"), "utf8");
   const esc = s => s.replace(/<\/script/gi, "<\\/script");
-  const libs = LIBS.map(f => `<script>/* lib/${f} */\n${esc(fs.readFileSync(path.join(ROOT, "lib", f), "utf8"))}\n</script>`).join("\n")
+  const libs = LIBS.concat(["layoutlook.js"]).map(f => `<script>/* lib/${f} */\n${esc(fs.readFileSync(path.join(ROOT, "lib", f), "utf8"))}\n</script>`).join("\n")
     + `\n<script>/* viewer/song_grids.js */\n${esc(fs.readFileSync(path.join(ROOT, "viewer", "song_grids.js"), "utf8"))}\n</script>`;
   html = html.replace("<!--LIBS-->", () => libs);
   fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(path.join(out, "index.html"), html);
