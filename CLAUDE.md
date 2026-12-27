@@ -657,6 +657,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
   near the walls (Evgeni 2026-12-27 watching Deadlocked and Can't Let Go, with 0 quirks by mainquirks.js): **`lib/roomyline.js`** (a stretch played again with taps only where a tap does
   something, priced by the ticks each press may come early or late), `lib/calmfly.js` `ease`; run after tight.js, then `mains.js export`; tests `node tests/roomyline.js`,
   `node tests/calmfly.js`; DIFFICULTY.md "Hard for nothing". **`tools/mains_view.js [n ...]`** puts the mains with today's routes in his viewer.
+  **`tools/mainsplay.js [n ...]`** (PC, when he is away) plays today's routes of the mains once each in real GD and records them (`knowledge/mains/gdplays.jsonl`); test `node tests/mainsplay.js`.
 - **`tools/gdruns.js [n] [--at a-b] [--all]`** -- the main levels as real GD played them (probe mod, 2026-12-24) against today's simulation, tick by tick, ~6 s for all; run it after every
   physics change; `--ladder` = the community plays too (182, ~3 min; in 4 parts at once under 1 min; files only in `local/`), `<id.kind>` = one of them; test `node tests/gdruns.js` fails when the simulation moves away from the game (needs the GD levels and logs in `local/`). **`tools/probeparts.js <attempt.jsonl ...>`** -- the
   same for any one probe log: every stretch where game and simulation part, with the ticks round it. PHYSICS.md "What the main levels played in GD showed".

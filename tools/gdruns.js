@@ -14,8 +14,8 @@ const fs = require("fs"), path = require("path"), zlib = require("zlib");
 const { GD, readGdlvl } = require("./io.js");
 const ROOT = path.join(__dirname, "..");
 const DIRS = ["knowledge", "local"].map(d => path.join(ROOT, d, "mains", "gdruns"));
-const LADDERS = ["local", "knowledge"].map(d => path.join(ROOT, d, "ladder", "gdruns")), isMain = n => /^\d{1,2}$/.test(String(n));
-const two = n => String(n).padStart(2, "0");
+const LADDERS = ["local", "knowledge"].map(d => path.join(ROOT, d, "ladder", "gdruns")), isMain = n => /^\d{1,2}(\.\w+)?$/.test(String(n));   // "6", or "6.roomy" = another route of it (tools/mainsplay.js)
+const two = n => String(n).replace(/^\d(?!\d)/, "0$&");
 
 function list() {
   return [...new Set(DIRS.flatMap(d => fs.existsSync(d) ? fs.readdirSync(d) : []).map(f => (/^(\d\d)\.tsv\.gz$/.exec(f) || [])[1]).filter(Boolean))].map(Number).sort((a, b) => a - b);
@@ -66,7 +66,7 @@ function partings2(sim, run, jump = 0.3, all = false) {
 }
 
 function world(n) {
-  const L = isMain(n) ? GD.parseLevel(require("./difficulty_solve.js").levelText(n)) : readGdlvl(path.join(ROOT, "local", "community", String(n).split(".")[0] + ".gdlvl")).level;
+  const L = isMain(n) ? GD.parseLevel(require("./difficulty_solve.js").levelText(parseInt(n, 10))) : readGdlvl(path.join(ROOT, "local", "community", String(n).split(".")[0] + ".gdlvl")).level;
   return GD.playWorld(GD.makeWorld(L.objects, L.header));
 }
 
@@ -123,7 +123,7 @@ module.exports = { list, ladder, load, world, compare, partings, partings2, drif
 
 if (require.main === module) {
   const A = process.argv.slice(2), opt = k => { const i = A.indexOf("--" + k); return i < 0 ? undefined : A[i + 1]; };
-  const ns = []; for (const a of A) { if (a.startsWith("--")) break; ns.push(isMain(a) ? +a : a); }
+  const ns = []; for (const a of A) { if (a.startsWith("--")) break; ns.push(/^\d{1,2}$/.test(a) ? +a : a); }
   // the recorded plays are in git (knowledge/ladder/gdruns/), the levels are not: a play without its level here is left out, and counted
   const hasLevel = n => fs.existsSync(path.join(ROOT, "local", "community", n.split(".")[0] + ".gdlvl"));
   const all = A.includes("--ladder") && !ns.length ? ladder() : [], here = all.filter(hasLevel);
