@@ -14,8 +14,9 @@ song stay in `local/` and in the private viewer. Never in git, never uploaded.
 
 ## How it is made
 - `tools/xmasmadness.js` keeps only what plays (blocks, spikes, portals, coins), lays a floor of our own under the run and ceilings over the
-  ship parts, dresses it, then moves everything 1200 units (40 blocks) up and spawns the player there. The route is the one in
-  `knowledge/mains/routes.json`; presses after tick 12702 are one tick earlier (the lift changes 32-bit rounding there). View zoom 0.85.
+  ship parts, dresses it, then moves everything 1200 units (40 blocks) up and spawns the player there. The route is its own,
+  `tools/xmas/route.json` (the main levels' routes keep changing, and the end sign and every event are timed by it); a route that dies stops
+  the build, nothing is written. View zoom 0.85.
 - `tools/xmas/places.js`: seven places, each with its own structures, background, event and way into the next one.
 
 | from | place | structures | what happens |
@@ -49,7 +50,9 @@ The deer moves forward about as fast as its feet push the ground back (172 units
 ## Where it stands (2026-12-27)
 - Version 1 was installed on his PC and played by him in real GD the same day. HIS VERDICT: "pretty cool", the toy house and the lamps "cool", "overall
   it's interesting"; wrong: the running deer ("it had a brain stroke"), the sleigh's deer not moving, spikes coming off, the third coin's way shut.
-- Version 2 has all four fixed: in the viewer, session `xmas-sm`; clears in the sim, all three coins in one run (`--coins`, in tests/xmas.js). Not yet
-  played in real GD.
+- Version 2 has all four fixed: in the viewer, session `xmas-sm`; clears in the sim, all three coins in one run (`--coins`, in tests/xmas.js). Played by the
+  probe mod in real GD the same day: cleared 2 of 2, steady 60 fps; deer, spikes and coins fine. A rebuild after the main routes had changed
+  put the end sign up 16 s early (the viewer's copy never had it), and the aurora showed as squares.
+- Version 3: its own route, a dying route refused, the aurora drawn in narrow strips on one smooth line. Not yet seen in real GD.
 - To look at in GD: big faint halos (moon, sun, star) may have soft edges (gdedge BLOCKY); how GD draws and counts the coins.
 - The structures stand still (rules.js "structure motion"); movement is in the background and in the events.
