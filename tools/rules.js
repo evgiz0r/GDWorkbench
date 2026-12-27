@@ -84,6 +84,7 @@
 //   bare hazards    a spike / saw with no design on it in a level where most are dressed (tools/barehaz.js; --fix dresses it)
 //   play on top     a portal / orb / pad with a block or deco piece drawn over it (tools/playtop.js; make.js lifts them)
 //   invisible hazards  a hidden spike or saw with nothing drawn where it stands, in reach of the route (tools/airhaz.js; Evgeni 2026-12-24 on the turning tower)
+//   unseen floors   he lands or runs on something that is not drawn, or was not drawn half a second before (tools/airfloor.js; Evgeni 2026-12-27 on Clean Slate)
 //   deco over player  front-layer deco (T1-T4) the player's box runs through, outside the structures (tools/overplayer.js; GDLM 113 v3's glow band)
 //   machinery shows a portal / orb / pad drawn over a scene's camera-locked cover, so the hidden 2D level shows through
 //                   (tools/playtop.js throughCover; Evgeni 2026-12-03, HouseAdventure's real yellow pads)
@@ -258,6 +259,7 @@ function collect(file, opts) {
   rule("portal in block", () => add("portal in block", require("./playtop.js").inBlock(L.level).map(q => `portal ${q.id} at block ${q.block} row ${q.row}: a block ${q.depth} units into its box (Evgeni 2026-12-02: "portal hidden with half block")`)));
   rule("hazard pattern", () => add("hazard pattern", require("./hazpattern.js").check(file).map(q => `SCATTER: ${q.side} run at block ${q.block} row ${q.row}: ${q.cells} (Evgeni 2026-12-02: "we want some patterns instead of randomness")`)));
   rule("late press", () => add("late press", require("./latepress.js").check(file).map(q => `LATE: press at ${q.t} s, ${Math.round(q.at * 100)}% into its window (Evgeni 2026-12-02: "solver clicking way too late")`)));
+  rule("unseen floors", () => { const ev = svp() && svp().route && svp().route.events; add("unseen floors", ev && ev.length ? (A => A.check(require("../lib/scene.js").prepare(GD.serializeLevel(L.level), ev)).map(q => (q.kind === "MISSING" ? "FAIL " : "") + A.say(q)))(require("./airfloor.js")) : []); });
   rule("invisible hazards", () => { const ev = svp() && svp().route && svp().route.events; add("invisible hazards", ev && ev.length ? (A => A.check(require("../lib/scene.js").prepare(GD.serializeLevel(L.level), ev)).map(q => (q.fly ? "FAIL " : "") + A.say(q)))(require("./airhaz.js")) : []); });
   rule("no room", () => add("no room", require("./edgecentre.js").checkNoRoom(file).map(q => `NO ROOM: ${q.mode} ${q.type} at ${(q.tick / 240).toFixed(2)} s may move ${q.lo}..+${q.hi} ticks before the next 0.8 s kill (tools/edgecentre.js --soon)`)));
   // after a checkpoint respawn GD's camera settles ~1.5 s: nothing to hit or press before then (Evgeni 2026-12-01: "i respawn into a spike")
