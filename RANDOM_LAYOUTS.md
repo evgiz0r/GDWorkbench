@@ -405,3 +405,21 @@ tools/routecheck.js before / after: the same 14 already-broken routes, nothing n
 - Two more sim rules came out of the logs: the robot's hover from a fresh press (67) or a held landing (68), and the ball's held tap.
   What still differs by a frame in the logs is the spider's teleport row, written one row early at the same x.
 - Next for the tower: g180 and the other open items in the handoff above.
+
+## The next random tower: concepts (2026-12-27; he picked HOUSE OF CARDS the same evening, balanced: TOWERS.md section C)
+
+Evgeni (2026-12-27, voice): redo the swapping tower; 3 or 5 floors; perhaps other decor per seed; towers of different difficulty, so you know at the
+end how hard the one you beat was; themes that join lives, respawns and towers. "The current live system is pretty bad": three
+lives on the first floor is out, a life is gained by passing a floor, "but not probably just having one life on the first floor".
+
+- **Lives (reading of his note):** two on floor 1, one more for each floor passed, a death goes back to the start of the same floor, game over = a new tower.
+- **Hotel** (recommended): a lift whose doors open on another world each floor; lives = room keys, one more at each reception; the end says how many
+  stars the hotel had = the tower's difficulty. 5 floors x 3 rooms.
+- **House of cards**: five cards dealt at the start, suit = look, number = how hard; lives = hearts. 5 floors.
+- **Knight's tower**: 3 long floors; lives = pieces of armour; the dragon at the top is bigger the harder the tower.
+- **Tower score** (`node tests/towerscore.js`, sim only): the pick that opens a room also adds its points (0 / 1 / 2) to a persistent item; instant counts read it
+  as easy / middle / hard. Right in 300 of 300 rolls. The sum must be taken back in the end reset and on game over, as the tower number is.
+- **What GD allows:** 216k objects run at 60 fps (GDLM 120, above); more is not tried with real decor. A look of its own per room costs nothing extra (only the rolled
+  room is seen). The same room in several looks costs the room again for each look. GD rolls another tower at each start (GDLM 125, knowledge/labs/gdlm125_runs2.txt).
+- **Build it** from planned floors (lib/beatplan.js, as tools/doll/), not from towerlab rooms (~1.5 h a room). To solve first: lives on floors that
+  run back to the left (the respawn teleport must land in the right 2900 channel); not tried anywhere yet.

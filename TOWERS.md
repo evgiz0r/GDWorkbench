@@ -199,6 +199,37 @@ Cube, ship, ball, swing, cube, spider, cube.
 - Known: GD's progress bar goes up and down, as he runs back and forth. tools/sceneview.js (and with it ~40 picture checks) reads levels with
   reverse turns right since this level.
 
+## C. House of Cards (GDLM 136, `tools/cardtower.js`, `tools/cards/*.js`): the random tower redone, BUILT 2026-12-27
+
+Evgeni (2026-12-27): redo the tower whose rooms swap, with a theme that joins lives, respawns and towers; of three concepts (RANDOM_LAYOUTS.md) he
+picked this one, with "the difficulty ... balanced somehow", "average or some other calculation", and "the theming is also maybe a different gameplay".
+
+- **The idea:** five playing cards are dealt at the start and turned over floor by floor. SUIT = how you move and how it looks: hearts jump (cube, robot),
+  clubs roll and flip (ball, spider), diamonds fly (ship, UFO), spades cut (swing, wave). NUMBER = how hard that card is, measured. The house stands on
+  leaning cards and burns: fire along every floor and ceiling. 5 floors of 13.5 s + a roof that plays itself, 75 s, "Walking In Style" (NG 753562, CC BY).
+- **Balance (`tools/cards/deal.js`):** a hand counts as the average of its five floors. Dealt are only hands within 6% of the middle one, no suit twice in a
+  row, three suits or more, no floor over 40% of its tower; of those 32, picked so every card comes up equally often. Any five cards would differ 2.5
+  times in difficulty, the 32 differ 1.1 times. The hand and its points stand on the roof at the end.
+- **How hard a card is (`costs` in tools/cardtower.js):** the geometric mean of difficulty v2 and of how often a hand 42 ms off misses a click. v2 alone
+  made every club 3 to 8 times any other card, and a wave of 117 ms clicks the easiest of all; the second measure evens that out.
+- **Lives:** two hearts, one more for each floor reached. A fall costs one and puts him back at the door of the same floor, in the same tower. A fall on the
+  first floor costs nothing. No hearts left = a new deal.
+- **How a random tower is dealt here (`tools/cards/level.js`):** ONE persistent item holds the hand's number (not one per floor), so only allowed hands can
+  come; 1912 chain -> pickup -> count -> five toggles. The way back is a "balcony", a card laid out before the floor's door only for who comes back.
+- **What a forward teleport fires:** every trigger he jumps over. Each floor's drawing, camera and zoom triggers ride in a group (`SPAN(k)` in
+  tools/cards/art.js) that the way back switches off first; the balcony has its own camera. Use this in any level with come-backs and a static camera.
+- **Rebuild:** `node tools/cardtower.js --check` (~12 s, every hand and six evenings of falls). The play is kept in `specs/136_cards_plan.json.gz`;
+  `node tools/cards/plan.js --fresh` plans it anew (four suits side by side), `--suit 1` one suit, no argument = join.
+- **Lessons:** a wave asked at tier 0.1 is never found (its clicks cannot be that wide), 0.4 takes seconds; the way up on two yellow orbs killed half of the
+  imperfect players, stairs do not; `tools/awkward.js` on a level with no camera triggers reports landings out of view that are not. A robot jump
+  that only just gets there is held longer when the plan is put together (`longer` in tools/cards/plan.js).
+- **The viewer** draws what GD's UI trigger (3613) pins to the screen since this level (lib/scene.js `drawPinned`), and shows or hides what a count (1811)
+  switches (lib/vfx.js), so the hearts can be judged there.
+- **Open:** hearts on a real 16:10 screen, GD's own roll of a fresh start; the court figures on the wall are the same four kinds in every suit.
+- Test `node tests/cardtower.js`. **Played in real GD** 2026-12-28 (knowledge/labs/gdlm136_runs.md): five hands with all twenty
+  cards and a come-back on floor 3, all cleared, median 60 fps, game and sim together to the end. Its six drawing flaws are fixed since (the +1 LIFE sign over a saw
+  is now a heart that leaves the door card, over before the room begins); same presses, not shot in GD again. Not installed, not uploaded.
+
 ## Checks (both)
 
 The planned route clears, no press can be left out, every mode change gives half a second with the button up or held, tightest player window
