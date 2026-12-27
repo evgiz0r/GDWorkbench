@@ -11,7 +11,7 @@ const PAGE = {
   "tests/draw_page.js": "DRAW", "tests/end_screen.js": "L P t playing endTime endStats", "tests/lab_play.js": "L playing t labGo loadWip",
   "tests/layoutplayer.js": "LAB_LP", "tests/note_typing.js": "L t playing setPlay draw askNote marking DRAWM MK levelMarks", "tests/snoweditor.js": "LP",
   "tests/stage_borrow.js": "ALL pick STG stageOpen", "tests/viewer_draw.js": "DRAW L sx sy playing t MAPCAM PLAY sk grid changed songInfo",
-  "tests/viewer_fit.js": "L t playing setPlay VIEW", "tests/workbench_page.js": "audio st",
+  "tests/viewer_fit.js": "L t playing setPlay VIEW", "tests/workbench_page.js": "draw cv lay audio st",
   "tools/dull.js": "L", "tools/fresheyes.js": "PR GD", "tools/fxtab_page.js": "BlockFX", "tools/mainmoments.js": "GD_LEVELS_LOCAL",
   "tools/scene_join.js": "ST", "tools/seeplay.js": "L D q", "tools/sketchshot.js": "DRAW", "tools/wbshot.js": "L GD", "tools/wbshots.js": "L GD",
 };
