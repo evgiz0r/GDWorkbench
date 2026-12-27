@@ -18,19 +18,19 @@ const YC = 600, LOW = YC - 112, HIGH = YC + 112;  // the lane: its middle, the r
 const HIDE = { 135: "1" }, FREE = { 111: "1" }, TILT = S3.TILT_GD, ZOOM = 0.9, AHEAD = 84, SIZE = 0.86;
 const O = (id, x, y, props = {}) => ({ id, x: +x.toFixed(2), y: +y.toFixed(2), rot: 0, flipX: false, flipY: false, props: Object.assign({}, props) });
 
-// ---- the play: slow wide bends, held on their line by short taps, as a calm pilot flies them; a beam over holds and releases every 1/20 s
+// ---- the play: slow wide bends, held on their line by short taps, as a calm pilot flies them; a beam over holds and releases every 1/40 s: light, quick taps, so none of them shows
 const wish = t => YC + 56 * Math.sin(t * 1.35 - 0.5) + 12 * Math.sin(t * 0.6);
 function fly(secs) {
   const objects = [], SPAWN = 9990, h0 = GD.DEFAULT_HEADER, header = /(^|,)kA36,/.test(h0) ? h0.replace(/(^|,)kA36,\d+/, "$1kA36," + SPAWN) : h0 + ",kA36," + SPAWN, xEnd = secs * V;
   objects.push(O(3801, 15, YC - 20, { 57: String(SPAWN), 135: "1", 155: "1" }), O(13, 45, YC - 20, { ...HIDE, ...FREE, 116: "1", 507: "1" }));
   for (let x = -45; x < xEnd - 30; x += B) objects.push(O(1, x, LOW - 15, HIDE), O(1, x, HIGH + 15, HIDE)); objects.push(O(1, xEnd - 15, LOW - 15, HIDE));
-  const w = GD.makeWorld(objects, header), step = 12, s0 = GD.startState(w); s0.used = []; while (s0.mode !== "ship" && s0.tick < 240) GD.step(w, s0, { press: false, held: false });
+  const w = GD.makeWorld(objects, header), step = 6, s0 = GD.startState(w); s0.used = []; while (s0.mode !== "ship" && s0.tick < 240) GD.step(w, s0, { press: false, held: false });
   let beam = [{ s: s0, h: false, ev: [], c: 0, since: 9 }];
   while (!beam[0].s.done && beam[0].s.tick < secs * TPS + 60) {
     const nx = []; for (const n of beam) for (const h of n.since < 2 ? [n.h] : [false, true]) {
-      const m = { s: GD.cloneState(n.s), h, ev: h !== n.h ? n.ev.concat({ tick: n.s.tick, type: h ? "press" : "release" }) : n.ev, c: n.c + (h !== n.h ? 6 : 0), since: h !== n.h ? 0 : n.since + 1 }; let pr = h && !n.h;
+      const m = { s: GD.cloneState(n.s), h, ev: h !== n.h ? n.ev.concat({ tick: n.s.tick, type: h ? "press" : "release" }) : n.ev, c: n.c + (h !== n.h ? 0.3 : 0), since: h !== n.h ? 0 : n.since + 1 }; let pr = h && !n.h;
       for (let k = 0; k < step && !m.s.dead; k++) { GD.step(w, m.s, { press: pr, held: h }); pr = false; } if (m.s.dead) continue;
-      const e = m.s.y - wish(m.s.tick / TPS); const sl = (wish(m.s.tick / TPS + 0.02) - wish(m.s.tick / TPS - 0.02)) / 0.04 / 54, dv = (m.s.vy || 0) - sl; m.c += e * e * 0.06 + dv * dv * 9; nx.push(m); }
+      const e = m.s.y - wish(m.s.tick / TPS); const sl = (wish(m.s.tick / TPS + 0.02) - wish(m.s.tick / TPS - 0.02)) / 0.04 / 54, dv = (m.s.vy || 0) - sl; m.c += e * e * 0.06 + dv * dv * 25; nx.push(m); }
     if (!nx.length) throw new Error("santa: no flight"); nx.sort((a, b) => a.c - b.c); const seen = new Set(); beam = nx.filter(n => { const k = [Math.round(n.s.y / 5), Math.round((n.s.vy || 0) * 3), n.h, n.since].join(); return !seen.has(k) && seen.add(k); }).slice(0, 160); }
   return { objects, header, events: beam[0].ev, xEnd };
 }
@@ -86,7 +86,7 @@ function dress(L, o = {}) {
   for (let x = 420; x < X1; x += 120 + R() * 150) Q.disk(x, YC - 85 + R() * 170, 16 + R() * 12, 5, R() < 0.5 ? "#a3b9e6" : "#d7e2f9", "B4", 1);
 
   // ---- him: the sleigh at his own angle; his streak; the deer
-  const ride = c.group(), W0 = S0; trg.push(T.lockPlayer(W0, ride, LONG, { y: true })); const shade = (g, x, y, w) => Q.disk(x + 5, y, w, w * 0.2, "#8ea6dc", "B2", 1, g); shade(ride, x0, y0 - 21, 46);
+  const ride = c.group(), W0 = S0; trg.push(T.lockPlayer(W0, ride, LONG)); FT.smooth({ K, c, trg, x0, y0, secs: LONG, g: ride, put: h => Q.put(211, x0, y0, { groups: [h], props: HIDE }) }); const shade = (g, x, y, w) => Q.disk(x + 5, y, w, w * 0.2, "#8ea6dc", "B2", 1, g); shade(ride, x0, y0 - 21, 46);
   const riders = [], hubAt = (x, y, g) => { const h = c.group(); Q.put(211, x, y, { groups: [...g, h], props: HIDE }); return h; };
   if (!o.ship) { trg.push(T.hidePlayer(x0 - 12)); const g = c.group(); sleigh(pen(Q, x0, y0, 0, SIZE, "T1", 60, [ride, g])); riders.push({ g, hub: hubAt(x0, y0, [ride]), wait: 0 }); }
   const chase = (g, dx, off = 0) => trg.push(K.trig(1814, W0, { 51: String(g), 10: String(LONG), 90: "1", 91: (Math.floor(dx / V * 100) / 100).toFixed(2), 92: off.toFixed(2), 105: "0" }));
@@ -94,7 +94,7 @@ function dress(L, o = {}) {
   const beads = c.group(); trg.push(T.lockPlayer(W0, beads, LONG)); for (let dx = 18, w = 7; dx < 176; dx += 3.4, w = Math.max(2.2, w - 0.17)) { const g = c.group(); Q.disk(x0 - dx, y0, w, w, dx < 60 ? "#ffd84d" : "#ffeaa0", "B2", 4, [beads, g]); chase(g, dx, -2); }
   // GD's follow player y (1814) moves every OBJECT of its group to the height by itself, so a drawing follows a one-object helper (1347)
   [[64, true], [112, false], [160, false]].forEach(([dx, red], i) => { const g = c.group(), h = c.group(); Q.put(211, x0 - dx, y0, { groups: [h], props: HIDE }); trg.push(T.lockPlayer(W0, h, LONG)); chase(h, dx);
-    trg.push(T.lockPlayer(W0, g, LONG), K.trig(1347, W0 + 0.5, { 51: String(g), 71: String(h), 72: "0", 73: "1", 10: String(LONG) })); const s = 0.8, x = x0 - dx, y = y0; shade(g, x, y - 17, 30); const body = c.group(); riders.push({ g: body, hub: hubAt(x, y, [g]), wait: dx / V });
+    trg.push(T.lockPlayer(W0, g, LONG), K.trig(1347, W0 + 0.5, { 51: String(g), 71: String(h), 72: "0", 73: "1", 10: String(LONG) })); const s = 0.8, x = x0 - dx, y = y0; shade(g, x, y - 17, 30); const body = c.group(); riders.push({ g: body, hub: hubAt(x, y, [g]), wait: dx / V, every: 2 });
     const legs = [c.group(), c.group()], hubs = legs.map((_, k) => { const q = c.group(); Q.put(211, x + (k ? 9.5 : -8.5) * s, y - 4 * s, { groups: [g, body, q], props: HIDE }); return q; }); deer(pen(Q, x, y, 0, s, "B1", 20 + i * 20, [g, body]), legs.map(q => pen(Q, x, y, 0, s, "B1", 20 + i * 20, [g, body, q])), red);
     const A = c.group(), Bq = c.group(), half = 0.26, S = 40; trg.push(K.trig(1268, W0 + 2, { 51: String(A), 63: (i * 0.07).toFixed(2) })); spawn(K.trig(1268, x0 + 20, { 51: String(Bq), 63: String(half) }), A); spawn(K.trig(1268, x0 + 20, { 51: String(A), 63: String(half) }), Bq);
     legs.forEach((q, k) => { const d = k ? 1 : -1; trg.push(K.rotate(W0, q, -d * S / 2, 0, { centre: hubs[k] })); spawn(K.rotate(x0 + 20, q, d * S, half - 0.02, { centre: hubs[k], ease: 1 }), A); spawn(K.rotate(x0 + 20, q, -d * S, half - 0.02, { centre: hubs[k], ease: 1 }), Bq); }); });
