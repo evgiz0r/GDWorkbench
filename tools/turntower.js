@@ -8,12 +8,12 @@
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path");
 const { GD, writeGdlvl } = require("./io.js"), BP = require("../lib/beatplan.js"), K = require("./scenekit.js"), FX = require("./effects.js"), KIT = require("./fxkit.js"), SG = require("./signature.js"), EDGE = require("./gdedge.js"), GLYPH = require("./glyphs.js");
-const { tuckEnd } = require("./islandkit.js"), { brush, mix, hex, rng, thorn } = require("./brush.js"), { Drum } = require("./drum.js"), { curve, rig } = require("./rig.js"), { blobby } = require("./germs.js"), { flatGate } = require("./flatgate.js"), { spike, KINDS, OF } = require("./turnspikes.js"), PLACES = require("./turnplaces.js"), TIME = require("./turntime.js"), PLAY = require("./turnplay.js"), { SKINS, SKY, YEARS, rnd, mod } = require("./turnskins.js");
+const { tuckEnd } = require("./islandkit.js"), { brush, mix, hex, rng, thorn } = require("./brush.js"), { Drum } = require("./drum.js"), { curve, rig } = require("./rig.js"), { blobby } = require("./germs.js"), { flatGate } = require("./flatgate.js"), { spike, KINDS, OF } = require("./turnspikes.js"), TRIM = require("./turntrim.js"), PLACES = require("./turnplaces.js"), TIME = require("./turntime.js"), PLAY = require("./turnplay.js"), { SKINS, SKY, YEARS, rnd, mod } = require("./turnskins.js");
 const { SONG, PERIOD, T0, Y0, B, ENDB } = PLAY, ROOT = path.resolve(__dirname, ".."), TPS = 240;
 const NAME = "GDLM 123 turning tower", BASE = "gdlm_123_turning_tower";
 const W = 30, SLICES = 64, TURN = W * SLICES, R = TURN / (2 * Math.PI), RAIL = 13, STEP = 14, STOP = 60;   // one turn = 1920 units = 7.7 s at 1x
 // how near the view is, beat by beat: further out where the way is wide, close in the quiet
-const ZOOMS = [[0, 0.88], [16, 0.82], [32, 0.8], [64, 0.76], [84.5, 0.82], [96, 0.86], [112, 0.8], [128, 0.8], [160, 0.8], [184, 0.86], [200, 0.8], [216, 0.84], [232, 0.8], [262, 0.95], [271.6, 0.8], [288, 0.8], [304, 0.8], [320, 0.84], [336, 0.76], [352, 0.82], [368, 0.8], [384, 0.84], [406.5, 0.74]];
+const ZOOMS = [[0, 0.88], [16, 0.82], [32, 0.8], [64, 0.76], [75.8, 0.66], [84.5, 0.82], [96, 0.86], [112, 0.8], [128, 0.8], [160, 0.8], [170.4, 0.68], [180.4, 0.8], [184, 0.86], [200, 0.8], [216, 0.84], [232, 0.8], [262, 0.95], [271.6, 0.8], [288, 0.8], [304, 0.8], [320, 0.84], [336, 0.76], [352, 0.82], [355.6, 0.66], [364.4, 0.8], [384, 0.84], [406.5, 0.74]];
 // the light behind him goes down only where something makes it: ash after the blow, the storm at sea, the last seconds of 1999. One flash is the blow, one the new thousand
 const DIM = [[63.4, 0, 0], [64.6, 0.3, 0.3], [67, 0, 1.5], [168, 0.24, 1.2], [177, 0, 1.5], [262, 0.4, 0.8], [271.8, 0, 0.08]];
 const FLASH = [[64, 0.95], [272, 0.55]], SHAKE = [[64, 3, 0.55]];
@@ -25,7 +25,7 @@ function build() {
 }
 
 function dress(L, opt = {}) {
-  const { P, E, end } = L, c = FX.context({ path: P.path, grid: { t0: T0, period: PERIOD }, ch0: 60, group0: 20, share: true }), out = [], trg = [], Q = brush({ c, out }), { rect, disk, bar, tri, poly } = Q;
+  const { P, E, end } = L, c = FX.context({ path: P.path, grid: { t0: T0, period: PERIOD }, ch0: 60, group0: 20, share: true }), out = [], trg = [], Q = brush({ c, out, near: 5 }), { rect, disk, bar, tri, poly } = Q;
   const xEnd = end.x - STOP, xB = b => c.xAt(P.beatT(b)), [oa, ob] = opt.only || [-9, 999], xa = oa < 0 ? -1e9 : xB(oa) - 700, xb = ob > ENDB ? 1e9 : xB(ob) + 700, on = X => X > xa && X < xb;
   // the stretches that turn, and the building in the middle of each
   const TURNS = SKINS.map((S, i) => S.tex && { a: xB(S.b), b: xB(SKINS[i + 1].b), R, S }).filter(Boolean);
@@ -50,7 +50,7 @@ function dress(L, opt = {}) {
     const body = c.group(); trg.push(K.lockX(w.a, body, +(c.tAt(xe) - c.tAt(w.a)).toFixed(3), 1)); rect(w.a - wr, ya, w.a + wr, yb, S.body, "B4", 10, body);
     // round: dark towards both sides, darker on the right
     for (let j = 0; j < 8; j++) { const v = wr / 8; for (const s of [-1, 1]) { const u = (j + 0.5) / 8, o = s < 0 ? 0.03 + 0.34 * Math.pow(u, 3) : 0.06 * u + 0.5 * Math.pow(u, 2.3); if (o < 0.03) continue; const a = w.a + (s < 0 ? -(j + 1) * v : j * v); rect(a, ya, a + v + 0.4, yb, "#1d1740", "B3", 30, body, { opacity: +o.toFixed(2) }); } }
-    const ks = Math.floor((w.a - 1.5 * R) / W), ke = Math.ceil((w.b + 1.5 * R) / W), W0 = { W, N: SLICES }, inW = X => X >= w.a && X <= w.b;
+    const ks = Math.floor((w.a - 1.5 * R) / W), ke = Math.ceil((w.b + 1.5 * R) / W), W0 = { W, N: SLICES, xB }, inW = X => X >= w.a && X <= w.b;
     for (let k = ks; k <= ke; k++) { const X = (k + 0.5) * W; if (!on(X) || !D.of(X, 1)) continue; const [a, b] = rangeK(k), s = mod(k, SLICES), x = k * W;
       D.on(k, d, g => {
         Object.assign(W0, { r: (p, y0, q, y1, col, zo) => { y0 = Math.max(y0, a); y1 = Math.min(y1, b); if (y1 > y0) rect(x + p, y0, x + q, y1, col, "B4", zo, g); }, slab: (u, v, h, col, zo) => { if (Math.max(u, v) + h > a && Math.min(u, v) < b - h * 0.5) bar(x - 0.5, u + h / 2, x + W + 0.5, v + h / 2, h, col, "B4", zo, g); }, line: (p, y0, q, y1, w, col, zo) => { if (Math.max(y0, y1) > a && Math.min(y0, y1) < b) bar(x + p, y0, x + q, y1, w, col, "B4", zo, g); } });
@@ -103,7 +103,7 @@ function dress(L, opt = {}) {
           const n = Math.max(1, Math.ceil(Math.abs(b - a) / Math.max(9, 0.7 * thick))), strip = (p, q, col, zo) => { for (let i = 0; i < n; i++) { const u = i / n, v = (i + 1) / n, at2 = (t, m) => a + (b - a) * t + d * m(h0 + (h1 - h0) * t), xa = x0 + W * u - 0.3, xb = x0 + W * v + 0.3, l0 = at2(u, p), l1 = at2(v, p), t0 = at2(u, q), t1 = at2(v, q), up = d > 0, A0 = up ? l0 : t0, A1 = up ? l1 : t1, B0 = up ? t0 : l0, B1 = up ? t1 : l1, m0 = Math.max(A0, A1), m1 = Math.min(B0, B1);
             if (m1 > m0) rect(xa, m0 - 0.2, xb, m1 + 0.2, col, "B2", zo, g); if (Math.abs(B1 - B0) > 0.5) tri(xa, xb, m1, Math.abs(B1 - B0), col, "B2", zo, g, B1 > B0 ? 1 : 0); if (Math.abs(A1 - A0) > 0.5) tri(xa, xb, m0, -Math.abs(A1 - A0), col, "B2", zo, g, A1 < A0 ? 1 : 0); } };
           strip(() => 0, h => h + 8, S.ink, 12); strip(() => 0, h => h + 5, S.ledge.body, 14); wallTex(S, x0, x1, u => a + (b - a) * u, d, h0, h1, k, g); }
-        bar(x0 - 2, a, x1 + 2, b, 13, S.ink, "B2", thick > 3 ? 21 : 23, g); bar(x0 - 2, a, x1 + 2, b, 8.5, S.rail, "B2", 24, g); if (thick <= 20) railTex(S, x0, X, x1, a, b, k, g);
+        bar(x0 - 2, a, x1 + 2, b, 13, S.ink, "B2", thick > 3 ? 21 : 23, g); bar(x0 - 2, a, x1 + 2, b, 8.5, S.rail, "B2", 24, g); if (thick <= 20) railTex(S, x0, X, x1, a, b, k, g); const pt = (s, v) => [X + s, a + (b - a) * (s + 15) / 30 + d * v]; if (thick < 1) TRIM.rail(Q, S.name, { at: pt, d, i: k + (d > 0 ? 3 : 0), g, S }); else if (thick > 34) TRIM.wall(Q, S.name, { at: (s, v) => pt(s, v + 4), d, i: k + (d > 0 ? 3 : 0), g, S });
         // where he slides or has to land the wall itself is the floor: its edge is lit like every edge he may stand on, a lid's a little less
         for (const p of DECKS) if (p.dir === -d && x1 > p.x0 && x0 < p.x1) { const u = Math.max(x0 - 0.4, p.x0), v = Math.min(x1 + 0.4, p.x1), y = q => p.y - p.dir * q; rect(u, Math.min(y(0), y(10.5)), v, Math.max(y(0), y(10.5)), S.ledge.body, "B2", 25, g); rect(u, Math.min(y(0), y(5)), v, Math.max(y(0), y(5)), p.lid ? S.ledge.trim : S.ledge.top, "B2", 26, g);
           // a slide: its edge stays one straight line, and all that is uneven is set INTO the wall behind it: teeth of two lengths, a stud, a bright inlay that lights up as he comes (Evgeni 2026-12-27: "shinier ... less such a simple line, add small irregular something around it")
@@ -115,7 +115,7 @@ function dress(L, opt = {}) {
         const v = thick > 20 ? 0.72 : 1, lean = thick > 20 ? 0 : 0.2 * Math.sin(k * 1.7) - 0.1;
         // (none where a ledge lies over them: their points came up through the floor he slides on)
         if (P.pads.some(p => p.dir === -d && X > p.x0 - 12 && X < p.x1 + 12 && d * (p.y - (a + b) / 2) > -52 && d * (p.y - (a + b) / 2) < 6)) return;
-        for (const u of thick > 20 ? [-7.5, 7.5] : [0]) spike(Q, OF[S.name], thorn([x0, a], [x1, b], -d, { at: 0.5 + u / W, half: 8.5 * v, h: 20.5 * v, lift: 5, lean }), { ink: S.ink, zo: 16, g, small: true }); }); } }
+        for (const u of thick > 20 ? [-7.5, 7.5] : [0]) spike(Q, OF[S.name], thorn([x0, a], [x1, b], -d, { at: 0.5 + u / W, half: 8.5 * v, h: 20.5 * v, lift: 5, lean }), { ink: S.ink, zo: 16, g, small: true, line: thick <= 20 }); }); } }
 
   // ---- THE LEDGES: dark, one lit edge to stand on. Ahead of him they swing up into place while they come into the view and stand still a second before
   // he needs them (tools/awkward.js "lost"), behind him some let go; a landing dips them and
@@ -138,6 +138,7 @@ function dress(L, opt = {}) {
         else if (S.style === "robot") { bx(a, t - 7, b, t, "#e0903c", 62, g); for (const u of [3, 18]) bar(a + u, p.y - d * (t - 7.4), a + u + 7, p.y - d * (t - 0.4), 5, ink, "B2", 63, g); if (j) bx(a - 1, 4, a + 1, t - 7, ink, 63, g); bx(X - 2, 8, X + 2, 12, S.trim, 62, g); }
         else if (S.style === "glass") { bx(a, 6, b, 8, S.trim, 62, g); bar(a + 6, p.y - d * 18, a + 14, p.y - d * 9, 2.2, S.trim, "B2", 62, g); bar(a + 11, p.y - d * 18, a + 19, p.y - d * 9, 2.2, S.trim, "B2", 62, g); }
         else { bx(a, t - 6, b, t - 3.5, S.trim, 62, g); if (j % 2 === 0) { const y = p.y - d * 11; bar(X - 6, y - 4, X, y + 4, 3.5, S.trim, "B2", 62, g); bar(X + 1, y - 4, X + 7, y + 4, 3.5, S.trim, "B2", 62, g); } }
+        if (!last) for (const [e, xx, s2] of [[j === 0, a, -1], [j === n - 1, b, 1]]) if (e) TRIM.cap(Q, S.style, { at: (s, v) => [xx + s2 * s, p.y - d * v], g, S: SKINS[skinAt(X)] });
         bx(a - (j ? 0 : 1), -1, b + (j === n - 1 ? 1 : 0), 6.5, "#ffffff", 66, [].concat(g, lt));
         if (n < 3 ? j === 0 : j % 4 === 1) { const m = n < 3 ? (p.x0 + p.x1) / 2 : X; bx(m - 7, t, m + 7, t + 13, ink, 57, g); bx(m - 4.5, t, m + 4.5, t + 10.5, S.trim, 58, g); bx(m - 11, t + 10, m + 11, t + 16, ink, 57, g); } });
       if (own && trn) { const x = X - 1.55 * R, len = 0.36 * R, dy = d * 18; al(-16, own, 0, 0); mv(-14, own, 0, -dy, 0, 0); mv(x, own, 0, dy, +(c.tAt(x + len) - c.tAt(x)).toFixed(3), 3, 2); al(x, own, 1, 0.12); if (!last && i % 3 === 1 && X + 1.3 * R < xEnd) { mv(X + 0.62 * R, own, 0, -d * 60, 0.4, 2, 2); al(X + 0.62 * R, own, 0, 0.3); } } }
@@ -146,8 +147,7 @@ function dress(L, opt = {}) {
     // landing on it
     const land = at.findIndex((q, t) => t && q.grounded && !at[t - 1].grounded && q.x > p.x0 - 30 && q.x < p.x1 + 15 && Math.abs(q.y - d * 15 - p.y) < 6);
     if (land > 0 && !last) trg.push(...KIT.react(c, { on: "land", x0: Math.max(4, p.x0 - 60), x1: p.x1 + 6, group: dip, dy: -d * 2.5, out: 0.1, back: 0.32 }), ...KIT.react(c, { on: "land", x0: Math.max(4, p.x0 - 60), x1: p.x1 + 6, flash: { group: lt, from: 0, secs: 0.3 } })); });
-  // where he jumps: a small arrow in the ledge under him, lit as he comes near
-  for (const q of press) { if (!on(q.x)) continue; const d = q.grav || 1, S = SKINS[skinAt(q.x)].ledge, l = c.hideAtStart(c.group()), y = q.y - d * (15 + 11.5); D.on(D.slice(q.x), STEP, g => { for (const [col, zo, G] of [[S.top, 68, [g]], ["#ffffff", 69, [g, l]]]) { const w = zo === 69 ? 5 : 3, up = P.pads.find(p => p.up && q.x > p.x0 - 20 && q.x < p.x1 + 20 && Math.abs(p.y - (q.y - d * 15)) < 8); if (up) G.push(up.up); const by = P.pads.find(p => p.own && p.own.has(D.slice(q.x)) && q.x > p.x0 - 20 && q.x < p.x1 + 20 && Math.abs(p.y - (q.y - d * 15)) < 8); if (by) G.push(by.own.get(D.slice(q.x))); bar(q.x - 7, y - d * 4, q.x, y + d * 3.5, w, col, "B2", zo, G); bar(q.x, y + d * 3.5, q.x + 7, y - d * 4, w, col, "B2", zo, G); } }); al(q.x - 105, l, 1, 0.12); al(q.x + 4, l, 0, 0.2); }
+  // (no marks where he jumps: Evgeni 2026-12-27, "it makes your brain dead ... better for the gameplay not to have them")
 
   // ---- SPIKES come up ahead of him; guards (saws) sit where a held button would slip past; pads, orbs
   const whole = (X, d, fn) => { if (on(X)) D.on(D.slice(X), d, fn); }, SI = X => SKINS[skinAt(X)].ink;
@@ -170,11 +170,14 @@ function dress(L, opt = {}) {
   // both ways are open: three arrows into each
   for (const f of P.forks) { const main = P.path.slice(f.start, f.tick), alt = new Map(f.path.map(p => [Math.round(p.x / 4), p.y])), apart = main.find(p => Math.abs((alt.get(Math.round(p.x / 4)) ?? p.y) - p.y) > 26); if (apart) for (const way of [main, f.path]) for (const u of [0, 42, 84]) { const i = way.findIndex(p => p.x > apart.x + u); if (i < 4 || !on(f.x0)) continue; const p = way[i], q = way[i - 4], n = Math.hypot(p.x - q.x, p.y - q.y) || 1, e = (p.x - q.x) / n, h = (p.y - q.y) / n, S = SKINS[skinAt(p.x)]; whole(p.x, STEP, g => { for (const s of [-1, 1]) bar(p.x - 6 * e - s * 7 * h, p.y - 6 * h + s * 7 * e, p.x + 5 * e, p.y + 5 * h, 4, S.ledge.top, "B2", 28, g, { opacity: 0.8 }); }); } }
   const OC = { yellow: "#ffd21f", pink: "#ff7ae0", blue: "#35b6ff", dash: "#4dea6d", red: "#ff5a3c", green: "#4dea6d" };
-  for (const o of P.orbs) { const col = OC[o.kind] || "#ffffff", t = c.xAt(P.beatT(o.b)); whole(o.x, RAIL, g => { const ink = SI(o.x); disk(o.x, o.y, 47, 47, ink, "B1", 720, g); disk(o.x, o.y, 41, 41, "#fff6e0", "B1", 721, g); disk(o.x, o.y, 34, 34, ink, "B1", 722, g); disk(o.x, o.y, 28, 28, col, "B1", 723, g); disk(o.x - 5, o.y + 5, 9, 9, "#ffffff", "B1", 724, g); if (o.kind === "dash") bar(o.x - 9, o.y - 2, o.x + 9, o.y - 2, 5, ink, "B1", 725, g);
+  for (const o of P.orbs) { const col = OC[o.kind] || "#ffffff", t = c.xAt(P.beatT(o.b)); if (o.kind === "dash") whole(o.x, RAIL, g => { // as GD draws it: a green ring, a bright green heart, a bold white arrow that flies the way the dash goes, streaks behind it
+      const ink = SI(o.x), G = "#2fe05a", D = "#0f8a3c"; disk(o.x, o.y, 56, 56, ink, "B1", 720, g); disk(o.x, o.y, 50, 50, G, "B1", 721, g); disk(o.x, o.y, 40, 40, ink, "B1", 722, g); disk(o.x, o.y, 34, 34, D, "B1", 723, g); const ar = (m, k, col, zo) => poly([[-13, 5], [0, 5], [0, 12], [15, 0], [0, -12], [0, -5], [-13, -5]].map(p => [o.x + m + p[0] * k, o.y + p[1] * k]), col, "B1", zo, g); ar(1, 1.28, ink, 726); ar(1, 1, "#ffffff", 727); for (const [v, l] of [[13, 15], [0, 22], [-13, 15]]) { bar(o.x - 34 - l, o.y + v, o.x - 31, o.y + v, 7, ink, "B1", 718, g); bar(o.x - 33 - l, o.y + v, o.x - 32, o.y + v, 4, G, "B1", 719, g); }
+      const sp = c.group(), hub = c.group(); Q.put(211, o.x, o.y, { groups: [g, hub], props: { 135: "1" } }); for (let i = 0; i < 6; i++) { const a = i / 6 * 2 * Math.PI, e = a + 0.42; bar(o.x + 32 * Math.cos(a), o.y + 32 * Math.sin(a), o.x + 32 * Math.cos(e), o.y + 32 * Math.sin(e), 4.5, "#c8ffd4", "B1", 724, [g, sp]); } const x0 = Math.max(8, o.x - 480); trg.push(K.rotate(x0, sp, 300, +(c.tAt(Math.min(xEnd, o.x + 260)) - c.tAt(x0)).toFixed(2), { centre: hub, ease: 0 })); });
+    else whole(o.x, RAIL, g => { const ink = SI(o.x); disk(o.x, o.y, 47, 47, ink, "B1", 720, g); disk(o.x, o.y, 41, 41, "#fff6e0", "B1", 721, g); disk(o.x, o.y, 34, 34, ink, "B1", 722, g); disk(o.x, o.y, 28, 28, col, "B1", 723, g); disk(o.x - 5, o.y + 5, 9, 9, "#ffffff", "B1", 724, g); 
       // it draws together as he comes: a ring closes on it, and one opens as he takes it
       const r = c.hideAtStart(c.group()); for (let i = 0; i < 12; i++) { const a = i / 12 * 2 * Math.PI, b = (i + 1.1) / 12 * 2 * Math.PI; bar(o.x + 25 * Math.cos(a), o.y + 25 * Math.sin(a), o.x + 25 * Math.cos(b), o.y + 25 * Math.sin(b), 4, mix(col, "#ffffff", 0.5), "B1", 730, [r]); } al(t, r, 1, 0.02); trg.push(FX.T.scale(t, r, 2.1, 2.1, 0.3, { ease: 3 })); al(t + 25, r, 0, 0.2); });
     // a dash shows where it leads: arrows along its line
-    if (o.kind === "dash") { const x1 = c.xAt(P.beatT(o.b) + (o.hold || 1) * PERIOD); for (let x = o.x + 60; x < x1 - 10; x += 60) whole(x, RAIL, g => { bar(x - 6, o.y + 8, x + 3, o.y, 4.5, col, "B1", 700, g); bar(x + 3, o.y, x - 6, o.y - 8, 4.5, col, "B1", 700, g); }); } }
+    if (o.kind === "dash") { const x1 = c.xAt(P.beatT(o.b) + (o.hold || 1) * PERIOD); for (let x = o.x + 66, i = 0; x < x1 - 14; x += 48, i++) whole(x, RAIL, g => { for (const [w, col, zo] of [[10, SI(x), 698], [5.6, i % 2 ? "#a8ffbe" : "#2fe05a", 700]]) { bar(x - 8, o.y + 11, x + 5, o.y, w, col, "B1", zo, g); bar(x + 5, o.y, x - 8, o.y - 11, w, col, "B1", zo, g); } }); } }
 
   // ---- THE GATES: flat, whole, as high as the way is there
   // two of them turn him round as well: a mirror portal, hidden in the gate and as high as it, so he runs back the other way until the next one. Both stand before a long flat step

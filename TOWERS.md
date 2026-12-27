@@ -94,6 +94,20 @@ left through the forest and the clock tower) and a second one turns it back.
   - Looked wrong and changed: sick cells with spikes read as saws; white towers glared round the player; round smoke puffs read as orbs. 170k objects (143k before).
 - **Not done:** no random floors (three rooms per floor would triple the objects), no lives.
 
+- **Round six: notes from his live stream** (2026-12-27, playing it in GD). Where it stands: in the viewer, sim clears, **not yet played in real GD by us**; about 224,000 objects
+  (181,000 before), so watch the frame rate on the first run. What changed, and why:
+  - Play: both ways of all three splits are as hard as each other and flyable (`BP.ways` prints []), the ship's exit is easier, ledges of one height with a small hole between them are
+    one (`tidy`), no post right behind a landing deck (`SOLID.thorns.deck`), three slow steps up under the rewind; it ends at beat 416 instead of 400.
+  - A flight that ends on a ledge: the gate stands on the ledge, a pier with spikes closes the way below (`P.piers`), and no ceiling begins over the gate ("I hit it like 4 times"; test).
+  - The view: at a split it stands in the middle between both ways and is further out (`FORK`, `ZOOMS` 0.66). GD's camera cannot know which way he takes, so he flies up to 80% off the middle there.
+  - No jump marks ("it makes your brain dead"); arrows after a turn, at a split and along a dash stay. A dash orb looks like GD's own: green ring, white arrow, streaks.
+  - `tools/turnspikes.js`: spikes as things of their time. `tools/turntrim.js`: what sits on rails, walls and ledge ends, per time. Both work for any level.
+  - Scenes: camps by the fire and in the ice with everybody on the hill's own line (`CAST.folk`), the pyramid with its outer ramp, a new sphinx, a ship with crew and guns, one building
+    from 1930 to 1979 (`era` in turnskins.js), nanotech that sets a tree and a house cell by cell and then eats them, starships without flames (`CAST.starship`), planets, a city and fleets that teleport.
+  - Animals as they came (`CAST.beast`, 15 kinds; `CAST.upright` = from all fours to a man with a spear): shapes, no faces.
+  - Years: slow from 2027, towers in 2030, everything up to space by 2040; the rewind takes 22 beats.
+  - Open: "when it's reversed, it looks weird, by the way, in the viewer" = the wave part between the two mirror portals drawn in the workbench viewer. He said later; not looked at.
+
 ## B. The doll house tower (GDLM 124, `tools/dollhouse.js`, rooms in `tools/dollrooms.js`)
 
 A house cut open. Every floor is a room and the floor is lava. He runs right through the kitchen, is thrown up through the ceiling and
