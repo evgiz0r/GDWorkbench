@@ -136,6 +136,8 @@ function run(only, dry) {
     // timings too hard for the level (DIFFICULTY.md "Too tight for the level"): re-search the spots on every route redone
     const redone = [...new Set([...done].map(k => parseInt(k, 10)))];
     if (redone.length) job("tight", ["tight.js"].concat(redone.map(String), ["--fix"]), "normal");
+    // the hard timing with an easy line beside it, the flight along the wall (DIFFICULTY.md "Hard for nothing")
+    if (redone.length) job("roomy", ["roomy.js"].concat(redone.map(String), ["--fix"]), "normal");
     // the all-coins routes (DIFFICULTY.md "Coin routes"), after the plain ones and at low priority: a level whose coin route
     // does not clear with every coin gets a resume (from its plain route when it has none); one try per physics commit
     if (!only.length || process.argv.includes("--coins")) coinPass(only);
@@ -201,6 +203,7 @@ function replanAll(ns) {
     const r = job(rawOk ? "replan" : "resume", ["difficulty_solve.js", String(n), rawOk ? "--replan" : "--resume"], prio);
     const after = fly(n, prio);
     job("tight", ["tight.js", String(n), "--fix"], prio);
+    job("roomy", ["roomy.js", String(n), "--fix"], prio);
     fs.appendFileSync(out, `=== ${n} ${NAMES[n]} (${new Date().toISOString()})\n--- before\n${before}\n--- replan: ${String(r.stdout || "").trim().split("\n").filter(l => /^\d+:/.test(l)).pop() || "?"}\n--- after\n${after}\n`);
   }
   exportRoutes(true);

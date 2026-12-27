@@ -1072,6 +1072,22 @@ In this order, each step kept only when the level still clears with no portal sk
    Let Go at 634 was called an empty jump, and dies without it).
 4. taps a hold takes become the hold (`holdRoute`); `difficulty_solve.js --replan` folds them too since 2026-12-24.
 
+**Hard for nothing: `tools/roomy.js <n ...> [--fix]` (2026-12-27).** Evgeni watched our routes for Deadlocked and Can't Let Go in the
+workbench viewer (`node tools/mains_view.js [n ...]` puts them there): orbs passed with a hard timing instead of taken, a jump where a
+fall goes, "the flying in the corridor is way too tight. It's better to click there more times". mainquirks.js said 0 quirks for both,
+because (1) it counted a press as fine when no SMALL change round it was easier (`easierRoute` moves one press, so a line with three easy
+presses for one hard one was never seen), (2) an orb left out on purpose went on the level's list of bait orbs, (3) nothing measured how
+near the walls a wave flies, and the calmest flight (fewest presses) was preferred to the roomiest.
+- **On the ground** (cube, ball, robot, spider): each press's room = the ticks it can come earlier / later with the rest of the route fixed.
+  Under 7 on one side, the stretch round it is played again by **lib/roomyline.js**: short taps, only where he stands or is in reach of an
+  orb (moved orbs too), every line that is back on the old route where that stands, priced by the room of its presses.
+- **In the air** (wave, ship): `calmfly.js ease`: when the unsteady hand (lib/flyhand.js) dies in over 6% of the spots, the stretch is flown
+  with several weights for the walls and the flight the hand survives best is taken, more presses or not.
+- After it the route needs `node tools/mains.js export`, and it has only cleared in the simulation until it is played in GD again.
+Results are in the "Hard for nothing" table below; tests `node tests/roomyline.js`, `node tests/calmfly.js`.
+
+<!-- roomy table -->
+
 Standing rule (the user, 2026-11-24): RobTop's 22 main levels always have a current, human-like solve, and a main level
 whose route fails is the **highest priority** heavy job ("If we have it failed then its highest priority").
 - `node tools/mains.js status` (~10 s, no solving): each level's raw solve and human route replayed on today's sim, and
