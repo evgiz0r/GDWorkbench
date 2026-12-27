@@ -1,5 +1,5 @@
 // tools/cardtower.js -- GDLM 136 House of Cards: a random tower of five floors, dealt as five playing cards (TOWERS.md section C, RANDOM_LAYOUTS.md).
-//   node tools/cardtower.js [--check] [--bare] [--costs]
+//   node tools/cardtower.js [--check] [--bare] [--costs] [--probe]
 // builds levels/gdlm_136_house_of_cards.gdlvl from the plan (tools/cards/plan.js), the measured difficulty of its twenty cards (specs/136_cards_costs.json,
 // measured again with --costs) and the hands that may be dealt (tools/cards/deal.js). --check: every hand played through, a careless session of deaths,
 // come-backs and a new deal (session, evening).
@@ -66,7 +66,16 @@ function write(plan, B, o = {}) {
   // the file: which card a random trigger picks goes by its place among the objects)
   const F = GD.parseLevel(readGdlvl(file).levelStr), S = GD.run(GD.makeWorld(F.objects, F.header), [], { until: 90 }), no = S.end.it[LEV.DEAL], events = LEV.events(plan, B.D.hands[no - 1]); fs.writeFileSync(file.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events }) + "\n"); return { A, file, no };
 }
-module.exports = { play, fixed, costs, misses, build, session, evening, write, NAME, BASE };
+// copies for a real GD play (tools/playtest.js): the level itself, with the hand laid down before the deal, so the game plays the tower the route is for.
+// As few hands as show all twenty cards, and one that starts as a come-back on the third floor
+function probes(plan, B, file) {
+  const F = readGdlvl(file).level, I = LV.ITEMS, dir = path.join(ROOT, "local/cards/probe"), need = new Set([0, 1, 2, 3, 4].flatMap(k => [0, 1, 2, 3].map(v => k * 4 + v))), out = []; fs.mkdirSync(dir, { recursive: true });
+  const put = (name, items, events) => { const objects = F.objects.concat(Object.entries(items).map(([i, n], j) => LEV.add(0.4, 1500 + 30 * j, i, n))), r = GD.run(GD.makeWorld(objects, F.header), events), f = path.join(dir, name + ".gdlvl"); writeGdlvl(f, GD.newRecord("GDLM 136 " + name, ""), { header: F.header, objects }); fs.writeFileSync(f.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events }) + "\n"); out.push(name + (r.done ? "" : " DIES in the sim")); };
+  while (need.size) { const news = h => h.filter((v, k) => need.has(k * 4 + v)).length, j = B.D.hands.reduce((b, h, i) => news(h) > news(B.D.hands[b]) ? i : b, 0); if (!news(B.D.hands[j])) break; B.D.hands[j].forEach((v, k) => need.delete(k * 4 + v)); put("hand " + (j + 1), { [LEV.DEAL]: j + 1, [I.S]: 1, [I.L]: LEV.LIVES }, LEV.events(plan, B.D.hands[j])); }
+  { const b = LEV.balcony(plan, 2), items = { [LEV.DEAL]: 1, [I.S]: 1, [I.L]: 3, [I.C]: 2 }, w = GD.makeWorld(F.objects.concat(Object.entries(items).map(([i, n], j) => LEV.add(0.4, 1500 + 30 * j, i, n))), F.header), p = GD.run(w, [], { until: 150 }).path, e = p[p.length - 1], off = Math.round(b.t + (e.x - b.x) / b.dx - e.tick); put("back on 3", items, LEV.events(plan, B.D.hands[0]).filter(q => q.tick >= plan.floors[2].seam.tick - 3).map(q => ({ tick: q.tick - off, type: q.type }))); }
+  return out;
+}
+module.exports = { probes, play, fixed, costs, misses, build, session, evening, write, NAME, BASE };
 if (require.main === module) {
   const a = process.argv.slice(2), has = k => a.includes(k), t0 = Date.now(), say = (...m) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(6) + "s", ...m), plan = PL.cached(); let bad = 0;
   for (let v = 0; v < 4; v++) { const h = [v, v, v, v, v], r = play(plan, fixed(plan, h), h); bad += !r.ok; say(PL.SUITS[v].padEnd(9), r.ok ? "clears, off the plan by at most " + r.worst : "DIES " + JSON.stringify(r)); }
@@ -75,5 +84,5 @@ if (require.main === module) {
   say(`${D.hands.length} hands of ${D.allowed} fair ones; cost ${D.lo.toFixed(3)} to ${D.hi.toFixed(3)} (unchecked deals: ${D.all.lo.toFixed(3)} to ${D.all.hi.toFixed(3)}); points ${Math.min(...D.points)}-${Math.max(...D.points)}`);
   if (has("--check")) { D.hands.forEach((h, i) => { const r = play(plan, fixed(plan, h), h); if (!r.ok) { bad++; say("!! hand", i + 1, JSON.stringify(r)); } }); say("every hand played"); }
   for (let i = 1; i <= (has("--check") ? 6 : 1); i++) for (const m of evening(plan, L, D.hands, i, say)) { bad++; say("!!", m); }
-  const W = write(plan, B, { bare: has("--bare") }); say(`${W.A.objects.length} objects`, JSON.stringify(W.A.counts || {}), "tower", W.no, "in the viewer", path.relative(ROOT, W.file)); process.exitCode = bad ? 1 : 0;
+  const W = write(plan, B, { bare: has("--bare") }); say(`${W.A.objects.length} objects`, JSON.stringify(W.A.counts || {}), "tower", W.no, "in the viewer", path.relative(ROOT, W.file)); if (has("--probe")) say("for GD, in local/cards/probe:", probes(plan, B, W.file).join(", ")); process.exitCode = bad ? 1 : 0;
 }
