@@ -57,6 +57,9 @@ The deer moves forward about as fast as its feet push the ground back (172 units
   cleared first try, aurora smooth; the end sign was whole for only ~1 s, and a dark strip showed at the left edge at 86.5 s.
 - Version 4: the sign comes in at 84.45 s (just past the last coin) in 0.35 s, so it is whole for 2 s; the last place's sky reaches 400 units
   further back (GD's camera stops at the end, what is locked to the player goes on; `tail` in tools/looks/kit.js). Same play. Clean on 16:10
-  (hudcheck NARROW). Not yet seen in real GD, not installed.
+  (hudcheck NARROW). Played by the probe mod in real GD: cleared first try, median 60 fps, the sign whole from 85.0 s to the end, no dark strip.
+  One flaw: the tree's star came up, sank behind the hills and came up again (83.8-84.5 s).
+- Version 5: that was GD's bounce easing (key 30 = 9); the star, the ice towers and the balloon now rise in one smooth move, the fireworks open without a wobble, and tests/xmas.js fails
+  on a bounce. Same play. Not yet seen in real GD, not installed.
 - To look at in GD: big faint halos (moon, sun, star) may have soft edges (gdedge BLOCKY); how GD draws and counts the coins.
 - The structures stand still (rules.js "structure motion"); movement is in the background and in the events.

@@ -926,6 +926,8 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
   remake is done when one run takes every coin on it: `node tools/xmasmadness.js --coins`, tests/xmas.js. Lifting a level can shut a way with an INVISIBLE band roof (XMAS.md "Lessons").
 - **A drawn block stands where its hitbox is** (the same play: "spikes come off"): the looks draw a block in its grid square, so an off-grid block leaves its spikes beside it; on the grid with both
   (tools/xmasmadness.js `snap`; tests/xmas.js; tools/offgrid.js finds them in any level).
+- **Things that come up do it in one move**: move easings 4-9 are GD's elastic and bounce, so a star or tower drops back half way and looks broken (real GD, 2026-12-27);
+  use 3 (ease out) or 1. tests/xmas.js checks the Christmas places.
 - **Animals that travel move their legs** (the same play, "very unnatural"; "had a brain stroke"): `gallop` in tools/xmas/kit.js, a steady speed that fits the stride, along the ground's line, facing the way they go.
   Not caught by a tool yet: a figure that slides or jerks.
 - **Coins off the main route, proven** (HouseAdventure's 3 coins: skip the first pad, catch 3 parachutes in order, a flip at the sofa's end): `tools/coinroute.js` -- the saved route takes none, a needCoins solve takes all, replayed on the real level.
@@ -1377,3 +1379,5 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - **Drawn spikes are hard-edged**: dark outline, one lit and one dark face, no soft shapes on them (same day, "a bit soft"); tools/turnspikes.js.
 - **What stands on a round wall never hangs past its edge, and a counter is away while a mirror portal turns the picture** (real GD pictures of the turning tower, 2026-12-27): `ride` measures the actor (tools/rig.js); fade a camera-locked plate out just before the portal and back ~0.6 s after, and before the level's last beats. The viewer shows the first, only GD the end slide. Not caught by a tool yet.
 - **Every floor he lands on is drawn, half a second before he touches it** (Evgeni 2026-12-27, Clean Slate): `node tools/airfloor.js <level>`; dash orbs carry a closing ring, HOLD and arrows; drawn gates stand on the block (the last two not caught by a tool yet).
+- **Nothing drawn or written twice** (Evgeni 2026-12-27, Clean Slate: "let's just not repeat even like twice in a row ... not just to copy paste"): window contents, names, icons, comments and spikes come from a book that hands each out once (`tools/gdsketch.js` `book()`; desktoplook.js prints SAID TWICE). Pictures that repeat: tools/decorepeat.js.
+- **A throw shows what throws him** (same day, on a hidden pad at a turn: "it looks like we are going into a hazard"): a glove, a spring, a hand at the spot, and nothing in the killing colour (or deadly) within a block of the jump onto it either; the thrower wears its own up arrows before he lands on it. Not caught by a tool yet.

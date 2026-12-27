@@ -65,6 +65,21 @@ Build: `node tools/desktopchaos.js --draw` (~20 s) -> `levels/gdlm_126_desktop_c
   left out so they would not cover the loading wheel, while their hidden saws stayed. They stand there now and fade as he lands on the wheel. The eight "on foot"
   lines airhaz still prints at 72-79 s are false: those saws and spikes are drawn on the turning wheel, which the check looks for where it was built.
 
+## Round 3: every window is a level somebody started (Evgeni 2026-12-27, 20:23 UTC)
+His words: "let's think of those as like GD levels, and inside we'll do some small sketch of GD ... an actual idea that you had"; "let's just not repeat even like twice in a row";
+"some kind of a punch"; "more variety with the spikes according to the sections"; the eraser "looks terrible, so just remove it". The play is the same.
+- **`tools/gdsketch.js`**: 44 small GD levels as pictures (each a play idea: a portal, a ball lane, a boss, a maze ...) in 12 palettes, about 40 GD things as icons. `book()` hands each
+  idea, icon and word out once before any comes back; the build prints `SAID TWICE` when a text is drawn a second time. Test `node tests/gdsketch.js`.
+- A window sunk in the dead pixels shows only a strip: under 62 units of it in sight it gets small icons instead of a level cut in half (`T.seen`).
+- **The throw at UNDO has a cause**: a boxing glove comes out from under the CTRL Z key, a second one out of the panel by the wall sends him back. REDO: a pointing hand.
+- Ten kinds of spike, one per program (loose pixels, a warning, torn paper, a plug, a bug, broken glass, the song's bars, an angry face, a cone ...), same hitbox, same hot pink.
+- The chat is his list of comments first, each once; the older ones stand small and pale behind.
+
+### After round 3's GD play: the jump before each climb
+Round 3 cleared real GD on the first try (home PC, 2026-12-27). Its pictures showed the jump onto CTRL Z (55 s) passing half a block under the red underside of the REJECTED window, which did kill.
+Now the whole window he lands on after a throw has a plain pale underside, with no hidden saws in it (`shaft.far`, `shaft.c` in tools/desktopchaos.js), and the key itself has an amber top, up arrows
+on both sides of its words, a spring under it and three blinking arrows over it before he arrives. REDO the same. Fewer killers, same presses: clears in the sim, no click can be left out; not played in GD yet.
+
 ## Real GD
 Cleared 2 of 2 on the first try, a steady 60 fps (2026-12-23; knowledge/labs/gdlm_concepts_runs.md "Round 5"). Not installed, not uploaded.
 Played there as GDLM 125, renamed 126 the same evening (the doll house tower has 125).

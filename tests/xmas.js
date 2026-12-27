@@ -18,6 +18,8 @@ for (const id of Object.keys(PLACES)) { const L = load(), f0 = fail; let r;
   try { r = LD.dress(L, Object.assign({ GD, events, sections: LD.sectionsOf(GD, L, events).slice(0, 3).map(s => Object.assign(s, { look: PLACES[id], palette: 0 })) }, beats)); } catch (e) { bad(`${id}: ${e.message}`); continue; }
   if (plays(L.objects) !== before) bad(id + ": a play object moved or went missing");
   if (r.objects.some(isPlay)) bad(id + ": adds something the player can touch");
+  // eases 4-9 are GD's elastic and bounce: a thing that comes up drops back half way (the end star, seen in real GD 2026-12-27)
+  const hops = r.objects.filter(q => q.id === 901 && +(q.props[30] || 0) >= 4 && +q.props[30] <= 9).length; if (hops) bad(`${id}: ${hops} move(s) that bounce`);
   holds(id, r.objects); if (fail === f0) console.log(`ok   place ${id}: ${r.objects.length} objects`); }
 let has = true; try { require("../tools/corpus.js").official(1); } catch (e) { has = false; }
 if (!has) console.log("skip the whole remake: the main level's file is not on this computer");
