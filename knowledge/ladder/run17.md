@@ -100,3 +100,21 @@ has to be played as a second attempt; the simulation plays that one, and its sta
 
 Sixth batch: TOGORDER, ROLLHELD, ORBBOX. Check on every recorded play: 421 before, same ending 348 (one of them Society's attempt 1, which the simulation does not play),
 428 after, same ending 355; nothing worse but that one; all 44 main-level plays the same.
+
+### Four more real GD clears outside the lists, and the levels that cleared only in simulation (12:31 to 12:43 UTC, route run17f)
+Every saved clear replayed on the sixth batch: routes that clear now but had died in GD at a spot the simulation has since learned were played once each.
+CLEARED (normal mode, first attempt): 213862, 341613, 75379535, 76000416. They are on none of the four lists, so the list total stays 81; all community levels with a GD clear: 106.
+Died: Spooky #1 75191065 90.1 % (18119), Bonus #4 28270854 75.9 % (9903, before 16 %), Sonic Wave 26681070 36.3 % (11083, before 24 %), Athanatos 75455747 on another route (10637; the simulation ends there too now).
+Crimson Planet test play (route lab2): the small UFO let go a tick sooner is NOT caught by the slope at 6480; first parting 6521.
+
+Ten levels cleared in the simulation and died in GD on the same presses (tools/gdruns.js). Explained: 72282, 214523, 17250385, 151475804, 152755949, 34851342 (rules PADOGCUBE, FLYFROM, FLATUNDER, LOWFIRST twice, HFALL);
+151071450 and 150410719 die on ticks 11 and 21 behind a compare on the attempt count (3620, key 476 = 5), as Society: tools/ladderplay.js `--second` plays the route as attempt 2.
+Open: 152688999, 5713 (an upside-down ball set on the far side of a thin line; one play), 29416734, 11789 (a snap of 1 the simulation does not make).
+
+Seventh batch: those five and WAVEIN (one play only, by the rule of its neighbour WAVESIDE). Every recorded play: 428 before, same ending 361 -> 365 (LOWFIRST) and up to 374 of 437 with the new plays; nothing worse, 44 of 44 main plays the same.
+Five of the levels mended in 0 to 14 s each and clear in the simulation again.
+
+### The repaired levels played (12:46 UTC on, route run17g)
+CLEARED (normal mode, first attempt): Grave #4 151475804 (gauntlets now 42 of 225; the lists together 82), and 72282, 214523, 17250385, on none of the four lists. 110 community levels with a GD clear.
+Plays that cleared in GD and still died in the simulation: two. 40937291, 8739: a spike a touch trigger switches off stayed solid (mended: TOUCHDYN). OPEN: 137706235, 8493: a mini ship
+comes down by the peak of a scaled 2.65:1 floor slope that moves along with it; GD holds it at the peak's height (vy 0 and -11.091 in turn), the simulation lets it past (one play).

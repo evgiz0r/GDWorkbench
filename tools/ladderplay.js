@@ -12,6 +12,9 @@ process.env.GDLM_ENDGD = process.env.GDLM_ENDGD || "1";   // a level ends where 
 const fs = require("fs"), path = require("path"), cp = require("child_process"), zlib = require("zlib"), ROOT = path.join(__dirname, ".."), LAD = path.join(ROOT, "local", "ladder");
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }, IDLE = +arg("--idle", 180); let ROUTE = arg("--route", "run14").replace(/\W/g, "");
 const ROUTE0 = ROUTE, ASKED = path.join(LAD, "asked_plays.txt"), asked = () => fs.existsSync(ASKED) ? fs.readFileSync(ASKED, "utf8").split("\n").map(l => l.trim().split(/\s+/)).filter(a => /^\d+$/.test(a[0]) && a[1]) : [];
+// --second: the route is played as the second attempt, the first one gets no press. For levels that kill the first attempt on purpose (a compare on the attempt
+// count, 3620 with key 476 = 5: Society 127323087, EXECUTION 151071450, Blissful Anguish 150410719); the simulation plays attempt 2 anyway
+const SECOND = process.argv.includes("--second");
 const ATT = path.join(process.env.LOCALAPPDATA || "", "GeometryDash", "geode", "mods", "gdlm.probe", "attempts"), REPLAY = path.resolve(arg("--replay", path.join(LAD, "replay.jsonl")));
 const sleep = s => new Promise(r => setTimeout(r, s * 1000)), say = s => console.log(new Date().toISOString().slice(11, 19), s), rd = f => fs.existsSync(f) ? fs.readFileSync(f, "utf8").split("\n").filter(Boolean).map(l => JSON.parse(l)) : [];
 const PS = `Add-Type 'using System;using System.Runtime.InteropServices;public class I{[StructLayout(LayoutKind.Sequential)]public struct L{public uint s;public uint t;}[DllImport("user32.dll")]public static extern bool GetLastInputInfo(ref L l);public static long Idle(){L l=new L();l.s=8;GetLastInputInfo(ref l);return (long)unchecked((uint)Environment.TickCount-l.t)/1000;}}'
@@ -24,7 +27,7 @@ const heavyBusy = () => { const d = path.join(fs.realpathSync(path.join(ROOT, "l
 function record(id, logf, events) {   // the attempt as gdruns rows + how it compares
   const { GD } = require("./io.js"), G = require("./gdruns.js"), r = require("./probe.js").read(logf), w = G.world(id + ".x"), sim = GD.run(w, events), T = r.ticks, m = new Map(events.map(e => [e.tick, e.type === "press" ? 1 : 0])); let h = 0, last = -1;
   const rows = T.map(t => { for (let i = last + 1; i <= t.n; i++) if (m.has(i)) h = m.get(i); last = t.n; const p = t.p; return [t.n, p[8].toFixed(4), p[9].toFixed(4), p[2].toFixed(3), p[3], p[4] ? -1 : 1, p[6] < 1 ? 1 : 0, p[7], h, "", t.rot ? t.rot[0] : ""].join("\t"); });
-  const outcome = r.end && r.end.result === "complete" ? "cleared" : "died", head = { log: path.basename(logf), level: +id, route: ROUTE, outcome, tick: T[T.length - 1].n, cols: "tick x y vy mode gravity mini speed held simrot gdrot", events };
+  const outcome = r.end && r.end.result === "complete" ? "cleared" : "died", head = { log: path.basename(logf), level: +id, route: ROUTE, outcome, attempt: SECOND ? 2 : undefined, tick: T[T.length - 1].n, cols: "tick x y vy mode gravity mini speed held simrot gdrot", events };
   fs.mkdirSync(path.join(LAD, "gdruns"), { recursive: true });
   fs.writeFileSync(path.join(LAD, "gdruns", `${id}.${ROUTE}.tsv.gz`), zlib.gzipSync("# " + JSON.stringify(head) + "\n" + rows.join("\n") + "\n", { level: 9 }));
   const run = G.load(`${id}.${ROUTE}`), f = G.partings(sim, run)[0];
@@ -45,7 +48,7 @@ function record(id, logf, events) {   // the attempt as gdruns rows + how it com
     if (want) fs.writeFileSync(ASKED, asked().filter(a => +a[0] !== id).map(a => a.join(" ") + "\n").join(""));
     const row = rows.get(id), src = JSON.parse(fs.readFileSync(path.join(ROOT, "local", row.file), "utf8")), ev = [];
     for (const e of src.events) if (typeof e === "number") ev.push({ tick: e, type: "press" }, { tick: e + 1, type: "release" }); else ev.push({ tick: e.tick, type: e.type });
-    const ef = path.join(LAD, "files", `${id}.events.json`), lf = path.join(LAD, "files", `c${id}.gdlvl`); fs.writeFileSync(ef, JSON.stringify({ ok: true, events: ev, watch: arg("--watch", null) ? { groups: arg("--watch").split(",").map(Number), every: +arg("--every", 15) } : undefined }));
+    const ef = path.join(LAD, "files", `${id}.events.json`), lf = path.join(LAD, "files", `c${id}.gdlvl`); fs.writeFileSync(ef, JSON.stringify({ ok: true, events: ev, runs: SECOND ? [{ events: [], ticks: 2400 }, { events: ev, ticks: ev[ev.length - 1].tick + 2400 }] : undefined, watch: arg("--watch", null) ? { groups: arg("--watch").split(",").map(Number), every: +arg("--every", 15) } : undefined }));
     const rec = zlib.gunzipSync(Buffer.from(fs.readFileSync(path.join(ROOT, "local", "community", id + ".gdlvl"), "latin1").trim().replace(/-/g, "+").replace(/_/g, "/"), "base64")).toString("utf8");
     const ren = rec.replace(/<k>k2<\/k><s>[^<]*<\/s>/, `<k>k2</k><s>GDLM c${id}</s>`); if (!ren.includes(`GDLM c${id}<`)) { say(`${id}: no name in its record, left out`); continue; }
     fs.writeFileSync(lf, zlib.gzipSync(Buffer.from(ren, "utf8")).toString("base64").replace(/\+/g, "-").replace(/\//g, "_"));

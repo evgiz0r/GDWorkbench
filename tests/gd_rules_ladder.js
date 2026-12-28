@@ -990,6 +990,14 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const wall = o(8, 60, 15, { 57: "15" }), tg = (x, p) => o(1049, x, 300, p);
   const p = run([tg(-45, { 51: "15", 56: "1", 57: "14", 62: "1" }), o(1268, -105, 300, { 51: "14" }), tg(-165, { 51: "15" }), wall], []).path, e = p[p.length - 1];
   assert(e.dead && e.x < 80, "the spike is on again: " + e.why + " at " + e.x); }
+{ // a spike whose group only a touch trigger (1595) switches: gone after the press, deadly without one (40937291, 8739; GDLM_TOUCHDYN)
+  const objs = [o(1595, 90, 100, { 51: "52", 82: "2" }), o(8, 700, 15, { 57: "52" })], play = tap => { const w = GD.makeWorld([...objs, end], {}), s = GD.startState(w); for (let i = 0; i < 700 && !s.dead; i++) GD.step(w, s, { press: tap && i === 120, held: tap && i === 120 }); return s; };
+  assert(!play(true).dead, "the press switches the spike off"); assert(play(false).dead, "no press: the spike kills"); }
+{ // an H block does not save a cube that falls past the side of a thin line (Spike #3 34851342, 11621; GDLM_HFALL), and a small wave dies in a falling 2:1 slope's base
+  // (Sonic Wave 26681070, 11083; GDLM_WAVEIN)
+  const go = (objs, p, n, held) => { const w = GD.makeWorld([...objs, end], {}), s = Object.assign(GD.startState(w), { sp: 2, grounded: false }, p); for (let i = 0; i < n && !s.dead; i++) GD.step(w, s, { press: false, held }); return s; };
+  const h = go([o(468, 650, 402), o(1859, 650, 417.75)], { x: 613, y: 410, vy: -3, mode: "cube" }, 14, false); assert(h.dead && h.why === "block", "the falling cube dies on the line's side");
+  const v = go([o(351, 935, 360, {}, { rot: -270 })], { x: 939.15625, y: 318.30007, vy: 7.8000026, mode: "wave", mini: true, sp: 3, floorY: 0, ceilY: 900 }, 4, true); assert(v.dead && v.why === "slope", "the wave dies in the slope's base"); }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
   const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
   for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }
