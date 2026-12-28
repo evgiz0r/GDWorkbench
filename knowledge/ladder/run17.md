@@ -138,3 +138,14 @@ Golden Haze 151575889, EXECUTION 151071450 (rated), Christmas #3 113410989, Powe
 Died: Demon #1 18025697, 6862 (DYNWALK, TAPOFF, FLIPROLL2: the simulation now dies one tick from GD), Dreams 141079854, 14992 (CTLDEAD: same tick), Spooky #1 75191065, 18787 (SPIDERSAFE mends 9996; a drift from 18490 on is open).
 Second round of repairs (mend6, 49 routes): 31 mended, 33 with four of the dead ones above mended again; being played as run17i.
 Every recorded play: 464, same ending 402, nothing worse; 44 of 44 main plays the same.
+
+run17i, 33 repaired routes played once in GD: 13 CLEARED: Just Stuff Happening 137750763, 11317271, Doom #1 38427291, Force #5 90809996, 26618473, Not water 142831332, all night 139832800, Nine Circles XII 13703326,
+Dreams 141079854, 199761, 1018758, Pristine 152430888, Blissful Anguish 150410719 (second attempt). The lists together 105 (rated 25 of 57, gauntlets 48 of 225, demon ladder 7 of 16, Top 1s 25 of 44), 138 in all.
+Died, cause found, the simulation dies on the same tick now: Celebration Station 143564993, 7693 (AREASPEC); WORLDWIDE 145352194, 760 (ORBBOX); Chaos #3 26897899, 3431 (HUNGSLOPE, CARRYTOL); Demon #1 18025697, 17301 (DOWNTIP);
+Portal #3 93878047, 2118 (LOCKONLY); Lava #5 28677296, 16716 (ROBOTCARRY, PADRISEUD, RISEWAIT); Crystal #5 36792656, 20594 (WAVECEILBOX, CLIMBTIP, BALLJOINT, HEADCUT).
+Died, partly: Death #4 33244195, 15037 (DROPHELD, CARRYTOL, CUBEBY; OPEN 14783, a cube that was a ball starts to turn after 9 ticks, so a turned teleport portal is met 2 ticks later).
+Died, OPEN, one sighting each: Inferno #4 57066554, 7072 (a mini wave clips a 2:1 peak 5.6 to 9 over a line others live at); Acid #2 127028328, 961 (a moving orb scaled 0.994 touched 0.04 sooner); BIRTHDAY 152554545, 1378
+(a mini cube set on a moving block from 10.22 under, the reach is 10.05); Sakupen Egg 58002670, 1405 (an upside-down mini ball, yellow pad at a ceiling slope's end); Portal #2 62995779, 4659 (a swinging platform ends 2 units
+sooner in GD); Death #5 35418014, 18233 (a ball flipping off a block that comes up: GD does not carry it that tick) and 17525. Not looked into yet: snow 137210453, 8165; apokalipszis 143490003, 16226; Force #2 68048356, 8612;
+Grave #1 75214901, 8315; Cursed #5 8660411, 15035.
+Every recorded play before this batch: 464, same ending 403, nothing worse; 44 of 44 main plays the same.
