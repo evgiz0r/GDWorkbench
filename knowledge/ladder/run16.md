@@ -360,7 +360,7 @@ a cube sliding down a moving slope meets a red pad on the way. GD moves it down 
    334 plays: same ending 254 -> 261, never part 206 -> 216, none worse; main levels 44 of 44.
    Erebus 14666: the slopes 363, 364, 366, 367 are thorns, touching their face kills (SPIKYSLOPE); all six now die in the simulation on GD's tick.
 
-10. **Six more GD plays (run16j, 2026-12-28), none cleared, all causes found the same night.** Every one now dies in the simulation on GD's tick with no parting on the way (Fexty one tick early).
+10. **Six more GD plays (run16j, 2026-12-28): Sakupen Circles 76962930 CLEARED in real GD (Top 1 number 10); the five others died, all causes found the same night.** Every one of the five now dies in the simulation on GD's tick with no parting on the way (Fexty one tick early).
 
 | level | GD died | cause | rule |
 |---|---|---|---|
