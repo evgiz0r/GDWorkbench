@@ -2786,6 +2786,7 @@ behaviour) in lib/physics.js:
 | an H block does not save a falling cube whose kill box meets a block's side | 34851342, 11621 (two plays) | `GDLM_HFALL=0` |
 | a mini wave rising into the base of a falling 2:1 floor slope dies, less than 13 under its line | 26681070, 11083 (ONE play) | `GDLM_WAVEIN=0` |
 | a group that only a touch trigger (1595) switches is switched for its spikes and blocks too (the simulation switched the group and left them solid) | 40937291, 8739: cleared in GD | `GDLM_TOUCHDYN=0` |
+| a pad ends a robot's held jump, also when it lands, jumps and meets the pad in one tick | 150410719, 8806 (two plays) | `GDLM_PADROBOT=0` |
 | a cube going down a falling floor slope whose foot hangs in the air goes on down its line until its middle is level with the foot, is held there a tick, then falls on at the slope's speed; the block under the slope does not hold him, the next slope of the line does | Abyss 49896559, 9953-9977 (exact); 114044570, 8583, follows too. Mini and other modes not seen | `GDLM_DNEXT=0` |
 | a ship held up against a climbing ceiling slope goes on along its line past the high end while the button is down | Yatagarasu 28220417, 145-152. ONE sighting; let go 16 past the end, how far it would go is not measured (the sim: to the slope's top) | `GDLM_SHIPEXT=0` |
 | a jump pad GD's walk meets before the teleport portal, touched from where he was before the jump, throws him too, on the same tick | The Golden, 10050 (pink pad, 5.600). ONE sighting | `GDLM_TPPADWAS=0` |

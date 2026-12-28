@@ -990,6 +990,10 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const wall = o(8, 60, 15, { 57: "15" }), tg = (x, p) => o(1049, x, 300, p);
   const p = run([tg(-45, { 51: "15", 56: "1", 57: "14", 62: "1" }), o(1268, -105, 300, { 51: "14" }), tg(-165, { 51: "15" }), wall], []).path, e = p[p.length - 1];
   assert(e.dead && e.x < 80, "the spike is on again: " + e.why + " at " + e.x); }
+{ // a robot that lands with the button down and meets a pad in the same tick: the pad's throw falls off at once, the button holds nothing (150410719, 8806; GDLM_PADROBOT)
+  const w = GD.makeWorld([o(140, 300, 2), end], {}), s = Object.assign(GD.startState(w), { x: 265, y: 22, vy: -15, mode: "robot", grounded: false, sp: 2 }), v = [];
+  for (let i = 0; i < 30 && !s.dead; i++) { GD.step(w, s, { press: i === 0, held: true }); if (s.vy > 9.5) v.push(s.vy); }
+  assert(Math.abs(v[0] - 10.4) < 0.01 && v[2] < v[1] && v[1] < v[0], "the pad's throw loses speed with the button held: " + v.slice(0, 4)); }
 { // a spike whose group only a touch trigger (1595) switches: gone after the press, deadly without one (40937291, 8739; GDLM_TOUCHDYN)
   const objs = [o(1595, 90, 100, { 51: "52", 82: "2" }), o(8, 700, 15, { 57: "52" })], play = tap => { const w = GD.makeWorld([...objs, end], {}), s = GD.startState(w); for (let i = 0; i < 700 && !s.dead; i++) GD.step(w, s, { press: tap && i === 120, held: tap && i === 120 }); return s; };
   assert(!play(true).dead, "the press switches the spike off"); assert(play(false).dead, "no press: the spike kills"); }

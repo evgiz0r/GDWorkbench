@@ -118,3 +118,7 @@ Five of the levels mended in 0 to 14 s each and clear in the simulation again.
 CLEARED (normal mode, first attempt): Grave #4 151475804 (gauntlets now 42 of 225; the lists together 82), and 72282, 214523, 17250385, on none of the four lists. 110 community levels with a GD clear.
 Plays that cleared in GD and still died in the simulation: two. 40937291, 8739: a spike a touch trigger switches off stayed solid (mended: TOUCHDYN). OPEN: 137706235, 8493: a mini ship
 comes down by the peak of a scaled 2.65:1 floor slope that moves along with it; GD holds it at the peak's height (vy 0 and -11.091 in turn), the simulation lets it past (one play).
+CLEARED too: Cosmic Harmony 152755949 (rated now 12 of 57; the lists together 83; 111 community levels with a GD clear). All five repaired levels cleared on their one play.
+Played as attempt 2 (`--second`), both past the kill at the start: EXECUTION 151071450 died 49.5 % (7436): no gap in the simulation, an advanced random trigger (2068 at x 11355, weights 42 / 39 / 10) picks
+the mode portal at 12255 and GD drew the ship where the route was solved for the UFO; about 46 % of plays draw the UFO. Blissful Anguish 150410719 died 54.8 % (8997): a robot landing with the
+button down on a pink pad was held at the pad's speed (mended: PADROBOT; the simulation now dies on the same tick).
