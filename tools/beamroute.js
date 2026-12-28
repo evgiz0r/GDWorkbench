@@ -1,5 +1,6 @@
-// node tools/beamroute.js <n | c<id>> [--from-tick T | --back 400] [--beam 14] [--secs 60] [--step 3] [--route f.json] [--out f.json]
+// node tools/beamroute.js <n | c<id>> [--from-tick T | --back 400] [--beam 14] [--secs 60] [--step 3] [--miny Y] [--route f.json] [--out f.json]
 //   --any: a portal may be passed by (a trap: Stalemate Redux, ICE Carbon Diablo X); prints the ones passed, a GD play decides.
+//   --miny Y: a run that comes below height Y ends there (where a missed platform drops it onto a floor it can run along for a long way, to a wall: Silent Club).
 //   --route: carry on from that route (an earlier run's --out) instead of the saved one.
 //   A stuck level's saved route (local/difficulty/) kept up to tick T, then carried on by a beam of routes: each round adds
 //   one press to every route of the beam (every --step ticks between its last input and where it dies, a few hold lengths by
@@ -42,13 +43,20 @@ function lastHold(p) {
 function beam(w, base, opts = {}) {
   let B = opts.beam || 14;
   const step = opts.step || 3, back = opts.back || 260, t0 = Date.now(), over = () => Date.now() - t0 > 1000 * (opts.secs || 60);
-  const play = events => { const r = GD.run(w, events, { keepStates: true }), p = r.path, l = p[p.length - 1];
+  const play = events => { const r = GD.run(w, events, { keepStates: true }), p = r.path;
+    if (opts.low !== undefined) { const i = p.findIndex((s, k) => k > (base.length ? base[base.length - 1].tick : 0) && s.y < opts.low); if (i > 0) { p.length = i + 1; r.done = false; r.why = "too low"; } }
+    const l = p[p.length - 1];
     return { events, p, done: !!r.done && !r.dead, why: r.why || l.why || "", x: GD.progressX(l), y: l.y, mode: l.mode, tick: p.length - 1 }; };
   const cutAt = (c, at, why) => { const i = Math.max(1, c.p.indexOf(at)), l = c.p[i]; return { ...c, p: c.p.slice(0, i + 1), done: false, why, x: GD.progressX(l), y: l.y, mode: l.mode, tick: i }; };
   let floor = base.length ? base[base.length - 1].tick + 1 : 1;
   // portals the base itself passed (excused by the solve that made it) are not held against the ones carried on
   const known = new Set();
   for (let sk; (sk = GD.skipCheck(w, play(base).p, base, known)); ) { const b = w.items.find(q => q.o === sk.killer); if (!b || known.has(b.i)) break; known.add(b.i); }
+  // orbs on one spot (levels of GD 1.9: yellow, pink and blue in one): each takes a click of its own, so where a press takes one of a stack it is tried as two, three
+  // and four quick clicks as well (Silent Club 462797, 49.0 %: three stacks in a row, 2026-12-28)
+  const orbs = w.items.filter(b => b.kind === "orb").sort((p, q) => p.x0 - q.x0), stacks = orbs.filter((b, i) => [i - 3, i - 2, i - 1, i + 1, i + 2, i + 3].some(j => orbs[j] && Math.abs(orbs[j].x0 - b.x0) < 12 && Math.abs(orbs[j].y0 - b.y0) < 12));
+  const stacked = s => s && stacks.some(b => b.x0 < s.x + 20 && b.x1 > s.x - 20 && b.y0 < s.y + 40 && b.y1 > s.y - 40);
+  const clicks = (t, n) => { const e = []; for (let k = 0; k < n; k++) e.push({ tick: t + 2 * k, type: "press" }, { tick: t + 2 * k + 1, type: "release" }); return e; };
   let front = [play(base)], best = front[0], rounds = 0, still = 0, cut = 0, top = -Infinity;
   while (!over() && !best.done) {
     const out = [];
@@ -57,7 +65,9 @@ function beam(w, base, opts = {}) {
       // from --back ticks before the death, and from before a long fall: the press it lacks is where it last held on
       for (let t = Math.max(floor, last + 2, Math.min(b.tick - back, lastHold(b.p).tick - 120)); t < b.tick && !over(); t += step) {
         const hs = HOLDS[b.p[t].mode] || HOLD;
-        for (const h of hs) { const c = play([...b.events, { tick: t, type: "press" }, { tick: t + h, type: "release" }]);
+        const tries = hs.map(h => [{ tick: t, type: "press" }, { tick: t + h, type: "release" }]);
+        for (let q = 0; q < tries.length; q++) { const c = play([...b.events, ...tries[q]]);
+          if (q === 0 && stacks.length && stacked(c.p[t]) && c.p.slice(t, t + 3).some(s => /orb/.test(s.act || ""))) tries.push(clicks(t, 2), clicks(t, 3), clicks(t, 4));
           out.push({ ...c, p: null, held: lastHold(c.p).x, act: c.p.slice(t, t + 200).map(s => s.act).filter(Boolean).slice(0, 2).join("|") }); if (c.done) break; }
       }
     }
@@ -107,7 +117,7 @@ module.exports = { beam, skips };
 
 if (require.main === module) {
   const a = process.argv.slice(2), key = a[0], opt = (k, d) => { const i = a.indexOf(k); return i < 0 ? d : a[i + 1]; };
-  if (!key || key.startsWith("--")) { console.log("usage: node tools/beamroute.js <n | c<id>> [--from-tick T | --back N] [--beam 14] [--secs 60] [--step 3] [--route f.json] [--out f.json]"); process.exit(1); }
+  if (!key || key.startsWith("--")) { console.log("usage: node tools/beamroute.js <n | c<id>> [--from-tick T | --back N] [--beam 14] [--secs 60] [--step 3] [--miny Y] [--route f.json] [--out f.json]"); process.exit(1); }
   const local = path.join(__dirname, "..", "local"), com = key[0] === "c", tag = com ? key : key.padStart(2, "0");
   const L = com ? readGdlvl(path.join(local, "community", key.slice(1) + ".gdlvl")).level : GD.parseLevel(DS.levelText(+key));
   const w = GD.playWorld(GD.makeWorld(L.objects, L.header)), file = [opt("--route", null), ...[".json", ".part.json"].map(e => path.join(DS.OUT, tag + e))].filter(Boolean).find(f => fs.existsSync(f));   // (.part: a solve its time limit stopped)
@@ -121,7 +131,7 @@ if (require.main === module) {
   const pct = x => (100 * x / w.endX).toFixed(1) + "%", out = opt("--out", path.join(local, "tmp", `beam_${tag}.json`));
   fs.mkdirSync(path.dirname(out), { recursive: true });
   console.log(`${key}: saved stop ${pct(stopX)} (${saved.skipped ? "skipped " + saved.skipped : saved.why}); carrying on from tick ${T}`);
-  const { best } = beam(w, base, { beam: +opt("--beam", 14), secs: +opt("--secs", 60), step: +opt("--step", 3), any: a.includes("--any"), onRound: (n, r, b) => {
+  const { best } = beam(w, base, { beam: +opt("--beam", 14), secs: +opt("--secs", 60), step: +opt("--step", 3), any: a.includes("--any"), low: opt("--miny", null) === null ? undefined : +opt("--miny"), onRound: (n, r, b) => {
     fs.writeFileSync(out, JSON.stringify({ events: b.events, x: b.x, done: b.done }));
     console.log(`round ${n}: ${r.done ? "CLEARS" : pct(r.x) + ` block ${(r.x / 30).toFixed(1)} y ${r.y.toFixed(0)} ${r.mode} ${r.why}`}`); } });
   if (a.includes("--any") && best.events) { const p = GD.run(w, best.events).path, known = new Set(); for (let k = 0, q; k < 60 && (q = GD.skipCheck(w, p, best.events, known)); k++) { const b = w.items.find(i => i.o === q.killer); if (!b) break; known.add(b.i); const o = q.killer, d = p.reduce((m, t) => Math.min(m, Math.hypot(t.x - o.x, t.y - o.y)), 1e9); if (d < 150) console.log(`passes ${q.skipped} at x ${o.x}, ${d.toFixed(0)} away`); } }

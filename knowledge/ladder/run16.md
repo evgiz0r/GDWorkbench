@@ -347,3 +347,160 @@ a cube sliding down a moving slope meets a red pad on the way. GD moves it down 
    316 plays: same ending 237, never part 193; none worse; main levels 44 of 44.
    Open: Sakupen Hell 23262780 9402 (mini UFO, no parting: GD kills it 1.3 units short of the ceiling slopes 364 at 15930, 270; cause not known) and 8993 (its flap off a 2:1 floor slope at 0.5x after a
    35-tick ride: GD 9.368, ours 8.765; one sample); Inferno #3 4990 as above.
+8. **Twelve new clears played in GD (`run16h`, 2026-12-28).** CLEARED in GD: Inferno #3 75603568 and The Hell origin 29386981 (Top 1). Top 1s cleared in GD: 9 of 44. Died: Acheron 16.6 % (tick 3254), Sakupen
+   Circles 53.7 % (7090), Fexty 32.8 % (4448), Bloodbath 7.5 % (1963), The Hell zone 40.3 % (9301), Stalemate Redux 20.9 % (5136), Supreme Lab Factory 20 % (5643), Erebus 68 % (11912),
+   Future demoness 44.6 % (11797), Sakupen Hell 78 % (9367).
+   13 causes, one rule each (PHYSICS.md's table, MIRRORSNAP to PADTURN; MINIINNER corrected: the inner box of a mini cube is 9 as ever, it passes a corner only with its feet within 10 of the top).
+   The simulation now dies on GD's tick in all of them but Sakupen Circles and Future demoness (parts at 1762, comes back, dies elsewhere).
+   316 older plays: same ending 237 -> 242, never part 193 -> 196, none worse; main levels 44 of 44. demon world's 1016 and Sakupen Hell's 9402 (above) are explained by them.
+   Acid #3's 2414 is one tick now (2497, GD 2498).
+   Open then, solved since: Sakupen Circles 7084 (SOLO41, SOLOFIRST: the end of a dual; dies on GD's tick), Future demoness 1762 (CEILTURN). Still open: Sakupen Hell 8996-8999.
+9. **Six more (`run16i`, 2026-12-28), all solved in the simulation first, none cleared in GD.** Erebus 86.7 % (tick 14666), Sakupen Hell 84.2 % (10409), Fexty 48.5 % (7216), Future demoness 44.6 % (11797), Acheron
+   26 % (4627), ICE Carbon 3.2 % (673). 11 causes, one rule each (PHYSICS.md's table, WAVESIDE to LINELOW). The simulation now dies on GD's tick with no parting in five of the six.
+   334 plays: same ending 254 -> 261, never part 206 -> 216, none worse; main levels 44 of 44.
+   Erebus 14666: the slopes 363, 364, 366, 367 are thorns, touching their face kills (SPIKYSLOPE); all six now die in the simulation on GD's tick.
+
+10. **Six more GD plays (run16j, 2026-12-28): Sakupen Circles 76962930 CLEARED in real GD (Top 1 number 10); the five others died, all causes found the same night.** Every one of the five now dies in the simulation on GD's tick with no parting on the way (Fexty one tick early).
+
+| level | GD died | cause | rule |
+|---|---|---|---|
+| Erebus | 86.6 %, 14638 | thorn slopes reach further than one sample had shown | SPIKYSLOPE, measured again |
+| Sakupen Hell | 63.3 %, 7606 | the same, met on the tick a twin slope set the ship on top | SPIKYSLOPE |
+| Acheron | 35.5 %, 6033 | 5891 a blue pad met edge to edge; 5953 a UFO thrown over its speed limit | PADMEET, UFOOVER |
+| Fexty | 73.7 %, 10310 | 7364 a throw 0.05 off, so a portal turned 45 was met a tick early; 8591 player 2 and a used gravity portal; 10268 no jump while still rising into a slope | UDTHROW, P2FRESH, RISEON |
+| Future demoness | 45.7 %, 12098 | a slope's thin end against the head | TIPHEAD |
+
+   A tilted portal met one tick off (also Fire #1, Lava #2) can be a height a few hundredths off much earlier, not the portal's size: look for the first drift over 0.02 (Fexty 7364) before touching the portal.
+
+11. **Six more GD plays (run16k, 2026-12-28): Erebus 31462941 and Fexty 25449475 CLEARED in real GD (Top 1 number 11 and 12); the four others died, all causes found.** All four now die in the simulation on GD's tick with no parting on the way.
+
+| level | GD died | cause | rule |
+|---|---|---|---|
+| Sakupen Hell | 77.3 %, 9230 | 8993 a mini ball held by a ceiling slope; 9042 a ball pushed up by a slope at its head; 9223 a slab at its head | UDBALLSLOW, BALLUP, HEADPAST |
+| The Hell zone | 55.1 %, 12728 | the small box touching a slab's side exactly | INNEREDGE |
+| Acheron | 50.4 %, 8255 | a wave over the line of a slope's thin end, behind it | WAVEPAST |
+| Future demoness | 45.9 %, 12156 | 11648 a block above a ship portal; 12100 a slope's line met slowly, let go at its end | PORTALHEAD, UDBALLSLOW, SLOWLINE |
+
+   346 plays: same ending 271 -> 274, never part 223 -> 225, none worse; main levels 44 of 44. INNEREDGE, SLOWLINE, HEADPAST and PORTALHEAD rest on one sample each.
+   Open: Erebus's own clear (run16k): the simulation parts at 15227 (a mini cube, 0.29 high) and dies at 16718 where GD went on.
+
+   Acid #3 124602136, 2414 (its fall came one tick early, 3.4 high at the end): solved, HEADSTAND. It now dies on GD's tick 2498 with no parting.
+   The tilted portal one tick off, Fire #1 27732941 5774: solved, not the portal but the ball's roll in the air (ROLLAIR); no parting left in its GD clear. Lava #2 28794068 7435, 9759, 10009: solved (ROBOTTIP, WAVERUN, PORTALFEET); its GD clear is a clear
+   in the simulation too now. Next there: 13039. 346 plays: same ending 275, never part 228, none worse; main levels 44 of 44.
+
+## 12. Eight Top 1s played once in GD (run16l, 2026-12-28): none cleared, all eight causes found
+
+Routes that clear in the simulation of rules f783afec (mended or from the 5 min search), one play each. With the new rules (PHYSICS.md's table) the simulation dies on GD's tick in all eight.
+
+| level | died in GD | cause |
+| --- | --- | --- |
+| Cataclysm 3979721 | 82.4 %, tick 16528 | thorn slope beside a rising wave (SPIKYSLOPE) |
+| Supreme Lab 126113673 | 81.2 %, 21382 | wave down the far side of a peak (WAVEPEAK); before it a gap lower than the UFO (FLYFLOOR) |
+| Sakupen Hell 23262780 | 77 %, 9173 | a tap the ball does not take while pushed up a slope (BALLUP) |
+| Stalemate Redux 37398911 | 58.7 %, 11458 | 1718 is a thorn slope (SPIKYSLOPE) |
+| Acheron 73667628 | 51.2 %, 8356 | a turned thorn against the wave's turned box (WAVEHAZ) |
+| Future demoness 9229228 | 45.9 %, 12158 | no throw off a ceiling slope onto a level block (UDSTAY) |
+| Bloodbath 10565740 | 38.3 %, 11131 | hazards met after the portals (HAZLAST); before it CUBESHIP |
+| Avernus 89496627 | 1.1 %, 254 | speed kept through the start's teleport (TPFLOOR) |
+
+Check: 346 recorded plays, none worse, two better (151331147.part15 dies 5 ticks off GD's now). Open: Supreme Lab 12008 (UFO, a turned gravity portal one tick off), Stalemate Redux 10942-10949 (a mini ship squeezed between two slopes).
+
+## 13. Ten Top 1s played once in GD (run16m, 2026-12-28): five cleared, five causes found
+
+| level | GD | cause of the death, and the rule |
+| --- | --- | --- |
+| Cataclysm 3979721, Sakupen Hell 23262780, Future demoness 9229228, Supreme Lab 126113673, The Hell zone 142942 | **CLEARED** | - |
+| Silent Club 462797 | 31.1 %, tick 6188 | two orbs at once: the one touched first takes the press (ORBSEEN) |
+| Bloodbath 10565740 | 45.3 %, 13144 | a UFO leans, a turned gravity portal takes it a tick earlier (UFOLEAN) |
+| Acheron 73667628 | 61.8 %, 9877 | an orb on a button held out of a ship (FLEWORB) |
+| Stalemate Redux 37398911 | 66 %, 12410 | lifted off a slope onto a post inside it, half the launch (SLOPEPOST) |
+| Bicycle 120432 | 69.4 %, 13008 | a late jump after a gravity portal (OGPORTAL) |
+
+With the five rules the simulation dies on GD's tick in all five. Supreme Lab and The Hell zone leave a portal out in the simulation's count; GD clears them, so those were decoys.
+Search: `tools/beamroute.js` clicks orbs stacked on one spot two to four times in a row, and `--miny Y` ends a run that falls onto a floor under the course: Silent Club from 49 % to the end.
+Supreme Lab 12008 (section 12) is solved by UFOLEAN. Open: Stalemate Redux 10942-10949 (a mini ship squeezed between two slopes, back in step at 10950).
+
+## 14. Five stuck Top 1s played once in GD (run16n, 2026-12-28)
+
+Their best routes from the search, to see whether the wall is ours. In four of five GD parts from the simulation in the first 4 %, so the wall further on said nothing.
+
+| level | GD died | the simulation went to | cause |
+| --- | --- | --- | --- |
+| Amethyst 119550490 | tick 1161, 4 % | 17.2 % | gravity portal on a teleport's tick (TPGRAV) |
+| Zodiac 52374843 | 608, 0.9 % | 25 % | a jump off a black orb (BLACKLAND) |
+| Yatagarasu 28220417 | 324, 0.7 % | 6.2 % | a ship held on a climbing ceiling (SHIPSTICK); open: a saw locked to the player's x, GD hits it at 324, the simulation 5 ticks later (its place one tick behind) |
+| Slaughterhouse 27690100 | 3419, 12.8 % | the same tick | none: the wall is real or not met yet |
+| Society 127323087 | 2, 0 % | 61 | open: GD names no object at the death; the level's start works with items and toggles |
+
+Check of sections 13 and 14's eight rules: 369 recorded plays (346 before), same ending 299, never part 251, none worse, eight better; main levels 44 of 44.
+
+## 15. The five mended and played again (run16o, 2026-12-28): two more cleared, 19 of 44
+
+| level | GD | cause of the death, and the rule |
+| --- | --- | --- |
+| Silent Club 462797, Bicycle 120432 | **CLEARED** | - |
+| Acheron 73667628 | 65.4 %, 10344 | the jump after a blue orb under a low roof (BLUELAND) |
+| Bloodbath 10565740 | 83.4 %, 21820 | a UFO pushed into a gap it does not fit (LIFTSQUEEZE) |
+| Stalemate Redux 37398911 | 78.7 %, 14463 | a mini ball teleported under the ground (TPGROUND) |
+
+Plasma Pulse Finale's play (run16e) now goes in the simulation as in GD to its death: CARRYWAIT, POSTBY.
+What the eight rules of sections 13 and 14 opened, 5 min each: Tidal Wave 8.5 -> 32.3 %, Zodiac 25 -> 55 %, Plasma Pulse 16.3 -> 35.6 %; Amethyst stays at 17.2 %.
+Open: Stalemate Redux 13924 (a ball falling on a falling 1:2 slope is on it 0.39 before its line; 1.2 high for a while).
+
+## 16. Thirteen half-way routes once each in GD (run16p, 2026-12-28)
+
+No clears expected: each route is the search's best so far, played to see whether the walls are ours.
+
+| level | GD died | the simulation went to | cause |
+| --- | --- | --- | --- |
+| Athanatos 75455747 | 76.3 %, 13683 | the same tick | none; open: a mini UFO on a falling slope 5607 (0.3 slower in GD) |
+| ICE Carbon Diablo X | 66.2 %, 13838 | the same tick | none |
+| Artificial Ascent 27122654 | 22.6 %, 12198 | 7759 | open: a flipped mini cube over the end of a 1:2 ceiling slope is thrown at -6 (7741) |
+| Tartarus 59075347 | 24.5 %, 5441 | 6437 | open: a flipped cube put on a spike slope 0.08 before GD kills it there (5440) |
+| Abyss of Darkness 49896559 | 17.8 %, 5656 | 11615 | speed portals that follow the player's height (PFEACH); now the same tick |
+| Sonic Wave 26681070 | 12.8 %, 4329 | 19358 | EDGETHROW, FIRSTSIZE; open: a mini ship at 3903, a speed portal on a slope's last ticks |
+| The Golden 60978746 | 2.8 %, 758 | the same tick now | the rules of sections 13 to 15 |
+| Crimson Planet 45866767 | 1.9 %, 455 | 6678 | a flipped cube beside a floor slope is set under its flat underside (UNDERSIDE); now the same tick |
+| Firework 75206202 | 1.1 %, 414 | 8289 | two yellow pads under the start on one tick (FLOORPAD); now the same tick |
+| GRIEF 149992717 | 1.1 %, 582 | 585 | open: a wave and a slope on a moving group, 3 ticks late |
+| Avernus 89496627, Thinking Space II 119544028 | 1.1 %, 0.9 % | the same tick now | the rules of sections 13 to 15 |
+| Bloodlust 42584142 | 0.5 %, 240 | 12485 | a mini ship keeps its own speed off a slope's top (TOPKEEP); now the same tick |
+
+Check of the eight rules of sections 15 and 16: 374 recorded plays, same ending 304, never part 257, none worse; main levels 44 of 44.
+
+## 17. The three mended again (run16q, 2026-12-28): two more cleared, 21 of 44
+
+| level | GD | cause, and the rule |
+| --- | --- | --- |
+| Acheron 73667628 | **CLEARED** | a small parting at 14271: a wave turned cube on a falling slope (WAVESLOPELAND) |
+| Stalemate Redux 37398911 | **CLEARED** | - |
+| Bloodbath 10565740 | 99.5 %, 26751 | a ball tapped two ticks after a blue pad turned it: no flip in GD (BLUEOG) |
+
+Yatagarasu 28220417 (run16n) now dies on GD's tick, 324: what is locked to the player's x goes with him on the same tick (LOCKNOW; also 37187779, 18061). 390 plays: none worse; main levels 44 of 44.
+Digital Descent 37456092 (run16e): BALLNEAR, TOPCARRY and BALLRISE; it now dies on GD's tick, 3729. Open there: 2883 (0.51 lower on one tick in the air, nothing near), 3612. 390 plays: none worse; main levels 44 of 44.
+Tartarus 59075347 (run16p) dies on GD's tick 5441 (SLOPEAWAY). GRIEF 149992717 (run16p) dies on GD's tick 582 (PEAKCUT). Artificial Ascent 27122654, 7741: UDPASTEND, no parting now up to its death. Its death is open: 12198, two ticks after a teleport from y 152 to 1089, by a saw (398) at rest at x 19369, y 273, which lies between the two; 16 other teleports of the plays cross spikes or a saw and live.
+Open: Future demoness 12126, the same shape at 45 degrees, is not);
+Sonic Wave 3903 (a speed portal met while riding a slope: off it for one tick, with the launch); GRIEF 582.
+
+## 18. The Top 1 race, last lap (2026-12-28): 24 of 44 cleared in real GD
+
+22 levels pushed 5 minutes each, then every level left played once in GD (route run16r). New clears in GD: **Bloodbath, ICE Carbon Diablo X, demon world**. The full
+table with the cause per level: [top1.md](top1.md). In the simulation only: The Golden (GD died at 16 %), Avernus (2 %) and Bloodlust (26 %) reach the end.
+
+Playing the half-way routes once in GD was worth more than another lap of search: of 19 levels not cleared, 13 part from GD early, long before their wall, so
+the search had been working on a way that GD does not allow. First parting per level (tick):
+
+| level | tick | what |
+|---|---|---|
+| Avernus | 418 | a ship's press on a toggle orb and a blue orb on one spot: both work (SHIPTOGGLE, TOGGLEONCE) |
+| Amethyst | 1886, 1960 | speed and size portals set a ball's roll anew (ROLLSPEED, ROLLSIZE); then a force block and a UFO (2551) |
+| The Golden | 3424, 3904 | mini UFO between two slopes; a tilted gravity portal a tick late |
+| Zodiac | 4049 | flipped mini robot at the end of a steep ceiling slope with a block behind it |
+| Sonic Wave | 3341 | mini ship off a ceiling slope: -6.330, the simulation -6.618 |
+| Tidal Wave | 2849 | flipped ball thrown off a ceiling slope onto the flat |
+| Yatagarasu | 145 | ship under a moving ceiling slope |
+| Crimson Planet | 3717 | a wave turned cube and a yellow pad on one tick |
+| Abyss | 6607 | a turned 1x speed portal taken a tick early |
+| Bloodlust | 11383 | a tilted ship portal taken a tick late |
+| Firework 1152, Thinking Space II 2000, Digital Descent 2883 | | not looked at yet |
+| GRIEF 1413, Plasma Pulse 4271, Artificial Ascent 12198 | | killed with no gap before |
