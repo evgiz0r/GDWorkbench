@@ -2719,6 +2719,8 @@ behaviour) in lib/physics.js:
 | each object of a group that follows the player's y (1814) goes by its own height: 49 speed portals spread over a level all come to the player | 49896559 5602 | `GDLM_PFEACH=0` |
 | a flipped ship riding a floor slope that is a little over the end of its line is thrown at once, with no tick held level with the end | 26681070 3274 | `GDLM_EDGETHROW=0` |
 | the first size portal of a level counts as a size change too: a ship made mini on a slope is thrown off it | 26681070 3341 | `GDLM_FIRSTSIZE=0` |
+| a mini ship that leaves a slope's top faster than the launch keeps its own speed | 42584142 43 | `GDLM_TOPKEEP=0` |
+| a flipped cube beside a floor slope is set under its flat underside with its head up to 10 over it, as at a block | 45866767 445 | `GDLM_UNDERSIDE=0` |
 | BALLUP's push ends the ball's last-moment tap: a press while it is pushed up does not flip it | Sakupen Hell 23262780, 9045, ONE sample | `GDLM_BALLUP=0` |
 | WAVEUNDER's death does not come from a slope that carries another one on in one line | Lava #2 28794068, 9759, ONE sample | `GDLM_WAVERUN=0` |
 | a wave a portal turns into a UFO with its new feet in a block (a one-way one too) stands on it at once | Lava #2 28794068, 10009, ONE sample | `GDLM_PORTALFEET=0` |

@@ -460,10 +460,10 @@ No clears expected: each route is the search's best so far, played to see whethe
 | Abyss of Darkness 49896559 | 17.8 %, 5656 | 11615 | speed portals that follow the player's height (PFEACH); now the same tick |
 | Sonic Wave 26681070 | 12.8 %, 4329 | 19358 | EDGETHROW, FIRSTSIZE; open: a mini ship at 3903, a speed portal on a slope's last ticks |
 | The Golden 60978746 | 2.8 %, 758 | the same tick now | the rules of sections 13 to 15 |
-| Crimson Planet 45866767 | 1.9 %, 455 | 6678 | open: a flipped cube rising beside a floor slope is stopped by its flat underside, side on (445) |
+| Crimson Planet 45866767 | 1.9 %, 455 | 6678 | a flipped cube beside a floor slope is set under its flat underside (UNDERSIDE); now the same tick |
 | Firework 75206202 | 1.1 %, 414 | 8289 | open: killed by a spike on a turning, moving group; GD has it 18 nearer at 413 |
 | GRIEF 149992717 | 1.1 %, 582 | 585 | open: a wave and a slope on a moving group, 3 ticks late |
 | Avernus 89496627, Thinking Space II 119544028 | 1.1 %, 0.9 % | the same tick now | the rules of sections 13 to 15 |
-| Bloodlust 42584142 | 0.5 %, 240 | 12485 | open: a mini ship held on a rising slope from the start (43) |
+| Bloodlust 42584142 | 0.5 %, 240 | 12485 | a mini ship keeps its own speed off a slope's top (TOPKEEP); now the same tick |
 
 Check of the eight rules of sections 15 and 16: 374 recorded plays, same ending 304, never part 257, none worse; main levels 44 of 44.
