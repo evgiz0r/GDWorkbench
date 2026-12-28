@@ -1049,11 +1049,17 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const at = (h, alone) => { const w = L(h); w.alone2 = alone; const r = GD.run(w, [{ tick: 200, type: "press" }, { tick: 260, type: "release" }]), i = r.path.findIndex(s => s.p2); assert(i > 0 && i < 200, "dual starts before the press"); return r.path[235]; };
   const one = at("kA4,0,kA10,0"), two = at("kA4,0,kA10,1"), alone = at("kA4,0,kA10,1", true);
   assert.strictEqual(one.p2.grav, -1); assert.strictEqual(two.p2.grav, 1); assert(Math.abs(two.p2.y - two.y) < 1e-6, "both buttons: both alike"); assert(alone.y > alone.p2.y, "player 1's button lifts only him"); }
+{ // an upright spider in free mode (key 111) with nothing above it goes 3000 up (BIZARRO 152602754, 8029: 1183.5 -> 4170; GDLM_SPIDERFAR)
+  const p = run([o(1331, 150, 45, { 111: "1" })], tap(200)).path, i = p.findIndex((s, k) => k && s.y - p[k - 1].y > 1000);
+  assert(i > 0, "it teleports up"); near(p[i].y - p[i - 1].y, 3000 - 13.5, 1.5, "3000 less half of it"); }
+{ // a teleport orb's target: the pad standing there throws the player on the next tick, not one later (oSiriS 147921736, 1449; GDLM_TPORBNOW)
+  const p = run([o(3027, 300, 45, { 51: "7" }), o(1, 900, 255, { 57: "7" }), o(35, 900, 245)].map(q => q.id === 1 ? { ...q, id: 1329 } : q), tap(215)).path, i = p.findIndex((s, k) => k && s.y - p[k - 1].y > 100);
+  assert(i > 0, "it teleports"); assert(p[i].vy > 14, "the pad throws it on that same tick: " + p[i].vy); }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
   const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
   for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }
   // a wave past a 45-degree peak dies up to 8.07 over the falling line, higher it lives (GRIEF 149992717, 582 and 581; GDLM_PEAKCUT)
   const wp = all.find(q => q.rule === "GDLM_WAVEPEAK"), up = dy => S.off(GD, { ...wp, state: { ...wp.state, y: wp.state.y + dy }, want: wp.want.map(([t, y]) => [t, y + dy]) });   // 7.61 over it as played
   assert.strictEqual(up(0.45), null, "8.06 over the line: dead"); assert.notStrictEqual(up(0.48), null, "8.09 over it: alive");
-  assert(all.length >= 140, "all spots there: " + all.length); }
+  assert(all.length >= 142, "all spots there: " + all.length); }
 console.log("ok");

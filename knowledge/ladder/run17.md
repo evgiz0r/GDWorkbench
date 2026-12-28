@@ -167,3 +167,5 @@ rated 104679338 137210453 139168426 139882519 143563955 147921736 150404577 1512
 Top 1s 119550490 127323087 119544028 149992717. Their furthest GD plays go on being solved from in local/ladder/run17/mend14.
 run17n: Portal #3 93878047 CLEARED (route solved with GDLM_FOOTMID=1): 116 on the lists (gauntlets 56 of 225), 149 in all.
 sky highway 150404577 is a two-player level: the simulation dies with player 2 on GD's tick 885 now (SHIPPULL, TWOPLAYER); its route is pressed on both buttons from now on. GRIEF 149992717 is one too.
+Four rules more, each from one play (SPIDERFAR, SWINGTHROWN, SWINGFLOOR, TPORBNOW): oSiriS 147921736 dies on GD's tick 3125 and TurnOmori 151247337 on 2196 in the simulation now; BIZARRO 152602754 has no parting left, it dies at the sky 28 ticks before GD (OPEN: GD's sky there is ~395 over the highest object, ours 300; one case).
+OPEN: Buzz Wave 152894176, 436: GD takes an orb one tick later. The orb is in an area move (3006) with no move of its own, only the +- keys 238 / 240 = 6: likely GD's random shift, which is not modelled (one play). Astro, 2097: a mini cube remembering the first block it met made 26 plays worse.
