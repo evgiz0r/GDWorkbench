@@ -986,6 +986,10 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   let far = 0; for (let y = 60; y < 160; y += 0.5) { const tile = o(1717, 330, y, {}, { rot: 180 }), b = GD.makeWorld([tile, end], {}).items.find(b => b.kind === "slope"), p = run([o(660, 100, 45), tile], tap(200, 900)).path, e = p[p.length - 1];
     assert(b.ceil && b.down < 0, "a ceiling climbing with it"); if (e.dead && e.vy > 0 && e.x > b.x0 && e.x < b.x1) far = Math.max(far, b.y0 + e.x - b.x0 - e.y); }
   assert(far > 11.5 && far < 12.2, "furthest death from the face: " + far); }
+{ // two toggles of one group on one tick: the one fired last has the last word, not the later one in the level's list (Society 127323087's start; GDLM_TOGORDER)
+  const wall = o(8, 60, 15, { 57: "15" }), tg = (x, p) => o(1049, x, 300, p);
+  const p = run([tg(-45, { 51: "15", 56: "1", 57: "14", 62: "1" }), o(1268, -105, 300, { 51: "14" }), tg(-165, { 51: "15" }), wall], []).path, e = p[p.length - 1];
+  assert(e.dead && e.x < 80, "the spike is on again: " + e.why + " at " + e.x); }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
   const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
   for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }

@@ -75,8 +75,28 @@ Open: Digital Descent 4908 (a mini ship pushed down under a 2:1 ceiling slope is
 ### Two GD plays of the third batch's routes (2026-12-28 11:36-11:38 UTC): no clear
 | level | GD died at | before | why the simulation did not see it |
 |---|---|---|---|
-| Firework | 6 %, tick 1807 | 3.2 % | luck: a toggle orb at the edge of reach, the cube's angle after a dash orb (PHYSICS.md); the press is moved |
+| Firework | 6 %, tick 1807 | 3.2 % | a toggle orb just out of reach (first written down as luck, wrongly: ORBBOX, below) |
 | Sonic Wave | 36.3 %, tick 11085 | 24.4 % | a mini wave into the upright end of a slope (WAVEWALL) |
 
 Fifth batch: WAVEWALL, SPIKYWAVE. Sonic Wave's play and GRIEF's (1413) go in the simulation as in GD to the death tick.
 Check on every recorded play, before -> after (418): same ending 345 -> 346, no parting 299 -> 299, nothing worse, all 44 main-level plays the same.
+
+### Poison #2 (29094196) CLEARED in real GD (2026-12-28 12:17 UTC, route run17e)
+Normal mode, first attempt, 16151 ticks. It had died twice at 94.4 % (15179): the simulation took a turned orb GD did not (ORBBOX), so its saved clear was wrong there; mended in 1 s.
+Real GD clears: 81 (gauntlets 41 of 225, Top 1s 25 of 44, rated 11 of 57, demon ladder 4 of 16). A parting at 11845 (ball, 6.4 lower) does no harm: open.
+
+### GD plays 11:55 to 12:17 UTC (route run17d): no clear
+| level | GD died at | before | first parting |
+|---|---|---|---|
+| Crimson Planet | 49.3 %, 7769 | 25 % | 6480: a mini UFO just out of a wave portal, flapping, is caught by a 2:1 ceiling slope 0.96 over it: open, one sighting |
+| Athanatos | 79.8 %, 14189 | 76 % | 14092: a turned teleport portal met a tick sooner (ROLLHELD); its play now goes to the death tick as in GD |
+| GRIEF | 12.4 %, 5813 | 3 % | none, the simulation ends there too |
+| Plasma Pulse | 14.3 %, 4246 | 14 % | 3590 (drifts 1.8 before it): not looked at yet |
+| Digital Descent | 11 %, 4941 | 11 % | 4908 again: open |
+| Firework | 6 %, 1807 | 6 % | the toggle orb again; a test play with the press 8 ticks earlier took it |
+
+Society (127323087): GD kills attempt 1 on purpose (a compare trigger on the attempt count moves a block onto the start). From attempt 2 on a teleport takes him to the real start. So it
+has to be played as a second attempt; the simulation plays that one, and its start works now (TOGORDER). Open: which count GD gives on the first attempt (0 or 1).
+
+Sixth batch: TOGORDER, ROLLHELD, ORBBOX. Check on every recorded play: 421 before, same ending 348 (one of them Society's attempt 1, which the simulation does not play),
+428 after, same ending 355; nothing worse but that one; all 44 main-level plays the same.
