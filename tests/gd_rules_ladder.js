@@ -891,7 +891,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   assert(m < -15 && m > -26.6, `leans up the slope (${m})`); }
 { // an unarmed wave flies through a breakable block (28794068, 7768; GDLM_WAVE143)
   const lv = [o(660, 40, 45), o(747, 60, 45, { 54: "240" })]; for (let y = 105; y < 200; y += 30) for (let x = 105; x < 400; x += 30) lv.push(o(143, x, y));
-  const p = run(lv, []).path; assert(p.some(q => q.x > 150 && q.y < 80), "through all rows"); }
+  const p = run(lv, []).path; assert(p.some(q => q.x > 150 && q.x < 400 && q.y < 80), "through all rows"); }
 { // a robot landing on a block's pad is thrown from where it fell to, not from the block's top (28794068, 6748; GDLM_ROBOTPAD)
   let n = 0; for (let y = 200; y < 215; y += 0.5) { const lv = [o(745, 40, 45), o(747, 60, 45, { 54: String(y - 45) })]; for (let x = 15; x < 400; x += 30) lv.push(o(1, x + 60, 45), o(35, x + 60, 60));
     const p = run(lv, []).path, i = p.findIndex((q, k) => k > 20 && /pad/.test(q.act || "")); if (i > 0 && p[i].y < 74.9) n++; } assert(n > 0, `thrown from under the top (${n})`); }
