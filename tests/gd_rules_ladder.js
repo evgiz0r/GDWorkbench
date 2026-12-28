@@ -923,6 +923,12 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   let n = 0; for (let T = 150; T < 260; T += 4) { const p = run([o(286, 100, 45), o(84, 330, 200)], [...tap(T), ...tap(T + 30)]).path, i = p.findIndex((s, k) => k && s.p2 && p[k - 1].p2 && s.act !== "blue orb" && s.p2.act === "blue orb" && p[k - 1].p2.act !== "blue orb" && s.grav !== p[k - 1].grav && !p[k - 1].grounded);
     if (i > 0 && i === T + 31) { n++; near((p[i].y - p[i - 1].y) / 0.225, p[i].vy, 0.01, "player 1 moves at its turned speed"); } }
   assert(n > 0, "player 2 takes the orb"); }
+{ // the solo portal is 41 wide, as the dual portal, and player 2 is gone before it moves when player 1 meets it (30 of 30 duals ending in recorded plays; GDLM_SOLO41)
+  const p = run([o(286, 100, 45), o(287, 600, 45)]).path, i = p.findIndex((s, k) => k && !s.p2 && p[k - 1].p2); assert(i > 0, "the dual ends");
+  assert(p[i].x > 600 - 35.5 && p[i - 1].x <= 600 - 35.5, "at 20.5 from its middle: " + p[i].x); }
+{ // a gravity portal met in the same tick as the solo portal turns player 1 once: player 2 does not turn it back (Sakupen Circles 76962930, 7084; GDLM_SOLOFIRST)
+  const big = { 32: "4" }, p = run([o(286, 100, 45), o(287, 600, 150, big), o(11, 568, 150, big)]).path, i = p.findIndex((s, k) => k && !s.p2 && p[k - 1].p2);
+  assert(i > 0 && p[i - 1].grav === 1 && p[i].grav === -1, `turned as the dual ends: ${p[i - 1].grav} ${p[i].grav} at ${p[i].x}`); }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
   const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
   for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }

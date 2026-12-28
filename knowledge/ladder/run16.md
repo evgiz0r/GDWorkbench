@@ -351,7 +351,7 @@ a cube sliding down a moving slope meets a red pad on the way. GD moves it down 
    Circles 53.7 % (7090), Fexty 32.8 % (4448), Bloodbath 7.5 % (1963), The Hell zone 40.3 % (9301), Stalemate Redux 20.9 % (5136), Supreme Lab Factory 20 % (5643), Erebus 68 % (11912),
    Future demoness 44.6 % (11797), Sakupen Hell 78 % (9367).
    13 causes, one rule each (PHYSICS.md's table, MIRRORSNAP to PADTURN; MINIINNER corrected: the inner box of a mini cube is 9 as ever, it passes a corner only with its feet within 10 of the top).
-   The simulation now dies on GD's tick in all of them but Sakupen Circles (and Future demoness parts for a while at 1762, then comes back).
+   The simulation now dies on GD's tick in all of them but Sakupen Circles and Future demoness (parts at 1762, comes back, dies elsewhere).
    316 older plays: same ending 237 -> 242, never part 193 -> 196, none worse; main levels 44 of 44. demon world's 1016 and Sakupen Hell's 9402 (above) are explained by them.
    Acid #3's 2414 is one tick now (2497, GD 2498).
    Open: Sakupen Circles 7084 (the tick a dual wave goes back to one, GD turns the wave that stays: g 1 -> -1, vy 7.8 -> 3.9; ours stays); Sakupen Hell 8996-8999; Future demoness 1762.
