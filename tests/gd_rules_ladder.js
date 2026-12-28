@@ -935,6 +935,15 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // what a trigger locks to the player's x goes with him on the same tick, not one behind (Yatagarasu 28220417, 324; 37187779, 18061; GDLM_LOCKNOW)
   const p = run([o(901, 30, 300, { 51: "5", 28: "0", 29: "0", 10: "20", 30: "0", 58: "1" }), o(901, 330, 300, { 51: "5", 28: "-300", 29: "0", 10: "5", 30: "0" }), o(8, 300, 15, { 57: "5" })]).path;
   assert.strictEqual(p[p.length - 1].tick, 1260, "a spike that comes back at him from ahead"); }
+{ // a ball that comes up a slope to a block rising a little is lifted onto it, stands a tick, and leaves with the slope's launch (Digital Descent 37456092, 3565; GDLM_BALLRISE)
+  const g = { 57: "5" }, p = run([o(47, 100, 45), o(1339, 430, 15, g), o(1, 475, 15, g), o(901, 200, 300, { 51: "5", 28: "0", 29: "9", 10: "3", 30: "0" })]).path;
+  const i = p.findIndex((s, k) => k > 9 && p[k - 1].onSlope && s.y - p[k - 1].y > 3); assert(i > 0, "lifted"); near(p[i].vy, 0, 1e-6, "it stands"); near(p[i + 1].vy, 2.999, 0.002, "the launch"); assert(!p[i + 1].grounded); }
+{ // held level with the high end of a sinking slope, a ball sinks with the block beside it (the same level, 3437-3449; GDLM_TOPCARRY)
+  let n = 0; for (let X = 480; X < 560; X += 1) { const g = { 57: "5" }, objs = [o(47, 100, 45), o(12, 700, 45), o(901, 200, 300, { 51: "5", 28: "0", 29: "-60", 10: "2", 30: "0" })];
+    for (let x = 15; x < 400; x += 30) objs.push(o(1, x, -15)); objs.push(o(1339, X + 30, 45, g, { flipX: true }), o(1, X - 15, 45, g), o(1, X - 45, 45, g));
+    const p = run([o(35, 380, 2), ...objs]).path;
+    for (let k = 1; k < p.length - 1; k++) if (p[k].grounded && !p[k - 1].grounded && p[k].x < X && p[k].x > X - 14 && p[k].y > 40 ) { n++; for (let j = k; p[j].x < X + 8; j++) assert(p[j].grounded, "on the block still, X " + X); } }
+  assert(n > 0, "it lands there"); }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
   const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
   for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }
