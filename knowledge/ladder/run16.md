@@ -387,3 +387,20 @@ a cube sliding down a moving slope meets a red pad on the way. GD moves it down 
    Acid #3 124602136, 2414 (its fall came one tick early, 3.4 high at the end): solved, HEADSTAND. It now dies on GD's tick 2498 with no parting.
    The tilted portal one tick off, Fire #1 27732941 5774: solved, not the portal but the ball's roll in the air (ROLLAIR); no parting left in its GD clear. Lava #2 28794068 7435, 9759, 10009: solved (ROBOTTIP, WAVERUN, PORTALFEET); its GD clear is a clear
    in the simulation too now. Next there: 13039. 346 plays: same ending 275, never part 228, none worse; main levels 44 of 44.
+
+## 12. Eight Top 1s played once in GD (run16l, 2026-12-28): none cleared, all eight causes found
+
+Routes that clear in the simulation of rules f783afec (mended or from the 5 min search), one play each. With the new rules (PHYSICS.md's table) the simulation dies on GD's tick in all eight.
+
+| level | died in GD | cause |
+| --- | --- | --- |
+| Cataclysm 3979721 | 82.4 %, tick 16528 | thorn slope beside a rising wave (SPIKYSLOPE) |
+| Supreme Lab 126113673 | 81.2 %, 21382 | wave down the far side of a peak (WAVEPEAK); before it a gap lower than the UFO (FLYFLOOR) |
+| Sakupen Hell 23262780 | 77 %, 9173 | a tap the ball does not take while pushed up a slope (BALLUP) |
+| Stalemate Redux 37398911 | 58.7 %, 11458 | 1718 is a thorn slope (SPIKYSLOPE) |
+| Acheron 73667628 | 51.2 %, 8356 | a turned thorn against the wave's turned box (WAVEHAZ) |
+| Future demoness 9229228 | 45.9 %, 12158 | no throw off a ceiling slope onto a level block (UDSTAY) |
+| Bloodbath 10565740 | 38.3 %, 11131 | hazards met after the portals (HAZLAST); before it CUBESHIP |
+| Avernus 89496627 | 1.1 %, 254 | speed kept through the start's teleport (TPFLOOR) |
+
+Check: 346 recorded plays, none worse, two better (151331147.part15 dies 5 ticks off GD's now). Open: Supreme Lab 12008 (UFO, a turned gravity portal one tick off), Stalemate Redux 10942-10949 (a mini ship squeezed between two slopes).
