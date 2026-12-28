@@ -869,4 +869,12 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a UFO held at the top of a slope it rides with the button down keeps its climbing speed 2 (75603568, 4976-4977; GDLM_UFOTOP)
   const lv = [o(111, 40, 45), o(1338, 315, 15), o(1338, 345, 45), o(1, 345, 15)], p = GD.run(GD.makeWorld(lv.map(q => q), {}), [{ type: "press", tick: 200 }]).path;
   const i = p.findIndex(q => q.x > 300 && Math.abs(q.y - 75) < 1e-6); assert(i > 0, "it is held at the top"); near(p[i].vy, 2, 1e-6, "at its climbing speed"); }
+{ // a cube that walks off an edge starts to spin on the second tick in the air (every play; GDLM_EDGESPIN)
+  const objs = [o(747, 40, 45, { 54: "60" })]; for (let x = 75; x < 330; x += 30) objs.push(o(1, x, 75)); const p = run(objs).path;
+  const i = p.findIndex((q, k) => k > 60 && !q.grounded && p[k - 1].grounded && q.y > 80); assert(i > 0, "it walks off"); near(p[i].rot, p[i - 1].rot, 0.01, "no spin yet"); assert(Math.abs(p[i + 1].rot - p[i].rot) > 1, "then it spins"); }
+{ // which way a landing cube turns square: its turn cut to whole degrees, a tie toward 0 (27732941, 1944: 45.6 goes back; -135.9 goes on; GDLM_LANDINT)
+  let back = 0, on = 0; for (let y = 60; y < 420; y += 1.5) { const objs = [o(747, 40, 45, { 54: String(y) }), o(1, 105, y - 30), o(1, 135, y - 30)].map(q => q);
+    const p = run(objs).path, i = p.findIndex((q, k) => k > 120 && q.grounded && !p[k - 1].grounded && q.y < 16); if (i < 0) continue; const r = p[i - 1].rot, m = ((r % 90) + 90) % 90, d = p[i + 1].rot - p[i].rot;
+    if (r > 0 && m > 45.0002 && m < 45.95) { assert(d < 0, `turn ${r} goes back`); back++; } if (m > 46.1 && m < 80) { assert(d > 0, `turn ${r} goes on`); on++; } }
+  assert(back && on, `both kinds met (${back}, ${on})`); }
 console.log("ok");

@@ -311,6 +311,17 @@ a cube sliding down a moving slope meets a red pad on the way. GD moves it down 
    Open, the next one (tick 5008): the UFO slides down under a 2:1 ceiling slope, passes its low end, and the same moment its box (not yet its foot point) touches a flatter 1:2 ceiling
    slope that starts 10 units on. GD puts it on that second slope's line carried on past its end (555 + 10.6 / 2 - 15 = 545.32, GD 545.319; vy -3.29, gravity only); the simulation
    throws it off the first one's end at vy -7.89 (`slopeBottom` gives null before the slope's start). stepOne has 4 bytes left under its limit: something has to move out first.
+   Last four: Treasure #5 29.7 %, Portal #4 23.8 %, Inferno #5 21.1 %, Portal #5 19.7 %, all at the cap.
+   GD plays (route `run16d`): Acid #3 died 8.3 % (tick 2498), Fire #1 12.9 % (2869), Lava #2 50.6 % (7872), Lava #4 56.6 % (12875); Top 1: demon world 7.9 % (1821) and
+   **demons time machine CLEARED in GD, no parting** (the portal it passes by was a decoy).
+   **Found from Fire #1: which way a landing cube turns square.** GD cuts the turn to whole degrees first, a tie goes toward 0, and then brings the turn within 360 by 720 (5,623 landings);
+   and a cube that walks off an edge spins from its second tick in the air. Rules `GDLM_LANDINT`, `GDLM_EDGESPIN`. A cube, ship or robot meets a turned portal with its own turned box
+   (`node tools/portalfit.js --turned`: the sizes of all five speed portals are right to the unit), so 10 degrees off meant a speed portal one tick late: Fire #1 now dies in the simulation on
+   GD's tick 2869. 285 plays: same ending 206 -> 207, 4 better (151575889 now agrees to its end), 1 worse (108855943: its turn was wrong from tick 696 before, on a slope the
+   simulation does not see as one); main levels 44 of 44.
+   Open, by tick: Lava #2 28794068 6707 (a robot still tilted 7 degrees from a slope 6,155 ticks earlier meets a turned 2x portal a tick later; the simulation has robots upright);
+   Acid #3 124602136 2385 (the button held since 2320 does not jump on landing in GD: a used-up press, by what?); demon world 72540 1016 (jump snap 1155 -> 1305: GD moves +1.0, so it pulls
+   to 1320.03 or beyond, the simulation's stored offset gives 1318.43); Lava #4 4243988: partings from 8483 on, not looked at; Fire #1 27732941 2859 (ship, 6.24); 108855943 696.
 5. **The Top 1 race.** a) The 17 saved clears on today's rules: 6 hold (demon park, To the Grave, Extreme Park, FINAL DESTINATION, Heaven And Hell, Cataclysm), 2 reach the end but
    pass a portal by (demon world 4725, demons time machine 7395: taken for decoys on 12-03), 9 die on the way (Stereo Demoness 64 %, Bicycle 59 %, The Hell World 41 %, Sakupen Hell
    30 %, The Hell zone 27 %, Sakupen Circles 17 %, ICE Carbon Diablo X 12 %, Sonic Wave 10 %, Future demoness 8 %): the rules found since then moved them, and in GD three of those
