@@ -2724,6 +2724,7 @@ behaviour) in lib/physics.js:
 | two pads on one tick under a cube on the level's own floor: it stays at the floor's height as they throw it | 75206202 1 | `GDLM_FLOORPAD=0` |
 | a wave that turns into a cube with its new box in a falling slope is on the slope's line the same tick | 73667628 14271 | `GDLM_WAVESLOPELAND=0` |
 | a ball a blue pad turns off its ceiling has no late tap left | 10565740 26568 | `GDLM_BLUEOG=0` |
+| an object a move trigger locks to the player's x goes with him on the same tick, not one behind | 28220417 324, 37187779 18061 | `GDLM_LOCKNOW=0` |
 | BALLUP's push ends the ball's last-moment tap: a press while it is pushed up does not flip it | Sakupen Hell 23262780, 9045, ONE sample | `GDLM_BALLUP=0` |
 | WAVEUNDER's death does not come from a slope that carries another one on in one line | Lava #2 28794068, 9759, ONE sample | `GDLM_WAVERUN=0` |
 | a wave a portal turns into a UFO with its new feet in a block (a one-way one too) stands on it at once | Lava #2 28794068, 10009, ONE sample | `GDLM_PORTALFEET=0` |

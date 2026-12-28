@@ -476,5 +476,6 @@ Check of the eight rules of sections 15 and 16: 374 recorded plays, same ending 
 | Stalemate Redux 37398911 | **CLEARED** | - |
 | Bloodbath 10565740 | 99.5 %, 26751 | a ball tapped two ticks after a blue pad turned it: no flip in GD (BLUEOG) |
 
+Yatagarasu 28220417 (run16n) now dies on GD's tick, 324: what is locked to the player's x goes with him on the same tick (LOCKNOW; also 37187779, 18061). 390 plays: none worse; main levels 44 of 44.
 Open: Artificial Ascent 7741 (a flipped mini cube at the end of a falling ceiling that a level block carries on from is thrown; Future demoness 12126, the same shape at 45 degrees, is not);
 Sonic Wave 3903 (a speed portal met while riding a slope: off it for one tick, with the launch); GRIEF 582; Tartarus 5440.

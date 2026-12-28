@@ -932,6 +932,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // each object of a group that follows the player's y goes by its own height: a speed portal drawn 900 over the lead one comes to him as well (Abyss of Darkness 49896559, 5602; GDLM_PFEACH)
   const p = run([o(1814, 0, 300, { 51: "80", 10: "-1", 90: "1" }), o(1, 1500, 75, { 57: "80" }), o(200, 600, 945, { 57: "80" })]).path;
   assert(p.some((s, k) => k && s.x < 700 && s.x - p[k - 1].x < 1.1), "the portal reaches him"); }
+{ // what a trigger locks to the player's x goes with him on the same tick, not one behind (Yatagarasu 28220417, 324; 37187779, 18061; GDLM_LOCKNOW)
+  const p = run([o(901, 30, 300, { 51: "5", 28: "0", 29: "0", 10: "20", 30: "0", 58: "1" }), o(901, 330, 300, { 51: "5", 28: "-300", 29: "0", 10: "5", 30: "0" }), o(8, 300, 15, { 57: "5" })]).path;
+  assert.strictEqual(p[p.length - 1].tick, 1260, "a spike that comes back at him from ahead"); }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
   const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
   for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }
