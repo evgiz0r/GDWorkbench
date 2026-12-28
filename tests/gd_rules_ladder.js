@@ -944,6 +944,17 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     const p = run([o(35, 380, 2), ...objs]).path;
     for (let k = 1; k < p.length - 1; k++) if (p[k].grounded && !p[k - 1].grounded && p[k].x < X && p[k].x > X - 14 && p[k].y > 40 ) { n++; for (let j = k; p[j].x < X + 8; j++) assert(p[j].grounded, "on the block still, X " + X); } }
   assert(n > 0, "it lands there"); }
+{ // a ship's press on a multi-activate toggle orb and a blue orb on one spot works both: the toggle orb takes it once, the blue orb turns the ship on the same tick (Avernus 89496627, 418; GDLM_TOGGLEONCE, GDLM_SHIPTOGGLE)
+  const big = { 32: "4" }, p = run([o(13, 150, 45), o(1594, 400, 60, { ...big, 51: "9", 99: "1" }), o(84, 400, 60, big)], tap(280)).path, i = p.findIndex(s => s.grav === -1);
+  assert.strictEqual(i > 0 && p[i].tick, 281, "turned on the press's own tick"); }
+{ // a force block pushes a UFO 0.6 of what it pushes a cube: 0.013 a tick where the cube's is 0.022 (Amethyst 119550490, 2551-2580; GDLM_FORCEUFO)
+  const push = first => { const at = f => run([...first, o(2069, 700, 180, { 128: "12", 129: "12", 149: f }, { rot: -180 })], tap(300)).path, a = at("0.1"), b = at("0"), i = a.findIndex((s, k) => k > 305 && s.vy !== b[k].vy);
+    assert(i > 0, "pushed"); return Math.abs((a[i + 4].vy - b[i + 4].vy) - (a[i + 3].vy - b[i + 3].vy)); };
+  near(push([o(111, 100, 45)]), 0.6 * push([]), 0.0015, "a UFO's push"); }
+{ // when player 2 meets the solo portal, player 1 goes on from its place with its own turn (Bloodlust 42584142, 11381; GDLM_SOLOTURN)
+  let n = 0; for (let T = 300; T < 356; T += 8) { const p = run([o(286, 100, 45), o(287, 500, 255)], tap(T)).path, i = p.findIndex((s, k) => k && !s.p2 && p[k - 1].p2); if (i < 0) continue;
+    const a = p[i - 1], d = x => Math.abs(((p[i].rot - x) % 360 + 540) % 360 - 180); if (Math.abs(p[i].y - a.p2.y) > 5 || Math.abs(p[i].y - a.y) < 20) continue; n++; assert(d(a.rot) < 4, `its own turn: ${a.rot} -> ${p[i].rot}, player 2 at ${a.p2.rot}`); }
+  assert(n > 0, "player 2 meets it"); }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
   const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
   for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }

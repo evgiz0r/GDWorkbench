@@ -2732,13 +2732,13 @@ behaviour) in lib/physics.js:
 | the upside-down mini cube that stays on the level block after a ceiling slope is thrown all the same when its middle is past the slope's end on the tick it leaves the line | Artificial Ascent 27122654, 7741 (0.68 past, -6.006); Future demoness, 1.39 before the end, stays | `GDLM_UDPASTEND=0` |
 | an upside-down cube falling up fast past the end of a block, beside a ceiling slope that climbs away from there, is not caught by the block's last bit | Tartarus 59075347, 5440 (0.94 over the block; the slope's spikes kill him the next tick). ONE sighting | `GDLM_SLOPEAWAY=0` |
 | a ship's press on a toggle orb and another orb on one spot works both, as a UFO's and a robot's (kA40 off) | Avernus 89496627, 418: a blue orb. ONE sighting | `GDLM_SHIPTOGGLE=0` |
-| a multi-activate toggle orb takes one press once, the other orb on the spot gets it next | Avernus 89496627, 418 (no cut-down test: the play itself) | `GDLM_TOGGLEONCE=0` |
+| a multi-activate toggle orb takes one press once, the other orb on the spot gets it next | Avernus 89496627, 418 | `GDLM_TOGGLEONCE=0` |
 | a speed portal sets an air ball's turn back to its ground roll at the new speed, from the tick after | some 90 passes in the recorded plays; Amethyst 119550490, 1886 (its turn decides when a tilted portal takes it) | `GDLM_ROLLSPEED=0` |
 | a size portal gives a ball still turning by its ground roll the new size's roll at once; one turned by an orb or a flip mostly keeps its turn | some 40 passes; three where the orb-turned ball changed too are open (3979721 9913, 28255647 9237, 25969464 5525); Amethyst, 1960 | `GDLM_ROLLSIZE=0` |
-| a force block pushes a UFO 0.6 of the cube's push | Amethyst, 2551-2580 (no cut-down test). ONE sighting | `GDLM_FORCEUFO=0` |
+| a force block pushes a UFO 0.6 of the cube's push | Amethyst, 2551-2580. ONE sighting | `GDLM_FORCEUFO=0` |
 | an upside-down robot meets a ceiling slope by the cube's rules | Zodiac 52374843, 4049, mini. ONE sighting | `GDLM_ROBOTUD=0` |
 | an upside-down ship made mini on a ceiling slope is thrown off by the ticks it rode, without one more | Sonic Wave 26681070, 3341: -6.330 after 22 ticks; Fexty 25449475's second player, 4285 | `GDLM_SHRINKTIME=0` |
-| when player 2 meets the solo portal, player 1 goes on from there with its own turn (same mode) | Bloodlust 42584142, 11381 (no cut-down test). ONE sighting | `GDLM_SOLOTURN=0` |
+| when player 2 meets the solo portal, player 1 goes on from there with its own turn (same mode) | Bloodlust 42584142, 11381. ONE sighting | `GDLM_SOLOTURN=0` |
 | BALLUP's push ends the ball's last-moment tap: a press while it is pushed up does not flip it | Sakupen Hell 23262780, 9045, ONE sample | `GDLM_BALLUP=0` |
 | WAVEUNDER's death does not come from a slope that carries another one on in one line | Lava #2 28794068, 9759, ONE sample | `GDLM_WAVERUN=0` |
 | a wave a portal turns into a UFO with its new feet in a block (a one-way one too) stands on it at once | Lava #2 28794068, 10009, ONE sample | `GDLM_PORTALFEET=0` |
