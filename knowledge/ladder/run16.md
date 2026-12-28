@@ -339,5 +339,11 @@ a cube sliding down a moving slope meets a red pad on the way. GD moves it down 
    291 plays: never part 173 -> 178; main levels 44 of 44. One worse: 137706235 (mini ship at a scaled slope's top, 8493); 57871639 ends otherwise, past a parting it had before.
    Open, by tick: Digital Descent 3565 (a ball on a moving 1:2 slope is set on the rising block ahead of it, 5.5 deep, with the block's speed 0.47, and thrown at 2.999 the tick after; ours rides
    on), 2389 and 2883 (0.5 for one or two ticks); Plasma Pulse 1052 (stands one tick longer under the line at the slope's end), 1169 / 1260 (mini, a tick early), 3639; Future demoness 1762 (a turned blue pad
-   taken a tick early); Inferno #3 4990 (UFO under a block at a slope's point: 613.5, GD goes on to 618.25) and 10072 (a mini ball pushed into a block by a moving 2:1 slope dies in GD);
+   taken a tick early); Inferno #3 4990 (UFO under a block at a slope's point: 613.5, GD goes on to 618.25);
    18025697 6789 and 19862531 6757 as above.
+7. **Second and third GD plays of the mended routes (`run16f`, `run16g`, 2026-12-28).** All of these cleared in the simulation first. CLEARED in GD: Lava #4 4243988 (`run16f`). Died, `run16f` -> `run16g`: Erebus
+   56.6 -> 59.5 %, Future demoness 14.4 -> 43 %, Sakupen Hell 48.1 -> 78.2 %, Inferno #3 64.3 -> 67.9 %.
+   Rules from them: MINIUFO, WAVEOUT, ENDPEAK, CRUSH, then PADPRESS, BALLDOWN2, ENDBLOCK. With them the simulation dies on GD's tick in the `run16g` plays of Erebus, Inferno #3 and Future demoness.
+   316 plays: same ending 237, never part 193; none worse; main levels 44 of 44.
+   Open: Sakupen Hell 23262780 9402 (mini UFO, no parting: GD kills it 1.3 units short of the ceiling slopes 364 at 15930, 270; cause not known) and 8993 (its flap off a 2:1 floor slope at 0.5x after a
+   35-tick ride: GD 9.368, ours 8.765; one sample); Inferno #3 4990 as above.
