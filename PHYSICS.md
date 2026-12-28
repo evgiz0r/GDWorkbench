@@ -2708,6 +2708,9 @@ behaviour) in lib/physics.js:
 | a button held out of a ship or wave takes an orb after the first move in the new mode, not before it | Acheron 73667628, 9569, ONE sample | `GDLM_FLEWORB=0` |
 | the late jump of an upside-down cube off its ledge ends when a portal turns it upright | Bicycle 120432, 12548, ONE sample | `GDLM_OGPORTAL=0` |
 | a ship riding up a floor slope is not lifted onto a thin upright line that ends under the slope's surface | Stalemate Redux 37398911, 12301, ONE sample | `GDLM_SLOPEPOST=0` |
+| a black orb taken by a standing cube counts as a landing: the held button's jump on the next tick has its full speed | Zodiac 52374843, 562, ONE sample | `GDLM_BLACKLAND=0` |
+| a ship held up against a ceiling slope that climbs away goes up along it, and past its high end while the middle of its tilted top is under it | Yatagarasu 28220417, 120-144, ONE sample | `GDLM_SHIPSTICK=0` |
+| a gravity portal met before the teleport portal in GD's walk flips him on the teleport's tick | Amethyst 119550490, 824, ONE sample | `GDLM_TPGRAV=0` |
 | BALLUP's push ends the ball's last-moment tap: a press while it is pushed up does not flip it | Sakupen Hell 23262780, 9045, ONE sample | `GDLM_BALLUP=0` |
 | WAVEUNDER's death does not come from a slope that carries another one on in one line | Lava #2 28794068, 9759, ONE sample | `GDLM_WAVERUN=0` |
 | a wave a portal turns into a UFO with its new feet in a block (a one-way one too) stands on it at once | Lava #2 28794068, 10009, ONE sample | `GDLM_PORTALFEET=0` |

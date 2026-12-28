@@ -419,3 +419,17 @@ Check: 346 recorded plays, none worse, two better (151331147.part15 dies 5 ticks
 With the five rules the simulation dies on GD's tick in all five. Supreme Lab and The Hell zone leave a portal out in the simulation's count; GD clears them, so those were decoys.
 Search: `tools/beamroute.js` clicks orbs stacked on one spot two to four times in a row, and `--miny Y` ends a run that falls onto a floor under the course: Silent Club from 49 % to the end.
 Supreme Lab 12008 (section 12) is solved by UFOLEAN. Open: Stalemate Redux 10942-10949 (a mini ship squeezed between two slopes, back in step at 10950).
+
+## 14. Five stuck Top 1s played once in GD (run16n, 2026-12-28)
+
+Their best routes from the search, to see whether the wall is ours. In four of five GD parts from the simulation in the first 4 %, so the wall further on said nothing.
+
+| level | GD died | the simulation went to | cause |
+| --- | --- | --- | --- |
+| Amethyst 119550490 | tick 1161, 4 % | 17.2 % | gravity portal on a teleport's tick (TPGRAV) |
+| Zodiac 52374843 | 608, 0.9 % | 25 % | a jump off a black orb (BLACKLAND) |
+| Yatagarasu 28220417 | 324, 0.7 % | 6.2 % | a ship held on a climbing ceiling (SHIPSTICK); open: a saw locked to the player's x, GD hits it at 324, the simulation 5 ticks later (its place one tick behind) |
+| Slaughterhouse 27690100 | 3419, 12.8 % | the same tick | none: the wall is real or not met yet |
+| Society 127323087 | 2, 0 % | 61 | open: GD names no object at the death; the level's start works with items and toggles |
+
+Check of sections 13 and 14's eight rules: 369 recorded plays (346 before), same ending 299, never part 251, none worse, eight better; main levels 44 of 44.
