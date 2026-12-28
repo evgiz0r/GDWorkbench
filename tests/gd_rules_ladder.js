@@ -1124,6 +1124,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const over = d => { const p = run(objs, tap(on + d)).path, j = p.findIndex((s, i) => i >= on + d - 1 && s.act === "flap"); return j > 0 ? p.slice(j, j + 9) : null; };
   let seen = 0; for (let d = 14; d < 30; d++) { const q = over(d); if (!q) continue; const e = q.findIndex((s, i) => i > 0 && !s.onSlope && q[i - 1].onSlope); if (e < 1 || !(q[e - 1].vy > 2)) continue; seen++; near(q[e].vy, q[e - 1].vy - 0.129, 0.02, "on at its own speed, tap " + d); }
   assert(seen > 0, "the flap takes it over the top"); }
+{ // a flying portal with "disable grid snap" (key 370) centres its band on itself, any other takes the floor down to the grid (Vertical Collab 2 152895958, 18684; GDLM_NOGRIDSNAP)
+  const band = props => { const s = run([o(747, 40, 45, { 54: "170" }), o(13, 110, 195, props)]).path.find(q => q.mode === "ship"); return [s.floorY, s.ceilY]; };
+  near(band({})[0], 30, 1e-6, "down to the grid"); near(band({ 370: "1" })[0], 45, 1e-6, "centred: the floor"); near(band({ 370: "1" })[1], 345, 1e-6, "centred: the roof"); }
 { // a teleport orb's target: the pad standing there throws the player on the next tick, not one later (oSiriS 147921736, 1449; GDLM_TPORBNOW)
   const p = run([o(3027, 300, 45, { 51: "7" }), o(1, 900, 255, { 57: "7" }), o(35, 900, 245)].map(q => q.id === 1 ? { ...q, id: 1329 } : q), tap(215)).path, i = p.findIndex((s, k) => k && s.y - p[k - 1].y > 100);
   assert(i > 0, "it teleports"); assert(p[i].vy > 14, "the pad throws it on that same tick: " + p[i].vy); }
