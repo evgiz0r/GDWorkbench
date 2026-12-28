@@ -478,5 +478,6 @@ Check of the eight rules of sections 15 and 16: 374 recorded plays, same ending 
 
 Yatagarasu 28220417 (run16n) now dies on GD's tick, 324: what is locked to the player's x goes with him on the same tick (LOCKNOW; also 37187779, 18061). 390 plays: none worse; main levels 44 of 44.
 Digital Descent 37456092 (run16e): BALLNEAR, TOPCARRY and BALLRISE; it now dies on GD's tick, 3729. Open there: 2883 (0.51 lower on one tick in the air, nothing near), 3612. 390 plays: none worse; main levels 44 of 44.
-Open: Artificial Ascent 7741 (a flipped mini cube at the end of a falling ceiling that a level block carries on from is thrown; Future demoness 12126, the same shape at 45 degrees, is not);
+GRIEF 149992717 (run16p) dies on GD's tick 582 (PEAKCUT). Artificial Ascent 27122654, 7741: UDPASTEND, no parting now up to its death. Its death is open: 12198, two ticks after a teleport from y 152 to 1089, by a saw (398) at rest at x 19369, y 273, which lies between the two; 16 other teleports of the plays cross spikes or a saw and live.
+Open: Future demoness 12126, the same shape at 45 degrees, is not);
 Sonic Wave 3903 (a speed portal met while riding a slope: off it for one tick, with the launch); GRIEF 582; Tartarus 5440.

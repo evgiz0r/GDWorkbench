@@ -2728,6 +2728,8 @@ behaviour) in lib/physics.js:
 | a ball too that falls faster than a falling slope is on its line as soon as its step ends less than a unit over it | 37456092, 2389 (0.99 over) | `GDLM_BALLNEAR=0` |
 | held level with a moving slope's high end, a player stands on the block that moves with it under him, and sinks with that | 37456092, 3437-3449 | `GDLM_TOPCARRY=0` |
 | a ball coming up a slope to a block a trigger raises is lifted onto it from up to 10 under its top, stands a tick, then leaves with the slope's launch | 37456092, 3565-3566 (5.5 under, vy 2.999) | `GDLM_BALLRISE=0` |
+| the wave past a 45-degree peak dies up to 8.07 over the falling line: 8.061 dies, 8.084 lives | GRIEF 149992717, 582 and 581 | `GDLM_PEAKCUT=8` = the old guess |
+| the upside-down mini cube that stays on the level block after a ceiling slope is thrown all the same when its middle is past the slope's end on the tick it leaves the line | Artificial Ascent 27122654, 7741 (0.68 past, -6.006); Future demoness, 1.39 before the end, stays | `GDLM_UDPASTEND=0` |
 | BALLUP's push ends the ball's last-moment tap: a press while it is pushed up does not flip it | Sakupen Hell 23262780, 9045, ONE sample | `GDLM_BALLUP=0` |
 | WAVEUNDER's death does not come from a slope that carries another one on in one line | Lava #2 28794068, 9759, ONE sample | `GDLM_WAVERUN=0` |
 | a wave a portal turns into a UFO with its new feet in a block (a one-way one too) stands on it at once | Lava #2 28794068, 10009, ONE sample | `GDLM_PORTALFEET=0` |
