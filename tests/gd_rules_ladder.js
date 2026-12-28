@@ -895,4 +895,15 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a robot landing on a block's pad is thrown from where it fell to, not from the block's top (28794068, 6748; GDLM_ROBOTPAD)
   let n = 0; for (let y = 200; y < 215; y += 0.5) { const lv = [o(745, 40, 45), o(747, 60, 45, { 54: String(y - 45) })]; for (let x = 15; x < 400; x += 30) lv.push(o(1, x + 60, 45), o(35, x + 60, 60));
     const p = run(lv, []).path, i = p.findIndex((q, k) => k > 20 && /pad/.test(q.act || "")); if (i > 0 && p[i].y < 74.9) n++; } assert(n > 0, `thrown from under the top (${n})`); }
+{ // a portal is met from where the step took the cube, before a block that moves up lifts it into the portal (37456092, 1271; GDLM_PORTALLIFT)
+  const lv = [o(747, 40, 15, { 54: "60" }), o(901, 300, 400, { 51: "5", 28: "0", 29: "4", 10: "0" }), o(200, 308, 84)]; for (let x = 105; x < 900; x += 30) lv.push(o(1, x, 15, { 57: "5" }));
+  const p = run(lv).path, i = p.findIndex((q, k) => k > 100 && q.y - p[k - 1].y > 1), j = p.findIndex((q, k) => k > 100 && q.sp !== p[k - 1].sp); assert(i > 0, "it is lifted"); assert.strictEqual(j, i + 1, "the speed a tick after the lift"); }
+{ // a ball tapping off a slope that climbs faster than its tap is carried along the slope and keeps the tap's speed (75603568, 10066-10071; GDLM_TAPSTAY)
+  const lv = [o(47, 40, 45), o(203, 60, 45), o(101, 50, 45)]; for (let i = 0; i < 8; i++) lv.push(o(1339, 415 + 30 * i, 30 + 60 * i, {}, { rot: 90, flipY: true }));
+  const t = run(lv).path.findIndex(q => q.x > 470), p = run(lv, tap(t)).path, i = p.findIndex(q => q.act === "tap"); assert(i > 0, "it taps");
+  for (let k = i; k < i + 5; k++) { near(p[k].y - p[k - 1].y, 3.9, 0.01, "up the line"); if (k > i) near(p[k].vy - p[k - 1].vy, 0.129, 0.002, "at its own speed"); } }
+{ // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
+  const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
+  for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }
+  assert(all.length >= 17, "all spots there: " + all.length); }
 console.log("ok");

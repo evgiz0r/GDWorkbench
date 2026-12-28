@@ -331,3 +331,13 @@ a cube sliding down a moving slope meets a red pad on the way. GD moves it down 
    pass a portal by (demon world 4725, demons time machine 7395: taken for decoys on 12-03), 9 die on the way (Stereo Demoness 64 %, Bicycle 59 %, The Hell World 41 %, Sakupen Hell
    30 %, The Hell zone 27 %, Sakupen Circles 17 %, ICE Carbon Diablo X 12 %, Sonic Wave 10 %, Future demoness 8 %): the rules found since then moved them, and in GD three of those
    nine (The Hell World, Sakupen Hell, Future demoness) died within two ticks of where today's simulation has them die. Table: top1.md (`node tools/top1table.js`).
+6. **16 GD plays of 2026-12-28 (route `run16e`), and why the twelve died.** CLEARED in GD: Fire #1 27732941, Lava #2 28794068, and of the Top 1s The Hell World 149027 and Stereo Demoness
+   260693 (it passes a portal by: a trap). Died: Bicycle 65.2 %, Erebus 47.8 %, Inferno #3 64.3 %, Future demoness 9.6 %, Sakupen Hell 20.9 %, Lava #4 76.3 %; and the stuck routes Bloodbath
+   6.6 %, Digital Descent 8.7 %, Silent Club 25.1 %, Sakupen Circles 39.6 %, Tidal Wave 1.6 %, Plasma Pulse 12.7 %.
+   18 rules came out of them (PHYSICS.md's table, CAPIN to CUBEWAIT; a small test each in tests/gd_rules_spots.json). The simulation now dies on GD's tick with no parting on Bicycle, Erebus, Sakupen
+   Hell, Tidal Wave, Bloodbath and Lava #4, on GD's tick on Plasma Pulse, one tick off on Future demoness. Silent Club and Sakupen Circles never parted: their stops are the search's.
+   291 plays: never part 173 -> 178; main levels 44 of 44. One worse: 137706235 (mini ship at a scaled slope's top, 8493); 57871639 ends otherwise, past a parting it had before.
+   Open, by tick: Digital Descent 3565 (a ball on a moving 1:2 slope is set on the rising block ahead of it, 5.5 deep, with the block's speed 0.47, and thrown at 2.999 the tick after; ours rides
+   on), 2389 and 2883 (0.5 for one or two ticks); Plasma Pulse 1052 (stands one tick longer under the line at the slope's end), 1169 / 1260 (mini, a tick early), 3639; Future demoness 1762 (a turned blue pad
+   taken a tick early); Inferno #3 4990 (UFO under a block at a slope's point: 613.5, GD goes on to 618.25) and 10072 (a mini ball pushed into a block by a moving 2:1 slope dies in GD);
+   18025697 6789 and 19862531 6757 as above.
