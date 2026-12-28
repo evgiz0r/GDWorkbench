@@ -1055,6 +1055,13 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a cube walking into the tall side of a falling slope, 15 under its top, dies as its small box meets it (Vertical Collab 2 152895958, 9905; GDLM_SLOPESIDE)
   const objs = [o(1744, 600, 0, {}, { flipX: true })], b = GD.makeWorld(objs, {}).items.find(q => q.kind === "slope"); assert(b.up < 0 && Math.abs(b.y1 - 15) < 1e-6, "falls, top at 15");
   const r = run(objs), s = r.path[r.path.length - 1]; assert(s.dead && s.why === "slope", "dies there: " + s.why); near(s.x, b.x0 - 4.5, 1.5, "at its side"); }
+{ // a rising ship is put on the line of a hanging slope that falls ahead of it as its box reaches the slope, before its own point does (Chaos #3 26897899, 3324; GDLM_SHIPFOREUP)
+  const go = L => run([o(13, 60, 45), ...L], [{ tick: 100, type: "press" }, { tick: 190, type: "release" }]).path, s = go([])[205], x0 = s.x + 14.5, y1 = s.y + 15 * Math.hypot(1, 0.5) - 0.3 - (x0 - s.x) * 0.5;
+  assert(s.mode === "ship" && s.vy > 5, "rising"); const p = go([o(666, x0 + 30, y1 - 15, {}, { rot: 180, flipX: true })])[205];
+  near(p.y, s.y - 0.3, 0.01, "on the line drawn on before the slope"); near(p.vy, -2, 1e-6, "let go: down at 2"); }
+{ // a move trigger takes a speed portal up and down, not sideways; the mode portal goes with the group (BIRTHDAY 152554545, 6205; GDLM_SPEEDX)
+  const at = (id, dx, dy) => { const p = run([o(901, 30, 300, { 51: "5", 28: String(dx), 29: String(dy), 10: "0.1", 30: "0" }), o(id, 400, 45, { 57: "5" })]).path; const i = p.findIndex((s, k) => k && (id === 13 ? s.mode === "ship" : s.x - p[k - 1].x > 1.4)); return i < 0 ? null : p[i].x; };
+  near(at(202, 40, 0), at(202, 0, 0), 1e-6, "taken where it was"); assert(at(13, 40, 0) > at(13, 0, 0) + 30, "the mode portal has gone 40 on"); assert.strictEqual(at(202, 0, 120), null, "up it goes, out of reach"); }
 { // a teleport orb's target: the pad standing there throws the player on the next tick, not one later (oSiriS 147921736, 1449; GDLM_TPORBNOW)
   const p = run([o(3027, 300, 45, { 51: "7" }), o(1, 900, 255, { 57: "7" }), o(35, 900, 245)].map(q => q.id === 1 ? { ...q, id: 1329 } : q), tap(215)).path, i = p.findIndex((s, k) => k && s.y - p[k - 1].y > 100);
   assert(i > 0, "it teleports"); assert(p[i].vy > 14, "the pad throws it on that same tick: " + p[i].vy); }
