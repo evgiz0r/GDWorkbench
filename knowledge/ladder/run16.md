@@ -359,3 +359,15 @@ a cube sliding down a moving slope meets a red pad on the way. GD moves it down 
    26 % (4627), ICE Carbon 3.2 % (673). 11 causes, one rule each (PHYSICS.md's table, WAVESIDE to LINELOW). The simulation now dies on GD's tick with no parting in five of the six.
    334 plays: same ending 254 -> 261, never part 206 -> 216, none worse; main levels 44 of 44.
    Erebus 14666: the slopes 363, 364, 366, 367 are thorns, touching their face kills (SPIKYSLOPE); all six now die in the simulation on GD's tick.
+
+10. **Six more GD plays (run16j, 2026-12-28), none cleared, all causes found the same night.** Every one now dies in the simulation on GD's tick with no parting on the way (Fexty one tick early).
+
+| level | GD died | cause | rule |
+|---|---|---|---|
+| Erebus | 86.6 %, 14638 | thorn slopes reach further than one sample had shown | SPIKYSLOPE, measured again |
+| Sakupen Hell | 63.3 %, 7606 | the same, met on the tick a twin slope set the ship on top | SPIKYSLOPE |
+| Acheron | 35.5 %, 6033 | 5891 a blue pad met edge to edge; 5953 a UFO thrown over its speed limit | PADMEET, UFOOVER |
+| Fexty | 73.7 %, 10310 | 7364 a throw 0.05 off, so a portal turned 45 was met a tick early; 8591 player 2 and a used gravity portal; 10268 no jump while still rising into a slope | UDTHROW, P2FRESH, RISEON |
+| Future demoness | 45.7 %, 12098 | a slope's thin end against the head | TIPHEAD |
+
+   A tilted portal met one tick off (also Fire #1, Lava #2) can be a height a few hundredths off much earlier, not the portal's size: look for the first drift over 0.02 (Fexty 7364) before touching the portal.
