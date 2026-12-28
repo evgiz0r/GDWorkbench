@@ -461,9 +461,20 @@ No clears expected: each route is the search's best so far, played to see whethe
 | Sonic Wave 26681070 | 12.8 %, 4329 | 19358 | EDGETHROW, FIRSTSIZE; open: a mini ship at 3903, a speed portal on a slope's last ticks |
 | The Golden 60978746 | 2.8 %, 758 | the same tick now | the rules of sections 13 to 15 |
 | Crimson Planet 45866767 | 1.9 %, 455 | 6678 | a flipped cube beside a floor slope is set under its flat underside (UNDERSIDE); now the same tick |
-| Firework 75206202 | 1.1 %, 414 | 8289 | open: killed by a spike on a turning, moving group; GD has it 18 nearer at 413 |
+| Firework 75206202 | 1.1 %, 414 | 8289 | two yellow pads under the start on one tick (FLOORPAD); now the same tick |
 | GRIEF 149992717 | 1.1 %, 582 | 585 | open: a wave and a slope on a moving group, 3 ticks late |
 | Avernus 89496627, Thinking Space II 119544028 | 1.1 %, 0.9 % | the same tick now | the rules of sections 13 to 15 |
 | Bloodlust 42584142 | 0.5 %, 240 | 12485 | a mini ship keeps its own speed off a slope's top (TOPKEEP); now the same tick |
 
 Check of the eight rules of sections 15 and 16: 374 recorded plays, same ending 304, never part 257, none worse; main levels 44 of 44.
+
+## 17. The three mended again (run16q, 2026-12-28): two more cleared, 21 of 44
+
+| level | GD | cause, and the rule |
+| --- | --- | --- |
+| Acheron 73667628 | **CLEARED** | a small parting at 14271: a wave turned cube on a falling slope (WAVESLOPELAND) |
+| Stalemate Redux 37398911 | **CLEARED** | - |
+| Bloodbath 10565740 | 99.5 %, 26751 | a ball tapped two ticks after a blue pad turned it: no flip in GD (BLUEOG) |
+
+Open: Artificial Ascent 7741 (a flipped mini cube at the end of a falling ceiling that a level block carries on from is thrown; Future demoness 12126, the same shape at 45 degrees, is not);
+Sonic Wave 3903 (a speed portal met while riding a slope: off it for one tick, with the launch); GRIEF 582; Tartarus 5440.

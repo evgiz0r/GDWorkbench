@@ -2721,6 +2721,9 @@ behaviour) in lib/physics.js:
 | the first size portal of a level counts as a size change too: a ship made mini on a slope is thrown off it | 26681070 3341 | `GDLM_FIRSTSIZE=0` |
 | a mini ship that leaves a slope's top faster than the launch keeps its own speed | 42584142 43 | `GDLM_TOPKEEP=0` |
 | a flipped cube beside a floor slope is set under its flat underside with its head up to 10 over it, as at a block | 45866767 445 | `GDLM_UNDERSIDE=0` |
+| two pads on one tick under a cube on the level's own floor: it stays at the floor's height as they throw it | 75206202 1 | `GDLM_FLOORPAD=0` |
+| a wave that turns into a cube with its new box in a falling slope is on the slope's line the same tick | 73667628 14271 | `GDLM_WAVESLOPELAND=0` |
+| a ball a blue pad turns off its ceiling has no late tap left | 10565740 26568 | `GDLM_BLUEOG=0` |
 | BALLUP's push ends the ball's last-moment tap: a press while it is pushed up does not flip it | Sakupen Hell 23262780, 9045, ONE sample | `GDLM_BALLUP=0` |
 | WAVEUNDER's death does not come from a slope that carries another one on in one line | Lava #2 28794068, 9759, ONE sample | `GDLM_WAVERUN=0` |
 | a wave a portal turns into a UFO with its new feet in a block (a one-way one too) stands on it at once | Lava #2 28794068, 10009, ONE sample | `GDLM_PORTALFEET=0` |
