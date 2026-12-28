@@ -160,9 +160,10 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const p = run([o(747, 250, 45, { 54: "124" }), ...[0, 1, 2, 3].map(i => o(1338, 315 + 30 * i, 105 - 30 * i, {}, { flipX: true }))]).path, g = p.findIndex(s => s.x > 270 && s.y === 135);
   assert(g > 0 && p[g].x < 290, "it lands on the end"); let e = g; while (p[e].y === 135) e++; assert(p[e - 1].x > 298.6 && p[e].x < 303, "level up to the end, down after it: " + p[e].x); }
 
-{ // an H block touched on the same tick as its block already saves the head (152755949; GDLM_HARMNOW)
-  const dies = b => run([o(1, 300, 90), ...(b ? [o(1859, 300, 90)] : [])], tap(170)).path.some(s => s.dead);
-  assert(dies(false), "without it the block's front kills"); assert(!dies(true), "with it the cube goes on"); }
+{ // an H block touched on the same tick as its block already saves the head (152755949; GDLM_HARMNOW), if it is up to 10 over the underside; a head that comes in 14.6 over it is
+  // not stopped, and dies on the block's front (Firework 75206202, 1152: 14.5; GDLM_HDEEP)
+  const dies = (b, t) => run([o(1, 300, 90), ...(b ? [o(1859, 300, 90)] : [])], tap(t)).path.some(s => s.dead);
+  assert(dies(false, 176), "without it the block's front kills"); assert(!dies(true, 176), "with it the cube goes on"); assert(dies(true, 170), "too deep in: not stopped"); }
 
 { // a rising cube is lifted by a block that comes up under it faster than it flies (75191065, 1540; GDLM_CUBERISE)
   const objs = [o(35, 60, 2), o(901, 342, 300, { 51: "5", 28: "0", 29: "90", 10: "0.15", 30: "0" })]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 75, { 57: "5" }));
@@ -955,11 +956,29 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   let n = 0; for (let T = 300; T < 356; T += 8) { const p = run([o(286, 100, 45), o(287, 500, 255)], tap(T)).path, i = p.findIndex((s, k) => k && !s.p2 && p[k - 1].p2); if (i < 0) continue;
     const a = p[i - 1], d = x => Math.abs(((p[i].rot - x) % 360 + 540) % 360 - 180); if (Math.abs(p[i].y - a.p2.y) > 5 || Math.abs(p[i].y - a.y) < 20) continue; n++; assert(d(a.rot) < 4, `its own turn: ${a.rot} -> ${p[i].rot}, player 2 at ${a.p2.rot}`); }
   assert(n > 0, "player 2 meets it"); }
+{ // a flyer pressed to a ceiling that rises goes up with it, at 4 times its step, and flies on from there when let go (The Golden 60978746, 4338-4366; GDLM_CEILAWAY)
+  const objs = [o(13, 60, 45), o(901, 90, 400, { 51: "5", 28: "0", 29: "90", 10: "6", 30: "0" })]; for (let x = 105; x < 1500; x += 30) objs.push(o(1, x, 135, { 57: "5" }));
+  const p = run(objs, tap(60, 400)).path, on = p.filter((s, k) => k > 1 && s.mode === "ship" && s.vy > 0 && Math.abs(s.vy - p[k - 1].vy) < 1e-6 && Math.abs(s.y - p[k - 1].y - s.vy / 4) < 0.002);
+  assert(on.length > 20, "it goes up with the ceiling: " + on.length); }
+{ // a held button takes the orb GD's walk meets after the portal that ends the wave, the same tick; one it met before the portal waits a tick (Abyss of Darkness 49896559, 6825; Acheron 73667628, 9569; GDLM_PORTALORB)
+  const at = objs => { const p = run([o(660, 60, 45), ...objs], [{ tick: 60, type: "press" }]).path, i = p.findIndex((s, k) => k > 60 && s.mode === "cube"); assert(i > 0, "a cube again"); for (let k = i; k < i + 4; k++) if (/orb/.test(p[k].act || "")) return k - i; return -1; };
+  const gate = o(12, 420, 200, { 32: "4" }), orb = o(36, 420, 200, { 32: "6" });
+  assert.strictEqual(at([gate, orb]), 0, "after the portal"); assert.strictEqual(at([orb, gate]), 1, "before it"); }
+{ // a cube going down a falling slope whose foot hangs in the air goes on down its line until its middle is level with the foot, then falls on at the slope's speed (Abyss of Darkness 49896559, 9953-9977; GDLM_DNEXT)
+  const p = run([o(747, 250, 45, { 54: "124" }), ...[0, 1, 2, 3].map(i => o(1, 270 + 30 * i, 105)), o(1339, 405, 105, {}, { flipX: true })]).path, i = p.findIndex((s, k) => k && s.x > 400 && !s.grounded && p[k - 1].grounded);
+  assert(i > 0 && p[i].x > 465 && p[i].x < 472, "34 past the foot at 435: " + (i > 0 && p[i].x)); near(p[i - 1].y, 90, 1e-6, "level with the foot"); near(p[i].vy, -2.596, 0.02, "the slope's speed"); }
+{ // a gravity portal met on the tick a flyer is pressed to a ceiling that moves away leaves him standing on it (The Golden 60978746, 5066; GDLM_CEILAWAY)
+  const at = X => { const objs = [o(13, 60, 45), o(901, 90, 400, { 51: "5", 28: "0", 29: "90", 10: "6", 30: "0" }), o(11, X, 105, { 32: "3" })]; for (let x = 105; x < 1500; x += 30) objs.push(o(1, x, 135, { 57: "5" }));
+    const p = run(objs, tap(60, 900)).path, i = p.findIndex(s => s.grav === -1); return p[i]; };
+  const s = at(400); assert(s.grounded, "it stands"); near(s.vy, 0, 1e-9, "at rest"); }
+{ // a ball flipped off a 1:2 slope rolls in the air as one flipped off flat ground (Sonic Wave 26681070, 6926-6935; 20 flips in the plays; GDLM_FLIPROLL)
+  const at = (objs, T) => { const p = run([o(47, 100, 45), ...objs], tap(T)).path, i = p.findIndex(s => s.grav === -1); assert(i > 0 && (T < 280 || p[i - 2].onSlope), "it flips"); return Math.abs(p[i + 6].rot - p[i + 5].rot); };
+  near(at([o(1339, 430, 15), o(1339, 490, 45)], 330), at([], 200), 1e-6, "the turn a tick"); }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
   const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
   for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }
   // a wave past a 45-degree peak dies up to 8.07 over the falling line, higher it lives (GRIEF 149992717, 582 and 581; GDLM_PEAKCUT)
   const wp = all.find(q => q.rule === "GDLM_WAVEPEAK"), up = dy => S.off(GD, { ...wp, state: { ...wp.state, y: wp.state.y + dy }, want: wp.want.map(([t, y]) => [t, y + dy]) });   // 7.61 over it as played
   assert.strictEqual(up(0.45), null, "8.06 over the line: dead"); assert.notStrictEqual(up(0.48), null, "8.09 over it: alive");
-  assert(all.length >= 17, "all spots there: " + all.length); }
+  assert(all.length >= 112, "all spots there: " + all.length); }
 console.log("ok");
