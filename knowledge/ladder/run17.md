@@ -48,9 +48,55 @@ Open: The Golden 3425 (a mini UFO squeezed between two slopes 0.25 lower for 7 t
 | Crimson Planet | 24.5 -> 99.0 %, passes a portal by | not played yet | |
 
 Third batch of rules: BALLPOST, DNEXT, SHIPEXT, TPPADWAS, HDEEP, FLIPROLL, and CEILAWAY at a gravity portal. The Golden's, Sonic Wave's, Firework's and Yatagarasu's plays now go in the simulation as in GD to the death tick; Abyss of Darkness until 11557 (death 11564).
-Check on every recorded play, before -> after (418 plays, three of them new): same ending 341 -> 343, no parting 293 -> 298, all 44 main-level plays the same. 104679338.part15 parts later (2067 -> 2087) but now dies in the simulation at 2140 where GD goes on to 7702: open.
+Check on every recorded play, before -> after (418 plays, three of them new): same ending 341 -> 343, no parting 293 -> 298, all 44 main-level plays the same. 104679338.part15 parted later (2067 -> 2087) but died in the simulation at 2140 where GD goes on to 7702: fixed in the fourth batch.
 
-Open: 104679338 at 2087 (ball); Digital Descent 2883 (a ball beside a sinking block pushed 0.5 down); Thinking Space II 2000 (a mini ball's flip on a 1:2 slope a tick early).
+Open: Thinking Space II 2000 (a mini ball's flip on a 1:2 slope a tick early).
 
-### The Golden clears in real GD (2026-12-28 11:32 UTC)
-Solved again on the third batch, one play in normal mode, 20,345 ticks. Real GD clears: 80 (gauntlets 40 of 225, Top 1s 25 of 44, rated 11 of 57, demon ladder 4 of 16).
+### The Golden CLEARED in real GD (2026-12-28 11:32 UTC, route run17c)
+Normal mode, first attempt, 20345 ticks. Real GD clears: 80 (gauntlets 40 of 225, Top 1s 25 of 44, rated 11 of 57, demon ladder 4 of 16). The simulation clears it too, with a parting at 14552 (robot, 11.7 lower) that does no harm: open.
+
+### Solved again on the third batch (5 min each; the simulation only)
+| level | before -> after | stops at |
+|---|---|---|
+| The Golden | clean clear | - |
+| Firework | 3.2 -> 79.2 % | tick 22622, spike, cube |
+| Sonic Wave | 24.4 -> 78.9 %, passes a portal by | tick 22483, slope, wave |
+| Yatagarasu | 1.0 -> 6.3 % | tick 2891, spike, ufo |
+| Abyss of Darkness | 39.9 -> 39.9 % | tick 11966, spike, cube |
+| Crimson Planet | 99.0 -> 99.0 %, passes a portal by | tick 15660, slope, cube |
+| Tidal Wave | 32.6 -> 39.2 %, passes a portal by | tick 15484, saw, cube |
+
+Fourth batch: BALLPOST (thrown the tick after on the way up too, and only at a line still ahead of him), BALLPUSH, DUAL90. 104679338.part15 dies on GD's tick again (7700, GD 7702) and parts at 2106.
+Plasma Pulse 4271, "killed with no gap before", had one: the SECOND player, at 4181. The dual portal is 90 tall, not 86; the play now goes as in GD to its death.
+Check on every recorded play, before -> after (418): same ending 343 -> 345, no parting 298 -> 299, nothing worse, all 44 main-level plays the same.
+
+Open: Digital Descent 4908 (a mini ship pushed down under a 2:1 ceiling slope is set on a block 22 over its feet: one sighting, no mechanism); Artificial Ascent 12198 (GD names a saw 121 away from the ship). A saw on the way of a teleport does not kill in some 15 other plays.
+
+### Two GD plays of the third batch's routes (2026-12-28 11:36-11:38 UTC): no clear
+| level | GD died at | before | why the simulation did not see it |
+|---|---|---|---|
+| Firework | 6 %, tick 1807 | 3.2 % | a toggle orb just out of reach (first written down as luck, wrongly: ORBBOX, below) |
+| Sonic Wave | 36.3 %, tick 11085 | 24.4 % | a mini wave into the upright end of a slope (WAVEWALL) |
+
+Fifth batch: WAVEWALL, SPIKYWAVE. Sonic Wave's play and GRIEF's (1413) go in the simulation as in GD to the death tick.
+Check on every recorded play, before -> after (418): same ending 345 -> 346, no parting 299 -> 299, nothing worse, all 44 main-level plays the same.
+
+### Poison #2 (29094196) CLEARED in real GD (2026-12-28 12:17 UTC, route run17e)
+Normal mode, first attempt, 16151 ticks. It had died twice at 94.4 % (15179): the simulation took a turned orb GD did not (ORBBOX), so its saved clear was wrong there; mended in 1 s.
+Real GD clears: 81 (gauntlets 41 of 225, Top 1s 25 of 44, rated 11 of 57, demon ladder 4 of 16). A parting at 11845 (ball, 6.4 lower) does no harm: open.
+
+### GD plays 11:55 to 12:17 UTC (route run17d): no clear
+| level | GD died at | before | first parting |
+|---|---|---|---|
+| Crimson Planet | 49.3 %, 7769 | 25 % | 6480: a mini UFO just out of a wave portal, flapping, is caught by a 2:1 ceiling slope 0.96 over it: open, one sighting |
+| Athanatos | 79.8 %, 14189 | 76 % | 14092: a turned teleport portal met a tick sooner (ROLLHELD); its play now goes to the death tick as in GD |
+| GRIEF | 12.4 %, 5813 | 3 % | none, the simulation ends there too |
+| Plasma Pulse | 14.3 %, 4246 | 14 % | 3590 (drifts 1.8 before it): not looked at yet |
+| Digital Descent | 11 %, 4941 | 11 % | 4908 again: open |
+| Firework | 6 %, 1807 | 6 % | the toggle orb again; a test play with the press 8 ticks earlier took it |
+
+Society (127323087): GD kills attempt 1 on purpose (a compare trigger on the attempt count moves a block onto the start). From attempt 2 on a teleport takes him to the real start. So it
+has to be played as a second attempt; the simulation plays that one, and its start works now (TOGORDER). Open: which count GD gives on the first attempt (0 or 1).
+
+Sixth batch: TOGORDER, ROLLHELD, ORBBOX. Check on every recorded play: 421 before, same ending 348 (one of them Society's attempt 1, which the simulation does not play),
+428 after, same ending 355; nothing worse but that one; all 44 main-level plays the same.

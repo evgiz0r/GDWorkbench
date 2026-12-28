@@ -27,7 +27,8 @@ if (process.argv.includes("--one")) {
   if (s && s.ok) { let q = s.events; try { q = SS.comeBack(w, q, ev).events; } catch (e) { } evs = clean(q) ? q : clean(s.events) ? s.events : null; if (!evs) o.stop = "mend passes a portal by"; o.repairs = s.repairs; }
   else if (s) o.stop = s.stuck ? "stuck at one spot" : "no way past the spot";
   o.how = evs ? "mend" : null; o.mendPct = evs ? 100 : pct(far); o.mendSecs = Math.round((Date.now() - t0) / 1000);
-  if (!evs) {   // the sweep, on from the furthest the repairs got
+  if (!evs) {   // the sweep, on from the furthest the repairs got (kept in <run>/far/ first: the sweep overwrites local/difficulty/, also when it gets less far -- Firework, 2026-12-28)
+    fs.mkdirSync(path.join(RUN, "far"), { recursive: true }); fs.writeFileSync(path.join(RUN, "far", `c${id}.json`), JSON.stringify({ n: "c" + id, ok: false, dieX: far, events: farEv }));
     const f = path.join(DIFF, `c${id}.json`), bk = path.join(RUN, "before"); fs.mkdirSync(bk, { recursive: true });
     for (const n of [`c${id}.json`, `c${id}.clear.json`, `c${id}.part.json`]) if (fs.existsSync(path.join(DIFF, n)) && !fs.existsSync(path.join(bk, n))) fs.copyFileSync(path.join(DIFF, n), path.join(bk, n));
     fs.writeFileSync(f, JSON.stringify({ n: "c" + id, ok: false, events: farEv, clicks: [], dieX: far, physics: src.physics, endX: w.endX, solvedAt: new Date().toISOString() }));

@@ -974,11 +974,27 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a ball flipped off a 1:2 slope rolls in the air as one flipped off flat ground (Sonic Wave 26681070, 6926-6935; 20 flips in the plays; GDLM_FLIPROLL)
   const at = (objs, T) => { const p = run([o(47, 100, 45), ...objs], tap(T)).path, i = p.findIndex(s => s.grav === -1); assert(i > 0 && (T < 280 || p[i - 2].onSlope), "it flips"); return Math.abs(p[i + 6].rot - p[i + 5].rot); };
   near(at([o(1339, 430, 15), o(1339, 490, 45)], 330), at([], 200), 1e-6, "the turn a tick"); }
+{ // the dual portal is 90 tall, as the size portals: a cube falling on its top meets it 45 over its middle (Plasma Pulse 38655495, 4180: under 90 the second player comes a tick late; GDLM_DUAL90)
+  const far = id => { const w = GD.makeWorld([o(id, 600, 300), end], {}), b = w.items.find(b => b.o.id === id); return b.y1 - b.y0; };
+  assert.strictEqual(far(286), 90); }
+{ // a mini wave that flies into the tall upright end of a slope dies there, not once its middle is over it (Sonic Wave 26681070, 11085; GDLM_WAVEWALL)
+  const p = run([o(101, 60, 45), o(660, 100, 45), o(1339, 330, 60, {}, { rot: 90 })], tap(150, 900)).path, w = GD.makeWorld([o(1339, 330, 60, {}, { rot: 90 }), end], {}).items.find(b => b.kind === "slope");
+  assert(!w.ceil && w.up < 0 && w.rise > 1.9, "a falling 2:1 slope"); let hit = 0;
+  for (let T = 150; T < 330; T += 6) { const q = run([o(101, 60, 45), o(660, 100, 45), o(1339, 330, 60, {}, { rot: 90 })], tap(T, 900)).path, e = q[q.length - 1]; if (e.dead && e.x < w.x0 && e.x + 3 > w.x0) hit++; }
+  assert(hit > 0, "dead at its side, before its middle is in"); }
+{ // a wave flying along a 45-degree thorn slope of the newer kind (1717) dies up to 12.1 from its face (GRIEF 149992717, 1413: 11.72 dead; GDLM_SPIKYWAVE)
+  let far = 0; for (let y = 60; y < 160; y += 0.5) { const tile = o(1717, 330, y, {}, { rot: 180 }), b = GD.makeWorld([tile, end], {}).items.find(b => b.kind === "slope"), p = run([o(660, 100, 45), tile], tap(200, 900)).path, e = p[p.length - 1];
+    assert(b.ceil && b.down < 0, "a ceiling climbing with it"); if (e.dead && e.vy > 0 && e.x > b.x0 && e.x < b.x1) far = Math.max(far, b.y0 + e.x - b.x0 - e.y); }
+  assert(far > 11.5 && far < 12.2, "furthest death from the face: " + far); }
+{ // two toggles of one group on one tick: the one fired last has the last word, not the later one in the level's list (Society 127323087's start; GDLM_TOGORDER)
+  const wall = o(8, 60, 15, { 57: "15" }), tg = (x, p) => o(1049, x, 300, p);
+  const p = run([tg(-45, { 51: "15", 56: "1", 57: "14", 62: "1" }), o(1268, -105, 300, { 51: "14" }), tg(-165, { 51: "15" }), wall], []).path, e = p[p.length - 1];
+  assert(e.dead && e.x < 80, "the spike is on again: " + e.why + " at " + e.x); }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
   const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
   for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }
   // a wave past a 45-degree peak dies up to 8.07 over the falling line, higher it lives (GRIEF 149992717, 582 and 581; GDLM_PEAKCUT)
   const wp = all.find(q => q.rule === "GDLM_WAVEPEAK"), up = dy => S.off(GD, { ...wp, state: { ...wp.state, y: wp.state.y + dy }, want: wp.want.map(([t, y]) => [t, y + dy]) });   // 7.61 over it as played
   assert.strictEqual(up(0.45), null, "8.06 over the line: dead"); assert.notStrictEqual(up(0.48), null, "8.09 over it: alive");
-  assert(all.length >= 112, "all spots there: " + all.length); }
+  assert(all.length >= 113, "all spots there: " + all.length); }
 console.log("ok");
