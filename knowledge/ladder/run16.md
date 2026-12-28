@@ -504,3 +504,44 @@ the search had been working on a way that GD does not allow. First parting per l
 | Bloodlust | 11383 | a tilted ship portal taken a tick late |
 | Firework 1152, Thinking Space II 2000, Digital Descent 2883 | | not looked at yet |
 | GRIEF 1413, Plasma Pulse 4271, Artificial Ascent 12198 | | killed with no gap before |
+
+## 19. Handover (2026-12-28, 10:15 UTC)
+
+**Rules since the race** (each a row in PHYSICS.md with its switch): SHIPTOGGLE, TOGGLEONCE, ROLLSPEED, ROLLSIZE, FORCEUFO, ROBOTUD, SHRINKTIME, SOLOTURN. Checked together: 390 recorded
+plays against the state before, none worse, one better (Acheron run16q); 44 of 44 plays of the 22 main levels go as in GD; tests/gd_rules_ladder.js and tests/fast_states.js ok. stepOne
+is 59,488 bytes of 60,000: new code goes in helper functions. No cut-down test for TOGGLEONCE, FORCEUFO and SOLOTURN. With them the run16r plays of Avernus, Amethyst, Bloodlust and
+Zodiac end on GD's tick with no parting. **Not done: none of these levels has been solved again on the new rules**, so their saved routes (and the "simulation now" column of top1.md,
+taken before the rules) are out of date.
+
+**Next, in this order**
+1. Solve again on the new rules, 5 minutes each, then one GD play per clean clear: Avernus, Bloodlust (both reached the end before), Zodiac, Amethyst, Sonic Wave.
+2. The other first partings of the run16r plays (`node tools/gdruns.js <id>.run16r`):
+
+| level | tick | what is seen |
+|---|---|---|
+| The Golden 60978746 | 3424 | a mini UFO on the ground between two slopes sinks 0.25 every other tick; leaves the edge a tick later (3438) |
+| The Golden | 3904 | a small gravity portal (scale 0.22, turned 11 degrees): 0.89 inside by our box and not yet taken, taken at 1.95 |
+| Sonic Wave 26681070 | 3912 | mini ship on a slope, 0.03 in speed; run16p 3903 the same place |
+| Tidal Wave 86407629 | 2849 | a flipped ball comes off a 45-degree ceiling slope onto the level: thrown down at -5.562 the tick after, the sim stays on |
+| Yatagarasu 28220417 | 145 | a ship held under a moving ceiling slope goes on up its line past the slope's end; the sim lets go at the end |
+| Crimson Planet 45866767 | 3717 | a wave turned cube by a tilted portal takes the yellow pad on the same tick (vy -16), the sim a tick later |
+| Abyss 49896559 | 6607 | wave to cube on the ground, a 1x portal turned 90 degrees (a trigger moves it): taken one tick before the sim |
+| Firework 75206202 | 1152 | cube, first tick of the gap is 14.5 in speed; not looked at |
+| Thinking Space II 119544028 | 2000 | ball, 3.76 in speed; not looked at |
+| Digital Descent 37456092 | 2883, 3612 | ball 0.51 lower for a tick |
+| Athanatos 75455747 | 5607, 5708 | the two players part and meet again |
+| GRIEF 149992717 | 1413 | killed in GD, no gap before |
+| Plasma Pulse 38655495 | 4271 | killed in GD, no gap before |
+| Artificial Ascent 27122654 | 12198 | killed two ticks after a teleport past a saw; 16 other teleports across hazards live |
+
+3. Same end in GD and in the simulation, so a matter of search: Slaughterhouse 3419 (pad, yellow orb, moving saw), Tartarus 6562 (its way to 89 % is from before SLOPEAWAY).
+4. Acid #3 124602136: the 12 minute push was stopped before it started; its run16d play dies at 2498. Society 127323087: dies on tick 2, not understood.
+5. Older open spots: Fire #1 2859 and Lava #2 13039 (tilted speed portal, a tick), Lava #4 15750, Artificial Ascent 8491 and Plasma Pulse 2289 (size portal near a ceiling, a tick),
+   Inferno #3 4990 and 5021, Supreme Lab 21970, Cataclysm 18111, Stalemate 13924, Erebus run16k 15216, 63521554 5204, Treasure #2 3185, #3 2292, #4 1643, Power #1 7041.
+6. Not run: Power #5 76421638, Treasure #3 116662608, gauntlets 61-128.
+
+**Where things are on the home PC** (all under the shared `local/`, never in git): routes `ladder/run16/push8/c<id>.json`, `ladder/run16/mend17/routes/`, `ladder/run16/push4..7/`,
+`difficulty/c<id>.json`; the best route per level `ladder/run16/best8.jsonl` (made by `ladder/run16/bestrows.js`); GD plays `ladder/gdruns/<id>.run16r.tsv.gz`, raw logs `ladder/logs/`;
+helpers `ladder/run16/d.js`, `driftat.js`, `rotat.js` (turn against GD), `chk.sh <base> <new>` (all plays; newest baseline `lad_q4`), `addrow.py`; measurement rows of the solving copy
+`ladder/run16/meas_re16.jsonl`. Work trees: `C:\Users\evgbo\gdlm-om045w` (this branch), `C:\Users\evgbo\gdlm-re16` (solving copy, at 6f9a9858: move it to the newest commit first).
+Gotchas: tools/heavy.js takes a dead job's slot for a live one when Windows gives its pid to another program; tools/bestrows picks by the rules of the checkout it runs in.

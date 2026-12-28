@@ -2053,8 +2053,9 @@ outputs after a physics change.
   - Main finding: play a half-way route once in GD before searching further. 14 of the 19 uncleared Top 1s played that way leave the simulation's path before the
     route ends, mostly long before it, so the search was following a way GD does not allow. Mend the first parting, solve again, play again.
   - Evgeni's go (2026-12-28): use the PC, keep solving, work out why a level is stuck instead of longer caps. Video work goes first, and stop when somebody uses the PC.
-  - The PC works on branch `claude/project-thread-run16`. NOT merged or checked yet at this hand-off: SHIPTOGGLE, TOGGLEONCE, ROLLSPEED, ROLLSIZE (Avernus and Amethyst);
-    they need all recorded plays (`node tools/gdruns.js --ladder`) and the main levels (`node tests/gdruns.js`) first.
+  - Merged after this hand-off, eight rules (`knowledge/ladder/run16.md` section 19): SHIPTOGGLE, TOGGLEONCE, ROLLSPEED, ROLLSIZE, FORCEUFO, ROBOTUD, SHRINKTIME, SOLOTURN. On the PC none of
+    390 recorded plays got worse and all 44 plays of the main levels go as in GD; `node tests/saved_routes.js` lists the same levels as before them. Still without a small test then:
+    TOGGLEONCE, FORCEUFO, SOLOTURN. Run 17's results: `knowledge/ladder/run17.md` (once it is there).
   - Next: the first partings in run16.md section 18, one by one (The Golden 3424 / 3904, Bloodlust 11383, Avernus again: these three reach the end in the simulation),
     then the others in that table; Acid #3 again (its cause is mended, HEADSTAND); Power #1 tick 7041; then points 3 to 6 of "Where Run 15 stands" below.
   - After a merge that changes physics: `node tests/saved_routes.js` against main; a level of ours that newly dies is mended with `tools/routefix.js`.
