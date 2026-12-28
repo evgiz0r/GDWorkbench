@@ -1083,6 +1083,15 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const lay = dy => [o(13, 60, 45), o(901, 30, 400, { 51: "7", 28: "0", 29: String(dy), 10: "3", 30: "0" }), o(1338, 300, 210, { 6: "270", 57: "7" }, { rot: 270 }), ...[330, 360].map(x => o(468, x, 195.75, { 57: "7" }))];
   const hold = [{ tick: 70, type: "press" }, { tick: 600, type: "release" }], drop = dy => { const p = run(lay(dy), hold).path; return Math.max(...p.slice(1).map((s, k) => p[k].cslXe !== undefined ? p[k].y - s.y : 0)); };
   assert(drop(-15) > 7, "moving: put under the block at once, " + drop(-15)); assert(drop(0) < 4, "still: down the slope, " + drop(0)); }
+{ // a cube jumping up past the foot of a rising slope is lifted onto the line carried on past it, his speed kept, once his middle is over the foot (Vertical Collab 2 152895958, 9346; GDLM_JUMPFOOT)
+  const free = run([], tap(100)).path, s = free[free.findIndex(s => s.vy > 5) + 10], x0 = s.x + 8, y0 = s.y - 1, p = run([o(1338, x0 + 15, y0 + 15)], tap(100)).path[s.tick];
+  near(p.y, y0 - 8 + 15 * Math.SQRT2, 0.01, "on the line"); near(p.vy, s.vy, 0.001, "speed kept"); }
+{ // an upside-down ball flying up past the foot of a slope of thorns dies there, a plain slope lifts it (Spectral Mansion 151331147, 15420; GDLM_THORNHEAD)
+  const B = [o(47, 60, 45), o(11, 200, 45)], s = run(B).path.find(s => s.grav === -1 && s.y > 120), go = id => run([...B, o(id, s.x + 13 + 30, s.y - 3 + 15)]).path;
+  assert(go(1339).length > s.tick + 5, "plain: lives"); const p = go(1718), e = p[p.length - 1]; assert(e.dead && e.tick <= s.tick + 1, "thorns: dead at " + e.tick + ", met at " + s.tick); }
+{ // a pad before the size portal in the level's order, met on the tick the portal makes him big, throws him as the mini; after it, as the big one (Artificial level 139168426, 9333; Chaos #3 26897899, 7681; GDLM_PADSIZE)
+  const go = (...L) => { const p = run([o(101, 60, 45), ...L]).path, i = p.findIndex((s, k) => k && p[k - 1].mini && !s.mini); assert(i > 0, "grows"); return p.slice(i, i + 2).find(s => s.vy > 5); };
+  const pad = o(35, 330, 2), big = o(99, 330 + 3, 45), a = go(pad, big), b = go(big, pad); assert(a && b, "both thrown"); near(a.vy / b.vy, 0.8, 0.03, "the mini's speed"); }
 { // a teleport orb's target: the pad standing there throws the player on the next tick, not one later (oSiriS 147921736, 1449; GDLM_TPORBNOW)
   const p = run([o(3027, 300, 45, { 51: "7" }), o(1, 900, 255, { 57: "7" }), o(35, 900, 245)].map(q => q.id === 1 ? { ...q, id: 1329 } : q), tap(215)).path, i = p.findIndex((s, k) => k && s.y - p[k - 1].y > 100);
   assert(i > 0, "it teleports"); assert(p[i].vy > 14, "the pad throws it on that same tick: " + p[i].vy); }

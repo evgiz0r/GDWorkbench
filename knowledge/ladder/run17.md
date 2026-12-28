@@ -186,3 +186,7 @@ run17t: BIRTHDAY 152554545 CLEARED (first attempt, normal mode, 15400 ticks; aft
 run17s, died: snow 137210453 at 8165 again, 36.6 % (parting 7833, open); Vertical Collab 2 152895958 at 9423, 44.1 % (9.9 % before; lasting parting 9346, open).
 run17t, no play: Spectral Mansion 151331147, GD's own log stops at startup before the probe mod loaded; counts for nothing, to be played again.
 Artificial level 139168426: 8589 is exact now (CEILFLAT). Its run17r route clears in the simulation but died in GD at 12919, so a later parting is still to find.
+run17u, died: Spectral Mansion 151331147 at 15420, 80.9 % (cause: a slope of thorns, over which the simulation lifted the ball; THORNHEAD).
+Vertical Collab 2 152895958 dies on GD's tick 9423 now (JUMPFOOT), Spectral Mansion on 15420.
+run17v: Spectral Mansion 151331147 CLEARED (one attempt, normal mode, 18388 ticks; after HEADUNDER and THORNHEAD): 121 on the lists (rated 31 of 57, gauntlets 57 of 225, demon ladder 8 of 16, Top 1s 25 of 44), 154 in all.
+run17v, died: Vertical Collab 2 152895958 at 14215, 71.7 % (44.1 % before), OPEN.
