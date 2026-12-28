@@ -132,3 +132,9 @@ comes down on the edge of a slope's top (16393.67; the slope ends at 16380): GD 
 snap moves the cube 1 on, last stood on the ground.
 Halloween #1 75243812 has no way past 8097 in the simulation, but GD flew past it (9330): SHIPLOW mends 6675, the rest is player 2's.
 Every recorded play: 453, same ending 390, nothing worse; 44 of 44 main plays the same.
+
+The other nine of the 19, and EXECUTION (played as a second attempt; its random portal came up right on the second play of the same route): CLEARED Jawbreaker 6939821 (demon ladder), Vibrant Level 150599400,
+Golden Haze 151575889, EXECUTION 151071450 (rated), Christmas #3 113410989, Power #2 63521554 (gauntlets), 9787477 (no list). The lists together 96, 125 in all.
+Died: Demon #1 18025697, 6862 (DYNWALK, TAPOFF, FLIPROLL2: the simulation now dies one tick from GD), Dreams 141079854, 14992 (CTLDEAD: same tick), Spooky #1 75191065, 18787 (SPIDERSAFE mends 9996; a drift from 18490 on is open).
+Second round of repairs (mend6, 49 routes): 31 mended, 33 with four of the dead ones above mended again; being played as run17i.
+Every recorded play: 464, same ending 402, nothing worse; 44 of 44 main plays the same.

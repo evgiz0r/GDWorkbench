@@ -1002,6 +1002,22 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const go = (objs, p, n, held) => { const w = GD.makeWorld([...objs, end], {}), s = Object.assign(GD.startState(w), { sp: 2, grounded: false }, p); for (let i = 0; i < n && !s.dead; i++) GD.step(w, s, { press: false, held }); return s; };
   const h = go([o(468, 650, 402), o(1859, 650, 417.75)], { x: 613, y: 410, vy: -3, mode: "cube" }, 14, false); assert(h.dead && h.why === "block", "the falling cube dies on the line's side");
   const v = go([o(351, 935, 360, {}, { rot: -270 })], { x: 939.15625, y: 318.30007, vy: 7.8000026, mode: "wave", mini: true, sp: 3, floorY: 0, ceilY: 900 }, 4, true); assert(v.dead && v.why === "slope", "the wave dies in the slope's base"); }
+{ // three rules from the plays of 2026-12-28, on made-up spots
+  const sum = GD.makeWorld, at = (objs, p) => { const w = sum([...objs, end], {}), s = Object.assign(GD.startState(w), p); return { w, s }; };
+  // a hold used up before the controls go off comes back without the orb: a ball flies through a pink orb; a fresh one takes it (Dreams 141079854, 14961; GDLM_CTLDEAD)
+  const orb = spent => { const { w, s } = at([o(141, 640, 300)], { x: 600, y: 300, vy: 0, mode: "ball", grounded: false, sp: 1, floorY: 0, ceilY: 900, noCtl: true, hDead: spent });
+    let took = false; for (let i = 0; i < 40; i++) { if (i === 6) s.noCtl = false; GD.step(w, s, { press: false, held: true }); if (/pink orb/.test(s.act)) took = true; } return took; };
+  assert.strictEqual(orb(true), false, "a used-up hold takes no orb"); assert.strictEqual(orb(false), true, "a live one does");
+  // the tick a spider teleports in does not kill: the spike it ends in counts from the next one (Spooky #1 75191065, 9996; GDLM_SPIDERSAFE)
+  const { w, s } = at([o(1, 600, 285), o(1, 630, 285), o(8, 615, 309)], { x: 611, y: 496.5, vy: 0, mode: "spider", grav: -1, grounded: true, wasG: true, sp: 1, floorY: 0, ceilY: 510 });
+  GD.step(w, s, { press: false, held: false, spNow: true }); assert.strictEqual(s.act, "teleport", "it teleports"); assert(!s.dead, "alive on that tick"); GD.step(w, s, { press: true, held: true }); GD.step(w, s, { press: false, held: true }); assert(s.dead, "dead on the spike after it");
+  // with a moving object near, GD walks portals and pads in object order too: a wave turned UFO meets the tilted gravity portal listed before the UFO portal as the wave still, a tick
+  // later (Demon #1 18025697, 6111; GDLM_DYNWALK); one left of x 0 is in the first hundred units (WORLDWIDE 145352194, 2)
+  const G = o(11, 6611.93, 82.4824, {}, { rot: 60 }), U = o(111, 6610.52, 84.932, {}, { rot: 60 }), mv = [o(1, 6640, 300, { 57: "5" }), o(901, 6000, 600, { 51: "5", 28: "0", 29: "30", 10: "9" })];
+  const flip = L => { const z = at([...L, ...mv], { x: 6589.7856, y: 97.424, vy: -7.8, mode: "wave", mini: true, sp: 3, grounded: false, rot: 58.9, floorY: 0, ceilY: 900 });
+    for (let i = 1; i < 6; i++) { GD.step(z.w, z.s, { press: false, held: false }); if (z.s.grav === -1) return i; } return 0; };
+  assert.strictEqual(flip([U, G]), 1, "after it: at once"); assert.strictEqual(flip([G, U]), 2, "before it: a tick later");
+  const first = run([o(47, 15, 15), o(140, -2, 15, {}, { rot: -90 }), ...mv.map(q => ({ ...q, x: q.x - 6600 }))]).path[1]; near(first.vy, 6.72, 0.01, "a ball by then: the pad throws it as one"); }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
   const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
   for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }
