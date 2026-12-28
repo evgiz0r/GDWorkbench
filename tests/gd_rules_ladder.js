@@ -389,13 +389,13 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const p = run([o(35, 60, 2), o(1, 233, 45), o(1, 263, 45), o(140, 205, 50)]).path, i = p.findIndex(s => /pink pad/.test(s.act || ""));
   assert(i > 0, "the pad under the edge is taken"); assert(p[i].y < 70 && p[i].vy > 0, "thrown from below the block's top: y " + p[i].y); }
 
-{ // linked tiles (key 108) move by the leftmost one's distance that an area move takes along, marked as area parent (279) or not (SAMMAN 152688999,
+{ // linked tiles (key 108) move by the leftmost one's distance that an area move takes along, marked as area parent (279) or group parent (34) (SAMMAN 152688999,
   // 883; Celebration Station 143564993, 3018; GDLM_AREAPARENT, GDLM_AREALINK)
   const tile = (x, y, p) => o(1, x, y, { 57: "9", ...p });
   const area = o(3006, 45, 405, { 51: "9", 218: "450", 222: "390", 242: "0", 243: "2", 262: "1", 263: "1", 264: "1", 276: "0", 283: "1", 538: "-1" });
   const at = (link, left = link) => { const w = GD.makeWorld([area, tile(300, 300, link), tile(240, 300, left), end], {}), p = GD.run(w, []).path;
     const q = GD.posedObjects(w, p[100]); const y = x => q.find(e => w.objects[e.i].x === x).o.y; return [y(300), y(240)]; };
-  const own = at({}), par = at({ 108: "2" }, { 108: "2", 279: "1" }), linked = at({ 108: "2" });
+  const own = at({}), par = at({ 108: "2" }, { 108: "2", 279: "1" }), linked = at({ 108: "2", 34: "1" });
   assert(Math.abs(own[0] - own[1]) > 5, "each by its own place when not linked"); near(linked[0], own[1], 1e-6, "linked: the left one's place counts for both"); near(par[0], par[1], 1e-6, "both by the parent"); near(par[1], own[1], 1e-6, "the parent by its own"); }
 
 { // a rising cube / robot whose feet are less than 10 under the top of a tile an area move lifts is put on it, its speed kept (Not water 142831332,
@@ -1062,6 +1062,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a move trigger takes a speed portal up and down, not sideways; the mode portal goes with the group (BIRTHDAY 152554545, 6205; GDLM_SPEEDX)
   const at = (id, dx, dy) => { const p = run([o(901, 30, 300, { 51: "5", 28: String(dx), 29: String(dy), 10: "0.1", 30: "0" }), o(id, 400, 45, { 57: "5" })]).path; const i = p.findIndex((s, k) => k && (id === 13 ? s.mode === "ship" : s.x - p[k - 1].x > 1.4)); return i < 0 ? null : p[i].x; };
   near(at(202, 40, 0), at(202, 0, 0), 1e-6, "taken where it was"); assert(at(13, 40, 0) > at(13, 0, 0) + 30, "the mode portal has gone 40 on"); assert.strictEqual(at(202, 0, 120), null, "up it goes, out of reach"); }
+{ // linked objects (108) under an area move: all by the leftmost marked one's distance (group parent 34 or area parent 279), unmarked each by its own (Artificial level 139168426, 7913; GDLM_AREAMARK)
+  const dies = mark => { const m = mark ? { 34: "1" } : {}, r = run([o(3006, 15, 300, { 51: "9", 222: "300", 239: "-60", 241: "1", 243: "2", 242: "1", 262: "1", 263: "1", 264: "1", 283: "1", 538: "-1" }), o(8, 200, 400, { 57: "9", 108: "4", ...m }), o(8, 900, 90, { 57: "9", 108: "4", ...m })]); return r.path[r.path.length - 1].dead; };
+  assert.strictEqual(dies(false), true, "each by its own: the spike comes down on him"); assert.strictEqual(dies(true), false, "by the far one's distance: it stays up"); }
 { // a teleport orb's target: the pad standing there throws the player on the next tick, not one later (oSiriS 147921736, 1449; GDLM_TPORBNOW)
   const p = run([o(3027, 300, 45, { 51: "7" }), o(1, 900, 255, { 57: "7" }), o(35, 900, 245)].map(q => q.id === 1 ? { ...q, id: 1329 } : q), tap(215)).path, i = p.findIndex((s, k) => k && s.y - p[k - 1].y > 100);
   assert(i > 0, "it teleports"); assert(p[i].vy > 14, "the pad throws it on that same tick: " + p[i].vy); }

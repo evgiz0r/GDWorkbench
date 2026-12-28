@@ -173,3 +173,5 @@ run17o: BIZARRO 152602754 CLEARED: 117 on the lists (rated 28 of 57, gauntlets 5
 run17o, died: Artificial level 139168426 at 7913, 45 % (15.8 % before; partings from 6360 on, cause OPEN); BIRTHDAY 152554545 at 6590, 32.7 %: cause found, the simulation dies on that tick now (SPEEDX: GD never moves a speed portal sideways).
 run17p, died: Acid #2 127028328 at 1321, 8.1 % (first parting 962, a cube, OPEN).
 Vertical Collab 2 152895958 dies on GD's tick 9905 now (MINITIP, SLOPESIDE); Chaos #3 26897899 has no parting at 3325 any more (SHIPFOREUP).
+Artificial level 139168426 dies on GD's tick 7913 now (AREAMARK: linked objects with no marked parent each go by their own place in an area move). To be solved on, like BIRTHDAY.
+OPEN: Acid #2 127028328, 961: a yellow orb (scale 0.994, in a group that follows a circling object) taken a tick sooner in GD, 0.04 decides it: the scale not counted, or the follow a tick ahead (one sighting).
