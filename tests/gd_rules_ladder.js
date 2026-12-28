@@ -1099,6 +1099,18 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a thin upright post at a rising slope's high end is no floor for a cube falling past it: the tip has him a tick later, and his jump takes the slope's part (Time #2 32614529, 12717-12719; GDLM_POSTTIP)
   const J = tap(100), free = run([], J).path, k = free.findIndex((s, i) => i > 110 && s.vy < -9.5), s = free[k], top = s.y - 15 + 0.3, x1 = s.x - 15 + 1.8;
   const p = run([o(1339, x1 - 30, top - 15), o(468, x1 - 0.8, top - 15, { 6: "90" }, { rot: 90 })], J).path[k]; near(p.y, s.y, 0.01, "not on the post"); }
+{ // a robot's jump on a slope steeper than the jump goes up along the line at the jump's own speed and leaves with that, no launch on top (Vertical Collab 2 152895958, 12222-12229; GDLM_ROBOTPIN)
+  const objs = [o(745, 100, 45)]; for (let i = 0; i < 6; i++) objs.push(o(1338, 400 + 30 * i, 15 + 30 * i));
+  const free = run(objs, [], "kA4,3").path, on = free.findIndex(s => s.onSlope), p = run(objs, tap(on + 5, 200), "kA4,3").path, j = p.findIndex(s => s.act === "jump"), v = p[j].vy;
+  assert(j > 0 && v < 8.6, "the jump is slower than the slope climbs: " + v); near(p[j + 6].vy, v, 1e-6, "on the line at the jump's speed"); near(p[j + 6].y - p[j + 5].y, p[j + 6].x - p[j + 5].x, 0.01, "along the line");
+  assert(Math.max(...p.slice(j).map(s => s.vy)) < v + 1e-6, "no launch on top"); }
+{ // the slope's share of a robot's jump is 0.4 of the jump at most: 0.7 of the full jump at 3x after a long ride (Vertical Collab 2 152895958, 12222: 7.861; GDLM_ROBOTCAP)
+  const objs = [o(745, 100, 45)]; for (let i = 0; i < 9; i++) objs.push(o(1338, 400 + 30 * i, 15 + 30 * i));
+  const on = run(objs, [], "kA4,3").path.findIndex(s => s.onSlope), j = run(objs, tap(on + 40, 200), "kA4,3").path.find(s => s.act === "jump"); near(j.vy, 0.7 * 11.230032, 0.002, "capped"); }
+{ // a spider going up a slope is put on a piece that starts before the slope's end and stands over it, once its own box meets it, and thrown the tick after; one level with the end does not
+  // (139168426, 3315; 28794068, 1996; GDLM_SPIDERPOST)
+  const at = over => { const p = run([o(1331, 100, 45), ...[0, 1].map(i => o(1338, 400 + 30 * i, 15 + 30 * i)), o(1, 456.5, 45 + over)], []).path, i = p.findIndex(s => s.x + 13.5 > 441.5); return p.slice(i, i + 2); };
+  const set = at(0.15), past = at(0); assert(set[0].mode === "spider", "a spider"); near(set[0].y, 73.65, 0.02, "on the piece at once"); near(set[1].vy, 7.405, 0.3, "thrown the tick after"); assert(past[0].y < 65, "level with the end: on up the slope " + past[0].y); }
 { // a teleport orb's target: the pad standing there throws the player on the next tick, not one later (oSiriS 147921736, 1449; GDLM_TPORBNOW)
   const p = run([o(3027, 300, 45, { 51: "7" }), o(1, 900, 255, { 57: "7" }), o(35, 900, 245)].map(q => q.id === 1 ? { ...q, id: 1329 } : q), tap(215)).path, i = p.findIndex((s, k) => k && s.y - p[k - 1].y > 100);
   assert(i > 0, "it teleports"); assert(p[i].vy > 14, "the pad throws it on that same tick: " + p[i].vy); }

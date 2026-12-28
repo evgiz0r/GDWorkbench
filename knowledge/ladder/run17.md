@@ -191,3 +191,8 @@ Vertical Collab 2 152895958 dies on GD's tick 9423 now (JUMPFOOT), Spectral Mans
 run17v: Spectral Mansion 151331147 CLEARED (one attempt, normal mode, 18388 ticks; after HEADUNDER and THORNHEAD): 121 on the lists (rated 31 of 57, gauntlets 57 of 225, demon ladder 8 of 16, Top 1s 25 of 44), 154 in all.
 run17v, died: Vertical Collab 2 152895958 at 14215, 71.7 % (44.1 % before), OPEN.
 Vertical Collab 2 152895958 dies on GD's tick 14215 now (PASTEND); Time #2 32614529 agrees to its death at 13009 in all three plays (POSTTIP; its open 12717 is explained). Artificial level 139168426: 9334 exact (PADSIZE), next 9987.
+CLEARED in real GD (run17w, one play, attempt 1, not practice): Time #2 32614529 (gauntlet; 155 levels, gauntlets 58/225).
+Died: Vertical Collab 2 152895958, 12639 (62.7 %): robot parts at 12229, upward speed 7.861 in GD, 11.123 in ours.
+ROBOTPIN: Vertical Collab 2 152895958.run17w dies on GD's tick 12639 now. The jump 0.419 less there: ROBOTCAP.
+Died: Vertical Collab 2 152895958.run17x, 12391 (61.1 %), from that jump's speed; with ROBOTCAP all three newest plays end on GD's tick.
+SPIDERPOST: Artificial level 139168426, 3315 and 9987 exact; next 10008 (the spider falling onto moving copies of the slope).
