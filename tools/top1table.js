@@ -24,7 +24,7 @@ if (arg("--best")) {
   fs.writeFileSync(OUT, `# The Top 1 race: every former number 1 demon still on the servers, oldest first
 
 Written by \`node tools/top1table.js --best ... --push ...\` (${new Date().toISOString().slice(0, 10)}); numbers only. "Then" = 2026-12-03 (DIFFICULTY.md "The Top 1 ladder").
-**Cleared in real GD: ${N.gd} of ${L.length}.** In the simulation ${N.clean} are clear on today's rules, ${N.skips} more reach the end but leave a portal out, ${N.dies} stop on the way (${N.then} were counted clear then, most of them wrongly: GD killed them).
+**Cleared in real GD: ${N.gd} of ${L.length}.** In the simulation ${N.clean} are clear on today's rules, ${N.skips} more reach the end but leave a portal out, ${N.dies} stop on the way (${N.then} were counted clear then, on the rules of that day).
 "Simulation" is not GD: a clear counts only in the "real GD" column. SEARCH = five minutes got further, so the way is there and more search or a better one helps;
 STUCK = five minutes found no way past: look at the physics there, or at a window of a tick or two.
 

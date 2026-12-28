@@ -383,3 +383,5 @@ a cube sliding down a moving slope meets a red pad on the way. GD moves it down 
 
    346 plays: same ending 271 -> 274, never part 223 -> 225, none worse; main levels 44 of 44. INNEREDGE, SLOWLINE, HEADPAST and PORTALHEAD rest on one sample each.
    Open: Erebus's own clear (run16k): the simulation parts at 15227 (a mini cube, 0.29 high) and dies at 16718 where GD went on.
+
+   Acid #3 124602136, 2414 (its fall came one tick early, 3.4 high at the end): solved, HEADSTAND. It now dies on GD's tick 2498 with no parting.
