@@ -304,3 +304,46 @@ a cube sliding down a moving slope meets a red pad on the way. GD moves it down 
    for ever (move time -1); a stop trigger at x 2685, aimed at the group of that lock trigger (13), ends the lock at tick 2138 and the board is left behind at x 2715.46 for the
    rest of the level. It is not switched off. The simulation did stop the trigger but no longer looked at an endless lock after its first tick, so the board stayed under the
    player and the ball landed on it. Rule `GDLM_LOCKSTOP`; the play now agrees to GD's death (3734 = 3734). Main levels 44 of 44; 284 plays: nothing worse, same ending 205 -> 206.
+4. The eight solves: stopped once for the video work, started again on merged main (01:44, 2026-12-28 on the PC's clock); results below as they land.
+   First four (15 min each): Acid #3 clears in the simulation (164 s; its GD play is still owed: `ladderplay --new` passed over levels with an older play, mended), Inferno #3 clears in the
+   simulation (178 s) but **died in GD at 47.8 %**, Power #4 69.3 % and Haunted #2 7.6 % at the cap.
+   Inferno #3's first parting (tick 4977) is mended: a UFO held at a slope's top keeps its climbing speed 2 (`GDLM_UFOTOP`; main levels 44 of 44, 132 plays with a UFO: none changed).
+   Open, the next one (tick 5008): the UFO slides down under a 2:1 ceiling slope, passes its low end, and the same moment its box (not yet its foot point) touches a flatter 1:2 ceiling
+   slope that starts 10 units on. GD puts it on that second slope's line carried on past its end (555 + 10.6 / 2 - 15 = 545.32, GD 545.319; vy -3.29, gravity only); the simulation
+   throws it off the first one's end at vy -7.89 (`slopeBottom` gives null before the slope's start). stepOne has 4 bytes left under its limit: something has to move out first.
+   Last four: Treasure #5 29.7 %, Portal #4 23.8 %, Inferno #5 21.1 %, Portal #5 19.7 %, all at the cap.
+   GD plays (route `run16d`): Acid #3 died 8.3 % (tick 2498), Fire #1 12.9 % (2869), Lava #2 50.6 % (7872), Lava #4 56.6 % (12875); Top 1: demon world 7.9 % (1821) and
+   **demons time machine CLEARED in GD, no parting** (the portal it passes by was a decoy).
+   **Found from Fire #1: which way a landing cube turns square.** GD cuts the turn to whole degrees first, a tie goes toward 0, and then brings the turn within 360 by 720 (5,623 landings);
+   and a cube that walks off an edge spins from its second tick in the air. Rules `GDLM_LANDINT`, `GDLM_EDGESPIN`. A cube, ship or robot meets a turned portal with its own turned box
+   (`node tools/portalfit.js --turned`: the sizes of all five speed portals are right to the unit), so 10 degrees off meant a speed portal one tick late: Fire #1 now dies in the simulation on
+   GD's tick 2869. 285 plays: same ending 206 -> 207, 4 better (151575889 now agrees to its end), 1 worse (108855943: its turn was wrong from tick 696 before, on a slope the
+   simulation does not see as one); main levels 44 of 44.
+   **Then, one cause after another (all rules in PHYSICS.md's table, 291 plays checked after each, none worse, main levels 44 of 44):**
+   Lava #2 28794068: robots lean on slopes (LEAN), robot pads (ROBOTPAD), waves pass block 143 (WAVE143): the simulation dies on GD's tick, no parting left.
+   Lava #4 4243988: the ball's tap and reach under ceiling slopes (UDBALLTAP, BALLREACH), a pad before the snap (PADUNSNAP): dies on GD's tick; one parting of 1.4 at 9719.
+   Acid #3 124602136: a touch trigger met edge to edge (TOUCHEDGE): dies one tick from GD's.
+   Inferno #3 75603568: the UFO passes onto the next ceiling slope (NEXTCEIL): exact to 5293 now, was 5008.
+   Open, by tick: Inferno #3 5021 (leaving that slope GD falls 0.097 faster), so its ball lands a tick late at 5293; Acid #3 2414 (blocked jump at a block's edge: a tick more on it);
+   demon world 72540 1016 (jump snap 1155 -> 1305: GD moves +1.0, the simulation's stored offset gives -0.6); 18025697 6789 and 19862531 6757 (a tap at a 2:1 ceiling slope's low end:
+   GD adds the slope's launch a tick later); Fire #1 27732941 2859 (ship, 6.24); 108855943 696.
+5. **The Top 1 race.** a) The 17 saved clears on today's rules: 6 hold (demon park, To the Grave, Extreme Park, FINAL DESTINATION, Heaven And Hell, Cataclysm), 2 reach the end but
+   pass a portal by (demon world 4725, demons time machine 7395: taken for decoys on 12-03), 9 die on the way (Stereo Demoness 64 %, Bicycle 59 %, The Hell World 41 %, Sakupen Hell
+   30 %, The Hell zone 27 %, Sakupen Circles 17 %, ICE Carbon Diablo X 12 %, Sonic Wave 10 %, Future demoness 8 %): the rules found since then moved them, and in GD three of those
+   nine (The Hell World, Sakupen Hell, Future demoness) died within two ticks of where today's simulation has them die. Table: top1.md (`node tools/top1table.js`).
+6. **16 GD plays of 2026-12-28 (route `run16e`), and why the twelve died.** CLEARED in GD: Fire #1 27732941, Lava #2 28794068, and of the Top 1s The Hell World 149027 and Stereo Demoness
+   260693 (it passes a portal by: a trap). Died: Bicycle 65.2 %, Erebus 47.8 %, Inferno #3 64.3 %, Future demoness 9.6 %, Sakupen Hell 20.9 %, Lava #4 76.3 %; and the stuck routes Bloodbath
+   6.6 %, Digital Descent 8.7 %, Silent Club 25.1 %, Sakupen Circles 39.6 %, Tidal Wave 1.6 %, Plasma Pulse 12.7 %.
+   18 rules came out of them (PHYSICS.md's table, CAPIN to CUBEWAIT; a small test each in tests/gd_rules_spots.json). The simulation now dies on GD's tick with no parting on Bicycle, Erebus, Sakupen
+   Hell, Tidal Wave, Bloodbath and Lava #4, on GD's tick on Plasma Pulse, one tick off on Future demoness. Silent Club and Sakupen Circles never parted: their stops are the search's.
+   291 plays: never part 173 -> 178; main levels 44 of 44. One worse: 137706235 (mini ship at a scaled slope's top, 8493); 57871639 ends otherwise, past a parting it had before.
+   Open, by tick: Digital Descent 3565 (a ball on a moving 1:2 slope is set on the rising block ahead of it, 5.5 deep, with the block's speed 0.47, and thrown at 2.999 the tick after; ours rides
+   on), 2389 and 2883 (0.5 for one or two ticks); Plasma Pulse 1052 (stands one tick longer under the line at the slope's end), 1169 / 1260 (mini, a tick early), 3639; Future demoness 1762 (a turned blue pad
+   taken a tick early); Inferno #3 4990 (UFO under a block at a slope's point: 613.5, GD goes on to 618.25);
+   18025697 6789 and 19862531 6757 as above.
+7. **Second and third GD plays of the mended routes (`run16f`, `run16g`, 2026-12-28).** All of these cleared in the simulation first. CLEARED in GD: Lava #4 4243988 (`run16f`). Died, `run16f` -> `run16g`: Erebus
+   56.6 -> 59.5 %, Future demoness 14.4 -> 43 %, Sakupen Hell 48.1 -> 78.2 %, Inferno #3 64.3 -> 67.9 %.
+   Rules from them: MINIUFO, WAVEOUT, ENDPEAK, CRUSH, then PADPRESS, BALLDOWN2, ENDBLOCK. With them the simulation dies on GD's tick in the `run16g` plays of Erebus, Inferno #3 and Future demoness.
+   316 plays: same ending 237, never part 193; none worse; main levels 44 of 44.
+   Open: Sakupen Hell 23262780 9402 (mini UFO, no parting: GD kills it 1.3 units short of the ceiling slopes 364 at 15930, 270; cause not known) and 8993 (its flap off a 2:1 floor slope at 0.5x after a
+   35-tick ride: GD 9.368, ours 8.765; one sample); Inferno #3 4990 as above.

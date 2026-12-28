@@ -560,11 +560,11 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     near(p[i].vy, fast ? -16.629 : -15, 1e-3, "came at " + v); near(p[i + 1].vy, -15, 1e-6, "then the cap"); }
   assert(seen.fast && seen.slow, "both ways: " + JSON.stringify(seen)); }
 
-{ // a wave turned ship or UFO takes a portal beside its gate the same tick by its new, bigger box; turned cube, by the wave's own small one
+{ // a wave turned ship or UFO takes a TURNED portal beside its gate the same tick by its new, bigger box, an upright one by the wave's own small one (23262780, 4652; GDLM_WAVEOUT); turned cube, always by the small one
   // (Geometrical Dominator 19321, Deadlocked 4283; 152803582, 9498; GDLM_WAVELAND=0 = the bigger box for the cube too)
-  const lag = (gate, dx) => { const p = run([o(660, 60, 45), o(gate, 300, 45), o(202, 300 + dx, 45)]).path;
+  const lag = (gate, dx, rot = 0) => { const p = run([o(660, 60, 45), o(gate, 300, 45), o(202, 300 + dx, 45, {}, { rot })]).path;
     const a = p.findIndex((s, i) => i > 80 && s.mode !== "wave"), b = p.findIndex((s, i) => i > 80 && s.x - p[i - 1].x > 1.4); return b - a; };
-  assert.equal(lag(13, 14), 1, "ship: the faster step comes right after"); assert.equal(lag(111, 14), 1, "UFO too"); assert.equal(lag(12, 14), 2, "cube: a tick later"); }
+  assert.equal(lag(13, 14, 10), 1, "ship: the faster step comes right after"); assert.equal(lag(111, 14, 10), 1, "UFO too"); assert.equal(lag(13, 14), 2, "upright: a tick later"); assert.equal(lag(111, 14), 2, "UFO, upright"); assert.equal(lag(12, 14), 2, "cube: a tick later"); }
 
 { // a ship held under a falling ceiling slope keeps the fall it came with, and one that falls away at the low end is thrown off that very tick
   // (75191065, 8210-8213; GDLM_SHIPKEEP)
@@ -825,7 +825,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a mini wave flying up along a 2:1 slope keeps its own speed (GDLM_WAVEALONG), and turned into a full-size UFO in there it is pushed out onto the slope's
   // top, however deep it was (GDLM_FLIPDEEP); upside down both (91791295, second player, 5811-5818: 1.614, up 24 at 2, off at 3.919)
   const big = { 32: "6", 128: "6", 129: "6" };
-  const p = run([o(747, 40, 45, { 54: "90" }), o(202, 60, 100), o(101, 60, 100), o(660, 60, 100), o(11, 60, 100), o(1755, 160, 200, big), o(1744, 160, 200, {}, { rot: 90, flipY: true }), o(111, 185, 220), o(99, 185, 220)], tap(69, 21)).path;
+  const p = run([o(747, 40, 45, { 54: "90" }), o(202, 60, 100), o(101, 60, 100), o(660, 60, 100), o(11, 60, 100), o(1755, 160, 200, big), o(1744, 160, 200, {}, { rot: 90, flipY: true }), o(111, 185, 220), o(99, 182, 220)], tap(69, 21)).path;
   const i = p.findIndex(q => q.mode === "ufo"); near(p[i].vy, 1.614, 0.001, "a quarter of the wave's own speed"); near(p[i + 1].y, 245, 1e-6, "out of the slope, on its top"); near(p[i + 1].vy, 2, 1e-6, "going up"); near(p[i + 2].vy, 3.919, 0.001, "thrown on"); }
 { // a cube on a slope is turned square to the slope (91446593, 62-177; 104679338, 355; GDLM_SLOPETURN)
   const p = run([0, 1, 2, 3, 4, 5].map(i => o(1339, 330 + 60 * i, 15 + 30 * i))).path, on = p.filter(q => q.onSlope), a = Math.atan(0.5) * 180 / Math.PI;
@@ -866,4 +866,46 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a stop trigger ends an endless lock to the player's x: the floor that ran along with him stays behind (116662608, 2138; GDLM_LOCKSTOP)
   const p = run([o(747, 40, 45, { 54: "75" }), o(901, 100, 400, { 51: "5", 58: "1", 10: "-1", 57: "13" }), o(1616, 500, 400, { 51: "13" }), o(1, 100, 45, { 57: "5", 128: "5", 32: "5", 129: "1" })]).path;
   const at = x => p.find(q => q.x > x); near(at(480).y, 75, 1e-6, "the floor runs along"); assert(at(700) && at(700).y < 60, "he runs off it once it has stopped"); }
+{ // a UFO held at the top of a slope it rides with the button down keeps its climbing speed 2 (75603568, 4976-4977; GDLM_UFOTOP)
+  const lv = [o(111, 40, 45), o(1338, 315, 15), o(1338, 345, 45), o(1, 345, 15)], p = GD.run(GD.makeWorld(lv.map(q => q), {}), [{ type: "press", tick: 200 }]).path;
+  const i = p.findIndex(q => q.x > 300 && Math.abs(q.y - 75) < 1e-6); assert(i > 0, "it is held at the top"); near(p[i].vy, 2, 1e-6, "at its climbing speed"); }
+{ // a cube that walks off an edge starts to spin on the second tick in the air (every play; GDLM_EDGESPIN)
+  const objs = [o(747, 40, 45, { 54: "60" })]; for (let x = 75; x < 330; x += 30) objs.push(o(1, x, 75)); const p = run(objs).path;
+  const i = p.findIndex((q, k) => k > 60 && !q.grounded && p[k - 1].grounded && q.y > 80); assert(i > 0, "it walks off"); near(p[i].rot, p[i - 1].rot, 0.01, "no spin yet"); assert(Math.abs(p[i + 1].rot - p[i].rot) > 1, "then it spins"); }
+{ // which way a landing cube turns square: its turn cut to whole degrees, a tie toward 0 (27732941, 1944: 45.6 goes back; -135.9 goes on; GDLM_LANDINT)
+  let back = 0, on = 0; for (let y = 60; y < 420; y += 1.5) { const objs = [o(747, 40, 45, { 54: String(y) }), o(1, 105, y - 30), o(1, 135, y - 30)].map(q => q);
+    const p = run(objs).path, i = p.findIndex((q, k) => k > 120 && q.grounded && !p[k - 1].grounded && q.y < 16); if (i < 0) continue; const r = p[i - 1].rot, m = ((r % 90) + 90) % 90, d = p[i + 1].rot - p[i].rot;
+    if (r > 0 && m > 45.0002 && m < 45.95) { assert(d < 0, `turn ${r} goes back`); back++; } if (m > 46.1 && m < 80) { assert(d > 0, `turn ${r} goes on`); on++; } }
+  assert(back && on, `both kinds met (${back}, ${on})`); }
+{ // a touch trigger touched only edge to edge is met: a toggle under the ground's line takes the spike ahead away (Acid #3, 124602136, 2385; GDLM_TOUCHEDGE)
+  const p = run([o(1049, 105, -15, { 11: "1", 51: "5" }), o(8, 225, 15, { 57: "5" }), o(1, 600, 15)]).path; assert(p[p.length - 1].x > 300, "past the spike"); }
+{ // an upside-down ball's tap under a ceiling slope that falls ahead of it takes a quarter of the slope's launch too (75191065, 6304: 3.579 at 1x, 1:2; GDLM_UDBALLTAP)
+  const lv = [o(47, 40, 45), o(11, 80, 45)]; for (let x = 15; x < 400; x += 30) lv.push(o(1, x, 175)); lv.push(o(1339, 430, 175, {}, { rot: 180, flipX: true }));
+  let hit = 0; for (let t = 250; t < 420; t += 5) { const p = run(lv, tap(t)).path, i = p.findIndex(q => q.act === "tap"); if (i > 0 && p[i - 1].cslXe > 0 && p[i - 1].cslRise === 0.5 && !p[i - 1].cslEdge) { near(p[i].vy, -3.579 - 0.129, 0.002, "the tap's speed"); hit++; } }
+  assert(hit > 2, `tapped on the slope (${hit})`); }
+{ // a UFO off the end of a 2:1 ceiling slope, its box already at a 1:2 one that falls on from there, goes on that one's line (75603568, 5008; GDLM_NEXTCEIL)
+  const S = { cslXe: 9375, cslRise: 2, x: 9368.32, y: 551.5, vy: -3.29, mode: "ufo", grav: 1 };
+  assert(GD.nextCeil, "nextCeil is there"); near(GD.nextCeil(S, { x0: 9382.5, x1: 9442.5, y0: 525, y1: 555, rise: 0.5, down: 1 }, 15, "ufo") - 15, 545.319, 0.01, "on the second line"); }
+{ // a robot leans on a slope to the slope's angle and straightens in the air by 0.021878 x the speed's factor a tick (28794068; GDLM_LEAN)
+  const lv = [o(745, 40, 45), o(1339, 330, 15)]; for (let x = 375; x < 700; x += 30) lv.push(o(1, x, 15)); const p = run(lv, []).path, m = Math.min(...p.map(q => q.rot || 0));
+  assert(m < -15 && m > -26.6, `leans up the slope (${m})`); }
+{ // an unarmed wave flies through a breakable block (28794068, 7768; GDLM_WAVE143)
+  const lv = [o(660, 40, 45), o(747, 60, 45, { 54: "240" })]; for (let y = 105; y < 200; y += 30) for (let x = 105; x < 400; x += 30) lv.push(o(143, x, y));
+  const p = run(lv, []).path; assert(p.some(q => q.x > 150 && q.x < 400 && q.y < 80), "through all rows"); }
+{ // a robot landing on a block's pad is thrown from where it fell to, not from the block's top (28794068, 6748; GDLM_ROBOTPAD)
+  let n = 0; for (let y = 200; y < 215; y += 0.5) { const lv = [o(745, 40, 45), o(747, 60, 45, { 54: String(y - 45) })]; for (let x = 15; x < 400; x += 30) lv.push(o(1, x + 60, 45), o(35, x + 60, 60));
+    const p = run(lv, []).path, i = p.findIndex((q, k) => k > 20 && /pad/.test(q.act || "")); if (i > 0 && p[i].y < 74.9) n++; } assert(n > 0, `thrown from under the top (${n})`); }
+{ // a portal is met from where the step took the cube, before a block that moves up lifts it into the portal (37456092, 1271; GDLM_PORTALLIFT)
+  const lv = [o(747, 40, 15, { 54: "60" }), o(901, 300, 400, { 51: "5", 28: "0", 29: "4", 10: "0" }), o(200, 308, 84)]; for (let x = 105; x < 900; x += 30) lv.push(o(1, x, 15, { 57: "5" }));
+  const p = run(lv).path, i = p.findIndex((q, k) => k > 100 && q.y - p[k - 1].y > 1), j = p.findIndex((q, k) => k > 100 && q.sp !== p[k - 1].sp); assert(i > 0, "it is lifted"); assert.strictEqual(j, i + 1, "the speed a tick after the lift"); }
+{ // a ball tapping off a slope that climbs faster than its tap is carried along the slope and keeps the tap's speed (75603568, 10066-10071; GDLM_TAPSTAY)
+  const lv = [o(47, 40, 45), o(203, 60, 45), o(101, 50, 45)]; for (let i = 0; i < 8; i++) lv.push(o(1339, 415 + 30 * i, 30 + 60 * i, {}, { rot: 90, flipY: true }));
+  const t = run(lv).path.findIndex(q => q.x > 470), p = run(lv, tap(t)).path, i = p.findIndex(q => q.act === "tap"); assert(i > 0, "it taps");
+  for (let k = i; k < i + 5; k++) { near(p[k].y - p[k - 1].y, 3.9, 0.01, "up the line"); if (k > i) near(p[k].vy - p[k - 1].vy, 0.129, 0.002, "at its own speed"); }
+  // ... into a block over it, inner box and all, it dies there (10072, 10088; GDLM_CRUSH = it lands on the block)
+  for (let x = 495; x < 700; x += 30) lv.push(o(1, x, 220)); const e = run(lv, tap(t)).path.pop(); assert(e.why === "block" && e.x < 495, "crushed: " + e.why + " at " + e.x); }
+{ // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
+  const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
+  for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }
+  assert(all.length >= 17, "all spots there: " + all.length); }
 console.log("ok");

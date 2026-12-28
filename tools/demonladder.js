@@ -23,6 +23,7 @@
 //                Next: --resume with --fine, tools/greedyroute.js / the stuck helper.
 //   The class is a first guess from the run's shape; each rung's real verdict goes in DIFFICULTY.md "Demon ladder".
 // A capped run keeps its checkpoint (local/difficulty/c<id>.part.json): the next run carries on from it.
+process.env.GDLM_ENDGD = process.env.GDLM_ENDGD || "1";   // a level ends where GD ends it: 40 past its last object (lib/physics.js ENDCUT)
 const fs = require("fs"), path = require("path"), { spawn } = require("child_process");
 // --out <dir>: results, logs and summary there instead of local/demons (a re-solve of a few levels beside a running full
 // ladder must not rewrite its summary / jsonl; Run 11, 2026-12-13)

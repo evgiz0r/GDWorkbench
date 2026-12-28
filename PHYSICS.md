@@ -1248,8 +1248,12 @@ into a hanging spike. In the sim since then: lib/physics.js `HOLD_DEAD` (`s.hDea
 stretch (98 from the start): 1 more attempt ends on the game's step (an xStep run), none fewer; tests/tas_progress.js
 unchanged; `node tests/hold_dead.js`.
 
-## OPEN: where GD ends a level (2026-12-03, from the probe logs)
+## Where GD ends a level (2026-12-03 and 2026-12-28, from the probe logs)
 
+Measured on 61 cleared community levels (2026-12-28): GD takes the player over on the first tick 40 or more past the last object
+(40.00 to 42.35). `GDLM_ENDGD=1` ends the simulation there; the ladder tools set it themselves (demonladder, laddermend, ladderreplay,
+ladderplay, beamroute), everything else keeps `endX` = last object + 90, 50 more than the game asks. Erebus (31462941) was solved
+to 81 past its last object and counted as a death.
 The probe logs' completions on 9 of our levels (labs, GDLM 62 / 72 / 75 / 79, no End trigger) end at the level's last object x
 + 36.3 .. 39.6 (the first tick past), so GD's end is about the last object + 35 (EndPortalObject's spawn x - 300, gdsolver
 speed.hpp). The sim's `endX` is the last object + 90: it asks ~55 units more than the game. Not changed yet: ~130 places read
@@ -2560,7 +2564,7 @@ behaviour) in lib/physics.js:
 | a normal-size ball falling past the top of a rising 45-degree slope is held there a tick, then thrown off at 2.222, a level block behind that top or not (the ship's is only without one). GD is 0.03 higher from the throw on | 75214901, 5008-5010 and 5075-5077 | `GDLM_BALLTIP=0` |
 | a held jump down the steep side of a slope: while the slope falls faster than the jump carries the cube, the slope sets where he is but his own speed goes on under gravity (-10.442, then +0.215 a tick), and he leaves with that speed | 27483789, 2905-2927, a mini upside-down cube under slope 666 turned 90; he then goes with GD to its death at 13421 | `GDLM_JUMPPIN=0` |
 | a full-size cube rolling down a slope that ends at ground level goes on down its line below the ground while x - 15 + 15 tan(angle / 2) is short of the slope's end, then stands at 15 with the slope's speed for one tick | 39853981, 490-499; 25886024, 1990-1997 (both 2:1) | `GDLM_SLOPEGROUND=0` |
-| a wave turned cube or robot by a portal, its new feet within 10 inside a block's top, stands on the block the same tick; that tick's other portals are met with the wave's small box (turned ship, UFO or ball: with either box, as every other mode change) | 152803582, 9498; 3325797, 11489; the other modes: Geometrical Dominator 19321, Deadlocked 4283 | `GDLM_WAVELAND=0` |
+| a wave turned cube or robot by a portal, its new feet within 10 inside a block's top, stands on the block the same tick; that tick's other portals are met with the wave's small box (turned ship, UFO or ball: turned portals with either box, upright ones with the small one, `GDLM_WAVEOUT`, 23262780, 4652; open: 18025697, 6113, a turned gravity portal listed before the mode portal is met with the small box) | 152803582, 9498; 3325797, 11489; the other modes: Geometrical Dominator 19321, Deadlocked 4283 | `GDLM_WAVELAND=0` |
 | at 0.5x a full-size cube's jump off a slope takes a quarter of the launch on top as at the other speeds (45 degrees: 11.217) | 25886024, 10150 | `GDLM_HALFJUMP=0` |
 | a cube landing where two rising slopes meet stands on the higher of their lines (the next one's drawn on before its foot) and jumps by that slope | 114044570, 9328-9329 | `GDLM_TWOSLOPES=0` |
 | two blocks landed on at once: once the first one's jump snap has moved the cube clear of the other, the other is neither compared nor remembered for the next snap | 3325797, 15331 and 15444; the play then clears in the simulation as it did in GD | `GDLM_SNAPOFF=0` |
@@ -2622,6 +2626,41 @@ behaviour) in lib/physics.js:
 | a pad on a floor that has come up under him this tick throws him from its top | 63521554, 2097; 34851342, 10624; 27694897, 7881 | `GDLM_PADRISE=0` |
 | the flat top of a ceiling slope is a floor for an upright player, within a landing's 10 of it (a flyer: only from above) | 76421638, 1295 and 1457: agrees to its end now. Also where a block covers that top and he touches only its tip by 0.26 (our GDLM 80 with its old route in GD, 2026-12-26, tick 1560: y 135.000, vy 0, jump on 1561, dead in the block on 1568, as the simulation) | `GDLM_SLOPEOVER=0` |
 | a stop trigger aimed at the group of an endless lock to the player ends the lock; what it carried stays where it is | 116662608, 2138 (watched in GD: the board under him is left at x 2715.46; the sim landed a ball on it at 3595) | `GDLM_LOCKSTOP=0` |
+| a robot and a spider lean on a slope to its own angle (the cube's pace on slope and flat), in the air back by 0.021878 x the speed's factor a tick; the leaning box meets turned portals and pads | every robot and spider stretch of the plays; Lava #2 28794068, 6707 (a turned 2x portal a tick later) | `GDLM_LEAN=0`, `GDLM_LEANBOX=0` |
+| a robot meets a pad before the block it lands on, as the cube and ball | 28794068, 6748 to 6877, six blue pads | `GDLM_ROBOTPAD=0` |
+| an unarmed wave flies through one-way / breakable blocks (143) | 28794068, 7768 to 7850, four rows | `GDLM_WAVE143=0` |
+| a pad under a landing cube is met from where it was before the landing's jump snap moved it sideways | Lava #4 4243988, 9406 (yellow pad, snap 2 back) | `GDLM_PADUNSNAP=0` |
+| a cube at its fall limit that enters a ship portal is a ship at the ship's own cap at once, held or not; one still speeding up, or a robot, climbs back to it | 120432, 11982; 167264, 18237 | `GDLM_CAPIN=0` |
+| an unarmed wave flying down along a falling 45-degree ceiling slope dies once its box is within 0.3 of the line | 23262780, 2345; 75243812, 9329 | `GDLM_WAVEUNDER=0` |
+| an upside-down cube that falls onto the flat back of a ceiling slope is set on it once its INNER box is in the slope | 31462941, 8939; 8660411, 1970: 0.9 deep flies on | `GDLM_BACKTOP=0` |
+| a D block arms the wave against the blocks of the same tick | 75603568, 6265, 6480 | `GDLM_DNOW=0` |
+| a speed, mode or size portal at a teleport's exit that he already touched from where he teleported is taken on the teleport's tick | 75603568, 7107 | `GDLM_TPWAS=0` |
+| a pad only the new cube's box reaches, coming out of a wave, is taken a tick after the portal | 75603568, 7290 | `GDLM_WAVEPAD=0` |
+| a ball that taps off a floor slope climbing faster than its tap is carried up along the line and keeps its tap's speed; a mini ball's tap gets the slope's full share | 75603568, 10068-10071. | `GDLM_TAPSTAY=0` |
+| an upside-down cube that flies up onto a block's end over the low tip of a 45-degree ceiling slope is held a tick, then thrown off | 86407629, 530-531 | `GDLM_UDTIPBLOCK=0` |
+| a mini ship rides slopes by the full-size ship's rules with half 9; the throw off a ceiling's low end never slows a faster ship | 10565740, 1709-1769. Open: 137706235, 8493, a scaled slope's top | `GDLM_MINISHIPFOOT=0` |
+| a mini upside-down cube thrown at a ceiling slope that climbs away is on it a tick early too (UDREACH) | 9229228, 1710 | `GDLM_MINIREACH=0` |
+| a mini cube that comes down on a block's end with a slope falling from there, its middle past the end, stands one tick, then goes down the slope; a full-size one stays on the block | 9229228, 2728-2744; full size 75191065, 282; 13081515, 3605 | `GDLM_ENDSLIP=0` |
+| a cube sliding down a slope stays on it when a speed portal makes the slope's pace faster | 9229228, 2736 | `GDLM_SPEEDSTAY=0` |
+| an upright portal is met from where the step took the cube, before a block that moves up lifts it | 37456092, 1271 (10 up in one tick) | `GDLM_PORTALLIFT=0` |
+| a ball is held level with a falling slope's high end until its middle is past it, as the cube | 37456092, 2341-2351 (over a gap of 14). Mini UNMEASURED | `GDLM_DESCBALL=0` |
+| an upside-down cube flying up in front of a falling ceiling slope's high end is caught by its line drawn on before that end; a thin line (468) on the slope's back does not stop it | 38655495, 1029-1032 | `GDLM_HIGHLINE=0` |
+| an upside-down cube that jumps off a steep ceiling slope and is overtaken by it is carried along the line with its own speed, not landed; a block at the low end sets it under itself | 38655495, 1039-1051 | `GDLM_UDCARRY=0` |
+| a ball rolls 1.865 times faster on a 2:1 slope (not 2.236), and keeps its last ground roll for orbs and flips in the air | 38655495, 3282-3447; 75603568, 10067 (mini). Decides when it meets a turned portal | `GDLM_ROLLK=0` |
+| a ball that becomes a cube in the air stays level until it falls faster than 0.25, upside down 2.1 | 47 of 47 such portals; 4243988, 9719 agrees with it, 38655495 dies on GD's tick | `GDLM_CUBEWAIT=0` |
+| a mini UFO slides under a ceiling slope as the mini ship does | 9229228, 4010-4035 | `GDLM_MINIUFO=0` |
+| a mini cube that comes down past the peak of two slopes, its foot point past it, is on the falling line at once, on the peak the tick after, and is then thrown off with the rising slope's launch | 31462941, 9897-9899 | `GDLM_ENDPEAK=0` |
+| a ball carried up a slope (TAPSTAY) into a block over it, its inner box in the block, dies | 75603568, 10072 and 10088, two plays | `GDLM_CRUSH=0` |
+| a pad leaves a button pressed in the air before it as it is: still held, it takes the next orb | Erebus 31462941, 10708 to 10730. One sighting | `GDLM_PADPRESS=0` |
+| a ball, mini or full size, flying up or down into a ceiling slope that falls ahead of it is set under its line, its upward speed gone; held level with the low end for a tick, then thrown down with the slope's launch (0.4 of it, for a ride under 9 ticks) unless it already falls faster | Inferno #3 75603568, 10457 to 10465 (-5.827); 114044570, 4429 to 4433 (-3.208 stays). A longer ride UNMEASURED | `GDLM_BALLDOWN2=0` |
+| an upside-down cube flying up past a ceiling slope's low end onto a block that carries on level from there stands on the block; the slope beside it does not hold or throw it | Future demoness 9229228, 11417; 6939821, 4211 | `GDLM_ENDBLOCK=0` |
+| an upside-down ball thrown up at a ceiling slope that climbs away from it is on it a tick sooner than it gets there, and stays on it, as the cube (UDREACH, UDSTICK) | 4243988, 8718 on: exact to 9406 with it | `GDLM_BALLREACH=0` |
+| an upside-down ball's tap under a ceiling slope that falls ahead of it takes a quarter of the slope's launch, as an upright one on a rising floor slope | five taps: 4243988 (8364), 13703326 (4204), 75191065 (6304), all exact; 18025697 (6788), 19862531 (6756) at the slope's end: the tap is right, GD adds a launch a tick later (open) | `GDLM_UDBALLTAP=0` |
+| a UFO off the low end of a ceiling slope whose box already touches a flatter one falling on from there is put on that one's line drawn on before its start, not thrown off | 75603568, 5008-5020; leaving that line at 5021 GD has 0.097 more speed down (open) | `GDLM_NEXTCEIL=0` |
+| a touch trigger touched only edge to edge is met | Acid #3 124602136, 2385: a toggle inside the landing block puts a block right over the cube, so a held jump goes nowhere; the sim now dies on 2497, GD on 2498 (it leaves the block a tick later at 2414: open) | `GDLM_TOUCHEDGE=0` |
+| a landing cube turns to the square nearest to its turn cut to whole degrees, a tie toward 0 (45.6 back, -135.9 on); the turn is then brought within 360 either way by 720 | 5,623 landings of the recorded plays; 27732941, 1944: 10 degrees off from there, so a turned speed portal was met a tick late (2279) | `GDLM_LANDINT=0` |
+| a cube that walks off an edge starts to spin on its second tick in the air | every play (27732941, 1283; 12107595, 1086, 1603, 1848): rotation as in GD on all 2,283 and 2,633 cube ticks of those two | `GDLM_EDGESPIN=0` |
+| a UFO held for a tick at the top of a slope it rides with the button down keeps its climbing speed 2 (other modes 0) | 75603568, 4976-4977 (then 2 less a tick of gravity: 607.921) | `GDLM_UFOTOP=0` |
 | the triggers of a "spawn ordered" group (441) start one after another, each its x distance from the first one later at 1x speed (311.58 units a second), parts of a tick kept | 116662608, 493-690 (45 units = 34.66 ticks: the board under the cube agrees to 0.001; at once it was 2.3 off) | `GDLM_SPAWNDELAY=0` |
 | a mini cube that comes down past a rising slope's peak is set level on it once its feet are a unit under it, and still counts as on the slope: its jump has a quarter of the launch on top | 76421638, 998-1000 (0.23 under: falls on; 1.62 under: held; jump 8.818, not 8.496) | `GDLM_PEAKTOP=0` |
 | a cube that leaves a slope as it goes through a portal spins back at half speed, as without the portal | 76421638, 742 (then the upright cube dies on a small turned spike at 1695, as in GD) | `GDLM_SPINPORTAL=0` |

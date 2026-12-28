@@ -5,6 +5,7 @@
 //   it goes to <run>/routes/c<id>.clear.json, which ladderreplay.js reads. What local/difficulty/ held before is kept in <run>/before/.
 //   One line per level in <run>/mend.jsonl the moment it ends (a run carries on where it stopped); each solve takes its own heavy slot.
 // Other people's levels: everything stays in local/.
+process.env.GDLM_ENDGD = process.env.GDLM_ENDGD || "1";   // a level ends where GD ends it: 40 past its last object (lib/physics.js ENDCUT)
 const fs = require("fs"), path = require("path"), cp = require("child_process");
 const ROOT = path.join(__dirname, ".."), LOCAL = path.join(ROOT, "local"), arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const RUN = path.resolve(arg("--run", path.join(LOCAL, "ladder", "run14"))), FROM = path.resolve(arg("--from", path.join(LOCAL, "ladder", "replay.jsonl"))), CAP = +arg("--cap", 15) * 60e3;

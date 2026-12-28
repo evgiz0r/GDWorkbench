@@ -10,6 +10,7 @@
 //   c<id>.part.json there = how far an unsolved level gets. --partial: replay those instead (with an --out of its own), so
 //   tools/ladderplay.js can play them in GD and show whether the game really ends where the simulation is stuck.
 // Other people's levels: everything stays in local/.
+process.env.GDLM_ENDGD = process.env.GDLM_ENDGD || "1";   // a level ends where GD ends it: 40 past its last object (lib/physics.js ENDCUT)
 const fs = require("fs"), path = require("path"), cp = require("child_process"), zlib = require("zlib");
 const ROOT = path.join(__dirname, ".."), LOCAL = path.join(ROOT, "local");
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
