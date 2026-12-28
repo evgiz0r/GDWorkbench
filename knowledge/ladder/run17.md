@@ -113,3 +113,8 @@ Open: 152688999, 5713 (an upside-down ball set on the far side of a thin line; o
 
 Seventh batch: those five and WAVEIN (one play only, by the rule of its neighbour WAVESIDE). Every recorded play: 428 before, same ending 361 -> 365 (LOWFIRST) and up to 374 of 437 with the new plays; nothing worse, 44 of 44 main plays the same.
 Five of the levels mended in 0 to 14 s each and clear in the simulation again.
+
+### The repaired levels played (12:46 UTC on, route run17g)
+CLEARED (normal mode, first attempt): Grave #4 151475804 (gauntlets now 42 of 225; the lists together 82), and 72282, 214523, 17250385, on none of the four lists. 110 community levels with a GD clear.
+Plays that cleared in GD and still died in the simulation: two. 40937291, 8739: a spike a touch trigger switches off stayed solid (mended: TOUCHDYN). OPEN: 137706235, 8493: a mini ship
+comes down by the peak of a scaled 2.65:1 floor slope that moves along with it; GD holds it at the peak's height (vy 0 and -11.091 in turn), the simulation lets it past (one play).
