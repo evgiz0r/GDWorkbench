@@ -990,6 +990,10 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const wall = o(8, 60, 15, { 57: "15" }), tg = (x, p) => o(1049, x, 300, p);
   const p = run([tg(-45, { 51: "15", 56: "1", 57: "14", 62: "1" }), o(1268, -105, 300, { 51: "14" }), tg(-165, { 51: "15" }), wall], []).path, e = p[p.length - 1];
   assert(e.dead && e.x < 80, "the spike is on again: " + e.why + " at " + e.x); }
+{ // a robot that lands with the button down and meets a pad in the same tick: the pad's throw falls off at once, the button holds nothing (150410719, 8806; GDLM_PADROBOT)
+  const w = GD.makeWorld([o(140, 300, 2), end], {}), s = Object.assign(GD.startState(w), { x: 265, y: 22, vy: -15, mode: "robot", grounded: false, sp: 2 }), v = [];
+  for (let i = 0; i < 30 && !s.dead; i++) { GD.step(w, s, { press: i === 0, held: true }); if (s.vy > 9.5) v.push(s.vy); }
+  assert(Math.abs(v[0] - 10.4) < 0.01 && v[2] < v[1] && v[1] < v[0], "the pad's throw loses speed with the button held: " + v.slice(0, 4)); }
 { // a spike whose group only a touch trigger (1595) switches: gone after the press, deadly without one (40937291, 8739; GDLM_TOUCHDYN)
   const objs = [o(1595, 90, 100, { 51: "52", 82: "2" }), o(8, 700, 15, { 57: "52" })], play = tap => { const w = GD.makeWorld([...objs, end], {}), s = GD.startState(w); for (let i = 0; i < 700 && !s.dead; i++) GD.step(w, s, { press: tap && i === 120, held: tap && i === 120 }); return s; };
   assert(!play(true).dead, "the press switches the spike off"); assert(play(false).dead, "no press: the spike kills"); }
@@ -998,11 +1002,48 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const go = (objs, p, n, held) => { const w = GD.makeWorld([...objs, end], {}), s = Object.assign(GD.startState(w), { sp: 2, grounded: false }, p); for (let i = 0; i < n && !s.dead; i++) GD.step(w, s, { press: false, held }); return s; };
   const h = go([o(468, 650, 402), o(1859, 650, 417.75)], { x: 613, y: 410, vy: -3, mode: "cube" }, 14, false); assert(h.dead && h.why === "block", "the falling cube dies on the line's side");
   const v = go([o(351, 935, 360, {}, { rot: -270 })], { x: 939.15625, y: 318.30007, vy: 7.8000026, mode: "wave", mini: true, sp: 3, floorY: 0, ceilY: 900 }, 4, true); assert(v.dead && v.why === "slope", "the wave dies in the slope's base"); }
+{ // three rules from the plays of 2026-12-28, on made-up spots
+  const sum = GD.makeWorld, at = (objs, p) => { const w = sum([...objs, end], {}), s = Object.assign(GD.startState(w), p); return { w, s }; };
+  // a hold used up before the controls go off comes back without the orb: a ball flies through a pink orb; a fresh one takes it (Dreams 141079854, 14961; GDLM_CTLDEAD)
+  const orb = spent => { const { w, s } = at([o(141, 640, 300)], { x: 600, y: 300, vy: 0, mode: "ball", grounded: false, sp: 1, floorY: 0, ceilY: 900, noCtl: true, hDead: spent });
+    let took = false; for (let i = 0; i < 40; i++) { if (i === 6) s.noCtl = false; GD.step(w, s, { press: false, held: true }); if (/pink orb/.test(s.act)) took = true; } return took; };
+  assert.strictEqual(orb(true), false, "a used-up hold takes no orb"); assert.strictEqual(orb(false), true, "a live one does");
+  // the tick a spider teleports in does not kill: the spike it ends in counts from the next one (Spooky #1 75191065, 9996; GDLM_SPIDERSAFE)
+  const { w, s } = at([o(1, 600, 285), o(1, 630, 285), o(8, 615, 309)], { x: 611, y: 496.5, vy: 0, mode: "spider", grav: -1, grounded: true, wasG: true, sp: 1, floorY: 0, ceilY: 510 });
+  GD.step(w, s, { press: false, held: false, spNow: true }); assert.strictEqual(s.act, "teleport", "it teleports"); assert(!s.dead, "alive on that tick"); GD.step(w, s, { press: true, held: true }); GD.step(w, s, { press: false, held: true }); assert(s.dead, "dead on the spike after it");
+  // with a moving object near, GD walks portals and pads in object order too: a wave turned UFO meets the tilted gravity portal listed before the UFO portal as the wave still, a tick
+  // later (Demon #1 18025697, 6111; GDLM_DYNWALK); one left of x 0 is in the first hundred units (WORLDWIDE 145352194, 2)
+  const G = o(11, 6611.93, 82.4824, {}, { rot: 60 }), U = o(111, 6610.52, 84.932, {}, { rot: 60 }), mv = [o(1, 6640, 300, { 57: "5" }), o(901, 6000, 600, { 51: "5", 28: "0", 29: "30", 10: "9" })];
+  const flip = L => { const z = at([...L, ...mv], { x: 6589.7856, y: 97.424, vy: -7.8, mode: "wave", mini: true, sp: 3, grounded: false, rot: 58.9, floorY: 0, ceilY: 900 });
+    for (let i = 1; i < 6; i++) { GD.step(z.w, z.s, { press: false, held: false }); if (z.s.grav === -1) return i; } return 0; };
+  assert.strictEqual(flip([U, G]), 1, "after it: at once"); assert.strictEqual(flip([G, U]), 2, "before it: a tick later");
+  const first = run([o(47, 15, 15), o(140, -2, 15, {}, { rot: -90 }), ...mv.map(q => ({ ...q, x: q.x - 6600 }))]).path[1]; near(first.vy, 6.72, 0.01, "a ball by then: the pad throws it as one"); }
+{ // rules from the plays of 2026-12-28, evening, that need a moving block
+  const at = (objs, p, h) => { const w = GD.makeWorld([...objs, end], h || {}), s = Object.assign(GD.startState(w), p); return { w, s }; };
+  // an axis locked to the player has no move of its own: a block with 60 written beside the lock goes with him only (Portal #3 93878047, 1711; GDLM_LOCKONLY)
+  { const { w, s } = at([o(1, 700, 15, { 57: "86" }), o(901, 400, 300, { 51: "86", 58: "1", 28: "60", 29: "0", 10: "0.28" })], { x: 398, y: 15, grounded: true, sp: 0 }); let x0 = 0;
+    for (let i = 0; i < 100; i++) { GD.step(w, s, { press: false, held: false }); if (!x0 && s.x >= 400) x0 = s.x; }
+    const d = w.dyn.find(b => b.o.id === 1), m = GD.poseOf(w, s, d.o, d.groups, d.rots, new GD.PoseCache(new Map())); near(m[0] - 700, 0.28 * 251.16, 3, "the block goes the player's way only"); }
+  // a yellow pad on a floor that comes up throws a cube that does not turn till he falls; on one that stands still he turns at once (Lava #5 28677296, 15566; GDLM_RISEWAIT)
+  const thrown = up => { const { w, s } = at([...[0, 1, 2, 3, 4, 5].map(k => o(1, 510 + 30 * k, 85, { 57: "5" })), o(35, 652, 122), o(901, 520, 600, { 51: "5", 28: "0", 29: up, 10: "0.6" })], { x: 515, y: 115, grounded: true, sp: 0, rot: 0 });
+    for (let i = 0; i < 260; i++) { GD.step(w, s, { press: false, held: false }); if (s.act === "yellow pad") { for (let k = 0; k < 20; k++) GD.step(w, s, { press: false, held: false }); return Math.abs(s.rot); } } return null; };
+  near(thrown("20"), 0, 0.1, "level while he rises"); assert(thrown("0") > 30, "off a still floor he turns at once");
+  // a ship under a block with a falling ceiling slope hung below it is caught by the slope's line, not by the block (Chaos #3 26897899, 3324 on; GDLM_HUNGSLOPE)
+  const ship = L => { const { w, s } = at(L, { x: 4004.78, y: 380.077, vy: 1.561, mode: "ship", grounded: false, sp: 1, floorY: 0, ceilY: 900 }); for (let i = 0; i < 6; i++) GD.step(w, s, { press: false, held: false }); return s; };
+  const block = o(469, 4035, 405), hung = o(666, 4050, 375, {}, { rot: -180, flipX: true }); near(ship([block, hung]).y, ship([hung]).y, 0.01, "on the slope's line"); assert(ship([block]).y < 375.1, "the block alone holds him");
+  // an area trigger that names a centre group and the player goes by the player (Celebration Station 143564993, 7693; GDLM_AREASPEC)
+  const area = p => { const { w, s } = at([o(1, 700, 100, { 57: "7" }), o(1, 4000, 600, { 57: "8" }), o(3006, 100, 300, { 51: "7", 71: "8", 218: "60", 220: "0", 222: "300", 10: "0.5", 36: "1", 242: "0", 249: "2", 263: "1", 264: "1", ...p })], { x: 690, y: 15, grounded: true, sp: 0 });
+    s.x = 90; for (let i = 0; i < 560; i++) GD.step(w, s, { press: false, held: false }); const d = w.dyn.find(b => b.o.x === 700); return GD.poseOf(w, s, d.o, d.groups, d.rots, new GD.PoseCache(new Map()))[1] - 100; };
+  near(area({}), 0, 0.01, "by the group, far off: still"); assert(area({ 538: "-1" }) < -20, "by the player, near: moved");
+  // a ball turned cube upside down turns once he falls faster than 0.25 in a level with GD's "fix gravity bug" on, 2.1 in one without (152685340, 13198; GDLM_WAITFIX)
+  const wait = h => { const w = GD.makeWorld([o(12, 640, 300), end], h), s = Object.assign(GD.startState(w), { x: 600, y: 300, mode: "ball", grav: -1, grounded: false, sp: 1, floorY: 0, ceilY: 900, vy: -3 });
+    for (let i = 0; i < 80; i++) { GD.step(w, s, { press: false, held: false }); if (s.mode === "cube" && Math.abs(s.rot - 180) > 1) return s.vy; } return null; };
+  assert(wait("kA32,1") < 0.5, "fixed: at once"); assert(wait("kA32,0") > 2.1, "not fixed: late"); }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
   const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
   for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }
   // a wave past a 45-degree peak dies up to 8.07 over the falling line, higher it lives (GRIEF 149992717, 582 and 581; GDLM_PEAKCUT)
   const wp = all.find(q => q.rule === "GDLM_WAVEPEAK"), up = dy => S.off(GD, { ...wp, state: { ...wp.state, y: wp.state.y + dy }, want: wp.want.map(([t, y]) => [t, y + dy]) });   // 7.61 over it as played
   assert.strictEqual(up(0.45), null, "8.06 over the line: dead"); assert.notStrictEqual(up(0.48), null, "8.09 over it: alive");
-  assert(all.length >= 113, "all spots there: " + all.length); }
+  assert(all.length >= 134, "all spots there: " + all.length); }
 console.log("ok");

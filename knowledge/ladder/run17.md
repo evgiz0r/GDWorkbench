@@ -118,3 +118,34 @@ Five of the levels mended in 0 to 14 s each and clear in the simulation again.
 CLEARED (normal mode, first attempt): Grave #4 151475804 (gauntlets now 42 of 225; the lists together 82), and 72282, 214523, 17250385, on none of the four lists. 110 community levels with a GD clear.
 Plays that cleared in GD and still died in the simulation: two. 40937291, 8739: a spike a touch trigger switches off stayed solid (mended: TOUCHDYN). OPEN: 137706235, 8493: a mini ship
 comes down by the peak of a scaled 2.65:1 floor slope that moves along with it; GD holds it at the peak's height (vy 0 and -11.091 in turn), the simulation lets it past (one play).
+CLEARED too: Cosmic Harmony 152755949 (rated now 12 of 57; the lists together 83; 111 community levels with a GD clear). All five repaired levels cleared on their one play.
+Played as attempt 2 (`--second`), both past the kill at the start: EXECUTION 151071450 died 49.5 % (7436): no gap in the simulation, an advanced random trigger (2068 at x 11355, weights 42 / 39 / 10) picks
+the mode portal at 12255 and GD drew the ship where the route was solved for the UFO; about 46 % of plays draw the UFO. Blissful Anguish 150410719 died 54.8 % (8997): a robot landing with the
+button down on a pink pad was held at the pad's speed (mended: PADROBOT; the simulation now dies on the same tick).
+
+### 72 older saved clears that die on today's rules: mended, then played (13:00 UTC on, route run17h)
+tools/laddermend.js, 4 min each at most: the first 26 gave 20 mended (most in under a minute), 19 of them clear on the rules after PADROBOT too. Each played once.
+CLEARED (normal mode, first attempt): Spike #3 34851342, Chaos #2 4259126 (gauntlets now 44 of 225), ToE II v2 3013070 (demon ladder 5 of 16), Yellow Belly 152685340, Nullspace 146888885,
+Astro III 144922805, PASSING BY 151035232 (rated 16 of 57). The lists together 90; 118 community levels with a GD clear.
+Died: Cursed #5 8660411, 15140 (two UFO rules missing, now in: UFODROPBIG, FLATDEEP; the simulation dies on the same tick). Time #2 32614529, 13009: OPEN, first real parting 12717, a held cube
+comes down on the edge of a slope's top (16393.67; the slope ends at 16380): GD lands it a tick later and jumps by 11.58, not 11.18. Magic #2 29416734, 12218: OPEN, 11789, after a pink pad GD's jump
+snap moves the cube 1 on, last stood on the ground.
+Halloween #1 75243812 has no way past 8097 in the simulation, but GD flew past it (9330): SHIPLOW mends 6675, the rest is player 2's.
+Every recorded play: 453, same ending 390, nothing worse; 44 of 44 main plays the same.
+
+The other nine of the 19, and EXECUTION (played as a second attempt; its random portal came up right on the second play of the same route): CLEARED Jawbreaker 6939821 (demon ladder), Vibrant Level 150599400,
+Golden Haze 151575889, EXECUTION 151071450 (rated), Christmas #3 113410989, Power #2 63521554 (gauntlets), 9787477 (no list). The lists together 96, 125 in all.
+Died: Demon #1 18025697, 6862 (DYNWALK, TAPOFF, FLIPROLL2: the simulation now dies one tick from GD), Dreams 141079854, 14992 (CTLDEAD: same tick), Spooky #1 75191065, 18787 (SPIDERSAFE mends 9996; a drift from 18490 on is open).
+Second round of repairs (mend6, 49 routes): 31 mended, 33 with four of the dead ones above mended again; being played as run17i.
+Every recorded play: 464, same ending 402, nothing worse; 44 of 44 main plays the same.
+
+run17i, 33 repaired routes played once in GD: 13 CLEARED: Just Stuff Happening 137750763, 11317271, Doom #1 38427291, Force #5 90809996, 26618473, Not water 142831332, all night 139832800, Nine Circles XII 13703326,
+Dreams 141079854, 199761, 1018758, Pristine 152430888, Blissful Anguish 150410719 (second attempt). The lists together 105 (rated 25 of 57, gauntlets 48 of 225, demon ladder 7 of 16, Top 1s 25 of 44), 138 in all.
+Died, cause found, the simulation dies on the same tick now: Celebration Station 143564993, 7693 (AREASPEC); WORLDWIDE 145352194, 760 (ORBBOX); Chaos #3 26897899, 3431 (HUNGSLOPE, CARRYTOL); Demon #1 18025697, 17301 (DOWNTIP);
+Portal #3 93878047, 2118 (LOCKONLY); Lava #5 28677296, 16716 (ROBOTCARRY, PADRISEUD, RISEWAIT); Crystal #5 36792656, 20594 (WAVECEILBOX, CLIMBTIP, BALLJOINT, HEADCUT).
+Died, partly: Death #4 33244195, 15037 (DROPHELD, CARRYTOL, CUBEBY; OPEN 14783, a cube that was a ball starts to turn after 9 ticks, so a turned teleport portal is met 2 ticks later).
+Died, OPEN, one sighting each: Inferno #4 57066554, 7072 (a mini wave clips a 2:1 peak 5.6 to 9 over a line others live at); Acid #2 127028328, 961 (a moving orb scaled 0.994 touched 0.04 sooner); BIRTHDAY 152554545, 1378
+(a mini cube set on a moving block from 10.22 under, the reach is 10.05); Sakupen Egg 58002670, 1405 (an upside-down mini ball, yellow pad at a ceiling slope's end); Portal #2 62995779, 4659 (a swinging platform ends 2 units
+sooner in GD); Death #5 35418014, 18233 (a ball flipping off a block that comes up: GD does not carry it that tick) and 17525. Not looked into yet: snow 137210453, 8165; apokalipszis 143490003, 16226; Force #2 68048356, 8612;
+Grave #1 75214901, 8315; Cursed #5 8660411, 15035.
+Every recorded play before this batch: 464, same ending 403, nothing worse; 44 of 44 main plays the same.
