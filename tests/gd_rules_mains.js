@@ -37,12 +37,12 @@ const near = (a, b, e, m) => assert(Math.abs(a - b) <= e, `${m}: ${a}, wanted ${
   for (const s of on) near(s.y, 210 - (s.x - X + 15) - 15 / Math.cos(Math.PI / 4), 0.05, "under the line at x " + s.x.toFixed(1)); }
 
 { // a thin line stood on end (468) at a rising slope's foot is not landed on, the run goes as without it; one in the open is (Geometrical
-  // Dominator, ticks 14916 and 13000); at x 352 the UFO's feet are 19 under the foot, too deep for the slope to take it (UFODEEP)
+  // Dominator, ticks 14916 and 13000); from x 348 on the UFO's feet are 16 and more under the foot, too deep for the slope to take it (UFOCUT; GD kills it at 16.6, snow 8165)
   const lev = (post, X) => { const objs = [o(12, 30, 15), o(111, 60, 15)];
     for (let i = 0; i < 3; i++) objs.push(o(1338, X + 15 + 30 * i, 75 + 30 * i));
     if (post) objs.push(o(468, X, 45, {}, { rot: 90 }));
     return run([...objs, end], [60, 90, 115]).path.map(s => s.y.toFixed(3)).join(); };
-  for (let X = 328; X < 352; X += 4) assert.equal(lev(true, X), lev(false, X), "the post at the slope's foot changes nothing, foot at x " + X); }
+  for (let X = 328; X < 348; X += 4) assert.equal(lev(true, X), lev(false, X), "the post at the slope's foot changes nothing, foot at x " + X); }
 { // a mini UFO 12 under the foot of a rising 2:1 slope is not caught by it, a full-size one is; the mini one a little under the foot still is
   // (Hexagon Force in GD, 2026-12-27, ticks 11541-11544)
   const go = (mini, under) => { const h = mini ? 9 : 15, w = GD.makeWorld([o(1339, 330, 90), end], "kA2,3" + (mini ? ",kA3,1" : "")), s = GD.startState(w);
