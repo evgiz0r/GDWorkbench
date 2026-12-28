@@ -1,4 +1,5 @@
 // node tools/beamroute.js <n | c<id>> [--from-tick T | --back 400] [--beam 14] [--secs 60] [--step 3] [--route f.json] [--out f.json]
+//   --any: a portal may be passed by (a trap: Stalemate Redux, ICE Carbon Diablo X); prints the ones passed, a GD play decides.
 //   --route: carry on from that route (an earlier run's --out) instead of the saved one.
 //   A stuck level's saved route (local/difficulty/) kept up to tick T, then carried on by a beam of routes: each round adds
 //   one press to every route of the beam (every --step ticks between its last input and where it dies, a few hold lengths by
@@ -72,7 +73,7 @@ function beam(w, base, opts = {}) {
         // a portal missed further on does not spoil the way there: the run counts up to that portal, a press before it may
         // still take it (LiniX Land's ledge under a speed portal). Off over the level is no way on either, but there may be
         // an orb on the way up: such a run counts to a quarter second after it last held on
-        const sk = skips(w, c.p, c.events, new Set(known));
+        const sk = opts.any ? null : skips(w, c.p, c.events, new Set(known));
         if (sk || c.why === "sky") {
           if (sk && !sk.dieAt) continue;
           c = sk ? cutAt(c, sk.dieAt, "skipped a portal") : cutAt(c, c.p[Math.min(c.p.length - 1, lastHold(c.p).tick + 60)], "sky");
@@ -120,8 +121,9 @@ if (require.main === module) {
   const pct = x => (100 * x / w.endX).toFixed(1) + "%", out = opt("--out", path.join(local, "tmp", `beam_${tag}.json`));
   fs.mkdirSync(path.dirname(out), { recursive: true });
   console.log(`${key}: saved stop ${pct(stopX)} (${saved.skipped ? "skipped " + saved.skipped : saved.why}); carrying on from tick ${T}`);
-  const { best } = beam(w, base, { beam: +opt("--beam", 14), secs: +opt("--secs", 60), step: +opt("--step", 3), onRound: (n, r, b) => {
+  const { best } = beam(w, base, { beam: +opt("--beam", 14), secs: +opt("--secs", 60), step: +opt("--step", 3), any: a.includes("--any"), onRound: (n, r, b) => {
     fs.writeFileSync(out, JSON.stringify({ events: b.events, x: b.x, done: b.done }));
     console.log(`round ${n}: ${r.done ? "CLEARS" : pct(r.x) + ` block ${(r.x / 30).toFixed(1)} y ${r.y.toFixed(0)} ${r.mode} ${r.why}`}`); } });
+  if (a.includes("--any") && best.events) { const p = GD.run(w, best.events).path, known = new Set(); for (let k = 0, q; k < 60 && (q = GD.skipCheck(w, p, best.events, known)); k++) { const b = w.items.find(i => i.o === q.killer); if (!b) break; known.add(b.i); const o = q.killer, d = p.reduce((m, t) => Math.min(m, Math.hypot(t.x - o.x, t.y - o.y)), 1e9); if (d < 150) console.log(`passes ${q.skipped} at x ${o.x}, ${d.toFixed(0)} away`); } }
   console.log(best.done ? "CLEARS" : best.x > stopX + 30 ? `SEARCH: ${pct(stopX)} -> ${pct(best.x)} (${path.relative(path.join(__dirname, ".."), out)})` : `STUCK at ${pct(best.x)}: no press gets past, look at the physics there`);
 }

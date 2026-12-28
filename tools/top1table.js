@@ -10,14 +10,18 @@ if (then.has(167264)) then.set(167264, { ...then.get(167264), ok: true });   // 
 const rep = last(rows(path.resolve(arg("--replay", path.join(NOW, "replay.jsonl"))))), gd = require("./ladderreplay.js").gdPlays();
 const list = require("../knowledge/levels/demonlist_top1.json").levels.filter(l => l.kind === "top1" && l.onServer !== false).reverse();
 const beam = id => { const f = path.join(NOW, `beam_${id}.txt`); if (!fs.existsSync(f)) return null; const t = fs.readFileSync(f, "utf8").split(/\r?\n/).filter(l => /^(SEARCH|STUCK)/.test(l)).pop(); return t || "no verdict"; };
+// what kills the best beam route (the last run's furthest round), plus a line by hand for the levels looked at: knowledge/ladder/top1_walls.json {id: text}
+const HAND = (() => { try { return JSON.parse(fs.readFileSync(path.join(R, "knowledge", "ladder", "top1_walls.json"), "utf8")); } catch (e) { return {}; } })();
+const bests = id => fs.existsSync(NOW) ? fs.readdirSync(NOW).filter(f => new RegExp(`^beam\\d*_${id}\\.txt$`).test(f)).flatMap(f => fs.readFileSync(path.join(NOW, f), "utf8").split(/\r?\n/)).map(l => /^round \d+: ([\d.]+)% block ([\d.]+) y -?\d+ (\w+) (.*)/.exec(l)).filter(Boolean).sort((a, b) => b[1] - a[1])[0] : null;
+const wall = id => { const b = bests(id); return [b ? `block ${b[2]}: ${b[3]}, ${b[4]}` : "", HAND[id] || ""].filter(Boolean).join("; "); };
 let passBy = 0, tried = 0, clear = 0, thenClear = 0, inGd = 0; const out = [];
 for (const l of list) {
   const t = then.get(l.id), s = solved.get(l.id), r = rep.get(l.id), m = mend.get(l.id), b = beam(l.id);
   const ok = (r && r.state === "clean") || (m && m.ok) || (s && s.ok && !s.skips); const by = !ok && r && r.state === "skips"; let pct = ok ? 100 : Math.max(0, ...[s && s.pct, m && m.pct, !s && r && r.state === "dies" ? r.pct : 0].filter(Number.isFinite));
-  const past = b && /-> *([\d.]+)%/.exec(b), g = (gd.get ? gd.get(l.id) || gd.get(String(l.id)) : gd[l.id]) || [], gc = g.some(q => q.outcome === "cleared");
+  const top = bests(l.id), past = top && +top[1] > pct + 0.1 ? [0, top[1]] : null, g = (gd.get ? gd.get(l.id) || gd.get(String(l.id)) : gd[l.id]) || [], gc = g.some(q => q.outcome === "cleared");
   if (s || r || m) tried++; if (ok) clear++; if (by) passBy++; if (t && t.ok) thenClear++; if (gc) inGd++;
-  const why = ok ? "-" : by ? "a portal the solver took for a decoy: a GD play decides" : (s && (s.why || (s.capped ? "time cap (5 min)" : ""))) || (m && (m.stop2 || m.stop)) || (r && r.why) || (s || r ? "?" : "not run yet");
-  out.push(`| ${l.name} | ${(l.uploaded || "").match(/\d{4}/) || ""} | ${t ? (t.ok ? "clear" : t.pct + " %") : "-"} | ${ok ? "**clear**" : by ? "to the end, passes a portal by" : s || r || m ? pct + " %" : "-"} | ${ok ? "-" : !b ? "" : past ? `SEARCH, a beam gets to ${past[1]} %` : /^STUCK/.test(b) ? "STUCK" : b} | ${why} | ${gc ? "**yes**" : g.length ? "died" : ok || by ? "not played" : "-"} |`);
+  const W = wall(l.id), why = ok ? "-" : by ? "a portal the solver took for a decoy: a GD play decides" : (s && (s.why || (s.capped ? "time cap (5 min)" : ""))) || (m && (m.stop2 || m.stop)) || (r && r.why) || (s || r ? "?" : "not run yet");
+  out.push(`| ${l.name} | ${(l.uploaded || "").match(/\d{4}/) || ""} | ${t ? (t.ok ? "clear" : t.pct + " %") : "-"} | ${ok ? "**clear**" : by ? "to the end, passes a portal by" : s || r || m ? pct + " %" : "-"} | ${ok ? "-" : !b ? "" : past ? `SEARCH, a beam gets to ${past[1]} %` : /^STUCK/.test(b) ? "STUCK" : /^SEARCH/.test(b) ? "SEARCH, no further" : b} | ${ok || by ? why : W || why} | ${gc ? "**yes**" : g.length ? "died" : ok || by ? "not played" : "-"} |`);
 }
 const head = `# The Top 1 race: every former number 1 demon still on the servers, oldest first
 
