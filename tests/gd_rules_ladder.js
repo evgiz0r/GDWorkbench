@@ -1136,6 +1136,15 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const f = [o(747, 40, 45, { 54: "170" }), o(111, 110, 195)], p = run(f).path, i = p.findIndex((s, k) => k > 60 && s.mode === "ufo" && s.vy < -5 && s.y < 150); assert(i > 0, "it falls");
   const at = d => run([...f, o(1745, p[i].x + 15 + 0.5 + 15, p[i + 1].y - 15 + d - 15, {}, { flipX: true, flipY: true })]).path[i + 1];
   near(at(5).vy, 0, 1e-6, "5 under: on it"); near(at(5).y - p[i + 1].y, 5, 1e-6, "lifted"); assert(at(9).vy < -5, "9 under: it falls on"); }
+{ // a force block over a ceiling's lower face is touched where the ship's step took its head, before the ceiling pushes it back (Artificial level 139168426, 10012; GDLM_FORCEMOVED)
+  const roof = []; for (let x = 105; x < 1200; x += 30) roof.push(o(1, x, 165)); const go = f => run([o(13, 60, 45), ...roof, ...roof.map(b => o(2069, b.x, 165, { 149: f }, { rot: 180 }))], tap(100, 400)).path;
+  const a = go("5"), b = go("0"), i = b.findIndex(s => s.mode === "ship" && s.y + 15 >= 150 - 1e-6 && s.vy === 0); assert(i > 0, "it meets the roof"); near(a[i].y, b[i].y, 1e-6, "the same till then"); assert(a[i + 1].vy < b[i + 1].vy - 0.5, "pushed down the tick after: " + a[i + 1].vy + " " + b[i + 1].vy); }
+{ // a force block turned off the grid is met by its turned square, not by the box round it (Artificial level 139168426, 10707 and 10709; GDLM_FORCEOBB)
+  const go = f => run([o(2069, 400, 65, { 128: "2", 129: "2", 149: f }, { rot: 45 })]).path, a = go("3"), b = go("0"), i = a.findIndex((s, k) => s.vy !== b[k].vy || s.y !== b[k].y);
+  assert(i > 0, "it pushes"); near(400 - a[i].x, 21, 4, "from where the diamond meets the cube's corner"); }
+{ // a spider pad lands the cube on the same tick on a block in the 100-unit rows round where it stood, a tick later on one further off (152688999, 4023; 151872047, 14168; GDLM_SPPADROW)
+  const at = y => { const p = run([o(3005, 300, 5), ...[0, 1, 2, 3, 4].map(k => o(1, 270 + 30 * k, y)), o(1, 330, 2000)], [], "kA37,1").path, i = p.findIndex((s, k) => k && s.y - p[k - 1].y > 30); assert(i > 0, "sent off"); return p.slice(i, i + 2).map(s => s.vy); };
+  assert.strictEqual(at(165)[0], 0, "one row up: at once"); assert.notStrictEqual(at(465)[0], 0, "four rows up: not yet"); }
 { // a teleport orb's target: the pad standing there throws the player on the next tick, not one later (oSiriS 147921736, 1449; GDLM_TPORBNOW)
   const p = run([o(3027, 300, 45, { 51: "7" }), o(1, 900, 255, { 57: "7" }), o(35, 900, 245)].map(q => q.id === 1 ? { ...q, id: 1329 } : q), tap(215)).path, i = p.findIndex((s, k) => k && s.y - p[k - 1].y > 100);
   assert(i > 0, "it teleports"); assert(p[i].vy > 14, "the pad throws it on that same tick: " + p[i].vy); }
@@ -1145,5 +1154,5 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   // a wave past a 45-degree peak dies up to 8.07 over the falling line, higher it lives (GRIEF 149992717, 582 and 581; GDLM_PEAKCUT)
   const wp = all.find(q => q.rule === "GDLM_WAVEPEAK"), up = dy => S.off(GD, { ...wp, state: { ...wp.state, y: wp.state.y + dy }, want: wp.want.map(([t, y]) => [t, y + dy]) });   // 7.61 over it as played
   assert.strictEqual(up(0.45), null, "8.06 over the line: dead"); assert.notStrictEqual(up(0.48), null, "8.09 over it: alive");
-  assert(all.length >= 143, "all spots there: " + all.length); }
+  assert(all.length >= 145, "all spots there: " + all.length); }
 console.log("ok");
