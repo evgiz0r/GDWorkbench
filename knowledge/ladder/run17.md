@@ -159,3 +159,9 @@ Death #5 35418014, 17525; Force #2 68048356, 3262 (a moving blue pad turned 178 
 run17l (three repaired again, three whose routes pass a portal by): 3 more CLEARED: WORLDWIDE 145352194, Shadow #5 26070995, Deadly ClubStep 1299298 (the last two pass a portal by: GD allows it).
 The lists together 114 (rated 27 of 57, gauntlets 54 of 225, demon ladder 8 of 16, Top 1s 25 of 44), 147 in all. Died: Spooky #1 75191065, 18119 (WAVETURNED); Portal #3 93878047, 2517 (PUSHFOOT), both now on the same tick in the simulation;
 Cougar Ambush 145226559, 12382 (OPEN: the simulation parts at 7170, a spider's teleport). The recorded plays now: 514, same ending 441, nothing worse; 44 of 44 main plays the same.
+
+run17m: Spooky #1 75191065 CLEARED (115 on the lists: rated 27 of 57, gauntlets 55 of 225, demon ladder 8 of 16, Top 1s 25 of 44; 148 in all). Portal #3 93878047 died at 20707, 52.6 % (OPEN, a slope's tip: GDLM_FOOTMID=1).
+Cougar Ambush 145226559: the simulation dies on GD's tick now, 12382 (SPIDERHELD, ORBLEFT, WARPROT). OPEN, harmless: a spider orb teleports a tick sooner in GD than in the simulation, in all 15 recorded cases.
+WARPROT is the big one: GD 2.2's warp tool writes an object's turn in keys 131 / 132, which we did not read, so its spikes, pads and portals stood unturned. Not cleared and with such objects:
+rated 104679338 137210453 139168426 139882519 143563955 147921736 150404577 151247337 151331147 151677971 151919974 152554545 152602754 152894176 152895958; gauntlets 113352688 116662608 127028328;
+Top 1s 119550490 127323087 119544028 149992717. Their furthest GD plays go on being solved from in local/ladder/run17/mend14.

@@ -1039,11 +1039,15 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const wait = h => { const w = GD.makeWorld([o(12, 640, 300), end], h), s = Object.assign(GD.startState(w), { x: 600, y: 300, mode: "ball", grav: -1, grounded: false, sp: 1, floorY: 0, ceilY: 900, vy: -3 });
     for (let i = 0; i < 80; i++) { GD.step(w, s, { press: false, held: false }); if (s.mode === "cube" && Math.abs(s.rot - 180) > 1) return s.vy; } return null; };
   assert(wait("kA32,1") < 0.5, "fixed: at once"); assert(wait("kA32,0") > 2.1, "not fixed: late"); }
+{ // an object turned by the two axis keys 131 / 132 instead of key 6 (Cougar Ambush 145226559, 12176: a pink pad with 270 / -90; GDLM_WARPROT)
+  const G = require("../lib/gd.js"), P = G.parseLevel ? G : require("../tools/io.js").GD, read = s => P.parseLevel("h;" + s + ";");
+  assert.strictEqual(read("1,140,2,100,3,50,131,270,132,-90").objects[0].rot, 270); assert.strictEqual(read("1,8,2,100,3,50,6,90").objects[0].rot, 90); assert.strictEqual(read("1,8,2,100,3,50").objects[0].rot, 0);
+  assert.strictEqual(P.serializeLevel(read("1,140,2,100,3,50,131,270,132,-90")), "h;1,140,2,100,3,50,131,270,132,-90;", "written back as it was"); }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
   const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
   for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }
   // a wave past a 45-degree peak dies up to 8.07 over the falling line, higher it lives (GRIEF 149992717, 582 and 581; GDLM_PEAKCUT)
   const wp = all.find(q => q.rule === "GDLM_WAVEPEAK"), up = dy => S.off(GD, { ...wp, state: { ...wp.state, y: wp.state.y + dy }, want: wp.want.map(([t, y]) => [t, y + dy]) });   // 7.61 over it as played
   assert.strictEqual(up(0.45), null, "8.06 over the line: dead"); assert.notStrictEqual(up(0.48), null, "8.09 over it: alive");
-  assert(all.length >= 138, "all spots there: " + all.length); }
+  assert(all.length >= 139, "all spots there: " + all.length); }
 console.log("ok");
