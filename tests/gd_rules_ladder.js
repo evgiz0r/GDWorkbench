@@ -886,4 +886,13 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a UFO off the end of a 2:1 ceiling slope, its box already at a 1:2 one that falls on from there, goes on that one's line (75603568, 5008; GDLM_NEXTCEIL)
   const S = { cslXe: 9375, cslRise: 2, x: 9368.32, y: 551.5, vy: -3.29, mode: "ufo", grav: 1 };
   assert(GD.nextCeil, "nextCeil is there"); near(GD.nextCeil(S, { x0: 9382.5, x1: 9442.5, y0: 525, y1: 555, rise: 0.5, down: 1 }, 15, "ufo") - 15, 545.319, 0.01, "on the second line"); }
+{ // a robot leans on a slope to the slope's angle and straightens in the air by 0.021878 x the speed's factor a tick (28794068; GDLM_LEAN)
+  const lv = [o(745, 40, 45), o(1339, 330, 15)]; for (let x = 375; x < 700; x += 30) lv.push(o(1, x, 15)); const p = run(lv, []).path, m = Math.min(...p.map(q => q.rot || 0));
+  assert(m < -15 && m > -26.6, `leans up the slope (${m})`); }
+{ // an unarmed wave flies through a breakable block (28794068, 7768; GDLM_WAVE143)
+  const lv = [o(660, 40, 45), o(747, 60, 45, { 54: "240" })]; for (let y = 105; y < 200; y += 30) for (let x = 105; x < 400; x += 30) lv.push(o(143, x, y));
+  const p = run(lv, []).path; assert(p.some(q => q.x > 150 && q.y < 80), "through all rows"); }
+{ // a robot landing on a block's pad is thrown from where it fell to, not from the block's top (28794068, 6748; GDLM_ROBOTPAD)
+  let n = 0; for (let y = 200; y < 215; y += 0.5) { const lv = [o(745, 40, 45), o(747, 60, 45, { 54: String(y - 45) })]; for (let x = 15; x < 400; x += 30) lv.push(o(1, x + 60, 45), o(35, x + 60, 60));
+    const p = run(lv, []).path, i = p.findIndex((q, k) => k > 20 && /pad/.test(q.act || "")); if (i > 0 && p[i].y < 74.9) n++; } assert(n > 0, `thrown from under the top (${n})`); }
 console.log("ok");

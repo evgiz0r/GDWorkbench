@@ -319,9 +319,14 @@ a cube sliding down a moving slope meets a red pad on the way. GD moves it down 
    (`node tools/portalfit.js --turned`: the sizes of all five speed portals are right to the unit), so 10 degrees off meant a speed portal one tick late: Fire #1 now dies in the simulation on
    GD's tick 2869. 285 plays: same ending 206 -> 207, 4 better (151575889 now agrees to its end), 1 worse (108855943: its turn was wrong from tick 696 before, on a slope the
    simulation does not see as one); main levels 44 of 44.
-   Open, by tick: Lava #2 28794068 6707 (a robot still tilted 7 degrees from a slope 6,155 ticks earlier meets a turned 2x portal a tick later; the simulation has robots upright);
-   Acid #3 124602136 2385 (the button held since 2320 does not jump on landing in GD: a used-up press, by what?); demon world 72540 1016 (jump snap 1155 -> 1305: GD moves +1.0, so it pulls
-   to 1320.03 or beyond, the simulation's stored offset gives 1318.43); Lava #4 4243988: partings from 8483 on, not looked at; Fire #1 27732941 2859 (ship, 6.24); 108855943 696.
+   **Then, one cause after another (all rules in PHYSICS.md's table, 291 plays checked after each, none worse, main levels 44 of 44):**
+   Lava #2 28794068: robots lean on slopes (LEAN), robot pads (ROBOTPAD), waves pass block 143 (WAVE143): the simulation dies on GD's tick, no parting left.
+   Lava #4 4243988: the ball's tap and reach under ceiling slopes (UDBALLTAP, BALLREACH), a pad before the snap (PADUNSNAP): dies on GD's tick; one parting of 1.4 at 9719.
+   Acid #3 124602136: a touch trigger met edge to edge (TOUCHEDGE): dies one tick from GD's.
+   Inferno #3 75603568: the UFO passes onto the next ceiling slope (NEXTCEIL): exact to 5293 now, was 5008.
+   Open, by tick: Inferno #3 5021 (leaving that slope GD falls 0.097 faster), so its ball lands a tick late at 5293; Acid #3 2414 (blocked jump at a block's edge: a tick more on it);
+   demon world 72540 1016 (jump snap 1155 -> 1305: GD moves +1.0, the simulation's stored offset gives -0.6); 18025697 6789 and 19862531 6757 (a tap at a 2:1 ceiling slope's low end:
+   GD adds the slope's launch a tick later); Fire #1 27732941 2859 (ship, 6.24); 108855943 696.
 5. **The Top 1 race.** a) The 17 saved clears on today's rules: 6 hold (demon park, To the Grave, Extreme Park, FINAL DESTINATION, Heaven And Hell, Cataclysm), 2 reach the end but
    pass a portal by (demon world 4725, demons time machine 7395: taken for decoys on 12-03), 9 die on the way (Stereo Demoness 64 %, Bicycle 59 %, The Hell World 41 %, Sakupen Hell
    30 %, The Hell zone 27 %, Sakupen Circles 17 %, ICE Carbon Diablo X 12 %, Sonic Wave 10 %, Future demoness 8 %): the rules found since then moved them, and in GD three of those
