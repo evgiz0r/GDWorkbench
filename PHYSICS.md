@@ -2667,6 +2667,17 @@ behaviour) in lib/physics.js:
 | a ship is caught on a rising slope from up to 17 under its foot, sinks at its own speed (at least 2) held and 0 let go, and made mini on it is thrown off with the launch | Fexty 25449475, 4254-4297. ONE sighting | `GDLM_SHIPDEEP=0` |
 | a gravity pad a wave meets on a D-tiled face turns it before the face is asked, so the face does not hold it back that tick | Sakupen Circles 76962930, 6735. ONE sighting | `GDLM_PADTURN=0` |
 | the solo portal (287) is 41 wide as the dual portal, not 34; when player 1 meets it player 2 is gone before it moves that tick | 30 of 30 duals that end in recorded plays (half width 20.49-20.78); Sakupen Circles 76962930, 7084 | `GDLM_SOLO41=0`, `GDLM_SOLOFIRST=0` |
+| a mini wave flying against its gravity beside a slope steeper than 45 degrees dies as soon as its middle is within 5 x the steepness + 3 of the line | Acheron 73667628, 4627; Sakupen Hell 23262780, 10409; alive at 13.1 and more over a 2:1 slope. The limit between 11.3 and 13.1 is a guess | `GDLM_WAVESIDE=0` |
+| a wave rising into the flat underside of a slope dies by its box, past the slope's end too | 6939821, 9376. ONE sighting | `GDLM_WAVEBASE=0` |
+| a cube rising past a block's underside (up to 6) that turns into a ship is set under the block the same tick | ICE Carbon 814678, 496 (3.6 in); not at 9.4 (The Hell origin 29386981, 5510) | `GDLM_SHIPUNDER=0` |
+| a ship thrown off a slope's top faster than 8 is not cut to 8, it comes back by itself | Fexty 25449475, 3760-3763 | `GDLM_SHIPOVERTOP=0` |
+| a held ship leaves a falling slope from speed 0, not the slope's | Fexty, 4093 | `GDLM_RIDEZERO=0` |
+| an upright ship made mini while a ceiling slope pushes it down is thrown off that slope | Fexty, 4277 | `GDLM_SHRINKUP=0` |
+| a falling cube is not caught by the corner of a block whose top lies under a slope that rises from there | Fexty, 7042; a block only level with the slope before it does catch (28179535, 27448202) | `GDLM_BLOCKBEHIND=0` |
+| an upside-down cube under a ceiling slope for one tick turns toward the slope's angle that tick | 93 ticks of recorded plays; Future demoness 9229228, 1710 | `GDLM_CEILTURN=0` |
+| a cube at the top of a slope is thrown off for a tick when a less steep slope carries on | Future demoness, 2516; into an equal or steeper one it rides on, 30 of 30 | `GDLM_STEEPOFF=0` |
+| a mini upside-down cube is caught by a ceiling slope's line drawn on before its high end, as a full-size one | Future demoness, 11603 | `GDLM_MINIHIGH=0` |
+| a thin line with its top level with the low end of the ceiling slope does not stop the cube sliding under it | Future demoness, 11632 | `GDLM_LINELOW=0` |
 | an upside-down ball thrown up at a ceiling slope that climbs away from it is on it a tick sooner than it gets there, and stays on it, as the cube (UDREACH, UDSTICK) | 4243988, 8718 on: exact to 9406 with it | `GDLM_BALLREACH=0` |
 | an upside-down ball's tap under a ceiling slope that falls ahead of it takes a quarter of the slope's launch, as an upright one on a rising floor slope | five taps: 4243988 (8364), 13703326 (4204), 75191065 (6304), all exact; 18025697 (6788), 19862531 (6756) at the slope's end: the tap is right, GD adds a launch a tick later (open) | `GDLM_UDBALLTAP=0` |
 | a UFO off the low end of a ceiling slope whose box already touches a flatter one falling on from there is put on that one's line drawn on before its start, not thrown off | 75603568, 5008-5020; leaving that line at 5021 GD has 0.097 more speed down (open) | `GDLM_NEXTCEIL=0` |

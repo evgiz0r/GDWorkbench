@@ -354,4 +354,8 @@ a cube sliding down a moving slope meets a red pad on the way. GD moves it down 
    The simulation now dies on GD's tick in all of them but Sakupen Circles and Future demoness (parts at 1762, comes back, dies elsewhere).
    316 older plays: same ending 237 -> 242, never part 193 -> 196, none worse; main levels 44 of 44. demon world's 1016 and Sakupen Hell's 9402 (above) are explained by them.
    Acid #3's 2414 is one tick now (2497, GD 2498).
-   Open: Sakupen Circles 7084 (the tick a dual wave goes back to one, GD turns the wave that stays: g 1 -> -1, vy 7.8 -> 3.9; ours stays); Sakupen Hell 8996-8999; Future demoness 1762.
+   Open then, solved since: Sakupen Circles 7084 (SOLO41, SOLOFIRST: the end of a dual; dies on GD's tick), Future demoness 1762 (CEILTURN). Still open: Sakupen Hell 8996-8999.
+9. **Six more (`run16i`, 2026-12-28), all solved in the simulation first, none cleared in GD.** Erebus 86.7 % (tick 14666), Sakupen Hell 84.2 % (10409), Fexty 48.5 % (7216), Future demoness 44.6 % (11797), Acheron
+   26 % (4627), ICE Carbon 3.2 % (673). 11 causes, one rule each (PHYSICS.md's table, WAVESIDE to LINELOW). The simulation now dies on GD's tick with no parting in five of the six.
+   334 plays: same ending 254 -> 261, never part 206 -> 216, none worse; main levels 44 of 44.
+   Open: Erebus 14666 (no parting; a held ship rising along two 1:2 slopes that touch, GD kills it with no hazard named; the same place under other ships in two plays kills nobody).
