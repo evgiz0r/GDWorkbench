@@ -2047,15 +2047,17 @@ outputs after a physics change.
   The PC was in use from about 22:05, so eight solves gave no result yet: Power #4, Acid #3,
   Haunted #2, Inferno #5, Inferno #3, Portal #4, Portal #5, Treasure #5. An empty id list ran `demonladder` on all levels and overwrote the PC's saved routes of
   24 gauntlets (23 still clear in the simulation, Lava #3 stops at 75.6 % as before): restore those GD had cleared from their GD recordings. Both scripts refuse an empty list now.
-- **Where Run 16 stands: start here** (hand-off, 2026-12-27 midnight).
-  2026-12-28: PC jobs 1-3 are done (`GDLM_TIPNEAR` on, Treasure #3 fixed, gauntlet routes back from GD's plays); jobs 4 and 5 run.
-  - Clear in real GD: 56 (gauntlets 36 of 225, rated 11 of 57, demon ladder 4 of 16, Top 1s 5 of 44). Clean in the simulation, 2026-12-26: rated 20, demons 7, Top 1s 7.
-  - Running on the home PC since 2026-12-27 23:55 local, with Evgeni's yes ("use the PC"): the five jobs at the top of `knowledge/ladder/pc_requests.md`.
-    Results land in `knowledge/ladder/run16.md` and `knowledge/ladder/top1.md` on branch `claude/project-thread-run16`; a job with no line there is not done.
-  - To take over: read that branch's run16.md, merge the branch into yours, run the quick tests, merge to main, start a PC session in the GDLevelMaker folder and
-    give it the jobs still open. Stop when somebody uses the PC; video work goes first; GD runs on one computer at a time (Steam): leave its dialog alone.
-  - Owed to Evgeni: the Top 1 table on today's rules, where each of the 44 stops and why, GRIEF included (he asked 2026-12-27).
-  - After those jobs: Power #1 (tick 7041), then points 2 to 6 of "Where Run 15 stands" below.
+- **Where Run 16 stands: start here** (hand-off, 2026-12-28 midday).
+  - Clear in real GD: 79 (gauntlets 40 of 225, Top 1s 24 of 44, rated 11 of 57, demon ladder 4 of 16). The Top 1 race to GRIEF with each level's stop and cause:
+    `knowledge/ladder/top1.md`; every round's plays and open spots by tick: `knowledge/ladder/run16.md`, sections 12 to 18.
+  - Main finding: play a half-way route once in GD before searching further. 14 of the 19 uncleared Top 1s played that way leave the simulation's path before the
+    route ends, mostly long before it, so the search was following a way GD does not allow. Mend the first parting, solve again, play again.
+  - Evgeni's go (2026-12-28): use the PC, keep solving, work out why a level is stuck instead of longer caps. Video work goes first, and stop when somebody uses the PC.
+  - The PC works on branch `claude/project-thread-run16`. NOT merged or checked yet at this hand-off: SHIPTOGGLE, TOGGLEONCE, ROLLSPEED, ROLLSIZE (Avernus and Amethyst);
+    they need all recorded plays (`node tools/gdruns.js --ladder`) and the main levels (`node tests/gdruns.js`) first.
+  - Next: the first partings in run16.md section 18, one by one (The Golden 3424 / 3904, Bloodlust 11383, Avernus again: these three reach the end in the simulation),
+    then the others in that table; Acid #3 again (its cause is mended, HEADSTAND); Power #1 tick 7041; then points 3 to 6 of "Where Run 15 stands" below.
+  - After a merge that changes physics: `node tests/saved_routes.js` against main; a level of ours that newly dies is mended with `tools/routefix.js`.
 - **Where Run 15 stands** (hand-off, 2026-12-26 evening; everything merged, PR 946). In order:
   1. Done in Run 16 (all 22 main levels pass); after new rules again, on the PC: `node tests/gdruns.js`. A new rule that makes a main level part more often is wrong or too wide: narrow it.
   2. The partings listed above, read with `node tools/gdruns.js <id.kind> --at a-b`; best evidence for the work: the plays the simulation clears and GD does

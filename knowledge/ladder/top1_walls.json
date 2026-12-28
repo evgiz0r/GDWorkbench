@@ -1,0 +1,22 @@
+{
+ "89496627": "real GD died at 2 %: a ship's press on a toggle orb and a blue orb on one spot worked only the first in the simulation. Mended (SHIPTOGGLE, TOGGLEONCE); to be solved again",
+ "60978746": "real GD died at 16 %: small gaps of a mini UFO between two slopes (tick 3424) and a tilted gravity portal one tick late (3904) add up to 3.8 at a spike",
+ "42584142": "real GD died at 26 %: a tilted ship portal taken a tick later than in the simulation (11383)",
+ "119550490": "real GD died at 10 %: speed and size portals set a ball's roll anew (mended: ROLLSPEED, ROLLSIZE), then a force block pushes a UFO less than in the simulation (2551). The wall at block 200 is a gap missed by 0.02, to look at again after this",
+ "26681070": "real GD died at 14 %: a mini ship leaves a ceiling slope slower than in the simulation (3341)",
+ "52374843": "real GD died at 6 %: an upside-down mini robot is thrown off a steep ceiling slope in the simulation, in GD it lands on the block behind it (4049)",
+ "86407629": "real GD died at 9 %: a flipped ball leaves a ceiling slope thrown down in GD, stays on the flat in the simulation (2849)",
+ "45866767": "real GD died at 25 %: a wave turned cube takes a yellow pad on the same tick in GD, a tick later in the simulation (3717)",
+ "49896559": "real GD died at 39 %, 400 ticks before the simulation: a turned 1x speed portal taken a tick early (6607)",
+ "28220417": "real GD died at 1 %: a ship under a moving ceiling slope is carried along longer than in the simulation (145)",
+ "75206202": "real GD died at 3 %: first parting at tick 1152 (cube), not looked at yet",
+ "119544028": "real GD died on nearly the same spot; a ball parts at tick 2000, not looked at yet",
+ "37456092": "real GD died at 11 %: a ball sits 0.51 lower for a tick (2883), then 3612",
+ "27122654": "real GD died at 37 %: a saw kills two ticks after a teleport past it (12198); 16 other teleports across hazards live",
+ "75455747": "the same end in GD and in the simulation; both players' ways part at 5607 and meet again",
+ "38655495": "real GD died at 14 %, tick 4271: which of the two players, not looked at yet",
+ "27690100": "the same end in GD and in the simulation: a pad, a yellow orb and a moving saw; the way on is not found",
+ "149992717": "real GD died at 3 %, tick 1413, with no gap in the way: a hazard GD has and the simulation has not, not looked at yet",
+ "59075347": "the same end in GD and in the simulation; the way to 89 % was found on the rules before SLOPEAWAY and has to be found again",
+ "127323087": "dies on the second tick: the start is not understood"
+}

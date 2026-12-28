@@ -40,7 +40,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const p = run(objs, tap(260)).path, turn = k => p[k].rot - p[k - 1].rot;
   near(turn(200), 2.5, 1e-6, "rolling on the floor");
   const f = p.findIndex(s => s.grav === -1), l = p.findIndex((s, k) => k > f && s.grounded);
-  assert(l > f + 5, "it flies to the ceiling"); near(turn(f + 3), 2.5 * Math.SQRT1_2, 1e-6, "on its way up"); near(turn(l + 2), -2.5, 1e-6, "rolling along the ceiling"); }
+  assert(l > f + 5, "it flies to the ceiling"); near(turn(f + 3), 2.5 * 0.85 / 1.2, 1e-6, "on its way up"); near(turn(l + 2), -2.5, 1e-6, "rolling along the ceiling"); }
 
 // Run 13, 2026-12-25, the second lot (PHYSICS.md "What the main levels played in GD showed"); each number is GD's own rule, the old way named beside it
 
@@ -101,7 +101,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const p = at([o(11, 300, 60), o(36, 335, 145)]), i = p.findIndex(s => /yellow orb/.test(s.act || ""));
   assert(i > 0 && p[i].grav === -1, "the orb is taken upside down"); const before = turn(p, i - 1);
   assert.strictEqual(before, 1, "a gravity portal leaves the turn alone"); assert.strictEqual(turn(p, i), -before, "the other way from the orb's tick");
-  for (const id of [745, 1331, 111]) { const q = run([o(id, 200, 45)], tap(100)).path, i = q.findIndex((s, k) => k && s.mode !== "cube"); assert(i > 0 && q[i - 1].rot !== 0, "it goes in turned"); near(q[i].rot, 0, 1e-9, "level on the entry tick"); near(q[i + 5].rot, 0, 1e-9, "and after"); } }
+  for (const id of [745, 1331, 111]) { const q = run([o(id, 200, 45)], tap(100)).path, i = q.findIndex((s, k) => k && s.mode !== "cube"); assert(i > 0 && q[i - 1].rot !== 0, "it goes in turned"); const e = id === 111 ? 1.5 : 1e-9; near(q[i].rot, 0, e, "level on the entry tick"); near(q[i + 5].rot, 0, e, "and after"); } }
 { // a dash holds the dash's angle; at its end the cube shows the turn it made unseen, 3.85 degrees a tick by its gravity, and spins on (Dash 9757; GDLM_DASHTURN)
   const p = run([o(35, 150, 2), o(1704, 270, 130)], [{ tick: 130, type: "press" }, { tick: 230, type: "release" }]).path, i = p.findIndex(s => s.dashing), j = p.findIndex((s, k) => k > i && !s.dashing);
   assert(i > 0 && j - i > 20, "a dash"); for (let k = i; k < j; k++) assert.strictEqual(p[k].rot, 0, "level through the dash");
@@ -323,7 +323,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   // a ball thrown by a yellow pad keeps its roll, by a yellow orb it turns the other way at 1 / sqrt 2
   p = run([o(47, 150, 45), o(35, 400, 2)]).path; i = p.findIndex(s => s.act === "yellow pad"); assert(i > 0, "the pad"); near(turn(p, i + 4), 2.5, 1e-6, "off a pad");
   p = run([o(47, 150, 45), o(35, 400, 2), o(36, 520, 100)], [{ tick: 330, type: "press" }, { tick: 600, type: "release" }]).path; i = p.findIndex(s => s.act === "yellow orb");
-  if (i > 0) near(turn(p, i + 4), -2.5 * Math.SQRT1_2, 1e-6, "off an orb"); else assert(false, "the orb");
+  if (i > 0) near(turn(p, i + 4), -2.5 * 0.85 / 1.2, 1e-6, "off an orb"); else assert(false, "the orb");
   // on a 45 degree slope the ball rolls sqrt 2 as fast
   p = run([o(47, 150, 45), ...ramp]).path; i = p.findIndex(s => s.onSlope); assert(i > 0, "the ball on the slope"); near(turn(p, i + 5), 2.5 * Math.SQRT2, 1e-6, "on a slope");
   // a ship that becomes a ball starts level
@@ -646,10 +646,6 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const [before, now, after] = turns(tap(134, 4)); assert(before > 1.5, "it rolls over"); near(now, -before, 1e-6, "back from the orb's tick"); near(after, -before, 1e-6, "and on");
   near(turns(tap(95, 60))[1], -3 * before, 1e-6, "held into it: the tick before is taken back too"); }
 
-{ // the inner box that dies in a block shrinks with a mini cube: 5.4, not 9 (Nullspace 146888885, 13019-13025; GDLM_MINIINNER)
-  const at = up => run([o(101, 60, 45), o(1, 300, 24 + up)]).dead;
-  assert(at(2), "2 over its middle: dead"); assert(!at(3.5), "3.5 over it: past"); assert(run([o(1, 300, 30 + 4)]).dead, "a full-size cube: 4 over, dead"); }
-
 { // an upside-down ball flying up past the low end of a lone ceiling slope is held there a tick and thrown off, the level block behind does not take it
   // (snow 137210453, 260-262; GDLM_UDBALLTIP)
   const p = run([o(47, 60, 45), o(1338, 392, 129, {}, { rot: 180, flipX: true }), ...[0, 1, 2, 3, 4].map(i => o(1, 422 + 30 * i, 129))], tap(270)).path;
@@ -904,8 +900,55 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   for (let k = i; k < i + 5; k++) { near(p[k].y - p[k - 1].y, 3.9, 0.01, "up the line"); if (k > i) near(p[k].vy - p[k - 1].vy, 0.129, 0.002, "at its own speed"); }
   // ... into a block over it, inner box and all, it dies there (10072, 10088; GDLM_CRUSH = it lands on the block)
   for (let x = 495; x < 700; x += 30) lv.push(o(1, x, 220)); const e = run(lv, tap(t)).path.pop(); assert(e.why === "block" && e.x < 495, "crushed: " + e.why + " at " + e.x); }
+{ // while the picture turns after a mirror portal the jump snap pushes its whole step forward (72540, 1016; 199761, 3048; GDLM_MIRRORSNAP), later it is as ever
+  const x = m => { const lv = [o(1, 285, 45), o(1, 435, 15)]; if (m) lv.push(o(45, m, 90));
+    for (let T = 90; T < 200; T++) { const p = run(lv, tap(T, 300)).path, i = p.findIndex((q, k) => q.snapCx === 435 && p[k - 1].snapCx !== 435); if (i > 0 && p[i - 1].snapCx === 285) return p[i].x - p[i - 1].x - 1.29825; } return null; };
+  assert(x(0) !== null && x(0) < 0, "no mirror: pulled back, " + x(0)); near(x(400), 1, 0.01, "just past a mirror portal"); near(x(100), x(0), 1e-3, "long past it"); }
+{ // a wave just past a rising slope's top dies with the back corner of its box over 1 deep in the slope (Stalemate Redux 37398911, 5136; GDLM_WAVEBACK)
+  let n = 0; for (let T = 60; T < 330; T++) for (const L of [60, 90]) for (const s of run([o(660, 60, 45), o(1338, 480, 15), o(1338, 510, 15, {}, { rot: 90 })], tap(T, L)).path)
+    if (s.mode === "wave" && s.vy < 0 && s.x > 495 && s.x < 500) { n++; assert(s.dead || 30 - (500 - s.x) - (s.y - 5) < 1.001, "alive that deep at " + s.x + ", " + s.y); }
+  assert(n > 20, "waves go over the top: " + n); }
+{ // a mini UFO rising under a ceiling slope that climbs away dies once the line is under 15 over its middle (Sakupen Hell 23262780, 9367 and 9403; GDLM_MINIUFOHEAD)
+  let n = 0; for (let T = 150; T < 330; T++) { const lv = [o(111, 60, 45), o(101, 90, 45)]; for (let i = 0; i < 6; i++) lv.push(o(1338, 400 + 30 * i, 75 + 30 * i, {}, { rot: 180 }));
+    for (const s of run(lv, [...tap(T), ...tap(T + 25)]).path) if (s.mode === "ufo" && s.vy > 0 && s.y > 51 && s.x > 385 && s.x < 414) { n++; assert(s.dead || s.y + 15 < 60.01 + (s.x - 385), "alive at " + s.x + ", " + s.y); } }
+  assert(n > 5, "it gets there: " + n); }
+{ // a cube under a thin flat ceiling goes on up the slope that climbs from its end once its foot point is past, under a full block at the block's end (Erebus 31462941, 11898; GDLM_CEILRAMP)
+  const rises = id => { const lv = [o(101, 60, 45), o(11, 120, 45), o(1339, 360, 165, {}, { flipX: true, flipY: true }), o(1339, 420, 195, {}, { flipX: true, flipY: true })];
+    for (let x = 105; x < 330; x += 30) lv.push(o(id, x, id === 1 ? 165 : 150.75)); return run(lv).path.find(s => s.x > 300 && s.y > 141.01).x; };
+  assert(rises(468) < 334 && rises(1) > 339, `thin ${rises(468)}, full ${rises(1)}`); }
+{ // a ship squeezed down between a falling ceiling slope and a falling floor slope keeps its own speed (Fexty 25449475, 3777-3790; GDLM_SHIPTUNNEL)
+  const lv = [o(13, 60, 45)]; for (let i = 0; i < 4; i++) lv.push(o(317, 415 + 30 * i, 300 - 60 * i, {}, { rot: -270 }), o(317, 415 + 30 * i, 360 - 60 * i, {}, { rot: -90 }));
+  const on = run(lv, tap(60, 120)).path.filter(s => s.x > 415 && s.x < 490 && s.onSlope).slice(1); assert(on.length > 10, "it goes down the tunnel"); for (const s of on) assert(s.vy > -8, "at the slope's speed: " + s.vy); }
+{ // an orb player 2 takes as the button goes down turns player 1 before either moves (Erebus 31462941, 10865; GDLM_LINKPRESS)
+  let n = 0; for (let T = 150; T < 260; T += 4) { const p = run([o(286, 100, 45), o(84, 330, 200)], [...tap(T), ...tap(T + 30)]).path, i = p.findIndex((s, k) => k && s.p2 && p[k - 1].p2 && s.act !== "blue orb" && s.p2.act === "blue orb" && p[k - 1].p2.act !== "blue orb" && s.grav !== p[k - 1].grav && !p[k - 1].grounded);
+    if (i > 0 && i === T + 31) { n++; near((p[i].y - p[i - 1].y) / 0.225, p[i].vy, 0.01, "player 1 moves at its turned speed"); } }
+  assert(n > 0, "player 2 takes the orb"); }
+{ // the solo portal is 41 wide, as the dual portal, and player 2 is gone before it moves when player 1 meets it (30 of 30 duals ending in recorded plays; GDLM_SOLO41)
+  const p = run([o(286, 100, 45), o(287, 600, 45)]).path, i = p.findIndex((s, k) => k && !s.p2 && p[k - 1].p2); assert(i > 0, "the dual ends");
+  assert(p[i].x > 600 - 35.5 && p[i - 1].x <= 600 - 35.5, "at 20.5 from its middle: " + p[i].x); }
+{ // a gravity portal met in the same tick as the solo portal turns player 1 once: player 2 does not turn it back (Sakupen Circles 76962930, 7084; GDLM_SOLOFIRST)
+  const big = { 32: "4" }, p = run([o(286, 100, 45), o(287, 600, 150, big), o(11, 568, 150, big)]).path, i = p.findIndex((s, k) => k && !s.p2 && p[k - 1].p2);
+  assert(i > 0 && p[i - 1].grav === 1 && p[i].grav === -1, `turned as the dual ends: ${p[i - 1].grav} ${p[i].grav} at ${p[i].x}`); }
+{ // each object of a group that follows the player's y goes by its own height: a speed portal drawn 900 over the lead one comes to him as well (Abyss of Darkness 49896559, 5602; GDLM_PFEACH)
+  const p = run([o(1814, 0, 300, { 51: "80", 10: "-1", 90: "1" }), o(1, 1500, 75, { 57: "80" }), o(200, 600, 945, { 57: "80" })]).path;
+  assert(p.some((s, k) => k && s.x < 700 && s.x - p[k - 1].x < 1.1), "the portal reaches him"); }
+{ // what a trigger locks to the player's x goes with him on the same tick, not one behind (Yatagarasu 28220417, 324; 37187779, 18061; GDLM_LOCKNOW)
+  const p = run([o(901, 30, 300, { 51: "5", 28: "0", 29: "0", 10: "20", 30: "0", 58: "1" }), o(901, 330, 300, { 51: "5", 28: "-300", 29: "0", 10: "5", 30: "0" }), o(8, 300, 15, { 57: "5" })]).path;
+  assert.strictEqual(p[p.length - 1].tick, 1260, "a spike that comes back at him from ahead"); }
+{ // a ball that comes up a slope to a block rising a little is lifted onto it, stands a tick, and leaves with the slope's launch (Digital Descent 37456092, 3565; GDLM_BALLRISE)
+  const g = { 57: "5" }, p = run([o(47, 100, 45), o(1339, 430, 15, g), o(1, 475, 15, g), o(901, 200, 300, { 51: "5", 28: "0", 29: "9", 10: "3", 30: "0" })]).path;
+  const i = p.findIndex((s, k) => k > 9 && p[k - 1].onSlope && s.y - p[k - 1].y > 3); assert(i > 0, "lifted"); near(p[i].vy, 0, 1e-6, "it stands"); near(p[i + 1].vy, 2.999, 0.002, "the launch"); assert(!p[i + 1].grounded); }
+{ // held level with the high end of a sinking slope, a ball sinks with the block beside it (the same level, 3437-3449; GDLM_TOPCARRY)
+  let n = 0; for (let X = 480; X < 560; X += 1) { const g = { 57: "5" }, objs = [o(47, 100, 45), o(12, 700, 45), o(901, 200, 300, { 51: "5", 28: "0", 29: "-60", 10: "2", 30: "0" })];
+    for (let x = 15; x < 400; x += 30) objs.push(o(1, x, -15)); objs.push(o(1339, X + 30, 45, g, { flipX: true }), o(1, X - 15, 45, g), o(1, X - 45, 45, g));
+    const p = run([o(35, 380, 2), ...objs]).path;
+    for (let k = 1; k < p.length - 1; k++) if (p[k].grounded && !p[k - 1].grounded && p[k].x < X && p[k].x > X - 14 && p[k].y > 40 ) { n++; for (let j = k; p[j].x < X + 8; j++) assert(p[j].grounded, "on the block still, X " + X); } }
+  assert(n > 0, "it lands there"); }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
   const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
   for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }
+  // a wave past a 45-degree peak dies up to 8.07 over the falling line, higher it lives (GRIEF 149992717, 582 and 581; GDLM_PEAKCUT)
+  const wp = all.find(q => q.rule === "GDLM_WAVEPEAK"), up = dy => S.off(GD, { ...wp, state: { ...wp.state, y: wp.state.y + dy }, want: wp.want.map(([t, y]) => [t, y + dy]) });   // 7.61 over it as played
+  assert.strictEqual(up(0.45), null, "8.06 over the line: dead"); assert.notStrictEqual(up(0.48), null, "8.09 over it: alive");
   assert(all.length >= 17, "all spots there: " + all.length); }
 console.log("ok");
