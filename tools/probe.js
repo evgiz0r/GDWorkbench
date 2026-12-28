@@ -181,6 +181,8 @@ function play(args, dir) {
       console.log(`  ${e.runs.length} runs, one per attempt`); } } catch {} }
     // --events <lab.probe.json> with a "watch" block (mod v0.8.0, tools/fxvs.js): object states / screenshots at chosen ticks
     if (eventsFile) { try { const W = JSON.parse(fs.readFileSync(eventsFile, "utf8")).watch; if (W) e.watch = W; } catch {} }
+    // "both": true, a two-player level (header kA10): player 2's button goes down with player 1's (lib/dual.js TWOPLAYER)
+    if (eventsFile) { try { if (JSON.parse(fs.readFileSync(eventsFile, "utf8")).both) { const two = l => l.flatMap(x => x[2] ? [x] : [x, [x[0], x[1], 1]]); e.presses = two(e.presses); if (e.runs) e.runs = e.runs.map(two); } } catch {} }
     entries.push(e);
     ticks += R.run.path.length;
     console.log(`  ${R.name}: ${presses.length / 2 | 0} presses, ${len.toFixed(0)} s, our sim ${R.run.done ? "clears" : "dies at x " + R.run.end.x.toFixed(1)}`);

@@ -115,7 +115,8 @@ const show = (p, [x, y] = [p.x, p.y]) => `${x.toFixed(2).padStart(9)} ${y.toFixe
 const showSim = p => show(p, GD.worldXY(p));
 
 function compare(n) {
-  const run = load(n), w = world(n), sim = GD.run(w, run.events, { asGame: true });   // (a spider's press, one tick earlier than a plan's)
+  const run = load(n), w = world(n); if (w.twoPlayer) w.alone2 = !run.both;   // (a two-player level: was player 2's button pressed too)
+  const sim = GD.run(w, run.events, { asGame: true });   // (a spider's press, one tick earlier than a plan's)
   return { run, w, sim };
 }
 
