@@ -49,6 +49,11 @@ function beam(w, base, opts = {}) {
   // portals the base itself passed (excused by the solve that made it) are not held against the ones carried on
   const known = new Set();
   for (let sk; (sk = GD.skipCheck(w, play(base).p, base, known)); ) { const b = w.items.find(q => q.o === sk.killer); if (!b || known.has(b.i)) break; known.add(b.i); }
+  // orbs on one spot (levels of GD 1.9: yellow, pink and blue in one): each takes a click of its own, so where a press takes one of a stack it is tried as two, three
+  // and four quick clicks as well (Silent Club 462797, 49.0 %: three stacks in a row, 2026-12-28)
+  const orbs = w.items.filter(b => b.kind === "orb").sort((p, q) => p.x0 - q.x0), stacks = orbs.filter((b, i) => [i - 3, i - 2, i - 1, i + 1, i + 2, i + 3].some(j => orbs[j] && Math.abs(orbs[j].x0 - b.x0) < 12 && Math.abs(orbs[j].y0 - b.y0) < 12));
+  const stacked = s => s && stacks.some(b => b.x0 < s.x + 20 && b.x1 > s.x - 20 && b.y0 < s.y + 40 && b.y1 > s.y - 40);
+  const clicks = (t, n) => { const e = []; for (let k = 0; k < n; k++) e.push({ tick: t + 2 * k, type: "press" }, { tick: t + 2 * k + 1, type: "release" }); return e; };
   let front = [play(base)], best = front[0], rounds = 0, still = 0, cut = 0, top = -Infinity;
   while (!over() && !best.done) {
     const out = [];
@@ -57,7 +62,9 @@ function beam(w, base, opts = {}) {
       // from --back ticks before the death, and from before a long fall: the press it lacks is where it last held on
       for (let t = Math.max(floor, last + 2, Math.min(b.tick - back, lastHold(b.p).tick - 120)); t < b.tick && !over(); t += step) {
         const hs = HOLDS[b.p[t].mode] || HOLD;
-        for (const h of hs) { const c = play([...b.events, { tick: t, type: "press" }, { tick: t + h, type: "release" }]);
+        const tries = hs.map(h => [{ tick: t, type: "press" }, { tick: t + h, type: "release" }]);
+        for (let q = 0; q < tries.length; q++) { const c = play([...b.events, ...tries[q]]);
+          if (q === 0 && stacks.length && stacked(c.p[t]) && c.p.slice(t, t + 3).some(s => /orb/.test(s.act || ""))) tries.push(clicks(t, 2), clicks(t, 3), clicks(t, 4));
           out.push({ ...c, p: null, held: lastHold(c.p).x, act: c.p.slice(t, t + 200).map(s => s.act).filter(Boolean).slice(0, 2).join("|") }); if (c.done) break; }
       }
     }
