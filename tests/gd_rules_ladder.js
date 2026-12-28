@@ -1071,6 +1071,18 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a block that sets a rising UFO higher than the slope it rides: thrown with the slope's launch the tick after (snow 137210453, 7717; GDLM_UFOLIFT)
   const p = run([o(901, 240, 400, { 51: "5", 28: "0", 29: "20", 10: "3", 30: "0" }), o(111, 60, 45), ...[0, 1, 2].map(k => o(289, 255 + 30 * k, 15 + 30 * k, { 57: "5" })), o(1, 345, 73, { 57: "5" })], [{ tick: 198, type: "press" }]).path;
   assert(p[244].onSlope && p[244].y - p[243].y > 5, "set on the block"); near(p[245].vy, 3.008, 0.001, "thrown after 13 ticks"); }
+{ // a spike in a size portal's cell, met after it on the same tick, meets the box he came with (Vertical Collab 2 152895958, 2109; GDLM_SIZECELL)
+  const p = run([o(101, 350, 60), o(8, 338, 30)]).path, e = p[p.length - 1]; assert(e.dead && e.mini && !p[p.length - 2].mini, "turned mini and dead on one tick"); }
+{ // an upside-down ball that meets a floor slope from the side, its middle under the flat underside, is held under it as under a block (Spectral Mansion 151331147, 15420; GDLM_HEADUNDER)
+  const B = [o(47, 60, 45), o(11, 200, 45)], s = run(B).path.find(s => s.grav === -1 && s.y > 120), x0 = s.x + 14.5, y0 = s.y + 10;
+  const p = run([...B, o(289, x0 + 15, y0 + 15)]).path[s.tick]; near(p.y, y0 - 15, 0.01, "15 under it"); assert.strictEqual(p.vy, 0, "stopped"); }
+{ // a spawn loop goes on as long as the level: no count at which it stops (BIRTHDAY 152554545, 9185; GDLM_LOOPCAP)
+  const m = { 62: "1", 87: "1" }, p = run([o(1268, 15, 300, { 51: "7", 63: "0" }), o(1268, 60, 300, { 51: "7", 63: "0.1", 57: "7", ...m }), o(901, 60, 330, { 51: "5", 28: "3", 29: "0", 10: "0.05", 30: "0", 57: "7", ...m }), o(1, 600, 600, { 57: "5" })]).path;
+  const n = Math.max(...Object.values(p[p.length - 1].nfire)); assert(n > 90, "laps to the end: " + n); }
+{ // a ship riding a falling ceiling slope is set under the flat block at its low end as soon as his front reaches it, while a trigger moves the two; standing still, the slope takes him on (Artificial level 139168426, 8589; GDLM_CEILFLAT)
+  const lay = dy => [o(13, 60, 45), o(901, 30, 400, { 51: "7", 28: "0", 29: String(dy), 10: "3", 30: "0" }), o(1338, 300, 210, { 6: "270", 57: "7" }, { rot: 270 }), ...[330, 360].map(x => o(468, x, 195.75, { 57: "7" }))];
+  const hold = [{ tick: 70, type: "press" }, { tick: 600, type: "release" }], drop = dy => { const p = run(lay(dy), hold).path; return Math.max(...p.slice(1).map((s, k) => p[k].cslXe !== undefined ? p[k].y - s.y : 0)); };
+  assert(drop(-15) > 7, "moving: put under the block at once, " + drop(-15)); assert(drop(0) < 4, "still: down the slope, " + drop(0)); }
 { // a teleport orb's target: the pad standing there throws the player on the next tick, not one later (oSiriS 147921736, 1449; GDLM_TPORBNOW)
   const p = run([o(3027, 300, 45, { 51: "7" }), o(1, 900, 255, { 57: "7" }), o(35, 900, 245)].map(q => q.id === 1 ? { ...q, id: 1329 } : q), tap(215)).path, i = p.findIndex((s, k) => k && s.y - p[k - 1].y > 100);
   assert(i > 0, "it teleports"); assert(p[i].vy > 14, "the pad throws it on that same tick: " + p[i].vy); }
