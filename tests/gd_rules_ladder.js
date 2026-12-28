@@ -877,4 +877,13 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     const p = run(objs).path, i = p.findIndex((q, k) => k > 120 && q.grounded && !p[k - 1].grounded && q.y < 16); if (i < 0) continue; const r = p[i - 1].rot, m = ((r % 90) + 90) % 90, d = p[i + 1].rot - p[i].rot;
     if (r > 0 && m > 45.0002 && m < 45.95) { assert(d < 0, `turn ${r} goes back`); back++; } if (m > 46.1 && m < 80) { assert(d > 0, `turn ${r} goes on`); on++; } }
   assert(back && on, `both kinds met (${back}, ${on})`); }
+{ // a touch trigger touched only edge to edge is met: a toggle under the ground's line takes the spike ahead away (Acid #3, 124602136, 2385; GDLM_TOUCHEDGE)
+  const p = run([o(1049, 105, -15, { 11: "1", 51: "5" }), o(8, 225, 15, { 57: "5" }), o(1, 600, 15)]).path; assert(p[p.length - 1].x > 300, "past the spike"); }
+{ // an upside-down ball's tap under a ceiling slope that falls ahead of it takes a quarter of the slope's launch too (75191065, 6304: 3.579 at 1x, 1:2; GDLM_UDBALLTAP)
+  const lv = [o(47, 40, 45), o(11, 80, 45)]; for (let x = 15; x < 400; x += 30) lv.push(o(1, x, 175)); lv.push(o(1339, 430, 175, {}, { rot: 180, flipX: true }));
+  let hit = 0; for (let t = 250; t < 420; t += 5) { const p = run(lv, tap(t)).path, i = p.findIndex(q => q.act === "tap"); if (i > 0 && p[i - 1].cslXe > 0 && p[i - 1].cslRise === 0.5 && !p[i - 1].cslEdge) { near(p[i].vy, -3.579 - 0.129, 0.002, "the tap's speed"); hit++; } }
+  assert(hit > 2, `tapped on the slope (${hit})`); }
+{ // a UFO off the end of a 2:1 ceiling slope, its box already at a 1:2 one that falls on from there, goes on that one's line (75603568, 5008; GDLM_NEXTCEIL)
+  const S = { cslXe: 9375, cslRise: 2, x: 9368.32, y: 551.5, vy: -3.29, mode: "ufo", grav: 1 };
+  assert(GD.nextCeil, "nextCeil is there"); near(GD.nextCeil(S, { x0: 9382.5, x1: 9442.5, y0: 525, y1: 555, rise: 0.5, down: 1 }, 15, "ufo") - 15, 545.319, 0.01, "on the second line"); }
 console.log("ok");
