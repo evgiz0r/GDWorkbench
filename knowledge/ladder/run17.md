@@ -122,3 +122,13 @@ CLEARED too: Cosmic Harmony 152755949 (rated now 12 of 57; the lists together 83
 Played as attempt 2 (`--second`), both past the kill at the start: EXECUTION 151071450 died 49.5 % (7436): no gap in the simulation, an advanced random trigger (2068 at x 11355, weights 42 / 39 / 10) picks
 the mode portal at 12255 and GD drew the ship where the route was solved for the UFO; about 46 % of plays draw the UFO. Blissful Anguish 150410719 died 54.8 % (8997): a robot landing with the
 button down on a pink pad was held at the pad's speed (mended: PADROBOT; the simulation now dies on the same tick).
+
+### 72 older saved clears that die on today's rules: mended, then played (13:00 UTC on, route run17h)
+tools/laddermend.js, 4 min each at most: the first 26 gave 20 mended (most in under a minute), 19 of them clear on the rules after PADROBOT too. Each played once.
+CLEARED (normal mode, first attempt): Spike #3 34851342, Chaos #2 4259126 (gauntlets now 44 of 225), ToE II v2 3013070 (demon ladder 5 of 16), Yellow Belly 152685340, Nullspace 146888885,
+Astro III 144922805, PASSING BY 151035232 (rated 16 of 57). The lists together 90; 118 community levels with a GD clear.
+Died: Cursed #5 8660411, 15140 (two UFO rules missing, now in: UFODROPBIG, FLATDEEP; the simulation dies on the same tick). Time #2 32614529, 13009: OPEN, first real parting 12717, a held cube
+comes down on the edge of a slope's top (16393.67; the slope ends at 16380): GD lands it a tick later and jumps by 11.58, not 11.18. Magic #2 29416734, 12218: OPEN, 11789, after a pink pad GD's jump
+snap moves the cube 1 on, last stood on the ground.
+Halloween #1 75243812 has no way past 8097 in the simulation, but GD flew past it (9330): SHIPLOW mends 6675, the rest is player 2's.
+Every recorded play: 453, same ending 390, nothing worse; 44 of 44 main plays the same.
