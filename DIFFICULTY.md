@@ -2047,7 +2047,10 @@ outputs after a physics change.
   The PC was in use from about 22:05, so eight solves gave no result yet: Power #4, Acid #3,
   Haunted #2, Inferno #5, Inferno #3, Portal #4, Portal #5, Treasure #5. An empty id list ran `demonladder` on all levels and overwrote the PC's saved routes of
   24 gauntlets (23 still clear in the simulation, Lava #3 stops at 75.6 % as before): restore those GD had cleared from their GD recordings. Both scripts refuse an empty list now.
-- **Where Run 16 stands: start here** (hand-off, 2026-12-28 midday).
+- **Where Run 17 stands: start here** (2026-12-28, home PC): `knowledge/ladder/run17.md`, line by line -- each stuck level's first parting from GD, the rule for it, then solved and played again. The rules marked unchecked in Run 16's
+  notes were checked there (TOGGLEONCE, FORCEUFO, SOLOTURN have tests; TIPNEAR and LOCKSTOP are on by default). New rules: PHYSICS.md's table, last rows. Next: play each new route once, then the deaths with no parting, then gauntlets 61-128.
+  - Clear in real GD now: 80 (Top 1s 25 of 44 with The Golden, 2026-12-28; the other lists as under Run 16).
+- **Where Run 16 stands** (hand-off, 2026-12-28 midday).
   - Clear in real GD: 79 (gauntlets 40 of 225, Top 1s 24 of 44, rated 11 of 57, demon ladder 4 of 16). The Top 1 race to GRIEF with each level's stop and cause:
     `knowledge/ladder/top1.md`; every round's plays and open spots by tick: `knowledge/ladder/run16.md`, sections 12 to 18.
   - Main finding: play a half-way route once in GD before searching further. 14 of the 19 uncleared Top 1s played that way leave the simulation's path before the
