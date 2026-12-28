@@ -1079,6 +1079,10 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a spawn loop goes on as long as the level: no count at which it stops (BIRTHDAY 152554545, 9185; GDLM_LOOPCAP)
   const m = { 62: "1", 87: "1" }, p = run([o(1268, 15, 300, { 51: "7", 63: "0" }), o(1268, 60, 300, { 51: "7", 63: "0.1", 57: "7", ...m }), o(901, 60, 330, { 51: "5", 28: "3", 29: "0", 10: "0.05", 30: "0", 57: "7", ...m }), o(1, 600, 600, { 57: "5" })]).path;
   const n = Math.max(...Object.values(p[p.length - 1].nfire)); assert(n > 90, "laps to the end: " + n); }
+{ // a ship riding a falling ceiling slope is set under the flat block at its low end as soon as his front reaches it, while a trigger moves the two; standing still, the slope takes him on (Artificial level 139168426, 8589; GDLM_CEILFLAT)
+  const lay = dy => [o(13, 60, 45), o(901, 30, 400, { 51: "7", 28: "0", 29: String(dy), 10: "3", 30: "0" }), o(1338, 300, 210, { 6: "270", 57: "7" }, { rot: 270 }), ...[330, 360].map(x => o(468, x, 195.75, { 57: "7" }))];
+  const hold = [{ tick: 70, type: "press" }, { tick: 600, type: "release" }], drop = dy => { const p = run(lay(dy), hold).path; return Math.max(...p.slice(1).map((s, k) => p[k].cslXe !== undefined ? p[k].y - s.y : 0)); };
+  assert(drop(-15) > 7, "moving: put under the block at once, " + drop(-15)); assert(drop(0) < 4, "still: down the slope, " + drop(0)); }
 { // a teleport orb's target: the pad standing there throws the player on the next tick, not one later (oSiriS 147921736, 1449; GDLM_TPORBNOW)
   const p = run([o(3027, 300, 45, { 51: "7" }), o(1, 900, 255, { 57: "7" }), o(35, 900, 245)].map(q => q.id === 1 ? { ...q, id: 1329 } : q), tap(215)).path, i = p.findIndex((s, k) => k && s.y - p[k - 1].y > 100);
   assert(i > 0, "it teleports"); assert(p[i].vy > 14, "the pad throws it on that same tick: " + p[i].vy); }

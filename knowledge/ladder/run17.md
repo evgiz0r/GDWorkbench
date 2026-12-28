@@ -182,3 +182,7 @@ mend15, no full route: Buzz Wave 86.3 %, sky highway 70.4 %, Astro 62.4 %, CHAOT
 run17r: Chaos #3 26897899 CLEARED: 119 on the lists (rated 29 of 57, gauntlets 57 of 225, demon ladder 8 of 16, Top 1s 25 of 44), 152 in all.
 run17r, died: BIRTHDAY 152554545 at 9185, 51.7 % (cause: our own limit of 64 laps for a spawn loop; the saw stood still from 9100 on; LOOPCAP); Artificial level 139168426 at 12919, 81.9 % (first lasting parting 8589, a UFO 8.5 too high).
 Vertical Collab 2 152895958 and Spectral Mansion 151331147 die on GD's ticks 2109 and 15424 now (SIZECELL, HEADUNDER). mend17: snow 137210453 and Vertical Collab 2 have full routes again.
+run17t: BIRTHDAY 152554545 CLEARED (first attempt, normal mode, 15400 ticks; after LOOPCAP): 120 on the lists (rated 30 of 57, gauntlets 57 of 225, demon ladder 8 of 16, Top 1s 25 of 44), 153 in all.
+run17s, died: snow 137210453 at 8165 again, 36.6 % (parting 7833, open); Vertical Collab 2 152895958 at 9423, 44.1 % (9.9 % before; lasting parting 9346, open).
+run17t, no play: Spectral Mansion 151331147, GD's own log stops at startup before the probe mod loaded; counts for nothing, to be played again.
+Artificial level 139168426: 8589 is exact now (CEILFLAT). Its run17r route clears in the simulation but died in GD at 12919, so a later parting is still to find.
