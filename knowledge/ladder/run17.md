@@ -190,3 +190,4 @@ run17u, died: Spectral Mansion 151331147 at 15420, 80.9 % (cause: a slope of tho
 Vertical Collab 2 152895958 dies on GD's tick 9423 now (JUMPFOOT), Spectral Mansion on 15420.
 run17v: Spectral Mansion 151331147 CLEARED (one attempt, normal mode, 18388 ticks; after HEADUNDER and THORNHEAD): 121 on the lists (rated 31 of 57, gauntlets 57 of 225, demon ladder 8 of 16, Top 1s 25 of 44), 154 in all.
 run17v, died: Vertical Collab 2 152895958 at 14215, 71.7 % (44.1 % before), OPEN.
+Vertical Collab 2 152895958 dies on GD's tick 14215 now (PASTEND); Time #2 32614529 agrees to its death at 13009 in all three plays (POSTTIP; its open 12717 is explained). Artificial level 139168426: 9334 exact (PADSIZE), next 9987.
