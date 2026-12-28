@@ -165,3 +165,4 @@ Cougar Ambush 145226559: the simulation dies on GD's tick now, 12382 (SPIDERHELD
 WARPROT is the big one: GD 2.2's warp tool writes an object's turn in keys 131 / 132, which we did not read, so its spikes, pads and portals stood unturned. Not cleared and with such objects:
 rated 104679338 137210453 139168426 139882519 143563955 147921736 150404577 151247337 151331147 151677971 151919974 152554545 152602754 152894176 152895958; gauntlets 113352688 116662608 127028328;
 Top 1s 119550490 127323087 119544028 149992717. Their furthest GD plays go on being solved from in local/ladder/run17/mend14.
+run17n: Portal #3 93878047 CLEARED (route solved with GDLM_FOOTMID=1): 116 on the lists (gauntlets 56 of 225), 149 in all.
