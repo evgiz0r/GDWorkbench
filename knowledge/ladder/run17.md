@@ -70,4 +70,13 @@ Fourth batch: BALLPOST (thrown the tick after on the way up too, and only at a l
 Plasma Pulse 4271, "killed with no gap before", had one: the SECOND player, at 4181. The dual portal is 90 tall, not 86; the play now goes as in GD to its death.
 Check on every recorded play, before -> after (418): same ending 343 -> 345, no parting 298 -> 299, nothing worse, all 44 main-level plays the same.
 
-Open: Digital Descent 4908 (a mini ship pushed down under a 2:1 ceiling slope is set on a block 22 over its feet: one sighting, no mechanism); Artificial Ascent 12198 (GD names a saw 121 away from the ship); GRIEF 1413 (a wave, GD names no object; thorn slopes 1717 on both sides).
+Open: Digital Descent 4908 (a mini ship pushed down under a 2:1 ceiling slope is set on a block 22 over its feet: one sighting, no mechanism); Artificial Ascent 12198 (GD names a saw 121 away from the ship). A saw on the way of a teleport does not kill in some 15 other plays.
+
+### Two GD plays of the third batch's routes (2026-12-28 11:36-11:38 UTC): no clear
+| level | GD died at | before | why the simulation did not see it |
+|---|---|---|---|
+| Firework | 6 %, tick 1807 | 3.2 % | luck: a toggle orb at the edge of reach, the cube's angle after a dash orb (PHYSICS.md); the press is moved |
+| Sonic Wave | 36.3 %, tick 11085 | 24.4 % | a mini wave into the upright end of a slope (WAVEWALL) |
+
+Fifth batch: WAVEWALL, SPIKYWAVE. Sonic Wave's play and GRIEF's (1413) go in the simulation as in GD to the death tick.
+Check on every recorded play, before -> after (418): same ending 345 -> 346, no parting 299 -> 299, nothing worse, all 44 main-level plays the same.

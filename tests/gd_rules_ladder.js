@@ -977,6 +977,15 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // the dual portal is 90 tall, as the size portals: a cube falling on its top meets it 45 over its middle (Plasma Pulse 38655495, 4180: under 90 the second player comes a tick late; GDLM_DUAL90)
   const far = id => { const w = GD.makeWorld([o(id, 600, 300), end], {}), b = w.items.find(b => b.o.id === id); return b.y1 - b.y0; };
   assert.strictEqual(far(286), 90); }
+{ // a mini wave that flies into the tall upright end of a slope dies there, not once its middle is over it (Sonic Wave 26681070, 11085; GDLM_WAVEWALL)
+  const p = run([o(101, 60, 45), o(660, 100, 45), o(1339, 330, 60, {}, { rot: 90 })], tap(150, 900)).path, w = GD.makeWorld([o(1339, 330, 60, {}, { rot: 90 }), end], {}).items.find(b => b.kind === "slope");
+  assert(!w.ceil && w.up < 0 && w.rise > 1.9, "a falling 2:1 slope"); let hit = 0;
+  for (let T = 150; T < 330; T += 6) { const q = run([o(101, 60, 45), o(660, 100, 45), o(1339, 330, 60, {}, { rot: 90 })], tap(T, 900)).path, e = q[q.length - 1]; if (e.dead && e.x < w.x0 && e.x + 3 > w.x0) hit++; }
+  assert(hit > 0, "dead at its side, before its middle is in"); }
+{ // a wave flying along a 45-degree thorn slope of the newer kind (1717) dies up to 12.1 from its face (GRIEF 149992717, 1413: 11.72 dead; GDLM_SPIKYWAVE)
+  let far = 0; for (let y = 60; y < 160; y += 0.5) { const tile = o(1717, 330, y, {}, { rot: 180 }), b = GD.makeWorld([tile, end], {}).items.find(b => b.kind === "slope"), p = run([o(660, 100, 45), tile], tap(200, 900)).path, e = p[p.length - 1];
+    assert(b.ceil && b.down < 0, "a ceiling climbing with it"); if (e.dead && e.vy > 0 && e.x > b.x0 && e.x < b.x1) far = Math.max(far, b.y0 + e.x - b.x0 - e.y); }
+  assert(far > 11.5 && far < 12.2, "furthest death from the face: " + far); }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
   const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
   for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }
