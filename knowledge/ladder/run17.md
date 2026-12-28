@@ -48,6 +48,24 @@ Open: The Golden 3425 (a mini UFO squeezed between two slopes 0.25 lower for 7 t
 | Crimson Planet | 24.5 -> 99.0 %, passes a portal by | not played yet | |
 
 Third batch of rules: BALLPOST, DNEXT, SHIPEXT, TPPADWAS, HDEEP, FLIPROLL, and CEILAWAY at a gravity portal. The Golden's, Sonic Wave's, Firework's and Yatagarasu's plays now go in the simulation as in GD to the death tick; Abyss of Darkness until 11557 (death 11564).
-Check on every recorded play, before -> after (418 plays, three of them new): same ending 341 -> 343, no parting 293 -> 298, all 44 main-level plays the same. 104679338.part15 parts later (2067 -> 2087) but now dies in the simulation at 2140 where GD goes on to 7702: open.
+Check on every recorded play, before -> after (418 plays, three of them new): same ending 341 -> 343, no parting 293 -> 298, all 44 main-level plays the same. 104679338.part15 parted later (2067 -> 2087) but died in the simulation at 2140 where GD goes on to 7702: fixed in the fourth batch.
 
-Open: 104679338 at 2087 (ball); Digital Descent 2883 (a ball beside a sinking block pushed 0.5 down); Thinking Space II 2000 (a mini ball's flip on a 1:2 slope a tick early).
+Open: Thinking Space II 2000 (a mini ball's flip on a 1:2 slope a tick early).
+
+### The Golden CLEARED in real GD (2026-12-28 11:32 UTC, route run17c)
+Normal mode, first attempt, 20345 ticks. 25 of the 44 Top 1s, 80 levels in all. The simulation clears it too, with a parting at 14552 (robot, 11.7 lower) that does no harm: open.
+
+### Solved again on the third batch (5 min each; the simulation only)
+| level | before -> after | stops at |
+|---|---|---|
+| The Golden | clean clear | - |
+| Firework | 3.2 -> 79.2 % | tick 22622, spike, cube |
+| Sonic Wave | 24.4 -> 78.9 %, passes a portal by | tick 22483, slope, wave |
+| Yatagarasu | 1.0 -> 6.3 % | tick 2891, spike, ufo |
+| Abyss of Darkness | 39.9 -> 39.9 % | tick 11966, spike, cube |
+
+Fourth batch: BALLPOST (thrown the tick after on the way up too, and only at a line still ahead of him), BALLPUSH, DUAL90. 104679338.part15 dies on GD's tick again (7700, GD 7702) and parts at 2106.
+Plasma Pulse 4271, "killed with no gap before", had one: the SECOND player, at 4181. The dual portal is 90 tall, not 86; the play now goes as in GD to its death.
+Check on every recorded play, before -> after (418): same ending 343 -> 345, no parting 298 -> 299, nothing worse, all 44 main-level plays the same.
+
+Open: Digital Descent 4908 (a mini ship pushed down under a 2:1 ceiling slope is set on a block 22 over its feet: one sighting, no mechanism); Artificial Ascent 12198 (GD names a saw 121 away from the ship); GRIEF 1413 (a wave, GD names no object; thorn slopes 1717 on both sides).

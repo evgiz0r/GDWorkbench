@@ -974,11 +974,14 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a ball flipped off a 1:2 slope rolls in the air as one flipped off flat ground (Sonic Wave 26681070, 6926-6935; 20 flips in the plays; GDLM_FLIPROLL)
   const at = (objs, T) => { const p = run([o(47, 100, 45), ...objs], tap(T)).path, i = p.findIndex(s => s.grav === -1); assert(i > 0 && (T < 280 || p[i - 2].onSlope), "it flips"); return Math.abs(p[i + 6].rot - p[i + 5].rot); };
   near(at([o(1339, 430, 15), o(1339, 490, 45)], 330), at([], 200), 1e-6, "the turn a tick"); }
+{ // the dual portal is 90 tall, as the size portals: a cube falling on its top meets it 45 over its middle (Plasma Pulse 38655495, 4180: under 90 the second player comes a tick late; GDLM_DUAL90)
+  const far = id => { const w = GD.makeWorld([o(id, 600, 300), end], {}), b = w.items.find(b => b.o.id === id); return b.y1 - b.y0; };
+  assert.strictEqual(far(286), 90); }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
   const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
   for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }
   // a wave past a 45-degree peak dies up to 8.07 over the falling line, higher it lives (GRIEF 149992717, 582 and 581; GDLM_PEAKCUT)
   const wp = all.find(q => q.rule === "GDLM_WAVEPEAK"), up = dy => S.off(GD, { ...wp, state: { ...wp.state, y: wp.state.y + dy }, want: wp.want.map(([t, y]) => [t, y + dy]) });   // 7.61 over it as played
   assert.strictEqual(up(0.45), null, "8.06 over the line: dead"); assert.notStrictEqual(up(0.48), null, "8.09 over it: alive");
-  assert(all.length >= 112, "all spots there: " + all.length); }
+  assert(all.length >= 113, "all spots there: " + all.length); }
 console.log("ok");
