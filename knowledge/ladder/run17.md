@@ -206,3 +206,4 @@ CLEARED in real GD (one play, attempt 1, not practice, 0 deaths, complete at tic
 HEADPOST, FLATREACH: Cursed #5 8660411.run17i agrees with GD on every tick to its death at 15035 now.
 CLEARED in real GD (one play, attempt 1, not practice, 0 deaths, complete at tick 38263): Cursed #5 8660411 (gauntlet; 158 levels, 125 on the lists, gauntlets 59/225), run17ac.
 FORCEMOVED, SPCELL, FORCEOBB, SPPADROT, SPPADROW: Artificial level 139168426.run17r agrees from 6905 to 11296 but for 0.05 at 10448-10460; next parting 11297 (ship). The -0.804 at 10013 was a force block (2069) in the roof.
+SHIPPOST, SLOPELIFT, LIFTBOOST, TWINEDGE: Artificial level 139168426.run17r now ends in the simulation on GD's tick (12919; it was 11776). Still open there: 6525, 6898 (ball), 11982 (a mini ship leaving a ceiling slope, 0.19 lower in GD; one sighting). 541 plays, none worse; 44 of 44 main plays.
