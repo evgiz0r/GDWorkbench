@@ -196,3 +196,5 @@ Died: Vertical Collab 2 152895958, 12639 (62.7 %): robot parts at 12229, upward 
 ROBOTPIN: Vertical Collab 2 152895958.run17w dies on GD's tick 12639 now. The jump 0.419 less there: ROBOTCAP.
 Died: Vertical Collab 2 152895958.run17x, 12391 (61.1 %), from that jump's speed; with ROBOTCAP all three newest plays end on GD's tick.
 SPIDERPOST: Artificial level 139168426, 3315 and 9987 exact; next 10008 (the spider falling onto moving copies of the slope).
+Died: Vertical Collab 2 152895958.run17y, 16635 (82 %, its farthest): a mini cube's jump on a 2:1 slope landed at the tip in ours at 15996 (PINTIP); exact now to its death.
+SPIDERTIP: Artificial level 139168426 exact to 10012. OPEN there: after a head bump under the moving tiles GD's spider falls at -0.804, ours at -0.129 (22 bumps, this level only).

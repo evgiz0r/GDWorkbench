@@ -1111,6 +1111,13 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   // (139168426, 3315; 28794068, 1996; GDLM_SPIDERPOST)
   const at = over => { const p = run([o(1331, 100, 45), ...[0, 1].map(i => o(1338, 400 + 30 * i, 15 + 30 * i)), o(1, 456.5, 45 + over)], []).path, i = p.findIndex(s => s.x + 13.5 > 441.5); return p.slice(i, i + 2); };
   const set = at(0.15), past = at(0); assert(set[0].mode === "spider", "a spider"); near(set[0].y, 73.65, 0.02, "on the piece at once"); near(set[1].vy, 7.405, 0.3, "thrown the tick after"); assert(past[0].y < 65, "level with the end: on up the slope " + past[0].y); }
+{ // a mini cube pinned to a 2:1 slope by its own jump goes on to the slope's very end and off it at the jump's speed (Vertical Collab 2 152895958, 15996-15998; GDLM_PINTIP)
+  const objs = [o(101, 60, 45), o(1339, 415, 30, {}, { rot: 270, flipX: true }), o(1339, 445, 90, {}, { rot: 270, flipX: true })], P = run(objs).path, on = P.findIndex(s => s.onSlope && s.slopeRise > 1);
+  assert(on > 0, "it rides the 2:1 slope"); const p = run(objs, tap(on + 18, 200)).path, j = p.findIndex((s, i) => i >= on + 14 && s.act === "jump"); assert(j > 0, "it jumps on the slope");
+  let k = j; while (p[k + 1].y - p[k].y > 2.4) k++; assert(k > j + 3, "pinned to the line after the jump"); assert(!p.slice(j + 1, k + 6).some(s => s.act === "jump" || s.vy === 0), "no landing at the tip"); }
+{ // a falling spider is held at a rising slope's tip a tick and thrown off, as the ball is (139168426, 10008; GDLM_SPIDERTIP)
+  const sl = o(1338, 400, 15), f = [o(1331, 100, 45), o(35, 330, 2)], free = run(f).path, i = free.findIndex((s, n) => n > 200 && s.vy < -2 && s.y < 140 && s.x > 330); assert(i > 0, "a fall to use " + i);
+  const s = free[i], x1 = s.x + 3, top = s.y - 13.5 + 1.2, p = run([...f, o(1338, x1 - 15, top - 15)]).path; const k = p.findIndex((q, n) => n > i - 3 && Math.abs(q.y - top - 13.5) < 0.001 && q.vy === 0); assert(k > 0 && k < i + 3, "held at the tip " + k); assert(p[k + 1].vy > 1, "thrown the tick after " + p[k + 1].vy); }
 { // a teleport orb's target: the pad standing there throws the player on the next tick, not one later (oSiriS 147921736, 1449; GDLM_TPORBNOW)
   const p = run([o(3027, 300, 45, { 51: "7" }), o(1, 900, 255, { 57: "7" }), o(35, 900, 245)].map(q => q.id === 1 ? { ...q, id: 1329 } : q), tap(215)).path, i = p.findIndex((s, k) => k && s.y - p[k - 1].y > 100);
   assert(i > 0, "it teleports"); assert(p[i].vy > 14, "the pad throws it on that same tick: " + p[i].vy); }
