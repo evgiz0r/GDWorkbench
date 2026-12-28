@@ -560,11 +560,11 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     near(p[i].vy, fast ? -16.629 : -15, 1e-3, "came at " + v); near(p[i + 1].vy, -15, 1e-6, "then the cap"); }
   assert(seen.fast && seen.slow, "both ways: " + JSON.stringify(seen)); }
 
-{ // a wave turned ship or UFO takes a portal beside its gate the same tick by its new, bigger box; turned cube, by the wave's own small one
+{ // a wave turned ship or UFO takes a TURNED portal beside its gate the same tick by its new, bigger box, an upright one by the wave's own small one (23262780, 4652; GDLM_WAVEOUT); turned cube, always by the small one
   // (Geometrical Dominator 19321, Deadlocked 4283; 152803582, 9498; GDLM_WAVELAND=0 = the bigger box for the cube too)
-  const lag = (gate, dx) => { const p = run([o(660, 60, 45), o(gate, 300, 45), o(202, 300 + dx, 45)]).path;
+  const lag = (gate, dx, rot = 0) => { const p = run([o(660, 60, 45), o(gate, 300, 45), o(202, 300 + dx, 45, {}, { rot })]).path;
     const a = p.findIndex((s, i) => i > 80 && s.mode !== "wave"), b = p.findIndex((s, i) => i > 80 && s.x - p[i - 1].x > 1.4); return b - a; };
-  assert.equal(lag(13, 14), 1, "ship: the faster step comes right after"); assert.equal(lag(111, 14), 1, "UFO too"); assert.equal(lag(12, 14), 2, "cube: a tick later"); }
+  assert.equal(lag(13, 14, 10), 1, "ship: the faster step comes right after"); assert.equal(lag(111, 14, 10), 1, "UFO too"); assert.equal(lag(13, 14), 2, "upright: a tick later"); assert.equal(lag(111, 14), 2, "UFO, upright"); assert.equal(lag(12, 14), 2, "cube: a tick later"); }
 
 { // a ship held under a falling ceiling slope keeps the fall it came with, and one that falls away at the low end is thrown off that very tick
   // (75191065, 8210-8213; GDLM_SHIPKEEP)
@@ -825,7 +825,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a mini wave flying up along a 2:1 slope keeps its own speed (GDLM_WAVEALONG), and turned into a full-size UFO in there it is pushed out onto the slope's
   // top, however deep it was (GDLM_FLIPDEEP); upside down both (91791295, second player, 5811-5818: 1.614, up 24 at 2, off at 3.919)
   const big = { 32: "6", 128: "6", 129: "6" };
-  const p = run([o(747, 40, 45, { 54: "90" }), o(202, 60, 100), o(101, 60, 100), o(660, 60, 100), o(11, 60, 100), o(1755, 160, 200, big), o(1744, 160, 200, {}, { rot: 90, flipY: true }), o(111, 185, 220), o(99, 185, 220)], tap(69, 21)).path;
+  const p = run([o(747, 40, 45, { 54: "90" }), o(202, 60, 100), o(101, 60, 100), o(660, 60, 100), o(11, 60, 100), o(1755, 160, 200, big), o(1744, 160, 200, {}, { rot: 90, flipY: true }), o(111, 185, 220), o(99, 182, 220)], tap(69, 21)).path;
   const i = p.findIndex(q => q.mode === "ufo"); near(p[i].vy, 1.614, 0.001, "a quarter of the wave's own speed"); near(p[i + 1].y, 245, 1e-6, "out of the slope, on its top"); near(p[i + 1].vy, 2, 1e-6, "going up"); near(p[i + 2].vy, 3.919, 0.001, "thrown on"); }
 { // a cube on a slope is turned square to the slope (91446593, 62-177; 104679338, 355; GDLM_SLOPETURN)
   const p = run([0, 1, 2, 3, 4, 5].map(i => o(1339, 330 + 60 * i, 15 + 30 * i))).path, on = p.filter(q => q.onSlope), a = Math.atan(0.5) * 180 / Math.PI;
@@ -901,7 +901,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a ball tapping off a slope that climbs faster than its tap is carried along the slope and keeps the tap's speed (75603568, 10066-10071; GDLM_TAPSTAY)
   const lv = [o(47, 40, 45), o(203, 60, 45), o(101, 50, 45)]; for (let i = 0; i < 8; i++) lv.push(o(1339, 415 + 30 * i, 30 + 60 * i, {}, { rot: 90, flipY: true }));
   const t = run(lv).path.findIndex(q => q.x > 470), p = run(lv, tap(t)).path, i = p.findIndex(q => q.act === "tap"); assert(i > 0, "it taps");
-  for (let k = i; k < i + 5; k++) { near(p[k].y - p[k - 1].y, 3.9, 0.01, "up the line"); if (k > i) near(p[k].vy - p[k - 1].vy, 0.129, 0.002, "at its own speed"); } }
+  for (let k = i; k < i + 5; k++) { near(p[k].y - p[k - 1].y, 3.9, 0.01, "up the line"); if (k > i) near(p[k].vy - p[k - 1].vy, 0.129, 0.002, "at its own speed"); }
+  // ... into a block over it, inner box and all, it dies there (10072, 10088; GDLM_CRUSH = it lands on the block)
+  for (let x = 495; x < 700; x += 30) lv.push(o(1, x, 220)); const e = run(lv, tap(t)).path.pop(); assert(e.why === "block" && e.x < 495, "crushed: " + e.why + " at " + e.x); }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
   const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
   for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }
