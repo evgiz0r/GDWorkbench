@@ -25,3 +25,15 @@ One play is worse: 113410989.mended2, already apart at tick 8091, now at 8089.
 Seven of the nine rest on ONE sighting (named in the table).
 
 Open: Tidal Wave 2831-2833 (a ball set 15 under a slope's bottom at once), 137210453 at 7734 (a flap on the tick a block lifts the UFO), a UFO that rolls on a slope in three levels.
+
+### GD plays of the routes solved again (one each, 2026-12-28 10:43-10:45 UTC): no clear
+| level | GD died at | before | why the simulation did not see it |
+|---|---|---|---|
+| The Golden | 19.6 %, tick 4949 | 4025 | a mini ship pressed to rising blocks (CEILAWAY) |
+| Tidal Wave | 15.8 %, tick 6800 | 2900 | a jump caught up by its slope (JUMPCAUGHT) |
+| Sonic Wave | 15.9 %, tick 5254 | 4769 | a mini ship leaving a ceiling slope (UFODROP) |
+
+Second batch of rules: MODECELL, RISELEVEL, PORTALORB, JUMPCAUGHT, CEILAWAY, and UFODROP and OLDSPEED widened. The three plays above and Crimson Planet's now go in the simulation as in GD to the death tick; Abyss of Darkness parts at 9953 instead of 6606.
+Check on every recorded play, before -> after: same ending 334 -> 339, no parting 286 -> 292 (415 plays, three of them new), nothing worse, all 44 main-level plays the same.
+
+Open: Abyss 9953 (a cube goes on down a 1:2 slope's line 34 past its foot, to where its middle is level with the foot: one sighting, no mechanism) and 10095 (a robot portal turned 45 degrees works a tick later in GD); The Golden 3425 (a mini UFO squeezed between two slopes 0.25 lower for 7 ticks, no effect after).
