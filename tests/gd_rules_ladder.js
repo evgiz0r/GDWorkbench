@@ -1042,7 +1042,8 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // an object turned by the two axis keys 131 / 132 instead of key 6 (Cougar Ambush 145226559, 12176: a pink pad with 270 / -90; GDLM_WARPROT)
   const G = require("../lib/gd.js"), P = G.parseLevel ? G : require("../tools/io.js").GD, read = s => P.parseLevel("h;" + s + ";");
   assert.strictEqual(read("1,140,2,100,3,50,131,270,132,-90").objects[0].rot, 270); assert.strictEqual(read("1,8,2,100,3,50,6,90").objects[0].rot, 90); assert.strictEqual(read("1,8,2,100,3,50").objects[0].rot, 0);
-  assert.strictEqual(P.serializeLevel(read("1,140,2,100,3,50,131,270,132,-90")), "h;1,140,2,100,3,50,131,270,132,-90;", "written back as it was"); }
+  assert.strictEqual(P.serializeLevel(read("1,140,2,100,3,50,131,270,132,-90")), "h;1,140,2,100,3,50,131,270,132,-90;", "written back as it was");
+  const L = read("1,140,2,100,3,50,131,270,132,-90"); L.objects[0].rot = 0; assert.strictEqual(P.parseLevel(P.serializeLevel(L)).objects[0].rot, 0, "turned back by a tool: stays so"); }
 { // a two-player level (header kA10): player 2 starts with player 1's gravity and speed and has a button of his own (sky highway 150404577, 529; GDLM_TWOPLAYER)
   const P = require("../lib/gd.js"), L = h => { const l = P.parseLevel(h + ";1,13,2,45,3,45;1,286,2,200,3,45;1,1,2,3000,3,15;"); return GD.playWorld(GD.makeWorld(l.objects, h)); };
   const at = (h, alone) => { const w = L(h); w.alone2 = alone; const r = GD.run(w, [{ tick: 200, type: "press" }, { tick: 260, type: "release" }]), i = r.path.findIndex(s => s.p2); assert(i > 0 && i < 200, "dual starts before the press"); return r.path[235]; };
