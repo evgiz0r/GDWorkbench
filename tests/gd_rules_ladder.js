@@ -101,7 +101,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const p = at([o(11, 300, 60), o(36, 335, 145)]), i = p.findIndex(s => /yellow orb/.test(s.act || ""));
   assert(i > 0 && p[i].grav === -1, "the orb is taken upside down"); const before = turn(p, i - 1);
   assert.strictEqual(before, 1, "a gravity portal leaves the turn alone"); assert.strictEqual(turn(p, i), -before, "the other way from the orb's tick");
-  for (const id of [745, 1331, 111]) { const q = run([o(id, 200, 45)], tap(100)).path, i = q.findIndex((s, k) => k && s.mode !== "cube"); assert(i > 0 && q[i - 1].rot !== 0, "it goes in turned"); near(q[i].rot, 0, 1e-9, "level on the entry tick"); near(q[i + 5].rot, 0, 1e-9, "and after"); } }
+  for (const id of [745, 1331, 111]) { const q = run([o(id, 200, 45)], tap(100)).path, i = q.findIndex((s, k) => k && s.mode !== "cube"); assert(i > 0 && q[i - 1].rot !== 0, "it goes in turned"); const e = id === 111 ? 1.5 : 1e-9; near(q[i].rot, 0, e, "level on the entry tick"); near(q[i + 5].rot, 0, e, "and after"); } }
 { // a dash holds the dash's angle; at its end the cube shows the turn it made unseen, 3.85 degrees a tick by its gravity, and spins on (Dash 9757; GDLM_DASHTURN)
   const p = run([o(35, 150, 2), o(1704, 270, 130)], [{ tick: 130, type: "press" }, { tick: 230, type: "release" }]).path, i = p.findIndex(s => s.dashing), j = p.findIndex((s, k) => k > i && !s.dashing);
   assert(i > 0 && j - i > 20, "a dash"); for (let k = i; k < j; k++) assert.strictEqual(p[k].rot, 0, "level through the dash");

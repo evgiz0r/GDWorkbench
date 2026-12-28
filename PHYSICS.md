@@ -2703,6 +2703,11 @@ behaviour) in lib/physics.js:
 | a flyer standing on a block in a gap lower than itself stays on the floor | Supreme Lab 126113673, 5826-5839; Stalemate Redux 37398911, 10950 | `GDLM_FLYFLOOR=0` |
 | a flyer teleported off its band's floor on the tick that floor stopped it keeps its speed | Avernus 89496627, tick 1, ONE sample | `GDLM_TPFLOOR=0` |
 | an upside-down mini cube run down a ceiling slope onto a block that carries on level stays on it, no throw | Future demoness 9229228, 12127, ONE sample | `GDLM_UDSTAY=0` |
+| of two orbs he touches at once a press takes the one touched longest, not the first in the level's order; two met on one tick: the level's order (stacked orbs) | Silent Club 462797, 6136 | `GDLM_ORBSEEN=0` |
+| a UFO leans back as it rises: 0.0175 of the way a tick to 0.4 of its flight's angle, 5.73 degrees at most when it falls, 0.1 on its first tick; turned portals and pads meet the leaning box (5,000 ticks, to 0.0008 degrees) | Bloodbath 10565740, 11221 and 11604; Supreme Lab 126113673, 12008 | `GDLM_UFOLEAN=0` |
+| a button held out of a ship or wave takes an orb after the first move in the new mode, not before it | Acheron 73667628, 9569, ONE sample | `GDLM_FLEWORB=0` |
+| the late jump of an upside-down cube off its ledge ends when a portal turns it upright | Bicycle 120432, 12548, ONE sample | `GDLM_OGPORTAL=0` |
+| a ship riding up a floor slope is not lifted onto a thin upright line that ends under the slope's surface | Stalemate Redux 37398911, 12301, ONE sample | `GDLM_SLOPEPOST=0` |
 | BALLUP's push ends the ball's last-moment tap: a press while it is pushed up does not flip it | Sakupen Hell 23262780, 9045, ONE sample | `GDLM_BALLUP=0` |
 | WAVEUNDER's death does not come from a slope that carries another one on in one line | Lava #2 28794068, 9759, ONE sample | `GDLM_WAVERUN=0` |
 | a wave a portal turns into a UFO with its new feet in a block (a one-way one too) stands on it at once | Lava #2 28794068, 10009, ONE sample | `GDLM_PORTALFEET=0` |

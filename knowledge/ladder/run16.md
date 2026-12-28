@@ -404,3 +404,18 @@ Routes that clear in the simulation of rules f783afec (mended or from the 5 min 
 | Avernus 89496627 | 1.1 %, 254 | speed kept through the start's teleport (TPFLOOR) |
 
 Check: 346 recorded plays, none worse, two better (151331147.part15 dies 5 ticks off GD's now). Open: Supreme Lab 12008 (UFO, a turned gravity portal one tick off), Stalemate Redux 10942-10949 (a mini ship squeezed between two slopes).
+
+## 13. Ten Top 1s played once in GD (run16m, 2026-12-28): five cleared, five causes found
+
+| level | GD | cause of the death, and the rule |
+| --- | --- | --- |
+| Cataclysm 3979721, Sakupen Hell 23262780, Future demoness 9229228, Supreme Lab 126113673, The Hell zone 142942 | **CLEARED** | - |
+| Silent Club 462797 | 31.1 %, tick 6188 | two orbs at once: the one touched first takes the press (ORBSEEN) |
+| Bloodbath 10565740 | 45.3 %, 13144 | a UFO leans, a turned gravity portal takes it a tick earlier (UFOLEAN) |
+| Acheron 73667628 | 61.8 %, 9877 | an orb on a button held out of a ship (FLEWORB) |
+| Stalemate Redux 37398911 | 66 %, 12410 | lifted off a slope onto a post inside it, half the launch (SLOPEPOST) |
+| Bicycle 120432 | 69.4 %, 13008 | a late jump after a gravity portal (OGPORTAL) |
+
+With the five rules the simulation dies on GD's tick in all five. Supreme Lab and The Hell zone leave a portal out in the simulation's count; GD clears them, so those were decoys.
+Search: `tools/beamroute.js` clicks orbs stacked on one spot two to four times in a row, and `--miny Y` ends a run that falls onto a floor under the course: Silent Club from 49 % to the end.
+Supreme Lab 12008 (section 12) is solved by UFOLEAN. Open: Stalemate Redux 10942-10949 (a mini ship squeezed between two slopes, back in step at 10950).
