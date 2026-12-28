@@ -2049,7 +2049,7 @@ outputs after a physics change.
   24 gauntlets (23 still clear in the simulation, Lava #3 stops at 75.6 % as before): restore those GD had cleared from their GD recordings. Both scripts refuse an empty list now.
 - **Where Run 17 stands: start here** (2026-12-28, home PC): `knowledge/ladder/run17.md`, line by line -- each stuck level's first parting from GD, the rule for it, then solved and played again. The rules marked unchecked in Run 16's
   notes were checked there (TOGGLEONCE, FORCEUFO, SOLOTURN have tests; TIPNEAR and LOCKSTOP are on by default). New rules: PHYSICS.md's table, last rows. Next: play each new route once, then the deaths with no parting, then gauntlets 61-128.
-  - Clear in real GD now: 105 (gauntlets 48 of 225, Top 1s 25 of 44, rated 25 of 57, demon ladder 7 of 16; 2026-12-28).
+  - Clear in real GD now: 114 (gauntlets 54 of 225, Top 1s 25 of 44, rated 27 of 57, demon ladder 8 of 16; 2026-12-28).
     On none of the lists, cleared too: 213862, 341613, 75379535, 76000416, 72282, 214523, 17250385; every community level with a GD clear: 138.
     Some levels kill the first attempt on purpose (a compare on the attempt count): `tools/ladderplay.js --second` plays the route as attempt 2.
 - **Where Run 16 stands** (hand-off, 2026-12-28 midday).

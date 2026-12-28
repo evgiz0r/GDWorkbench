@@ -149,3 +149,13 @@ Died, OPEN, one sighting each: Inferno #4 57066554, 7072 (a mini wave clips a 2:
 sooner in GD); Death #5 35418014, 18233 (a ball flipping off a block that comes up: GD does not carry it that tick) and 17525. Not looked into yet: snow 137210453, 8165; apokalipszis 143490003, 16226; Force #2 68048356, 8612;
 Grave #1 75214901, 8315; Cursed #5 8660411, 15035.
 Every recorded play before this batch: 464, same ending 403, nothing worse; 44 of 44 main plays the same.
+
+run17j and run17k (repaired again and played once each): 6 more CLEARED: Death #4 33244195 (route solved with GDLM_WAITUD=0.25), Crystal #5 36792656, Demon #1 18025697, Lava #5 28677296, Grave #1 75214901,
+Celebration Station 143564993 (route solved with GDLM_SWINGFREE=1; the default simulation still dies at 12747).
+Died, cause found, the simulation dies on the same tick now: WORLDWIDE 145352194, 960 (AREATURNPAD) then 5978 (LIFTBIG); Lava #5, 17441 (WAVEORB); Portal #3 93878047, 11678 (LOCKSTEP, HEADPRESS).
+OPEN: Chaos #3 26897899, 3432 (GD is on the hung slope 2 ticks sooner, at 3324); Grave #1, 5971 (a spider thrown at 2.962 off a slope's top, harmless); WORLDWIDE, 4367 (0.82 on a turned block, harmless);
+Celebration Station, 12513 and 15049 (0.7 and 1.3 off, harmless); why its swing has no band; snow 137210453, 7733 (an upright UFO thrown off a peak of moving slopes; 38 other peaks do not); apokalipszis 143490003, 12471 and 12843;
+Death #5 35418014, 17525; Force #2 68048356, 3262 (a moving blue pad turned 178 flips a tick later in GD) and 6704; Cursed #5 8660411, 14955 (a UFO meets a plank's end).
+run17l (three repaired again, three whose routes pass a portal by): 3 more CLEARED: WORLDWIDE 145352194, Shadow #5 26070995, Deadly ClubStep 1299298 (the last two pass a portal by: GD allows it).
+The lists together 114 (rated 27 of 57, gauntlets 54 of 225, demon ladder 8 of 16, Top 1s 25 of 44), 147 in all. Died: Spooky #1 75191065, 18119 (WAVETURNED); Portal #3 93878047, 2517 (PUSHFOOT), both now on the same tick in the simulation;
+Cougar Ambush 145226559, 12382 (OPEN: the simulation parts at 7170, a spider's teleport). The recorded plays now: 514, same ending 441, nothing worse; 44 of 44 main plays the same.

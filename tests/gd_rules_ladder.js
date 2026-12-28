@@ -655,7 +655,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 
 { // a UFO with its feet far under a rising slope's foot flies on under it, a little under it is lifted on (snow 137210453, 8160; GDLM_UFODEEP)
   const lifted = t => run([o(111, 60, 45), o(1338, 480, 75)], tap(t)).path.some((s, i, p) => i && s.y - p[i - 1].y > 5);
-  assert(lifted(279), "18 under when its box meets the slope"); assert(!lifted(258), "24 under: not caught"); }
+  assert(lifted(284), "8 under when its box meets the slope (seen in GD to 11.4)"); assert(!lifted(279), "17 under: that it was lifted there was a guess; a cube with its middle before the foot dies (GDLM_PUSHFOOT)"); assert(!lifted(258), "24 under: not caught"); }
 
 { // a block a trigger lifts onto a jumping cube's feet does not put it on its top on the tick a pad there throws it (Demon #3 27786218, 1793; GDLM_PADLIFT)
   const objs = [o(35, 60, 2), o(901, 342, 300, { 51: "5", 28: "0", 29: "90", 10: "0.15", 30: "0" }), o(35, 396, 89, { 57: "5" })]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 75, { 57: "5" }));
@@ -1045,5 +1045,5 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   // a wave past a 45-degree peak dies up to 8.07 over the falling line, higher it lives (GRIEF 149992717, 582 and 581; GDLM_PEAKCUT)
   const wp = all.find(q => q.rule === "GDLM_WAVEPEAK"), up = dy => S.off(GD, { ...wp, state: { ...wp.state, y: wp.state.y + dy }, want: wp.want.map(([t, y]) => [t, y + dy]) });   // 7.61 over it as played
   assert.strictEqual(up(0.45), null, "8.06 over the line: dead"); assert.notStrictEqual(up(0.48), null, "8.09 over it: alive");
-  assert(all.length >= 134, "all spots there: " + all.length); }
+  assert(all.length >= 138, "all spots there: " + all.length); }
 console.log("ok");
