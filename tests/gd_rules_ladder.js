@@ -389,13 +389,13 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const p = run([o(35, 60, 2), o(1, 233, 45), o(1, 263, 45), o(140, 205, 50)]).path, i = p.findIndex(s => /pink pad/.test(s.act || ""));
   assert(i > 0, "the pad under the edge is taken"); assert(p[i].y < 70 && p[i].vy > 0, "thrown from below the block's top: y " + p[i].y); }
 
-{ // linked tiles (key 108) move by the leftmost one's distance that an area move takes along, marked as area parent (279) or not (SAMMAN 152688999,
+{ // linked tiles (key 108) move by the leftmost one's distance that an area move takes along, marked as area parent (279) or group parent (34) (SAMMAN 152688999,
   // 883; Celebration Station 143564993, 3018; GDLM_AREAPARENT, GDLM_AREALINK)
   const tile = (x, y, p) => o(1, x, y, { 57: "9", ...p });
   const area = o(3006, 45, 405, { 51: "9", 218: "450", 222: "390", 242: "0", 243: "2", 262: "1", 263: "1", 264: "1", 276: "0", 283: "1", 538: "-1" });
   const at = (link, left = link) => { const w = GD.makeWorld([area, tile(300, 300, link), tile(240, 300, left), end], {}), p = GD.run(w, []).path;
     const q = GD.posedObjects(w, p[100]); const y = x => q.find(e => w.objects[e.i].x === x).o.y; return [y(300), y(240)]; };
-  const own = at({}), par = at({ 108: "2" }, { 108: "2", 279: "1" }), linked = at({ 108: "2" });
+  const own = at({}), par = at({ 108: "2" }, { 108: "2", 279: "1" }), linked = at({ 108: "2", 34: "1" });
   assert(Math.abs(own[0] - own[1]) > 5, "each by its own place when not linked"); near(linked[0], own[1], 1e-6, "linked: the left one's place counts for both"); near(par[0], par[1], 1e-6, "both by the parent"); near(par[1], own[1], 1e-6, "the parent by its own"); }
 
 { // a rising cube / robot whose feet are less than 10 under the top of a tile an area move lifts is put on it, its speed kept (Not water 142831332,
@@ -1055,6 +1055,22 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a cube walking into the tall side of a falling slope, 15 under its top, dies as its small box meets it (Vertical Collab 2 152895958, 9905; GDLM_SLOPESIDE)
   const objs = [o(1744, 600, 0, {}, { flipX: true })], b = GD.makeWorld(objs, {}).items.find(q => q.kind === "slope"); assert(b.up < 0 && Math.abs(b.y1 - 15) < 1e-6, "falls, top at 15");
   const r = run(objs), s = r.path[r.path.length - 1]; assert(s.dead && s.why === "slope", "dies there: " + s.why); near(s.x, b.x0 - 4.5, 1.5, "at its side"); }
+{ // a rising ship is put on the line of a hanging slope that falls ahead of it as its box reaches the slope, before its own point does (Chaos #3 26897899, 3324; GDLM_SHIPFOREUP)
+  const go = L => run([o(13, 60, 45), ...L], [{ tick: 100, type: "press" }, { tick: 190, type: "release" }]).path, s = go([])[205], x0 = s.x + 14.5, y1 = s.y + 15 * Math.hypot(1, 0.5) - 0.3 - (x0 - s.x) * 0.5;
+  assert(s.mode === "ship" && s.vy > 5, "rising"); const p = go([o(666, x0 + 30, y1 - 15, {}, { rot: 180, flipX: true })])[205];
+  near(p.y, s.y - 0.3, 0.01, "on the line drawn on before the slope"); near(p.vy, -2, 1e-6, "let go: down at 2"); }
+{ // a move trigger takes a speed portal up and down, not sideways; the mode portal goes with the group (BIRTHDAY 152554545, 6205; GDLM_SPEEDX)
+  const at = (id, dx, dy) => { const p = run([o(901, 30, 300, { 51: "5", 28: String(dx), 29: String(dy), 10: "0.1", 30: "0" }), o(id, 400, 45, { 57: "5" })]).path; const i = p.findIndex((s, k) => k && (id === 13 ? s.mode === "ship" : s.x - p[k - 1].x > 1.4)); return i < 0 ? null : p[i].x; };
+  near(at(202, 40, 0), at(202, 0, 0), 1e-6, "taken where it was"); assert(at(13, 40, 0) > at(13, 0, 0) + 30, "the mode portal has gone 40 on"); assert.strictEqual(at(202, 0, 120), null, "up it goes, out of reach"); }
+{ // linked objects (108) under an area move: all by the leftmost marked one's distance (group parent 34 or area parent 279), unmarked each by its own (Artificial level 139168426, 7913; GDLM_AREAMARK)
+  const dies = mark => { const m = mark ? { 34: "1" } : {}, r = run([o(3006, 15, 300, { 51: "9", 222: "300", 239: "-60", 241: "1", 243: "2", 242: "1", 262: "1", 263: "1", 264: "1", 283: "1", 538: "-1" }), o(8, 200, 400, { 57: "9", 108: "4", ...m }), o(8, 900, 90, { 57: "9", 108: "4", ...m })]); return r.path[r.path.length - 1].dead; };
+  assert.strictEqual(dies(false), true, "each by its own: the spike comes down on him"); assert.strictEqual(dies(true), false, "by the far one's distance: it stays up"); }
+{ // a UFO on a rising slope that a trigger lifts is put on the peak and thrown as its box's front passes it; on a slope standing still it rides on (snow 137210453, 7733; GDLM_UFOPEAK)
+  const go = lift => run([o(901, 240, 400, { 51: "5", 28: "0", 29: String(lift), 10: "3", 30: "0" }), o(111, 60, 45), o(289, 315, 15, { 57: "5" }), o(289, 345, 15, { 57: "5" }, { flipX: true })]).path;
+  const p = go(20), i = p.findIndex(s => s.x + 15 > 330); assert(p[i].y - p[i - 1].y > 8, "put on the peak"); near(p[i].vy, 3.934, 0.001, "the slope's launch after 17 ticks"); const q = go(0); assert(q[i].onSlope && q[i].vy === 0, "still: rides on"); }
+{ // a block that sets a rising UFO higher than the slope it rides: thrown with the slope's launch the tick after (snow 137210453, 7717; GDLM_UFOLIFT)
+  const p = run([o(901, 240, 400, { 51: "5", 28: "0", 29: "20", 10: "3", 30: "0" }), o(111, 60, 45), ...[0, 1, 2].map(k => o(289, 255 + 30 * k, 15 + 30 * k, { 57: "5" })), o(1, 345, 73, { 57: "5" })], [{ tick: 198, type: "press" }]).path;
+  assert(p[244].onSlope && p[244].y - p[243].y > 5, "set on the block"); near(p[245].vy, 3.008, 0.001, "thrown after 13 ticks"); }
 { // a teleport orb's target: the pad standing there throws the player on the next tick, not one later (oSiriS 147921736, 1449; GDLM_TPORBNOW)
   const p = run([o(3027, 300, 45, { 51: "7" }), o(1, 900, 255, { 57: "7" }), o(35, 900, 245)].map(q => q.id === 1 ? { ...q, id: 1329 } : q), tap(215)).path, i = p.findIndex((s, k) => k && s.y - p[k - 1].y > 100);
   assert(i > 0, "it teleports"); assert(p[i].vy > 14, "the pad throws it on that same tick: " + p[i].vy); }
