@@ -347,3 +347,11 @@ a cube sliding down a moving slope meets a red pad on the way. GD moves it down 
    316 plays: same ending 237, never part 193; none worse; main levels 44 of 44.
    Open: Sakupen Hell 23262780 9402 (mini UFO, no parting: GD kills it 1.3 units short of the ceiling slopes 364 at 15930, 270; cause not known) and 8993 (its flap off a 2:1 floor slope at 0.5x after a
    35-tick ride: GD 9.368, ours 8.765; one sample); Inferno #3 4990 as above.
+8. **Twelve new clears played in GD (`run16h`, 2026-12-28).** CLEARED in GD: Inferno #3 75603568 and The Hell origin 29386981 (Top 1). Top 1s cleared in GD: 9 of 44. Died: Acheron 16.6 % (tick 3254), Sakupen
+   Circles 53.7 % (7090), Fexty 32.8 % (4448), Bloodbath 7.5 % (1963), The Hell zone 40.3 % (9301), Stalemate Redux 20.9 % (5136), Supreme Lab Factory 20 % (5643), Erebus 68 % (11912),
+   Future demoness 44.6 % (11797), Sakupen Hell 78 % (9367).
+   13 causes, one rule each (PHYSICS.md's table, MIRRORSNAP to PADTURN; MINIINNER corrected: the inner box of a mini cube is 9 as ever, it passes a corner only with its feet within 10 of the top).
+   The simulation now dies on GD's tick in all of them but Sakupen Circles (and Future demoness parts for a while at 1762, then comes back).
+   316 older plays: same ending 237 -> 242, never part 193 -> 196, none worse; main levels 44 of 44. demon world's 1016 and Sakupen Hell's 9402 (above) are explained by them.
+   Acid #3's 2414 is one tick now (2497, GD 2498).
+   Open: Sakupen Circles 7084 (the tick a dual wave goes back to one, GD turns the wave that stays: g 1 -> -1, vy 7.8 -> 3.9; ours stays); Sakupen Hell 8996-8999; Future demoness 1762.
