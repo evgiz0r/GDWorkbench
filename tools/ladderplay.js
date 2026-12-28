@@ -33,7 +33,9 @@ function record(id, logf, events) {   // the attempt as gdruns rows + how it com
 (async () => {
   const LR = require("./ladderreplay.js"), rows = new Map(rd(REPLAY).map(r => [r.id, r])), G = LR.gdPlays(), order = Object.values(LR.lists()).flat(), nm = new Map(order.map(l => [l.id, l.name]));
   let ids = process.argv.slice(2).filter((a, i, l) => /^\d{4,}$/.test(a) && !/^--/.test(l[i - 1] || "")).map(Number);
-  if (process.argv.includes("--new")) { const c = [...rows.values()].filter(r => r.state === "clean" && !G.has(r.id)).map(r => r.id); ids = [...new Set(order.map(l => l.id).filter(i => c.includes(i)).concat(c))]; ids = asked().map(a => +a[0]).concat(ids); }
+  // a level played before counts as played only when GD cleared it, or when its route file is no newer than the last play (2026-12-28: Acid #3's new clear was passed over)
+  const playedThis = r => { const g = G.get(r.id); if (!g) return false; if (g.some(q => q.outcome === "cleared")) return true; const d = path.join(LAD, "gdruns"), t = Math.max(0, ...fs.readdirSync(d).filter(f => f.startsWith(r.id + ".")).map(f => fs.statSync(path.join(d, f)).mtimeMs)); return fs.statSync(path.join(ROOT, "local", r.file)).mtimeMs <= t; };
+  if (process.argv.includes("--new")) { const c = [...rows.values()].filter(r => r.state === "clean" && !playedThis(r)).map(r => r.id); ids = [...new Set(order.map(l => l.id).filter(i => c.includes(i)).concat(c))]; ids = asked().map(a => +a[0]).concat(ids); }
   say(`${ids.length} to play: ${ids.map(i => `${i} ${nm.get(i) || ""}`).join(", ")}`); if (process.argv.includes("--dry")) return;
   for (const d of ["logs", "files"]) fs.mkdirSync(path.join(LAD, d), { recursive: true });
   let lastEnd = 0, n = 0;

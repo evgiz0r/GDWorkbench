@@ -305,6 +305,12 @@ a cube sliding down a moving slope meets a red pad on the way. GD moves it down 
    rest of the level. It is not switched off. The simulation did stop the trigger but no longer looked at an endless lock after its first tick, so the board stayed under the
    player and the ball landed on it. Rule `GDLM_LOCKSTOP`; the play now agrees to GD's death (3734 = 3734). Main levels 44 of 44; 284 plays: nothing worse, same ending 205 -> 206.
 4. The eight solves: stopped once for the video work, started again on merged main (01:44, 2026-12-28 on the PC's clock); results below as they land.
+   First four (15 min each): Acid #3 clears in the simulation (164 s; its GD play is still owed: `ladderplay --new` passed over levels with an older play, mended), Inferno #3 clears in the
+   simulation (178 s) but **died in GD at 47.8 %**, Power #4 69.3 % and Haunted #2 7.6 % at the cap.
+   Inferno #3's first parting (tick 4977) is mended: a UFO held at a slope's top keeps its climbing speed 2 (`GDLM_UFOTOP`; main levels 44 of 44, 132 plays with a UFO: none changed).
+   Open, the next one (tick 5008): the UFO slides down under a 2:1 ceiling slope, passes its low end, and the same moment its box (not yet its foot point) touches a flatter 1:2 ceiling
+   slope that starts 10 units on. GD puts it on that second slope's line carried on past its end (555 + 10.6 / 2 - 15 = 545.32, GD 545.319; vy -3.29, gravity only); the simulation
+   throws it off the first one's end at vy -7.89 (`slopeBottom` gives null before the slope's start). stepOne has 4 bytes left under its limit: something has to move out first.
 5. **The Top 1 race.** a) The 17 saved clears on today's rules: 6 hold (demon park, To the Grave, Extreme Park, FINAL DESTINATION, Heaven And Hell, Cataclysm), 2 reach the end but
    pass a portal by (demon world 4725, demons time machine 7395: taken for decoys on 12-03), 9 die on the way (Stereo Demoness 64 %, Bicycle 59 %, The Hell World 41 %, Sakupen Hell
    30 %, The Hell zone 27 %, Sakupen Circles 17 %, ICE Carbon Diablo X 12 %, Sonic Wave 10 %, Future demoness 8 %): the rules found since then moved them, and in GD three of those

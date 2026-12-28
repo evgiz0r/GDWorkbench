@@ -866,4 +866,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a stop trigger ends an endless lock to the player's x: the floor that ran along with him stays behind (116662608, 2138; GDLM_LOCKSTOP)
   const p = run([o(747, 40, 45, { 54: "75" }), o(901, 100, 400, { 51: "5", 58: "1", 10: "-1", 57: "13" }), o(1616, 500, 400, { 51: "13" }), o(1, 100, 45, { 57: "5", 128: "5", 32: "5", 129: "1" })]).path;
   const at = x => p.find(q => q.x > x); near(at(480).y, 75, 1e-6, "the floor runs along"); assert(at(700) && at(700).y < 60, "he runs off it once it has stopped"); }
+{ // a UFO held at the top of a slope it rides with the button down keeps its climbing speed 2 (75603568, 4976-4977; GDLM_UFOTOP)
+  const lv = [o(111, 40, 45), o(1338, 315, 15), o(1338, 345, 45), o(1, 345, 15)], p = GD.run(GD.makeWorld(lv.map(q => q), {}), [{ type: "press", tick: 200 }]).path;
+  const i = p.findIndex(q => q.x > 300 && Math.abs(q.y - 75) < 1e-6); assert(i > 0, "it is held at the top"); near(p[i].vy, 2, 1e-6, "at its climbing speed"); }
 console.log("ok");
