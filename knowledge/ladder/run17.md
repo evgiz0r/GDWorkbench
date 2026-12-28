@@ -202,4 +202,5 @@ Died: Vertical Collab 2 152895958.run17z, 18898 (91.5 %, its farthest); partings
 snow 137210453: UFOTOPOFF (7867) and UFOCUT (8165) in, the simulation dies on GD's tick 8165. 7833 stays OPEN (a flap the tick after a tip's launch is stopped at 0.96 deep; it heals at 7862; a smaller TIP_DEEP makes three plays worse).
 CLEARED in real GD (one play, attempt 1, not practice, 0 deaths, complete at tick 20805): snow 137210453 (rated; 156 levels, 123 on the lists, rated 32/57).
 NOGRIDSNAP: Vertical Collab 2 152895958 dies on GD's tick 18898 now. Small ones left there: 17832-17888 (an upside-down ship stays on a moving ceiling slope), 18253 (set to the low point as its front reaches the next slope; ONE sighting).
-CLEARED in real GD (one play, attempt 1, not practice, 0 deaths, complete at tick 21264): Vertical Collab 2 152895958 (rated; 157 levels, 124 on the lists, rated 33/57).
+CLEARED in real GD (one play, attempt 1, not practice, 0 deaths, complete at tick 21264): Vertical Collab 2 152895958 (rated; 157 levels, 124 on the lists, rated 33/57), run17ab.
+HEADPOST, FLATREACH: Cursed #5 8660411.run17i agrees with GD on every tick to its death at 15035 now.

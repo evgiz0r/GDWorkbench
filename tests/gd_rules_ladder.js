@@ -1127,6 +1127,15 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a flying portal with "disable grid snap" (key 370) centres its band on itself, any other takes the floor down to the grid (Vertical Collab 2 152895958, 18684; GDLM_NOGRIDSNAP)
   const band = props => { const s = run([o(747, 40, 45, { 54: "170" }), o(13, 110, 195, props)]).path.find(q => q.mode === "ship"); return [s.floorY, s.ceilY]; };
   near(band({})[0], 30, 1e-6, "down to the grid"); near(band({ 370: "1" })[0], 45, 1e-6, "centred: the floor"); near(band({ 370: "1" })[1], 345, 1e-6, "centred: the roof"); }
+{ // a thin line hanging from the low point of a ceiling slope is no ceiling: a UFO flapping into it goes as if only the slope were there (Cursed #5 8660411, 14955; GDLM_HEADPOST)
+  const objs = [o(111, 60, 45), o(1745, 400, 75, {}, { flipY: true })], post = o(468, 414.25, 75, {}, { rot: 90 }); let met = 0;
+  for (let t = 290; t < 326; t += 2) { const ev = tap(t), a = run(objs, ev).path, b = run([...objs, post], ev).path;
+    for (let i = t; i < t + 32 && a[i] && b[i] && a[i].y < 48; i++) { if (a[i].y + 15 > 60 && a[i].x > 415) met++; near(b[i].y, a[i].y, 1e-6, "tap " + t + " tick " + i); } }
+  assert(met > 0, "its head goes past the low point"); }
+{ // a falling UFO that meets a ceiling slope's flat top from the side is set on it from 5 under it, not from 9 (Cursed #5 8660411, 15014; GDLM_FLATREACH)
+  const f = [o(747, 40, 45, { 54: "170" }), o(111, 110, 195)], p = run(f).path, i = p.findIndex((s, k) => k > 60 && s.mode === "ufo" && s.vy < -5 && s.y < 150); assert(i > 0, "it falls");
+  const at = d => run([...f, o(1745, p[i].x + 15 + 0.5 + 15, p[i + 1].y - 15 + d - 15, {}, { flipX: true, flipY: true })]).path[i + 1];
+  near(at(5).vy, 0, 1e-6, "5 under: on it"); near(at(5).y - p[i + 1].y, 5, 1e-6, "lifted"); assert(at(9).vy < -5, "9 under: it falls on"); }
 { // a teleport orb's target: the pad standing there throws the player on the next tick, not one later (oSiriS 147921736, 1449; GDLM_TPORBNOW)
   const p = run([o(3027, 300, 45, { 51: "7" }), o(1, 900, 255, { 57: "7" }), o(35, 900, 245)].map(q => q.id === 1 ? { ...q, id: 1329 } : q), tap(215)).path, i = p.findIndex((s, k) => k && s.y - p[k - 1].y > 100);
   assert(i > 0, "it teleports"); assert(p[i].vy > 14, "the pad throws it on that same tick: " + p[i].vy); }
