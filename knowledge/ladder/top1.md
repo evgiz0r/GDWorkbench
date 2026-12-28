@@ -1,54 +1,53 @@
 # The Top 1 race: every former number 1 demon still on the servers, oldest first
 
-Written by `node tools/top1table.js` (2026-12-28); numbers only. "Then" = 2026-12-03 (DIFFICULTY.md "The Top 1 ladder"), "now" = today's physics, 5 minutes a level.
-A clear here is one in the SIMULATION with every portal taken; "clear in GD" is a play of it in the real game. SEARCH = a beam of routes gets past the
-stop, so the way is there and the solver lost it; STUCK = it does not: look at the physics there, or at a window of a tick or two.
+Written by `node tools/top1table.js --best ... --push ...` (2026-12-28); numbers only. "Then" = 2026-12-03 (DIFFICULTY.md "The Top 1 ladder").
+**Cleared in real GD: 24 of 44.** In the simulation 14 are clear on today's rules, 11 more reach the end but leave a portal out, 19 stop on the way (16 were counted clear then, on the rules of that day).
+"Simulation" is not GD: a clear counts only in the "real GD" column. SEARCH = five minutes got further, so the way is there and more search or a better one helps;
+STUCK = five minutes found no way past: look at the physics there, or at a window of a tick or two.
 
-**Clear in the simulation: 10 of 44 now, 16 of 44 then. 2 more reach the end but pass a portal by (counted as clears then). Clear in real GD: 6.**
-
-| level | year | then | now | beam | what stops it | clear in GD |
+| level | year | then | simulation now | real GD | verdict | where it stops, and why |
 |---|---|---|---|---|---|---|
-| demon park | 2013 | clear | **clear** | - | - | **yes** |
-| To the Grave | 2013 | clear | **clear** | - | - | **yes** |
-| Extreme Park | 2013 | clear | **clear** | - | - | **yes** |
-| FINAL DESTINATION | 2013 | clear | **clear** | - | - | **yes** |
-| demon world | 2013 | clear | to the end, passes a portal by |  | a portal the solver took for a decoy: a GD play decides | died |
-| demons time machine | 2013 | clear | to the end, passes a portal by |  | a portal the solver took for a decoy: a GD play decides | **yes** |
-| Bicycle | 2013 | clear | 71.8 % | SEARCH, a beam gets to 90.3 % | block 732.9: ball, spike | - |
-| The Hell zone (original) | 2014 | clear | 60.9 % | SEARCH, a beam gets to 68.6 % | block 685.9: cube, block | - |
-| The Hell World (original) | 2014 | clear | **clear** | - | - | died |
-| Heaven And Hell | 2014 | clear | **clear** | - | - | **yes** |
-| The Hell origin (original) | 2014 | 10.4 % | 10.4 % | SEARCH, a beam gets to 32.9 % | block 277.5: ball, spike | - |
-| Stereo Demoness (unnerfed) | 2014 | clear | 91.6 % | SEARCH, a beam gets to 99.3 % | block 891.9: ufo, spike | - |
-| Silent Club | 2014 | 25.3 % | 25.3 % | STUCK | block 215.9: cube, spike | - |
-| ICE Carbon Diablo X | 2014 | clear | 58.6 % | SEARCH, a beam gets to 59.0 % | block 534.0: cube, spike | - |
-| Cataclysm (old) | 2015 | 18.1 % | **clear** | - | - | died |
-| Supreme Lab Factory (buffed) | 2015 | 35.1 % | 66.5 % | STUCK | block 151.9: ball, spike | - |
-| Future demoness (unnerfed) | 2015 | clear | **clear** | - | - | died |
-| Fexty | 2015 | 28 % | 32.7 % | SEARCH, a beam gets to 52.8 % | block 393.8: wave, slope | - |
-| Bloodbath | 2015 | 6.6 % | 6.6 % | STUCK | block 86.3: ship, slope | - |
-| Sakupen Hell | 2016 | clear | **clear** | - | - | died |
-| Athanatos (old) | 2016 | 10.3 % | 76.3 % | SEARCH, a beam gets to 76.5 % | block 617.7: wave, block face | - |
-| Sonic Wave (current) | 2016 | clear | 100 % | SEARCH: 24.3% -> 24.5% (local\tmp\beam_c26681070.json) | block 381.9: ball, spike | - |
-| Artificial Ascent | 2016 | 9.4 % | 25.7 % | SEARCH, a beam gets to 26.4 % | block 465.9: ship, player 2: spike | - |
-| Yatagarasu | 2017 | 6.2 % | 13.3 % | SEARCH, a beam gets to 33.5 % | block 671.0: robot, saw | - |
-| Erebus | 2017 | 47.9 % | **clear** | - | - | not played |
-| Digital Descent (unbuffed) | 2017 | 15 % | 23.7 % | SEARCH, a beam gets to 24.2 % | block 432.9: ball, spike | - |
-| Stalemate Redux | 2017 | 77.2 % | 78.3 % | SEARCH, a beam gets to 84.8 % | block 726.4: ball, skipped a portal | - |
-| Plasma Pulse Finale | 2017 | 11.5 % | 16.1 % | STUCK | block 223.9: spider, spike | - |
-| Bloodlust | 2018 | 7.8 % | 39.2 % | SEARCH: 7.8% -> 22.2% (local\tmp\beam_c42584142.json) | block 450.9: ball, spike | - |
-| Zodiac | 2019 | 11.7 % | 40.7 % | SEARCH, a beam gets to 46.1 % | block 1103.3: wave, player 2: block face | - |
-| Crimson Planet | 2018 | 11.2 % | 11.3 % | SEARCH, a beam gets to 11.5 % | block 94.9: cube, block | - |
-| Tartarus | 2020 | 37 % | 13 % | SEARCH, a beam gets to 26.1 % | block 250.6: cube, sky | - |
-| The Golden | 2020 | 14.2 % | 2.4 % | SEARCH, a beam gets to 14.2 % | block 138.3: ufo, block | - |
-| Firework | 2021 | 2.3 % | 2.3 % | SEARCH, a beam gets to 5.6 % | block 93.9: ball, player 2: spike | - |
-| Slaughterhouse | 2021 | 4.2 % | 4.2 % | SEARCH, a beam gets to 12.8 % | block 118.9: cube, block | - |
-| Sakupen Circles | 2021 | clear | 41.3 % | STUCK | block 253.7: wave, slope | - |
-| Abyss of Darkness | 2022 | 6.6 % | 6.6 % | SEARCH, a beam gets to 13.3 % | block 162.3: wave, slope | - |
-| Acheron | 2022 | 39.7 % | 39.7 % | SEARCH, a beam gets to 56.3 % | block 478.5: cube, spike | - |
-| Avernus | 2023 | 1.9 % | 0.4 % | SEARCH, a beam gets to 18.5 % | block 190.0: wave, saw | - |
-| Tidal Wave (original) | 2023 | 3.8 % | 8.5 % | STUCK | block 231.9: ball, spike | - |
-| Amethyst | 2025 | 1.1 % | 1 % | SEARCH, a beam gets to 17.2 % | block 200.3: cube, spike | - |
-| Thinking Space II | 2025 | 13.1 % | 5.2 % | SEARCH, a beam gets to 7.7 % | block 60.5: spider, spike | - |
-| Society | 2026 | 0.1 % | 0.1 % | SEARCH: 0.1% -> 0.1% (local\tmp\beam_c127323087.json) | block 2.1: cube, spike | - |
-| GRIEF | 2026 | 25.8 % | 22.8 % | SEARCH, a beam gets to 23.2 % | block 431.3: wave, spike slope | - |
+| demon park | 2013 | clear | **clear** | **yes** |  |  |
+| To the Grave | 2013 | clear | **clear** | **yes** |  |  |
+| Extreme Park | 2013 | clear | **clear** | **yes** |  |  |
+| FINAL DESTINATION | 2013 | clear | **clear** | **yes** |  |  |
+| demon world | 2013 | clear | **clear** | **yes** |  |  |
+| demons time machine | 2013 | clear | **clear** | **yes** |  |  |
+| Bicycle | 2013 | clear | **clear** | **yes** |  |  |
+| The Hell zone (original) | 2014 | clear | **clear** | **yes** |  |  |
+| The Hell World (original) | 2014 | clear | **clear** | **yes** |  |  |
+| Heaven And Hell | 2014 | clear | **clear** | **yes** |  |  |
+| The Hell origin (original) | 2014 | 10.4 % | **clear** | **yes** |  |  |
+| Stereo Demoness (unnerfed) | 2014 | clear | **clear** | **yes** |  |  |
+| Silent Club | 2014 | 25.3 % | **clear** | **yes** |  |  |
+| ICE Carbon Diablo X | 2014 | clear | **clear** | **yes** |  |  |
+| Cataclysm (old) | 2015 | 18.1 % | **clear** | **yes** |  |  |
+| Supreme Lab Factory (buffed) | 2015 | 35.1 % | **clear** | **yes** |  |  |
+| Future demoness (unnerfed) | 2015 | clear | **clear** | **yes** |  |  |
+| Fexty | 2015 | 28 % | **clear** | **yes** |  |  |
+| Bloodbath | 2015 | 6.6 % | **clear** | **yes** |  |  |
+| Sakupen Hell | 2016 | clear | **clear** | **yes** |  |  |
+| Athanatos (old) | 2016 | 10.3 % | 76.3 % | died, best 76 % | SEARCH (76.32 -> 77.61 % in 5 min) | block 616.3: cube, block; the same end in GD and in the simulation; both players' ways part at 5607 and meet again |
+| Sonic Wave (current) | 2016 | clear | 72.1 % | died, best 14 % | SEARCH (18.13 -> 72.14 % in 5 min) | block 1122.8: wave, slope; real GD died at 14 %: a mini ship leaves a ceiling slope slower than in the simulation (3341) |
+| Artificial Ascent | 2016 | 9.4 % | 40.4 % | died, best 37 % | SEARCH (25.74 -> 39.95 % in 5 min) | block 713.8: ufo, spike; real GD died at 37 %: a saw kills two ticks after a teleport past it (12198); 16 other teleports across hazards live |
+| Yatagarasu | 2017 | 6.2 % | 6.2 % | died, best 1 % | STUCK (5 min, no way past) | block 125.1: ufo, spike; real GD died at 1 %: a ship under a moving ceiling slope is carried along longer than in the simulation (145) |
+| Erebus | 2017 | 47.9 % | **clear** | **yes** |  |  |
+| Digital Descent (unbuffed) | 2017 | 15 % | 18.9 % | died, best 11 % | SEARCH (8.69 -> 18.86 % in 5 min) | block 337.7: spider, spike; real GD died at 11 %: a ball sits 0.51 lower for a tick (2883), then 3612 |
+| Stalemate Redux | 2017 | 77.2 % | **clear** | **yes** |  |  |
+| Plasma Pulse Finale | 2017 | 11.5 % | 35.6 % | died, best 14 % | STUCK (5 min, no way past) | block 505.9: robot, player 2: spike; real GD died at 14 %, tick 4271: which of the two players, not looked at yet |
+| Bloodlust | 2018 | 7.8 % | to the end, leaves a portal out | died, best 26 % |  | real GD died at 26 %: a tilted ship portal taken a tick later than in the simulation (11383) |
+| Zodiac | 2019 | 11.7 % | 65.4 % | died, best 6 % | SEARCH (54.98 -> 65.42 % in 5 min) | block 1565.8: cube, spike; real GD died at 6 %: an upside-down mini robot is thrown off a steep ceiling slope in the simulation, in GD it lands on the block behind it (4049) |
+| Crimson Planet | 2018 | 11.2 % | 52.1 % | died, best 25 % | SEARCH (47.66 -> 52.13 % in 5 min) | block 430.8: robot, block; real GD died at 25 %: a wave turned cube takes a yellow pad on the same tick in GD, a tick later in the simulation (3717) |
+| Tartarus | 2020 | 37 % | 32.7 % | died, best 33 % | SEARCH (53.41 -> 88.66 % in 5 min) | block 314.2: wave, slope; the same end in GD and in the simulation; the way to 89 % was found on the rules before SLOPEAWAY and has to be found again |
+| The Golden | 2020 | 14.2 % | **clear** | died, best 16 % |  | real GD died at 16 %: small gaps of a mini UFO between two slopes (tick 3424) and a tilted gravity portal one tick late (3904) add up to 3.8 at a spike |
+| Firework | 2021 | 2.3 % | 79.2 % | died, best 3 % | STUCK (5 min, no way past) | block 1323: cube, spike; real GD died at 3 %: first parting at tick 1152 (cube), not looked at yet |
+| Slaughterhouse | 2021 | 4.2 % | 12.8 % | died, best 13 % | STUCK (5 min, no way past) | block 119.3: cube, spike; the same end in GD and in the simulation: a pad, a yellow orb and a moving saw; the way on is not found |
+| Sakupen Circles | 2021 | clear | **clear** | **yes** |  |  |
+| Abyss of Darkness | 2022 | 6.6 % | 39.8 % | died, best 39 % | SEARCH (18.95 -> 39.85 % in 5 min) | block 486: cube, spike; real GD died at 39 %, 400 ticks before the simulation: a turned 1x speed portal taken a tick early (6607) |
+| Acheron | 2022 | 39.7 % | **clear** | **yes** |  |  |
+| Avernus | 2023 | 1.9 % | to the end, leaves a portal out | died, best 2 % |  | real GD died at 2 %: a ship's press on a toggle orb and a blue orb on one spot worked only the first in the simulation. Mended (SHIPTOGGLE, TOGGLEONCE); to be solved again |
+| Tidal Wave (original) | 2023 | 3.8 % | 62.9 % | died, best 8 % | SEARCH (41.78 -> 62.91 % in 5 min) | block 1721.3: cube, saw; real GD died at 9 %: a flipped ball leaves a ceiling slope thrown down in GD, stays on the flat in the simulation (2849) |
+| Amethyst | 2025 | 1.1 % | 17.2 % | died, best 10 % | STUCK (5 min, no way past) | block 200.2: cube, spike; real GD died at 10 %: speed and size portals set a ball's roll anew (mended: ROLLSPEED, ROLLSIZE), then a force block pushes a UFO less than in the simulation (2551). The wall at block 200 is a gap missed by 0.02, to look at again after this |
+| Thinking Space II | 2025 | 13.1 % | 17.1 % | died, best 17 % | STUCK (5 min, no way past) | block 133.8: ball, block; real GD died on nearly the same spot; a ball parts at tick 2000, not looked at yet |
+| Society | 2026 | 0.1 % | 0.1 % | died, best 0 % | STUCK (5 min, no way past) | block 2.1: cube, spike; dies on the second tick: the start is not understood |
+| GRIEF | 2026 | 25.8 % | 27.8 % | died, best 3 % | SEARCH (22.91 -> 27.81 % in 5 min) | block 517.3: wave, spike slope; real GD died at 3 %, tick 1413, with no gap in the way: a hazard GD has and the simulation has not, not looked at yet |

@@ -481,3 +481,26 @@ Digital Descent 37456092 (run16e): BALLNEAR, TOPCARRY and BALLRISE; it now dies 
 Tartarus 59075347 (run16p) dies on GD's tick 5441 (SLOPEAWAY). GRIEF 149992717 (run16p) dies on GD's tick 582 (PEAKCUT). Artificial Ascent 27122654, 7741: UDPASTEND, no parting now up to its death. Its death is open: 12198, two ticks after a teleport from y 152 to 1089, by a saw (398) at rest at x 19369, y 273, which lies between the two; 16 other teleports of the plays cross spikes or a saw and live.
 Open: Future demoness 12126, the same shape at 45 degrees, is not);
 Sonic Wave 3903 (a speed portal met while riding a slope: off it for one tick, with the launch); GRIEF 582.
+
+## 18. The Top 1 race, last lap (2026-12-28): 24 of 44 cleared in real GD
+
+22 levels pushed 5 minutes each, then every level left played once in GD (route run16r). New clears in GD: **Bloodbath, ICE Carbon Diablo X, demon world**. The full
+table with the cause per level: [top1.md](top1.md). In the simulation only: The Golden (GD died at 16 %), Avernus (2 %) and Bloodlust (26 %) reach the end.
+
+Playing the half-way routes once in GD was worth more than another lap of search: of 19 levels not cleared, 13 part from GD early, long before their wall, so
+the search had been working on a way that GD does not allow. First parting per level (tick):
+
+| level | tick | what |
+|---|---|---|
+| Avernus | 418 | a ship's press on a toggle orb and a blue orb on one spot: both work (SHIPTOGGLE, TOGGLEONCE) |
+| Amethyst | 1886, 1960 | speed and size portals set a ball's roll anew (ROLLSPEED, ROLLSIZE); then a force block and a UFO (2551) |
+| The Golden | 3424, 3904 | mini UFO between two slopes; a tilted gravity portal a tick late |
+| Zodiac | 4049 | flipped mini robot at the end of a steep ceiling slope with a block behind it |
+| Sonic Wave | 3341 | mini ship off a ceiling slope: -6.330, the simulation -6.618 |
+| Tidal Wave | 2849 | flipped ball thrown off a ceiling slope onto the flat |
+| Yatagarasu | 145 | ship under a moving ceiling slope |
+| Crimson Planet | 3717 | a wave turned cube and a yellow pad on one tick |
+| Abyss | 6607 | a turned 1x speed portal taken a tick early |
+| Bloodlust | 11383 | a tilted ship portal taken a tick late |
+| Firework 1152, Thinking Space II 2000, Digital Descent 2883 | | not looked at yet |
+| GRIEF 1413, Plasma Pulse 4271, Artificial Ascent 12198 | | killed with no gap before |
