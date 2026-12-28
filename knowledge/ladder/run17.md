@@ -53,7 +53,7 @@ Check on every recorded play, before -> after (418 plays, three of them new): sa
 Open: Thinking Space II 2000 (a mini ball's flip on a 1:2 slope a tick early).
 
 ### The Golden CLEARED in real GD (2026-12-28 11:32 UTC, route run17c)
-Normal mode, first attempt, 20345 ticks. 25 of the 44 Top 1s, 80 levels in all. The simulation clears it too, with a parting at 14552 (robot, 11.7 lower) that does no harm: open.
+Normal mode, first attempt, 20345 ticks. Real GD clears: 80 (gauntlets 40 of 225, Top 1s 25 of 44, rated 11 of 57, demon ladder 4 of 16). The simulation clears it too, with a parting at 14552 (robot, 11.7 lower) that does no harm: open.
 
 ### Solved again on the third batch (5 min each; the simulation only)
 | level | before -> after | stops at |
@@ -63,6 +63,8 @@ Normal mode, first attempt, 20345 ticks. 25 of the 44 Top 1s, 80 levels in all. 
 | Sonic Wave | 24.4 -> 78.9 %, passes a portal by | tick 22483, slope, wave |
 | Yatagarasu | 1.0 -> 6.3 % | tick 2891, spike, ufo |
 | Abyss of Darkness | 39.9 -> 39.9 % | tick 11966, spike, cube |
+| Crimson Planet | 99.0 -> 99.0 %, passes a portal by | tick 15660, slope, cube |
+| Tidal Wave | 32.6 -> 39.2 %, passes a portal by | tick 15484, saw, cube |
 
 Fourth batch: BALLPOST (thrown the tick after on the way up too, and only at a line still ahead of him), BALLPUSH, DUAL90. 104679338.part15 dies on GD's tick again (7700, GD 7702) and parts at 2106.
 Plasma Pulse 4271, "killed with no gap before", had one: the SECOND player, at 4181. The dual portal is 90 tall, not 86; the play now goes as in GD to its death.

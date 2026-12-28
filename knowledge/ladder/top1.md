@@ -39,7 +39,7 @@ STUCK = five minutes found no way past: look at the physics there, or at a windo
 | Zodiac | 2019 | 11.7 % | 65.4 % | died, best 6 % | SEARCH (54.98 -> 65.42 % in 5 min) | block 1565.8: cube, spike; real GD died at 6 %: an upside-down mini robot is thrown off a steep ceiling slope in the simulation, in GD it lands on the block behind it (4049; mended: ROBOTUD); to be solved again |
 | Crimson Planet | 2018 | 11.2 % | 52.1 % | died, best 25 % | SEARCH (47.66 -> 52.13 % in 5 min) | block 430.8: robot, block; real GD died at 25 %: a wave turned cube takes a yellow pad on the same tick in GD, a tick later in the simulation (3717) |
 | Tartarus | 2020 | 37 % | 32.7 % | died, best 33 % | SEARCH (53.41 -> 88.66 % in 5 min) | block 314.2: wave, slope; the same end in GD and in the simulation; the way to 89 % was found on the rules before SLOPEAWAY and has to be found again |
-| The Golden | 2020 | 14.2 % | **clear** | **yes** |  |  |
+| The Golden | 2020 | 14.2 % | **clear** | **yes** |  | cleared 2026-12-28 11:32 UTC (20,345 ticks), after deaths at 16, 19.6 and 52.7 %; each cause is a rule now (run17.md) |
 | Firework | 2021 | 2.3 % | 79.2 % | died, best 3 % | STUCK (5 min, no way past) | block 1323: cube, spike; real GD died at 3 %: first parting at tick 1152 (cube), not looked at yet |
 | Slaughterhouse | 2021 | 4.2 % | 12.8 % | died, best 13 % | STUCK (5 min, no way past) | block 119.3: cube, spike; the same end in GD and in the simulation: a pad, a yellow orb and a moving saw; the way on is not found |
 | Sakupen Circles | 2021 | clear | **clear** | **yes** |  |  |
