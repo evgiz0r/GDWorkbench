@@ -23,12 +23,9 @@ function off(GD, spot) {
   for (const [t, y, rot, x] of spot.want) { const q = got.get(t); if (!q || (typeof x === "number" && Math.abs(q[1] - x) > 0.05) || Math.abs(q[2] - y) > spot.eps || (typeof rot === "number" && Math.abs(((q[3] - rot) % 360 + 540) % 360 - 180) > 1)) return t; }
   return null;
 }
-module.exports = { play, off };
-
-if (require.main === module) {
-  const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
-  if (a[0] === "--off") { const { GD } = require("./io.js"); process.stdout.write(JSON.stringify(JSON.parse(fs.readFileSync(0, "utf8")).map(s => off(GD, s)))); process.exit(0); }
-  const [name, f, t, rule] = a, from = +f, to = +t, { GD } = require("./io.js"), T = require("./gdruns.js"), { run, sim, w } = T.compare(name), st = sim.path[from];
+// the spot of a play from tick <from> to <to>: idx = the objects near it, make(L) = the spot with only those of L; a = the flags above
+function cut(name, from, to, rule, a = []) {
+  const val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; }, { GD } = require("./io.js"), T = require("./gdruns.js"), { run, sim, w } = T.compare(name), st = sim.path[from];
   const file = ["local", "knowledge"].map(d => path.join(ROOT, d, "ladder", "gdruns", name + ".tsv.gz")).find(q => fs.existsSync(q)), rots = [];
   if (a.includes("--rot")) zlib.gunzipSync(fs.readFileSync(file)).toString().split("\n").forEach(l => { const c = l.split("\t"); if (c.length > 9) rots[+c[0]] = +c[c.length - 1]; });
   const spot = { rule, play: name, from, to, eps: +val("--eps", 0.02), state: {}, held: false, events: [], want: [], objs: [] };
@@ -44,8 +41,16 @@ if (require.main === module) {
   const obj = i => { const q = posed[i] || W[i], p = {}; for (const k of ["32", "128", "129", "54", "24", "25", "20"]) if (W[i].props && W[i].props[k] !== undefined && !/^2[045]$/.test(k)) p[k] = (q.props || W[i].props)[k]; return [q.id, +q.x.toFixed(4), +q.y.toFixed(4), q.rot || 0, q.flipX ? 1 : 0, q.flipY ? 1 : 0].concat(Object.keys(p).length ? [p] : []); };
   // the slope he is on is known to the state by its place among the objects
   const make = L => { const s = Object.assign({}, spot, { objs: L.map(obj), state: Object.assign({}, spot.state) }); for (const k of ["slopeI", "snapI", "cslEdge", "endI", "gI"]) if (st[k] !== undefined && st[k] !== null) { const j = L.indexOf(st[k]); if (j >= 0) s.state[k] = j; } const u = (st.used || []).map(i => L.indexOf(i)).filter(i => i >= 0); if (u.length) s.state.used = u; return s; };
+  return { idx, make, run, sim, w, GD };
+}
+module.exports = { play, off, cut };
+
+if (require.main === module) {
+  const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
+  if (a[0] === "--off") { const { GD } = require("./io.js"); process.stdout.write(JSON.stringify(JSON.parse(fs.readFileSync(0, "utf8")).map(s => off(GD, s)))); process.exit(0); }
+  const [name, f, t, rule] = a, { idx, make, GD } = cut(name, +f, +t, rule, a);
   let L = idx; const bad = off(GD, make(L)); console.log(`${name} ${rule}: ${L.length} objects near, with the rule ${bad === null ? "as GD" : "off at " + bad}`);
-  if (bad !== null) { if (a.includes("-v")) for (const q of play(GD, make(L))) console.log(q.join(" "), "|", (spot.want.find(z => z[0] === q[0]) || []).join(" ")); process.exit(1); }
+  if (bad !== null) { if (a.includes("-v")) for (const q of play(GD, make(L))) console.log(q.join(" "), "|", (make(L).want.find(z => z[0] === q[0]) || []).join(" ")); process.exit(1); }
   const without = LL => JSON.parse(cp.execFileSync(process.execPath, [__filename, "--off"], { input: JSON.stringify(LL), env: { ...process.env, [rule]: "0" }, windowsHide: true, maxBuffer: 1 << 26 }).toString());
   if (without([make(L)])[0] === null) { console.log("the same without the rule: no test"); process.exit(1); }
   for (let again = true; again;) { again = false; const ok = L.map((_, k) => L.filter((__, j) => j !== k)).map(make).map((s, k) => ({ s, k })).filter(q => off(GD, q.s) === null), r = ok.length ? without(ok.map(q => q.s)) : [];

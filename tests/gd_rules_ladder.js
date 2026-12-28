@@ -458,7 +458,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     for (let i = 0; i < n; i++) objs.push(o(1339, 360 + 60 * i, 135 - 30 * i, {}, { flipY: true })); return objs; };
   const p = run(lid(3).concat(o(10, 420, 100))).path, i = p.findIndex(s => s.x > 330 && s.grav === 1); assert(i > 0 && p[i].x < 480, "turned upright on the slopes");
   const line = s => 150 - (s.x - 330) / 2 - 15 * Math.hypot(1, 0.5);
-  near(p[i + 1].vy, -2, 0.001, "sets off at -2"); near(p[i + 2].vy, -2.194, 0.002, "then gravity");
+  near(p[i].vy, -2, 0.001, "sets off at -2 the tick he is turned, as GD's row 6494"); near(p[i + 1].vy, -2.194, 0.002, "then gravity");
   for (let k = i; k < i + 4; k++) near(p[k].y, line(p[k]), 0.02, "still on the slope's line, tick " + (k - i));
   // and a thin block hidden behind the low end of a slope does not catch it (25886024, 13395; GDLM_BEHINDSLOPE=0 = it does)
   const q = run(lid(2).concat(o(1202, 448.5, 105, { 6: "90" }, { rot: 90 }))).path.filter(s => s.x > 400 && s.x < 446); assert(q.length > 20, "it gets there");
