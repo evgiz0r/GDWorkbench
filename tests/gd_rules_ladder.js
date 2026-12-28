@@ -654,8 +654,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   near(p[i + 1].vy, -2.222, 1e-3, "thrown off"); near(p[i + 1].y, 99, 1e-6, "from there"); assert(p[i + 2].y < 98.6, "and away"); }
 
 { // a UFO with its feet far under a rising slope's foot flies on under it, a little under it is lifted on (snow 137210453, 8160; GDLM_UFODEEP)
-  const lifted = t => run([o(111, 60, 45), o(1338, 480, 75)], tap(t)).path.some((s, i, p) => i && s.y - p[i - 1].y > 5);
-  assert(lifted(284), "8 under when its box meets the slope (seen in GD to 11.4)"); assert(!lifted(279), "17 under: that it was lifted there was a guess; a cube with its middle before the foot dies (GDLM_PUSHFOOT)"); assert(!lifted(258), "24 under: not caught"); }
+  // (its feet are 60 - 16.6 the tick before its box meets the slope with tap 284, 60 - 24 with tap 258; the foot's height sets the depth)
+  const lifted = (t, foot) => run([o(111, 60, 45), o(1338, 480, foot + 15)], tap(t)).path.some((s, i, p) => i && s.y - p[i - 1].y > 2);
+  assert(lifted(284, 54.8), "11.4 under: lifted (Geometrical Dominator, 14916)"); assert(!lifted(284, 60), "16.6 under: it dies in GD (snow, 8165; GDLM_UFOCUT)"); assert(!lifted(258, 60), "24 under: not caught"); }
 
 { // a block a trigger lifts onto a jumping cube's feet does not put it on its top on the tick a pad there throws it (Demon #3 27786218, 1793; GDLM_PADLIFT)
   const objs = [o(35, 60, 2), o(901, 342, 300, { 51: "5", 28: "0", 29: "90", 10: "0.15", 30: "0" }), o(35, 396, 89, { 57: "5" })]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 75, { 57: "5" }));
@@ -1117,7 +1118,12 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   let k = j; while (p[k + 1].y - p[k].y > 2.4) k++; assert(k > j + 3, "pinned to the line after the jump"); assert(!p.slice(j + 1, k + 6).some(s => s.act === "jump" || s.vy === 0), "no landing at the tip"); }
 { // a falling spider is held at a rising slope's tip a tick and thrown off, as the ball is (139168426, 10008; GDLM_SPIDERTIP)
   const sl = o(1338, 400, 15), f = [o(1331, 100, 45), o(35, 330, 2)], free = run(f).path, i = free.findIndex((s, n) => n > 200 && s.vy < -2 && s.y < 140 && s.x > 330); assert(i > 0, "a fall to use " + i);
-  const s = free[i], x1 = s.x + 3, top = s.y - 13.5 + 1.2, p = run([...f, o(1338, x1 - 15, top - 15)]).path; const k = p.findIndex((q, n) => n > i - 3 && Math.abs(q.y - top - 13.5) < 0.001 && q.vy === 0); assert(k > 0 && k < i + 3, "held at the tip " + k); assert(p[k + 1].vy > 1, "thrown the tick after " + p[k + 1].vy); }
+  const s = free[i], x1 = s.x - 3, top = s.y - 13.5 + 1.2, p = run([...f, o(1338, x1 - 15, top - 15)]).path; const k = p.findIndex((q, n) => n > i - 3 && Math.abs(q.y - top - 13.5) < 0.001 && q.vy === 0); assert(k > 0 && k < i + 3, "held at the tip " + k); assert(p[k + 1].vy > 1, "thrown the tick after " + p[k + 1].vy); }
+{ // a UFO that flaps on a rising slope and gets over its top by its own step flies on at the flap's speed (snow 137210453, 7867; GDLM_UFOTOPOFF)
+  const objs = [o(111, 60, 45), o(1339, 415, 30, {}, { rot: 270, flipX: true })], on = run(objs).path.findIndex(s => s.onSlope && s.slopeRise > 1); assert(on > 0, "it rides the 2:1 slope");
+  const over = d => { const p = run(objs, tap(on + d)).path, j = p.findIndex((s, i) => i >= on + d - 1 && s.act === "flap"); return j > 0 ? p.slice(j, j + 9) : null; };
+  let seen = 0; for (let d = 14; d < 30; d++) { const q = over(d); if (!q) continue; const e = q.findIndex((s, i) => i > 0 && !s.onSlope && q[i - 1].onSlope); if (e < 1 || !(q[e - 1].vy > 2)) continue; seen++; near(q[e].vy, q[e - 1].vy - 0.129, 0.02, "on at its own speed, tap " + d); }
+  assert(seen > 0, "the flap takes it over the top"); }
 { // a teleport orb's target: the pad standing there throws the player on the next tick, not one later (oSiriS 147921736, 1449; GDLM_TPORBNOW)
   const p = run([o(3027, 300, 45, { 51: "7" }), o(1, 900, 255, { 57: "7" }), o(35, 900, 245)].map(q => q.id === 1 ? { ...q, id: 1329 } : q), tap(215)).path, i = p.findIndex((s, k) => k && s.y - p[k - 1].y > 100);
   assert(i > 0, "it teleports"); assert(p[i].vy > 14, "the pad throws it on that same tick: " + p[i].vy); }

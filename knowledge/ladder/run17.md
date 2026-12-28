@@ -198,3 +198,5 @@ Died: Vertical Collab 2 152895958.run17x, 12391 (61.1 %), from that jump's speed
 SPIDERPOST: Artificial level 139168426, 3315 and 9987 exact; next 10008 (the spider falling onto moving copies of the slope).
 Died: Vertical Collab 2 152895958.run17y, 16635 (82 %, its farthest): a mini cube's jump on a 2:1 slope landed at the tip in ours at 15996 (PINTIP); exact now to its death.
 SPIDERTIP: Artificial level 139168426 exact to 10012. OPEN there: after a head bump under the moving tiles GD's spider falls at -0.804, ours at -0.129 (22 bumps, this level only).
+Died: Vertical Collab 2 152895958.run17z, 18898 (91.5 %, its farthest); partings 17832, 18670.
+snow 137210453: UFOTOPOFF (7867) and UFOCUT (8165) in, the simulation dies on GD's tick 8165. 7833 stays OPEN (a flap the tick after a tip's launch is stopped at 0.96 deep; it heals at 7862; a smaller TIP_DEEP makes three plays worse).
