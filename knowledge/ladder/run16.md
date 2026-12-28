@@ -385,3 +385,5 @@ a cube sliding down a moving slope meets a red pad on the way. GD moves it down 
    Open: Erebus's own clear (run16k): the simulation parts at 15227 (a mini cube, 0.29 high) and dies at 16718 where GD went on.
 
    Acid #3 124602136, 2414 (its fall came one tick early, 3.4 high at the end): solved, HEADSTAND. It now dies on GD's tick 2498 with no parting.
+   The tilted portal one tick off, Fire #1 27732941 5774: solved, not the portal but the ball's roll in the air (ROLLAIR); no parting left in its GD clear. Lava #2 28794068 7435, 9759, 10009: solved (ROBOTTIP, WAVERUN, PORTALFEET); its GD clear is a clear
+   in the simulation too now. Next there: 13039. 346 plays: same ending 275, never part 228, none worse; main levels 44 of 44.

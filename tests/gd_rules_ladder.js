@@ -40,7 +40,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const p = run(objs, tap(260)).path, turn = k => p[k].rot - p[k - 1].rot;
   near(turn(200), 2.5, 1e-6, "rolling on the floor");
   const f = p.findIndex(s => s.grav === -1), l = p.findIndex((s, k) => k > f && s.grounded);
-  assert(l > f + 5, "it flies to the ceiling"); near(turn(f + 3), 2.5 * Math.SQRT1_2, 1e-6, "on its way up"); near(turn(l + 2), -2.5, 1e-6, "rolling along the ceiling"); }
+  assert(l > f + 5, "it flies to the ceiling"); near(turn(f + 3), 2.5 * 0.85 / 1.2, 1e-6, "on its way up"); near(turn(l + 2), -2.5, 1e-6, "rolling along the ceiling"); }
 
 // Run 13, 2026-12-25, the second lot (PHYSICS.md "What the main levels played in GD showed"); each number is GD's own rule, the old way named beside it
 
@@ -323,7 +323,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   // a ball thrown by a yellow pad keeps its roll, by a yellow orb it turns the other way at 1 / sqrt 2
   p = run([o(47, 150, 45), o(35, 400, 2)]).path; i = p.findIndex(s => s.act === "yellow pad"); assert(i > 0, "the pad"); near(turn(p, i + 4), 2.5, 1e-6, "off a pad");
   p = run([o(47, 150, 45), o(35, 400, 2), o(36, 520, 100)], [{ tick: 330, type: "press" }, { tick: 600, type: "release" }]).path; i = p.findIndex(s => s.act === "yellow orb");
-  if (i > 0) near(turn(p, i + 4), -2.5 * Math.SQRT1_2, 1e-6, "off an orb"); else assert(false, "the orb");
+  if (i > 0) near(turn(p, i + 4), -2.5 * 0.85 / 1.2, 1e-6, "off an orb"); else assert(false, "the orb");
   // on a 45 degree slope the ball rolls sqrt 2 as fast
   p = run([o(47, 150, 45), ...ramp]).path; i = p.findIndex(s => s.onSlope); assert(i > 0, "the ball on the slope"); near(turn(p, i + 5), 2.5 * Math.SQRT2, 1e-6, "on a slope");
   // a ship that becomes a ball starts level
