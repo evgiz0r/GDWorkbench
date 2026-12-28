@@ -1065,6 +1065,12 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // linked objects (108) under an area move: all by the leftmost marked one's distance (group parent 34 or area parent 279), unmarked each by its own (Artificial level 139168426, 7913; GDLM_AREAMARK)
   const dies = mark => { const m = mark ? { 34: "1" } : {}, r = run([o(3006, 15, 300, { 51: "9", 222: "300", 239: "-60", 241: "1", 243: "2", 242: "1", 262: "1", 263: "1", 264: "1", 283: "1", 538: "-1" }), o(8, 200, 400, { 57: "9", 108: "4", ...m }), o(8, 900, 90, { 57: "9", 108: "4", ...m })]); return r.path[r.path.length - 1].dead; };
   assert.strictEqual(dies(false), true, "each by its own: the spike comes down on him"); assert.strictEqual(dies(true), false, "by the far one's distance: it stays up"); }
+{ // a UFO on a rising slope that a trigger lifts is put on the peak and thrown as its box's front passes it; on a slope standing still it rides on (snow 137210453, 7733; GDLM_UFOPEAK)
+  const go = lift => run([o(901, 240, 400, { 51: "5", 28: "0", 29: String(lift), 10: "3", 30: "0" }), o(111, 60, 45), o(289, 315, 15, { 57: "5" }), o(289, 345, 15, { 57: "5" }, { flipX: true })]).path;
+  const p = go(20), i = p.findIndex(s => s.x + 15 > 330); assert(p[i].y - p[i - 1].y > 8, "put on the peak"); near(p[i].vy, 3.934, 0.001, "the slope's launch after 17 ticks"); const q = go(0); assert(q[i].onSlope && q[i].vy === 0, "still: rides on"); }
+{ // a block that sets a rising UFO higher than the slope it rides: thrown with the slope's launch the tick after (snow 137210453, 7717; GDLM_UFOLIFT)
+  const p = run([o(901, 240, 400, { 51: "5", 28: "0", 29: "20", 10: "3", 30: "0" }), o(111, 60, 45), ...[0, 1, 2].map(k => o(289, 255 + 30 * k, 15 + 30 * k, { 57: "5" })), o(1, 345, 73, { 57: "5" })], [{ tick: 198, type: "press" }]).path;
+  assert(p[244].onSlope && p[244].y - p[243].y > 5, "set on the block"); near(p[245].vy, 3.008, 0.001, "thrown after 13 ticks"); }
 { // a teleport orb's target: the pad standing there throws the player on the next tick, not one later (oSiriS 147921736, 1449; GDLM_TPORBNOW)
   const p = run([o(3027, 300, 45, { 51: "7" }), o(1, 900, 255, { 57: "7" }), o(35, 900, 245)].map(q => q.id === 1 ? { ...q, id: 1329 } : q), tap(215)).path, i = p.findIndex((s, k) => k && s.y - p[k - 1].y > 100);
   assert(i > 0, "it teleports"); assert(p[i].vy > 14, "the pad throws it on that same tick: " + p[i].vy); }

@@ -175,3 +175,7 @@ run17p, died: Acid #2 127028328 at 1321, 8.1 % (first parting 962, a cube, OPEN)
 Vertical Collab 2 152895958 dies on GD's tick 9905 now (MINITIP, SLOPESIDE); Chaos #3 26897899 has no parting at 3325 any more (SHIPFOREUP).
 Artificial level 139168426 dies on GD's tick 7913 now (AREAMARK: linked objects with no marked parent each go by their own place in an area move). To be solved on, like BIRTHDAY.
 OPEN: Acid #2 127028328, 961: a yellow orb (scale 0.994, in a group that follows a circling object) taken a tick sooner in GD, 0.04 decides it: the scale not counted, or the follow a tick ahead (one sighting).
+run17q: oSiriS 147921736 CLEARED: 118 on the lists (rated 29 of 57, gauntlets 56 of 225, demon ladder 8 of 16, Top 1s 25 of 44), 151 in all.
+run17q, died: Spectral Mansion 151331147 at 15424, 80.9 % (parting 15420: an upside-down ball GD sets on a block's underside at 1320, ours lands on the slope above it at 1347); Vertical Collab 2 152895958 at 2109, 9.9 % (a spike and a size portal met in the same tick, the spike tested at full size in GD).
+snow 137210453: two rules (UFOPEAK, UFOLIFT), agrees with GD to 7833 now. OPEN there: a UFO that flaps under the point where two ceiling slopes meet is stopped at once in GD (675, vy 0), a tick later in the simulation, and is not thrown down after it (one sighting).
+mend15, no full route: Buzz Wave 86.3 %, sky highway 70.4 %, Astro 62.4 %, CHAOTIC 61.9 %, TurnOmori 34.4 %, Treasure #3 32.3 %, Treasure #2 24.9 %, GRIEF 23.2 %, Amethyst 17.2 %, Cycles 2k26 16.8 %.
