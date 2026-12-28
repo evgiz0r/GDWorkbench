@@ -1036,7 +1036,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     s.x = 90; for (let i = 0; i < 560; i++) GD.step(w, s, { press: false, held: false }); const d = w.dyn.find(b => b.o.x === 700); return GD.poseOf(w, s, d.o, d.groups, d.rots, new GD.PoseCache(new Map()))[1] - 100; };
   near(area({}), 0, 0.01, "by the group, far off: still"); assert(area({ 538: "-1" }) < -20, "by the player, near: moved");
   // a ball turned cube upside down turns once he falls faster than 0.25 in a level with GD's "fix gravity bug" on, 2.1 in one without (152685340, 13198; GDLM_WAITFIX)
-  const wait = h => { const w = GD.makeWorld([o(12, 640, 300), end], h), s = Object.assign(GD.startState(w), { x: 600, y: 300, vy: 0, mode: "ball", grav: -1, grounded: false, sp: 1, floorY: 0, ceilY: 900, vy: -3 });
+  const wait = h => { const w = GD.makeWorld([o(12, 640, 300), end], h), s = Object.assign(GD.startState(w), { x: 600, y: 300, mode: "ball", grav: -1, grounded: false, sp: 1, floorY: 0, ceilY: 900, vy: -3 });
     for (let i = 0; i < 80; i++) { GD.step(w, s, { press: false, held: false }); if (s.mode === "cube" && Math.abs(s.rot - 180) > 1) return s.vy; } return null; };
   assert(wait("kA32,1") < 0.5, "fixed: at once"); assert(wait("kA32,0") > 2.1, "not fixed: late"); }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
