@@ -8,6 +8,7 @@
 //   played again to settle a question, inside a running batch (tools/ladderbatch.sh).
 //   Each play: local/ladder/gdruns/<id>.<route>.tsv.gz (the format tools/gdruns.js compares), a line in local/ladder/plays.jsonl
 //   ({id, route, outcome, tick, sim, first parting}), the raw log in local/ladder/logs/. Other people's levels: all of it stays in local/.
+process.env.GDLM_ENDGD = process.env.GDLM_ENDGD || "1";   // a level ends where GD ends it: 40 past its last object (lib/physics.js ENDCUT)
 const fs = require("fs"), path = require("path"), cp = require("child_process"), zlib = require("zlib"), ROOT = path.join(__dirname, ".."), LAD = path.join(ROOT, "local", "ladder");
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }, IDLE = +arg("--idle", 180); let ROUTE = arg("--route", "run14").replace(/\W/g, "");
 const ROUTE0 = ROUTE, ASKED = path.join(LAD, "asked_plays.txt"), asked = () => fs.existsSync(ASKED) ? fs.readFileSync(ASKED, "utf8").split("\n").map(l => l.trim().split(/\s+/)).filter(a => /^\d+$/.test(a[0]) && a[1]) : [];

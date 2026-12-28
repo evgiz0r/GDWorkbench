@@ -1248,8 +1248,12 @@ into a hanging spike. In the sim since then: lib/physics.js `HOLD_DEAD` (`s.hDea
 stretch (98 from the start): 1 more attempt ends on the game's step (an xStep run), none fewer; tests/tas_progress.js
 unchanged; `node tests/hold_dead.js`.
 
-## OPEN: where GD ends a level (2026-12-03, from the probe logs)
+## Where GD ends a level (2026-12-03 and 2026-12-28, from the probe logs)
 
+Measured on 61 cleared community levels (2026-12-28): GD takes the player over on the first tick 40 or more past the last object
+(40.00 to 42.35). `GDLM_ENDGD=1` ends the simulation there; the ladder tools set it themselves (demonladder, laddermend, ladderreplay,
+ladderplay, beamroute), everything else keeps `endX` = last object + 90, 50 more than the game asks. Erebus (31462941) was solved
+to 81 past its last object and counted as a death.
 The probe logs' completions on 9 of our levels (labs, GDLM 62 / 72 / 75 / 79, no End trigger) end at the level's last object x
 + 36.3 .. 39.6 (the first tick past), so GD's end is about the last object + 35 (EndPortalObject's spawn x - 300, gdsolver
 speed.hpp). The sim's `endX` is the last object + 90: it asks ~55 units more than the game. Not changed yet: ~130 places read

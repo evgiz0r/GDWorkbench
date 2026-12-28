@@ -11,6 +11,7 @@
 //   (look at the physics there first).
 //   Why (2026-12-25, keep it moving 152388952): the solve ended by itself at 21.7 % on "skipped a portal"; the way down
 //   to that portal was there all the time, four presses further it was past it. DIFFICULTY.md "Run 14".
+process.env.GDLM_ENDGD = process.env.GDLM_ENDGD || "1";   // a level ends where GD ends it: 40 past its last object (lib/physics.js ENDCUT)
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path");
 const { GD, readGdlvl } = require("./io.js");
