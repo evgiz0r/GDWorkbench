@@ -654,8 +654,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   near(p[i + 1].vy, -2.222, 1e-3, "thrown off"); near(p[i + 1].y, 99, 1e-6, "from there"); assert(p[i + 2].y < 98.6, "and away"); }
 
 { // a UFO with its feet far under a rising slope's foot flies on under it, a little under it is lifted on (snow 137210453, 8160; GDLM_UFODEEP)
-  const lifted = t => run([o(111, 60, 45), o(1338, 480, 75)], tap(t)).path.some((s, i, p) => i && s.y - p[i - 1].y > 5);
-  assert(lifted(284), "8 under when its box meets the slope (seen in GD to 11.4)"); assert(!lifted(279), "17 under: that it was lifted there was a guess; a cube with its middle before the foot dies (GDLM_PUSHFOOT)"); assert(!lifted(258), "24 under: not caught"); }
+  // (its feet are 60 - 16.6 the tick before its box meets the slope with tap 284, 60 - 24 with tap 258; the foot's height sets the depth)
+  const lifted = (t, foot) => run([o(111, 60, 45), o(1338, 480, foot + 15)], tap(t)).path.some((s, i, p) => i && s.y - p[i - 1].y > 2);
+  assert(lifted(284, 54.8), "11.4 under: lifted (Geometrical Dominator, 14916)"); assert(!lifted(284, 60), "16.6 under: it dies in GD (snow, 8165; GDLM_UFOCUT)"); assert(!lifted(258, 60), "24 under: not caught"); }
 
 { // a block a trigger lifts onto a jumping cube's feet does not put it on its top on the tick a pad there throws it (Demon #3 27786218, 1793; GDLM_PADLIFT)
   const objs = [o(35, 60, 2), o(901, 342, 300, { 51: "5", 28: "0", 29: "90", 10: "0.15", 30: "0" }), o(35, 396, 89, { 57: "5" })]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 75, { 57: "5" }));
@@ -1099,6 +1100,30 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a thin upright post at a rising slope's high end is no floor for a cube falling past it: the tip has him a tick later, and his jump takes the slope's part (Time #2 32614529, 12717-12719; GDLM_POSTTIP)
   const J = tap(100), free = run([], J).path, k = free.findIndex((s, i) => i > 110 && s.vy < -9.5), s = free[k], top = s.y - 15 + 0.3, x1 = s.x - 15 + 1.8;
   const p = run([o(1339, x1 - 30, top - 15), o(468, x1 - 0.8, top - 15, { 6: "90" }, { rot: 90 })], J).path[k]; near(p.y, s.y, 0.01, "not on the post"); }
+{ // a robot's jump on a slope steeper than the jump goes up along the line at the jump's own speed and leaves with that, no launch on top (Vertical Collab 2 152895958, 12222-12229; GDLM_ROBOTPIN)
+  const objs = [o(745, 100, 45)]; for (let i = 0; i < 6; i++) objs.push(o(1338, 400 + 30 * i, 15 + 30 * i));
+  const free = run(objs, [], "kA4,3").path, on = free.findIndex(s => s.onSlope), p = run(objs, tap(on + 5, 200), "kA4,3").path, j = p.findIndex(s => s.act === "jump"), v = p[j].vy;
+  assert(j > 0 && v < 8.6, "the jump is slower than the slope climbs: " + v); near(p[j + 6].vy, v, 1e-6, "on the line at the jump's speed"); near(p[j + 6].y - p[j + 5].y, p[j + 6].x - p[j + 5].x, 0.01, "along the line");
+  assert(Math.max(...p.slice(j).map(s => s.vy)) < v + 1e-6, "no launch on top"); }
+{ // the slope's share of a robot's jump is 0.4 of the jump at most: 0.7 of the full jump at 3x after a long ride (Vertical Collab 2 152895958, 12222: 7.861; GDLM_ROBOTCAP)
+  const objs = [o(745, 100, 45)]; for (let i = 0; i < 9; i++) objs.push(o(1338, 400 + 30 * i, 15 + 30 * i));
+  const on = run(objs, [], "kA4,3").path.findIndex(s => s.onSlope), j = run(objs, tap(on + 40, 200), "kA4,3").path.find(s => s.act === "jump"); near(j.vy, 0.7 * 11.230032, 0.002, "capped"); }
+{ // a spider going up a slope is put on a piece that starts before the slope's end and stands over it, once its own box meets it, and thrown the tick after; one level with the end does not
+  // (139168426, 3315; 28794068, 1996; GDLM_SPIDERPOST)
+  const at = over => { const p = run([o(1331, 100, 45), ...[0, 1].map(i => o(1338, 400 + 30 * i, 15 + 30 * i)), o(1, 456.5, 45 + over)], []).path, i = p.findIndex(s => s.x + 13.5 > 441.5); return p.slice(i, i + 2); };
+  const set = at(0.15), past = at(0); assert(set[0].mode === "spider", "a spider"); near(set[0].y, 73.65, 0.02, "on the piece at once"); near(set[1].vy, 7.405, 0.3, "thrown the tick after"); assert(past[0].y < 65, "level with the end: on up the slope " + past[0].y); }
+{ // a mini cube pinned to a 2:1 slope by its own jump goes on to the slope's very end and off it at the jump's speed (Vertical Collab 2 152895958, 15996-15998; GDLM_PINTIP)
+  const objs = [o(101, 60, 45), o(1339, 415, 30, {}, { rot: 270, flipX: true }), o(1339, 445, 90, {}, { rot: 270, flipX: true })], P = run(objs).path, on = P.findIndex(s => s.onSlope && s.slopeRise > 1);
+  assert(on > 0, "it rides the 2:1 slope"); const p = run(objs, tap(on + 18, 200)).path, j = p.findIndex((s, i) => i >= on + 14 && s.act === "jump"); assert(j > 0, "it jumps on the slope");
+  let k = j; while (p[k + 1].y - p[k].y > 2.4) k++; assert(k > j + 3, "pinned to the line after the jump"); assert(!p.slice(j + 1, k + 6).some(s => s.act === "jump" || s.vy === 0), "no landing at the tip"); }
+{ // a falling spider is held at a rising slope's tip a tick and thrown off, as the ball is (139168426, 10008; GDLM_SPIDERTIP)
+  const sl = o(1338, 400, 15), f = [o(1331, 100, 45), o(35, 330, 2)], free = run(f).path, i = free.findIndex((s, n) => n > 200 && s.vy < -2 && s.y < 140 && s.x > 330); assert(i > 0, "a fall to use " + i);
+  const s = free[i], x1 = s.x - 3, top = s.y - 13.5 + 1.2, p = run([...f, o(1338, x1 - 15, top - 15)]).path; const k = p.findIndex((q, n) => n > i - 3 && Math.abs(q.y - top - 13.5) < 0.001 && q.vy === 0); assert(k > 0 && k < i + 3, "held at the tip " + k); assert(p[k + 1].vy > 1, "thrown the tick after " + p[k + 1].vy); }
+{ // a UFO that flaps on a rising slope and gets over its top by its own step flies on at the flap's speed (snow 137210453, 7867; GDLM_UFOTOPOFF)
+  const objs = [o(111, 60, 45), o(1339, 415, 30, {}, { rot: 270, flipX: true })], on = run(objs).path.findIndex(s => s.onSlope && s.slopeRise > 1); assert(on > 0, "it rides the 2:1 slope");
+  const over = d => { const p = run(objs, tap(on + d)).path, j = p.findIndex((s, i) => i >= on + d - 1 && s.act === "flap"); return j > 0 ? p.slice(j, j + 9) : null; };
+  let seen = 0; for (let d = 14; d < 30; d++) { const q = over(d); if (!q) continue; const e = q.findIndex((s, i) => i > 0 && !s.onSlope && q[i - 1].onSlope); if (e < 1 || !(q[e - 1].vy > 2)) continue; seen++; near(q[e].vy, q[e - 1].vy - 0.129, 0.02, "on at its own speed, tap " + d); }
+  assert(seen > 0, "the flap takes it over the top"); }
 { // a teleport orb's target: the pad standing there throws the player on the next tick, not one later (oSiriS 147921736, 1449; GDLM_TPORBNOW)
   const p = run([o(3027, 300, 45, { 51: "7" }), o(1, 900, 255, { 57: "7" }), o(35, 900, 245)].map(q => q.id === 1 ? { ...q, id: 1329 } : q), tap(215)).path, i = p.findIndex((s, k) => k && s.y - p[k - 1].y > 100);
   assert(i > 0, "it teleports"); assert(p[i].vy > 14, "the pad throws it on that same tick: " + p[i].vy); }
