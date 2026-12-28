@@ -1052,6 +1052,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // an upright spider in free mode (key 111) with nothing above it goes 3000 up (BIZARRO 152602754, 8029: 1183.5 -> 4170; GDLM_SPIDERFAR)
   const p = run([o(1331, 150, 45, { 111: "1" })], tap(200)).path, i = p.findIndex((s, k) => k && s.y - p[k - 1].y > 1000);
   assert(i > 0, "it teleports up"); near(p[i].y - p[i - 1].y, 3000 - 13.5, 1.5, "3000 less half of it"); }
+{ // a cube walking into the tall side of a falling slope, 15 under its top, dies as its small box meets it (Vertical Collab 2 152895958, 9905; GDLM_SLOPESIDE)
+  const objs = [o(1744, 600, 0, {}, { flipX: true })], b = GD.makeWorld(objs, {}).items.find(q => q.kind === "slope"); assert(b.up < 0 && Math.abs(b.y1 - 15) < 1e-6, "falls, top at 15");
+  const r = run(objs), s = r.path[r.path.length - 1]; assert(s.dead && s.why === "slope", "dies there: " + s.why); near(s.x, b.x0 - 4.5, 1.5, "at its side"); }
 { // a teleport orb's target: the pad standing there throws the player on the next tick, not one later (oSiriS 147921736, 1449; GDLM_TPORBNOW)
   const p = run([o(3027, 300, 45, { 51: "7" }), o(1, 900, 255, { 57: "7" }), o(35, 900, 245)].map(q => q.id === 1 ? { ...q, id: 1329 } : q), tap(215)).path, i = p.findIndex((s, k) => k && s.y - p[k - 1].y > 100);
   assert(i > 0, "it teleports"); assert(p[i].vy > 14, "the pad throws it on that same tick: " + p[i].vy); }
@@ -1061,5 +1064,5 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   // a wave past a 45-degree peak dies up to 8.07 over the falling line, higher it lives (GRIEF 149992717, 582 and 581; GDLM_PEAKCUT)
   const wp = all.find(q => q.rule === "GDLM_WAVEPEAK"), up = dy => S.off(GD, { ...wp, state: { ...wp.state, y: wp.state.y + dy }, want: wp.want.map(([t, y]) => [t, y + dy]) });   // 7.61 over it as played
   assert.strictEqual(up(0.45), null, "8.06 over the line: dead"); assert.notStrictEqual(up(0.48), null, "8.09 over it: alive");
-  assert(all.length >= 142, "all spots there: " + all.length); }
+  assert(all.length >= 143, "all spots there: " + all.length); }
 console.log("ok");
