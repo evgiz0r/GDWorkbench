@@ -605,7 +605,7 @@ SoloPortal cases; PlayerObject `copyAttributes`):
 | band in dual: centred on the DUAL PORTAL for the whole dual part (a mode portal in dual changes only its height); height the larger of the two players' bands: cube and ball 270, floor and roof (GD, 2026-12-25, `GDLM_DUAL270`), robot 300 ASSUMED | processCameraObject: in dual the camera object is the dual portal (m_lastActivatedPortal2); updateDualGround's body is not in the decompile | yes | centre: Hexagon Force (re-centring on a player's ship portal opened a gap over its corridor at 432; the solve flew over the spike roof and died at 499); height: 7 stretches of community levels |
 | speed: shared (both players are at one x) | - | yes | - |
 | camera: centred on the band (animateInDualGroundNew, tween 0.4 s) | decompile | viewer only | - |
-Not modelled: two-player mode (level setting, separate buttons), start-in-dual (level setting), the
+Not modelled: two-player mode with two different buttons (both are pressed as one, GDLM_TWOPLAYER), start-in-dual (level setting), the
 cube hitting the band roof head-first (treated as safe, like the ship).
 
 Solvers: the state key has player 2's part (`GD.dualKey`); portal requirements (no-skip) count either
@@ -2825,6 +2825,14 @@ behaviour) in lib/physics.js:
 | a spider that lands with the button down teleports, also when the hold was used up before the controls option (165) went off and came back on | Cougar Ambush, 7170 (one play) | `GDLM_SPIDERHELD=0` |
 | a spider's press goes to an orb he left on that very tick, no teleport | Cougar Ambush, 8252 (one play) | `GDLM_ORBLEFT=0` |
 | EXPERIMENT, off: a cube on a floor dies as his box touches the foot of a rising slope level with his middle (a steep ceiling slope's tip at the same spot) | Portal #3 93878047, 20707: the only such meeting in the recorded plays; which slope does it is OPEN | `GDLM_FOOTMID=1` |
+| a gravity trigger (2066) scales a ship's fall, not the pull of the held button (a swing's pull it scales both ways) | sky highway 150404577, 257-884: held 0.108 / 0.086 at 0.7, let go 0.048 / 0.072 (one play) | `GDLM_SHIPPULL=0` |
+| a two-player level (header kA10): player 2 starts at the dual portal with player 1's gravity and speed and has a button of his own. A route's one button is played on both, in the simulation and by tools/ladderplay.js; nothing is mirrored between them (a guess, from the start) | sky highway, 529-885: now dies on GD's tick, player 2 on the floor. GRIEF is one too | `GDLM_TWOPLAYER=0` |
+| an upright spider in free mode with nothing above it teleports 3000 up (its box under that line) | BIZARRO 152602754, 8029: 1183.5 to 4170 (one play) | `GDLM_SPIDERFAR=0` |
+| an upside-down swing thrown off a ceiling slope is not caught again by a copy of the slope at the same spot | TurnOmori 151247337, 1951: -6.906 (one play) | `GDLM_SWINGTHROWN=0` |
+| an upside-down swing coming down onto a rising floor slope glides up it as a ship let go does (2 at first, 0.086 more a tick), is thrown off its top, and past 6.4 is not held at its cap of 8 | TurnOmori 151247337, 1960-2031 (one play; mini UNMEASURED) | `GDLM_SWINGFLOOR=0` |
+| what stands at a teleport orb's (3027) target is met on the tick of the teleport | oSiriS 147921736, 1449: a pad and a gravity portal (one play) | `GDLM_TPORBNOW=0` |
+| a mini cube at the top end of a rising slope that nothing sloped carries on from is held on the tip's level once it is a unit deep, as the full-size one | Vertical Collab 2 152895958, 4504-4511 (two plays) | `GDLM_MINITIP=0` |
+| a cube walking into the tall side of a falling slope with its feet deeper under the top than a landing reaches dies as its small box meets the side | Vertical Collab 2 152895958, 9905: 15 under (one play) | `GDLM_SLOPESIDE=0` |
 | a cube going down a falling floor slope whose foot hangs in the air goes on down its line until its middle is level with the foot, is held there a tick, then falls on at the slope's speed; the block under the slope does not hold him, the next slope of the line does | Abyss 49896559, 9953-9977 (exact); 114044570, 8583, follows too. Mini and other modes not seen | `GDLM_DNEXT=0` |
 | a ship held up against a climbing ceiling slope goes on along its line past the high end while the button is down | Yatagarasu 28220417, 145-152. ONE sighting; let go 16 past the end, how far it would go is not measured (the sim: to the slope's top) | `GDLM_SHIPEXT=0` |
 | a jump pad GD's walk meets before the teleport portal, touched from where he was before the jump, throws him too, on the same tick | The Golden, 10050 (pink pad, 5.600). ONE sighting | `GDLM_TPPADWAS=0` |
