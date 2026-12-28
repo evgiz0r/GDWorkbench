@@ -358,4 +358,4 @@ a cube sliding down a moving slope meets a red pad on the way. GD moves it down 
 9. **Six more (`run16i`, 2026-12-28), all solved in the simulation first, none cleared in GD.** Erebus 86.7 % (tick 14666), Sakupen Hell 84.2 % (10409), Fexty 48.5 % (7216), Future demoness 44.6 % (11797), Acheron
    26 % (4627), ICE Carbon 3.2 % (673). 11 causes, one rule each (PHYSICS.md's table, WAVESIDE to LINELOW). The simulation now dies on GD's tick with no parting in five of the six.
    334 plays: same ending 254 -> 261, never part 206 -> 216, none worse; main levels 44 of 44.
-   Open: Erebus 14666 (no parting; a held ship rising along two 1:2 slopes that touch, GD kills it with no hazard named; the same place under other ships in two plays kills nobody).
+   Erebus 14666: the slopes 363, 364, 366, 367 are thorns, touching their face kills (SPIKYSLOPE); all six now die in the simulation on GD's tick.
