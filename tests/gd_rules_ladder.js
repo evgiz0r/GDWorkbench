@@ -929,6 +929,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a gravity portal met in the same tick as the solo portal turns player 1 once: player 2 does not turn it back (Sakupen Circles 76962930, 7084; GDLM_SOLOFIRST)
   const big = { 32: "4" }, p = run([o(286, 100, 45), o(287, 600, 150, big), o(11, 568, 150, big)]).path, i = p.findIndex((s, k) => k && !s.p2 && p[k - 1].p2);
   assert(i > 0 && p[i - 1].grav === 1 && p[i].grav === -1, `turned as the dual ends: ${p[i - 1].grav} ${p[i].grav} at ${p[i].x}`); }
+{ // each object of a group that follows the player's y goes by its own height: a speed portal drawn 900 over the lead one comes to him as well (Abyss of Darkness 49896559, 5602; GDLM_PFEACH)
+  const p = run([o(1814, 0, 300, { 51: "80", 10: "-1", 90: "1" }), o(1, 1500, 75, { 57: "80" }), o(200, 600, 945, { 57: "80" })]).path;
+  assert(p.some((s, k) => k && s.x < 700 && s.x - p[k - 1].x < 1.1), "the portal reaches him"); }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
   const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
   for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }

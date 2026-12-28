@@ -433,3 +433,37 @@ Their best routes from the search, to see whether the wall is ours. In four of f
 | Society 127323087 | 2, 0 % | 61 | open: GD names no object at the death; the level's start works with items and toggles |
 
 Check of sections 13 and 14's eight rules: 369 recorded plays (346 before), same ending 299, never part 251, none worse, eight better; main levels 44 of 44.
+
+## 15. The five mended and played again (run16o, 2026-12-28): two more cleared, 19 of 44
+
+| level | GD | cause of the death, and the rule |
+| --- | --- | --- |
+| Silent Club 462797, Bicycle 120432 | **CLEARED** | - |
+| Acheron 73667628 | 65.4 %, 10344 | the jump after a blue orb under a low roof (BLUELAND) |
+| Bloodbath 10565740 | 83.4 %, 21820 | a UFO pushed into a gap it does not fit (LIFTSQUEEZE) |
+| Stalemate Redux 37398911 | 78.7 %, 14463 | a mini ball teleported under the ground (TPGROUND) |
+
+Plasma Pulse Finale's play (run16e) now goes in the simulation as in GD to its death: CARRYWAIT, POSTBY.
+What the eight rules of sections 13 and 14 opened, 5 min each: Tidal Wave 8.5 -> 32.3 %, Zodiac 25 -> 55 %, Plasma Pulse 16.3 -> 35.6 %; Amethyst stays at 17.2 %.
+Open: Stalemate Redux 13924 (a ball falling on a falling 1:2 slope is on it 0.39 before its line; 1.2 high for a while).
+
+## 16. Thirteen half-way routes once each in GD (run16p, 2026-12-28)
+
+No clears expected: each route is the search's best so far, played to see whether the walls are ours.
+
+| level | GD died | the simulation went to | cause |
+| --- | --- | --- | --- |
+| Athanatos 75455747 | 76.3 %, 13683 | the same tick | none; open: a mini UFO on a falling slope 5607 (0.3 slower in GD) |
+| ICE Carbon Diablo X | 66.2 %, 13838 | the same tick | none |
+| Artificial Ascent 27122654 | 22.6 %, 12198 | 7759 | open: a flipped mini cube over the end of a 1:2 ceiling slope is thrown at -6 (7741) |
+| Tartarus 59075347 | 24.5 %, 5441 | 6437 | open: a flipped cube put on a spike slope 0.08 before GD kills it there (5440) |
+| Abyss of Darkness 49896559 | 17.8 %, 5656 | 11615 | speed portals that follow the player's height (PFEACH); now the same tick |
+| Sonic Wave 26681070 | 12.8 %, 4329 | 19358 | EDGETHROW, FIRSTSIZE; open: a mini ship at 3903, a speed portal on a slope's last ticks |
+| The Golden 60978746 | 2.8 %, 758 | the same tick now | the rules of sections 13 to 15 |
+| Crimson Planet 45866767 | 1.9 %, 455 | 6678 | open: a flipped cube rising beside a floor slope is stopped by its flat underside, side on (445) |
+| Firework 75206202 | 1.1 %, 414 | 8289 | open: killed by a spike on a turning, moving group; GD has it 18 nearer at 413 |
+| GRIEF 149992717 | 1.1 %, 582 | 585 | open: a wave and a slope on a moving group, 3 ticks late |
+| Avernus 89496627, Thinking Space II 119544028 | 1.1 %, 0.9 % | the same tick now | the rules of sections 13 to 15 |
+| Bloodlust 42584142 | 0.5 %, 240 | 12485 | open: a mini ship held on a rising slope from the start (43) |
+
+Check of the eight rules of sections 15 and 16: 374 recorded plays, same ending 304, never part 257, none worse; main levels 44 of 44.

@@ -2711,6 +2711,14 @@ behaviour) in lib/physics.js:
 | a black orb taken by a standing cube counts as a landing: the held button's jump on the next tick has its full speed | Zodiac 52374843, 562, ONE sample | `GDLM_BLACKLAND=0` |
 | a ship held up against a ceiling slope that climbs away goes up along it, and past its high end while the middle of its tilted top is under it | Yatagarasu 28220417, 120-144, ONE sample | `GDLM_SHIPSTICK=0` |
 | a gravity portal met before the teleport portal in GD's walk flips him on the teleport's tick | Amethyst 119550490, 824, ONE sample | `GDLM_TPGRAV=0` |
+| the block that stops an upside-down cube carried along a ceiling slope's line is stood on only the tick after | Plasma Pulse 38655495, 1051-1053, ONE sample | `GDLM_CARRYWAIT=0` |
+| a cube riding a floor slope is not set on an upright line's end at the slope's own end | Plasma Pulse 38655495, 2989 and 3639 | `GDLM_POSTBY=0` |
+| a blue orb that turns a standing cube onto the block right over it is a landing: the held button's jump on the next tick has its full speed (GDLM_BLACKLAND's twin) | Acheron 73667628, 10231, ONE sample | `GDLM_BLUELAND=0` |
+| an upside-down UFO set on top of a block with less room over it than it is tall is squeezed: dead | Bloodbath 10565740, 21820, ONE sample | `GDLM_LIFTSQUEEZE=0` |
+| a flyer or ball teleported under the level's own ground is back on it two ticks after | Stalemate Redux 37398911, 14463, ONE sample | `GDLM_TPGROUND=0` |
+| each object of a group that follows the player's y (1814) goes by its own height: 49 speed portals spread over a level all come to the player | 49896559 5602 | `GDLM_PFEACH=0` |
+| a flipped ship riding a floor slope that is a little over the end of its line is thrown at once, with no tick held level with the end | 26681070 3274 | `GDLM_EDGETHROW=0` |
+| the first size portal of a level counts as a size change too: a ship made mini on a slope is thrown off it | 26681070 3341 | `GDLM_FIRSTSIZE=0` |
 | BALLUP's push ends the ball's last-moment tap: a press while it is pushed up does not flip it | Sakupen Hell 23262780, 9045, ONE sample | `GDLM_BALLUP=0` |
 | WAVEUNDER's death does not come from a slope that carries another one on in one line | Lava #2 28794068, 9759, ONE sample | `GDLM_WAVERUN=0` |
 | a wave a portal turns into a UFO with its new feet in a block (a one-way one too) stands on it at once | Lava #2 28794068, 10009, ONE sample | `GDLM_PORTALFEET=0` |
