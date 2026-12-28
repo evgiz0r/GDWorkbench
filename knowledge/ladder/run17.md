@@ -200,5 +200,5 @@ Died: Vertical Collab 2 152895958.run17y, 16635 (82 %, its farthest): a mini cub
 SPIDERTIP: Artificial level 139168426 exact to 10012. OPEN there: after a head bump under the moving tiles GD's spider falls at -0.804, ours at -0.129 (22 bumps, this level only).
 Died: Vertical Collab 2 152895958.run17z, 18898 (91.5 %, its farthest); partings 17832, 18670.
 snow 137210453: UFOTOPOFF (7867) and UFOCUT (8165) in, the simulation dies on GD's tick 8165. 7833 stays OPEN (a flap the tick after a tip's launch is stopped at 0.96 deep; it heals at 7862; a smaller TIP_DEEP makes three plays worse).
-**CLEARED in GD: snow 137210453** (run17aa, normal mode, attempt 1, 20805 ticks, raw log ends complete).
+CLEARED in real GD (one play, attempt 1, not practice, 0 deaths, complete at tick 20805): snow 137210453 (rated; 156 levels, 123 on the lists, rated 32/57).
 NOGRIDSNAP: Vertical Collab 2 152895958 dies on GD's tick 18898 now. Small ones left there: 17832-17888 (an upside-down ship stays on a moving ceiling slope), 18253 (set to the low point as its front reaches the next slope; ONE sighting).
