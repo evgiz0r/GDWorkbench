@@ -7,6 +7,31 @@ const NOW = path.resolve(arg("--now", path.join(R, "local", "demons", "top1_1227
 const rows = f => fs.existsSync(f) ? fs.readFileSync(f, "utf8").split("\n").filter(Boolean).map(l => JSON.parse(l)) : [], last = (l, ok = () => true) => { const m = new Map(); for (const r of l) if (ok(r)) m.set(r.id, r); return m; };
 const then = last(rows(path.resolve(arg("--then", path.join(R, "local", "demons", "top1.jsonl")))), r => r.at < UNTIL), solved = last(rows(path.join(NOW, "top1.jsonl"))), mend = last(rows(path.join(NOW, "mend.jsonl")));
 if (then.has(167264)) then.set(167264, { ...then.get(167264), ok: true });   // Heaven And Hell: cleared on 2026-12-03 by a resume that wrote no line (DIFFICULTY.md)
+// --best <rows.jsonl> --push <results.jsonl,...>: the short form after a race: rows = the furthest saved route per level replayed on today's rules ({id, state: clean | skips |
+// dies, pct, why, mode, block}), push = tools/pushon.js results ({id, from, to, done}): a level five minutes got further in is SEARCH, one it did not is STUCK
+if (arg("--best")) {
+  const zlib = require("zlib"), BR = path.join(R, "local", "ladder", "gdruns"), best = last(rows(path.resolve(arg("--best")))), push = last((arg("--push", "")).split(",").filter(Boolean).flatMap(f => rows(path.resolve(f))));
+  const G = require("./ladderreplay.js").gdPlays(), HAND = (() => { try { return JSON.parse(fs.readFileSync(path.join(R, "knowledge", "ladder", "top1_walls.json"), "utf8")); } catch (e) { return {}; } })();
+  const L = require("../knowledge/levels/demonlist_top1.json").levels.filter(l => l.kind === "top1" && l.onServer !== false).reverse(), N = { clean: 0, skips: 0, dies: 0, gd: 0, then: 0 }, out = [];
+  const reach = (id, r, endX) => { try { const t = zlib.gunzipSync(fs.readFileSync(path.join(BR, `${id}.${r}.tsv.gz`))).toString().trim().split("\n"), x = Math.max(...t.slice(-1)[0].split("\t").slice(1, 2).map(Number)); return x > 0 && endX ? Math.min(99.9, 100 * x / endX) : null; } catch (e) { return null; } };
+  for (const l of L) {
+    const r = best.get(l.id) || {}, p = push.get(l.id), g = G.get(l.id) || [], won = g.some(q => q.outcome === "cleared"), t = then.get(l.id), endX = r.block && r.pct ? r.block * 30 / (r.pct / 100) : 0;
+    N[r.state] = (N[r.state] || 0) + 1; if (won) N.gd++; if (t && t.ok) N.then++;
+    const far = Math.max(0, ...g.map(q => reach(l.id, q.route, endX) || 0)), now = won || r.state === "clean" ? "**clear**" : r.state === "skips" ? "to the end, leaves a portal out" : r.pct + " %";
+    const v = won || r.state !== "dies" ? "" : !p ? "not pushed" : p.to > p.from + 0.3 ? `SEARCH (${p.from} -> ${p.to} % in 5 min)` : "STUCK (5 min, no way past)";
+    out.push(`| ${l.name} | ${(l.uploaded || "").match(/\d{4}/) || ""} | ${t ? (t.ok ? "clear" : t.pct + " %") : "-"} | ${now} | ${won ? "**yes**" : g.length ? `died${far ? ", best " + far.toFixed(0) + " %" : ""}` : "-"} | ${v} | ${[r.state === "dies" && !won ? `block ${r.block}: ${r.mode}, ${r.why}` : "", won ? "" : HAND[l.id] || ""].filter(Boolean).join("; ")} |`);
+  }
+  fs.writeFileSync(OUT, `# The Top 1 race: every former number 1 demon still on the servers, oldest first
+
+Written by \`node tools/top1table.js --best ... --push ...\` (${new Date().toISOString().slice(0, 10)}); numbers only. "Then" = 2026-12-03 (DIFFICULTY.md "The Top 1 ladder").
+**Cleared in real GD: ${N.gd} of ${L.length}.** In the simulation ${N.clean} are clear on today's rules, ${N.skips} more reach the end but leave a portal out, ${N.dies} stop on the way (${N.then} were counted clear then, most of them wrongly: GD killed them).
+"Simulation" is not GD: a clear counts only in the "real GD" column. SEARCH = five minutes got further, so the way is there and more search or a better one helps;
+STUCK = five minutes found no way past: look at the physics there, or at a window of a tick or two.
+
+| level | year | then | simulation now | real GD | verdict | where it stops, and why |
+|---|---|---|---|---|---|---|
+` + out.join("\n") + "\n"); console.log(JSON.stringify(N)); process.exit(0);
+}
 const rep = last(rows(path.resolve(arg("--replay", path.join(NOW, "replay.jsonl"))))), gd = require("./ladderreplay.js").gdPlays();
 const list = require("../knowledge/levels/demonlist_top1.json").levels.filter(l => l.kind === "top1" && l.onServer !== false).reverse();
 const beam = id => { const f = path.join(NOW, `beam_${id}.txt`); if (!fs.existsSync(f)) return null; const t = fs.readFileSync(f, "utf8").split(/\r?\n/).filter(l => /^(SEARCH|STUCK)/.test(l)).pop(); return t || "no verdict"; };

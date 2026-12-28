@@ -371,3 +371,15 @@ a cube sliding down a moving slope meets a red pad on the way. GD moves it down 
 | Future demoness | 45.7 %, 12098 | a slope's thin end against the head | TIPHEAD |
 
    A tilted portal met one tick off (also Fire #1, Lava #2) can be a height a few hundredths off much earlier, not the portal's size: look for the first drift over 0.02 (Fexty 7364) before touching the portal.
+
+11. **Six more GD plays (run16k, 2026-12-28): Erebus 31462941 and Fexty 25449475 CLEARED in real GD (Top 1 number 11 and 12); the four others died, all causes found.** All four now die in the simulation on GD's tick with no parting on the way.
+
+| level | GD died | cause | rule |
+|---|---|---|---|
+| Sakupen Hell | 77.3 %, 9230 | 8993 a mini ball held by a ceiling slope; 9042 a ball pushed up by a slope at its head; 9223 a slab at its head | UDBALLSLOW, BALLUP, HEADPAST |
+| The Hell zone | 55.1 %, 12728 | the small box touching a slab's side exactly | INNEREDGE |
+| Acheron | 50.4 %, 8255 | a wave over the line of a slope's thin end, behind it | WAVEPAST |
+| Future demoness | 45.9 %, 12156 | 11648 a block above a ship portal; 12100 a slope's line met slowly, let go at its end | PORTALHEAD, UDBALLSLOW, SLOWLINE |
+
+   346 plays: same ending 271 -> 274, never part 223 -> 225, none worse; main levels 44 of 44. INNEREDGE, SLOWLINE, HEADPAST and PORTALHEAD rest on one sample each.
+   Open: Erebus's own clear (run16k): the simulation parts at 15227 (a mini cube, 0.29 high) and dies at 16718 where GD went on.
