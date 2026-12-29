@@ -245,3 +245,5 @@ Full routes in the simulation, not played yet: apokalipszis 143490003 (3 s of re
 Artificial level's wall at 20040 (block 667.9) cannot be passed from below: the way up is the green orb at (19851, 1431), which the route walks under. To be solved on from tick 13700, not from the wall.
 OPEN: Crimson Planet 45866767.run17d, 6480 (a flapping mini UFO out of a wave portal is set on a 2:1 ceiling slope 0.96 over it: y = the line - 9 sqrt 5; without the flap, 2.2 under, it is not) and 7514 (a cube on a 2:1 floor
 slope takes a blue orb held: vy 4.492 a tick sooner than ours, then 6.312 while the slope still lifts it).
+CLEARED in real GD (route run17ah, one play each, attempt 1, not practice, 0 deaths, complete at ticks 17704, 42200 and 14780): apokalipszis 143490003 (rated), Death #5 35418014 and Inferno #4 57066554 (gauntlets; the last with no parting from the simulation at all). 162 levels, 129 on the lists: gauntlets 62/225, Top 1s 25/44, rated 34/57, demon ladder 8/16.
+Magic #2 run17ah died at 57.1 % (14438; 50 % before). Its two partings explained, the simulation dies on GD's tick now: 13076 (SLOPESTEP) and 14036 (MINIROBOTSLOPE).
