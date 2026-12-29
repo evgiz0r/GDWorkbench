@@ -532,3 +532,13 @@ Later the same day, 31 open plays run through today's sim (`node tools/ladderlab
 - Force #3 110772842: 61.9 % in the sim (15206, sky; passes by the mini portal at x 21390); the play of it decides `GDLM_DSTART`.
 - Cursed #3 69487890: 53 % is a wall in the sim (11012). Behind it a corridor at y 930-975 from x 20190, with a blue pad on the ceiling at x 20133-20158, y 984. Off the ceiling slope that ends at x 20040 the sim throws the ball at 9.6, up past the pad; from rest it would reach the pad (y 971).
   A play that rides that slope without a tap shows GD's throw (cursed3_e, run17dr).
+
+**2026-12-30, night (b181)**
+- **Force #3 110772842 played (run17dr): died at 15233, 61.9 % by x, with GD on every tick**: `GDLM_DSTART` holds. But the route had left the level: at 13268 (x 22290) the spider teleports up through a gap in the ceiling, 3000 up, and falls on through
+  empty sky. The search liked it because nothing kills there. Real progress is about 55 %. Search on from 13130 with `--avoid 22000:41000:1600:99999`. When a search ends on "sky", look where the route left (all that comes after is worth nothing).
+- **Cursed #3 69487890 played (run17dr): 11142**: two rules, `GDLM_THROWNONCE` and `GDLM_BALLSLOWREACH` (one play for both); with them the sim ends on GD's tick. The wall at 11012 was ours. OPEN: at 10926 GD turns the ball on the tick it lands, just grown by the size portal;
+  ours a tick later. Over all plays (`tools/ladderlab/landflip.js`) GD turns a landing ball the tick after 87 times of 92.
+- **Project Muse 31912642 is a TWO-PLAYER level (header kA10) that needs both buttons**: player 2 has to earn a note at 876 (200 points) while a tap of player 1 is a miss; short of points a hidden spike under the player goes on (tick 877). `GDLM_OWN2`, events with `p2: true`; the search tries both
+  buttons in every such level (`FLOOD_TWO=0` = one). From 5 % to 34.6 % in 7 minutes, slow (45 states at the end), no wall. Not played yet.
+- **Magic #4 39853981: 94 % in the sim, no wall** (`magic4_h.json`); flies over the cube and UFO portals at x 15375-15675 as a wave (a gap the level leaves open; GD decides).
+- `tests/gd_rules_spots.json`, 108855943 at 2061: the cut-down spot lacked the block at x 2160 that holds the ball after the slope; made again with `tools/spottest.js`.

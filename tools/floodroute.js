@@ -41,18 +41,23 @@ function evenShare(front, K) {
 function flood(GD, w, events, o = {}) {
   const from = o.from, N0 = o.states || 3000, G0 = o.grain || 4, t0 = Date.now(), secs = o.secs || 240, say = o.onLine || (() => {});
   let seed = (o.seed || 1) * 2654435761 >>> 0; const rnd = () => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; };
-  const on = new Map(events.map(e => [e.tick, e.type]));
-  const start = T => { const s = GD.startState(w); let h = false; while (!s.dead && !s.done && s.tick < T) { const e = on.get(s.tick); if (e) h = e === "press"; GD.step(w, s, { press: e === "press", held: h, spNow: !e && T > s.tick + 1 && on.get(s.tick + 1) === "press" }); }
-    return { s, h, evs: events.filter(e => e.tick < T) }; };
-  const a0 = start(from), ev0 = a0.evs, s0 = a0.s, h0 = a0.h; if (s0.dead) return { events: ev0, tick: s0.tick, x: s0.x, done: false, why: "the route is dead before tick " + from };
+  // a two-player level (header kA10): each player's button is searched on its own, player 2's changes are events with p2: true. FLOOD_TWO=0 = one button on both
+  const two = !!w.twoPlayer && !w.alone2 && process.env.FLOOD_TWO !== "0";
+  const on = new Map(events.filter(e => !e.p2).map(e => [e.tick, e.type])), on2 = new Map(events.filter(e => e.p2).map(e => [e.tick, e.type]));
+  if (two && !on2.size) for (const [t, k] of on) { on2.set(t, k); }   // a route of one button was on both
+  if (two && !events.some(e => e.p2)) events = events.flatMap(e => [e, { ...e, p2: true }]);
+  const press2 = (h2, p, sp) => two ? { own2: true, p2press: p, p2held: h2, p2spNow: sp } : null, PICKS = two ? [[false, false], [true, false], [false, true], [true, true]] : [[false, false], [true, false]];
+  const start = T => { const s = GD.startState(w); let h = false, h2 = false; while (!s.dead && !s.done && s.tick < T) { const e = on.get(s.tick), e2 = two ? on2.get(s.tick) : undefined; if (e) h = e === "press"; if (e2) h2 = e2 === "press"; GD.step(w, s, { press: e === "press", held: h, spNow: !e && T > s.tick + 1 && on.get(s.tick + 1) === "press", ...press2(h2, e2 === "press", !e2 && T > s.tick + 1 && on2.get(s.tick + 1) === "press") }); }
+    return { s, h, h2, evs: events.filter(e => e.tick < T) }; };
+  const a0 = start(from), ev0 = a0.evs, s0 = a0.s, h0 = a0.h, h20 = a0.h2; if (s0.dead) return { events: ev0, tick: s0.tick, x: s0.x, done: false, why: "the route is dead before tick " + from };
   const read = new Map(); for (const b of (w.base || w).objects) if ([1611, 1811, 3619, 3620].includes(b.id)) for (const k of ["80", "95"]) if (b.props && b.props[k] !== undefined) { const i = String(b.props[k]), top = b.id === 1611 || b.id === 1811 ? +b.props["77"] || 0 : Infinity; read.set(i, Math.max(read.get(i) || 0, top)); }   // up to the highest count asked for
   // tick by tick (grain 1) ways a quarter unit apart are kept apart: a press that only works on one tick was merged with the ones beside it and lost (GRIEF 149992717,
   // 2026-12-29: a ball's flip on 34354 alone passes the spike at x 49883; the search called it a dead end). GDLM_FLOODFINE=0 = as before
   const FINE = process.env.GDLM_FLOODFINE !== "0"; let g = o.grain || 4;
   const itMax = Object.entries(o.itemMax || {}), itMin = o.itemMin || [], avoid = o.avoid || [];
-  const key = q => { const s = q.s, u = s.used || []; return [s.it ? Object.keys(s.it).filter(k => read.has(k)).map(k => Math.min(s.it[k], read.get(k) + 1)).join() : 0, Math.round(s.x / 2), Math.round(s.y / (g === 1 && FINE ? 0.25 : 1.5)), Math.round(s.vy * (g === 1 && FINE ? 8 : 1.5)), s.grav, s.sp, s.mode, s.mini ? 1 : 0, q.h ? 1 : 0, q.c ? 1 : 0, s.grounded ? 1 : 0, u.length, u[u.length - 1], u[u.length - 2], s.p2 ? [Math.round(s.p2.y / 2), s.p2.grav, s.p2.mode, Math.round(s.p2.vy * 1.5), s.p2.mini ? 1 : 0, s.p2.grounded ? 1 : 0, (s.p2.used || []).length].join() : ""].join(); };
+  const key = q => { const s = q.s, u = s.used || []; return [s.it ? Object.keys(s.it).filter(k => read.has(k)).map(k => Math.min(s.it[k], read.get(k) + 1)).join() : 0, Math.round(s.x / 2), Math.round(s.y / (g === 1 && FINE ? 0.25 : 1.5)), Math.round(s.vy * (g === 1 && FINE ? 8 : 1.5)), s.grav, s.sp, s.mode, s.mini ? 1 : 0, q.h ? 1 : 0, q.c ? 1 : 0, two ? (q.h2 ? 2 : 0) + (q.c2 ? 1 : 0) : 0, s.grounded ? 1 : 0, u.length, u[u.length - 1], u[u.length - 2], s.p2 ? [Math.round(s.p2.y / 2), s.p2.grav, s.p2.mode, Math.round(s.p2.vy * 1.5), s.p2.mini ? 1 : 0, s.p2.grounded ? 1 : 0, (s.p2.used || []).length].join() : ""].join(); };
   // a node: the state, the button, does the button change on the next tick (c), the changes so far (a chain)
-  let front = [{ s: s0, h: h0, c: false, ev: null, e0: ev0 }, { s: GD.cloneState(s0), h: h0, c: true, ev: null, e0: ev0 }], snaps = [], t = from, best = front[0], lvl = 0, dead = 0, done = null, why = new Map(), told = t;
+  let front = PICKS.map(([c, c2]) => ({ s: GD.cloneState(s0), h: h0, c, h2: h20, c2, ev: null, e0: ev0 })), snaps = [], t = from, best = front[0], lvl = 0, dead = 0, done = null, why = new Map(), told = t;
   const HARD = [[150, 1, 1], ...(FINE ? [[110, 99, 2.5]] : []), [300, 2, 1.5], [600, 2, 2], [1200, 2, 2.5], [300, 4, 2.5]];
   const must = (o.must || []).flatMap(x => { const m = new Map(); for (const q of w.items) if (["mode", "gravity", "speed", "size", "teleport", "dual", "solo", "mirror", "pad"].includes(q.kind) && Math.abs(q.o.x - x) < 2) { const k = q.o.id; if (!m.has(k)) m.set(k, { x, id: k, ids: new Set() }); m.get(k).ids.add(q.i); } return [...m.values()]; }).filter(m => s0.x < m.x + 40);
   // rows of touch triggers a way has to fly through (--gate), kept as the musts are
@@ -66,7 +71,7 @@ function flood(GD, w, events, o = {}) {
     if (!front.length) {   // a dead end
       if (t > dead + 100) lvl = 0; if (lvl >= HARD.length) break; dead = Math.max(dead, t);
       const [back, fine, more] = HARD[lvl++], early = snaps[0].t === from && dead - back < from && dead - back > 0 ? start(dead - back) : null;   // before the first tick: from the route again
-      if (early && !early.s.dead) snaps.unshift({ t: dead - back, front: [false, true].map(c => ({ s: GD.cloneState(early.s), h: early.h, c, ev: null, e0: early.evs, got: taken(early.s, must.map(m => early.s.x > m.x + 40 ? 1 : 0)) })) });
+      if (early && !early.s.dead) snaps.unshift({ t: dead - back, front: PICKS.map(([c, c2]) => ({ s: GD.cloneState(early.s), h: early.h, c, h2: early.h2, c2, ev: null, e0: early.evs, got: taken(early.s, must.map(m => early.s.x > m.x + 40 ? 1 : 0)) })) });
       const snap = snaps.filter(q => q.t <= dead - back).pop() || snaps[0]; g = Math.max(1, Math.round(G0 / fine)); N = Math.round(N0 * more);
       say(`${dead}: all dead (${[...why].sort((a, b) => b[1] - a[1]).slice(0, 3).map(q => q.join(" x")).join(", ")}); again from ${snap.t}, grain ${g}, ${N} states`);
       snaps = snaps.filter(q => q.t <= snap.t); front = snap.front.map(q => ({ ...q, s: GD.cloneState(q.s) })); t = snap.t; why = new Map(); continue; }
@@ -75,16 +80,16 @@ function flood(GD, w, events, o = {}) {
       const mb = () => Math.round(process.memoryUsage().heapUsed / 1e6); let m = mb(); if (m > 1300) { gc(); m = mb(); }   // what is not collected yet does not count
       if (m > 1300) { cap = Math.max(300, Math.round(Math.min(cap, front.length) / 2)); snaps = snaps.slice(-6); say(t + ": " + m + " MB, " + cap + " states from here"); } else if (m < 800 && !slow) cap = Infinity; }
     const nx = new Map(), t1 = Date.now(); let last = front[0], cut = false;
-    for (const q of front) { if (Date.now() - t1 > 3000 && nx.size > 20 || Date.now() - t1 > 20000 && nx.size) { cut = true; break; } const s = q.s, h = q.c ? !q.h : q.h, ev = q.c ? { t: s.tick, h, p: q.ev, n: q.ev ? q.ev.n + 1 : 1 } : q.ev, e0 = q.e0;
-      for (let k = 0; k < g - 1 && !s.dead && !s.done; k++) GD.step(w, s, { press: k === 0 && q.c && h, held: h, spNow: false });
-      for (const c of [false, true]) { const z = c ? s : GD.cloneState(s); if (!z.dead && !z.done) GD.step(w, z, { press: g === 1 && q.c && h, held: h, spNow: c && !h && !(g === 1 && q.c) });
+    for (const q of front) { if (Date.now() - t1 > 3000 && nx.size > 20 || Date.now() - t1 > 20000 && nx.size) { cut = true; break; } const s = q.s, h = q.c ? !q.h : q.h, h2 = q.c2 ? !q.h2 : q.h2, e0 = q.e0; let ev = q.c ? { t: s.tick, h, p: q.ev, n: q.ev ? q.ev.n + 1 : 1 } : q.ev; if (q.c2) ev = { t: s.tick, h: h2, p2: true, p: ev, n: ev ? ev.n + 1 : 1 };
+      for (let k = 0; k < g - 1 && !s.dead && !s.done; k++) GD.step(w, s, { press: k === 0 && q.c && h, held: h, spNow: false, ...press2(h2, k === 0 && q.c2 && h2, false) });
+      for (const [c, c2] of PICKS) { const z = c && (c2 || !two) ? s : GD.cloneState(s); if (!z.dead && !z.done) GD.step(w, z, { press: g === 1 && q.c && h, held: h, spNow: c && !h && !(g === 1 && q.c), ...press2(h2, g === 1 && q.c2 && h2, c2 && !h2 && !(g === 1 && q.c2)) });
         if (z.done && !z.dead) { done = done || { s: z, ev, e0 }; break; }
         if (z.dead) { const k = z.why + (z.killer ? "@" + Math.round(z.killer.x) + "," + Math.round(z.killer.y) : ""); why.set(k, (why.get(k) || 0) + 1); continue; }
         if (z.it) { const m = itMax.find(([k, v]) => z.it[k] > v[0] && !(z.x > v[1])); if (m) { const k = "item " + m[0] + " over " + m[1]; why.set(k, (why.get(k) || 0) + 1); continue; } }
         if (avoid.length && avoid.some(q => [z, z.p2].some(p => p && p.x > q[0] && p.x < q[1] && p.y > q[2] && p.y < q[3]))) { why.set("in an --avoid box", (why.get("in an --avoid box") || 0) + 1); continue; }
         if (itMin.length) { const f = itMin.find(m => z.x > m.x && ((z.it || {})[m.item] || 0) < m.n); if (f) { const k = "only " + ((z.it || {})[f.item] || 0) + " of item " + f.item + " by " + f.x; why.set(k, (why.get(k) || 0) + 1); continue; } }
         const got = taken(z, q.got || got0), m = must.find((m, i) => z.x > m.x + 40 && !got[i]); if (m) { const k = m.g ? "goes by the gate at " + m.g.x0 : "goes by the portal " + m.id + " at " + m.x; why.set(k, (why.get(k) || 0) + 1); continue; }
-        const n = { s: z, h, c, ev, e0, got }, k = key(n) + (must.length ? "/" + got : "") + (itMin.length ? "/" + JSON.stringify(z.it || 0) : ""); const o1 = nx.get(k); if (!o1 || CALM && o1.ev && (ev ? ev.n : 0) < o1.ev.n) nx.set(k, n); } }
+        const n = { s: z, h, c, h2, c2, ev, e0, got }, k = key(n) + (must.length ? "/" + got : "") + (itMin.length ? "/" + JSON.stringify(z.it || 0) : ""); const o1 = nx.get(k); if (!o1 || CALM && o1.ev && (ev ? ev.n : 0) < o1.ev.n) nx.set(k, n); } }
     if (done) break; if (cut) { if (process.memoryUsage().heapUsed > 1.2e9) { snaps = snaps.slice(-3); gc(); } slow = true; cap = Math.max(40, Math.min(cap, nx.size) >> 1); say(t + ": a slow level, " + cap + " states from here"); }
     else if (slow && cap < N && Date.now() - t1 < 800) { cap = Math.ceil(cap * 1.05); if (cap >= N) { slow = false; cap = Infinity; } }   // quick again: more states again, else one slow spot starves the rest (Force #3, 2026-12-29: 47 left)
     t += g; front = [...nx.values()];
@@ -92,7 +97,7 @@ function flood(GD, w, events, o = {}) {
     if (front.length && t > best.s.tick) best = { s: GD.cloneState(front[0].s), ev: front[0].ev, e0: front[0].e0 };
     if (t - told >= 400 || t < told - 2000) { told = t; say(`${t}: ${nx.size} ways, x ${last.s.x.toFixed(0)}, ${last.s.mode}, ${((Date.now() - t0) / 1000).toFixed(0)} s`); if (o.onBest) o.onBest(evs(best)); }
   }
-  function evs(q) { const L = []; for (let c = q.ev; c; c = c.p) L.push({ tick: c.t, type: c.h ? "press" : "release" }); return q.e0.concat(L.reverse()); }
+  function evs(q) { const L = []; for (let c = q.ev; c; c = c.p) L.push(c.p2 ? { tick: c.t, type: c.h ? "press" : "release", p2: true } : { tick: c.t, type: c.h ? "press" : "release" }); return q.e0.concat(L.reverse()); }
   const out = evs(done || best), r = GD.run(w, out, { asGame: true }), e = r.path[r.path.length - 1];
   return { events: out, tick: (done || best).s.tick, ends: r.path.length - 1, x: (done || best).s.x, done: !!done && !!r.done && !r.dead, late, why: done ? "" : (late ? `OUT OF TIME, ${late} ways still going, no wall; died so far: ` : "") + [...why].sort((a, b) => b[1] - a[1]).slice(0, 5).map(q => q.join(" x")).join(", "), path: r.path, end: e };
 }

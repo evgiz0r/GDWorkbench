@@ -1560,4 +1560,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     const p = run(objs).path, i = p.findIndex(s => s.mode === "ufo"), j = p.findIndex((s, k) => k > i + 1 && s.vy > 0.5 && !s.onSlope); assert(i > 0 && p[i - 2].onSlope && j > i && j < i + 10, `rides, UFO at ${i}, off at ${j}`); return p[j].vy; };
   const a = off(true), b = off(false); assert(a < 0.55 * b, `thrown off the end: mini ${a}, full size ${b}`); }
 
+{ // a two-player level and a route with presses of player 2's own (p2: true): each button moves its own player (Project Muse 31912642; GDLM_OWN2), and only there
+  const go = (h, ev) => { const l = require("../lib/gd.js").parseLevel(h + ";1,111,2,60,3,45;1,286,2,150,3,45;1,1,2,3000,3,15;"); return GD.run(GD.playWorld(GD.makeWorld(l.objects, h)), ev).path; }, tap = (t, p2) => [{ tick: t, type: "press", p2 }, { tick: t + 4, type: "release", p2 }];
+  const up = (h, ev) => { const s = go(h, ev)[206]; assert(s.p2, "a dual"); return [s.vy > 1, s.p2.vy > 1]; };
+  assert.deepEqual([up("kA4,0,kA10,1", tap(200, true)), up("kA4,0,kA10,1", [...tap(200), ...tap(100, true)]), up("kA4,0,kA10,1", tap(200))], [[false, true], [true, false], [true, true]], "player 2's tap, player 1's, a one-button route"); }
+
 console.log("ok");

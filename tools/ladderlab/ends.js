@@ -1,0 +1,3 @@
+// node tools/ladderlab/ends.js <id> <route file> ... : where each route ends in today's simulation (tick, x, % of the level, why)
+const fs=require("fs"),{GD,readGdlvl}=require("../io.js"),[id,...fs_]=process.argv.slice(2);const L=readGdlvl("local/community/"+id+".gdlvl").level,w=GD.playWorld(GD.makeWorld(L.objects,L.header));
+for(const f of fs_)try{const r=GD.run(w,JSON.parse(fs.readFileSync(f)).events,{asGame:true}),p=r.path,e=p[p.length-1];console.log(f.split("/").pop(),"ends",p.length-1,"x",e.x.toFixed(0),"y",e.y.toFixed(0),(100*e.x/w.endX).toFixed(1)+" %",r.done||e.done?"CLEARS":r.why||e.why||"")}catch(e){console.log(f,e.message.slice(0,90))}
