@@ -7,12 +7,15 @@
 //   282, 2026-12-29: the solver threw the route away for a portal it passes by, GD had taken it). Weak where every tick counts (a tight
 //   ship or wave tunnel): --grain 2 or 1. One line each 400 ticks; the best so far is in --out at any time.
 //   Runs with other pickups (item counts) are never merged: a wall can wait for a count (Crimson Planet 45866767: 42 of 44).
+//   --must 36090,36767: ways that go by the portals at those x without touching one of each kind there are dropped. For a route that slips out of the level and
+//   ends at a dead end thousands of units on (GRIEF 149992717: under the dual portal at 36090, a wall at 39915).
 //   A level that is slow to step (thousands of moving objects) or takes over 1.3 GB gets fewer states by itself.
 //   module: flood(GD, w, events, {from, states, grain, secs, seed, onLine}) -> {events, tick, x, done, why}
 "use strict";
 process.env.GDLM_ENDGD = process.env.GDLM_ENDGD || "1";
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path");
+require("v8").setFlagsFromString("--expose-gc"); const gc = require("vm").runInNewContext("gc");
 
 function flood(GD, w, events, o = {}) {
   const from = o.from, N0 = o.states || 3000, G0 = o.grain || 4, t0 = Date.now(), secs = o.secs || 240, say = o.onLine || (() => {});
@@ -25,7 +28,8 @@ function flood(GD, w, events, o = {}) {
   // a node: the state, the button, does the button change on the next tick (c), the changes so far (a chain)
   let front = [{ s: s0, h: h0, c: false, ev: null, e0: ev0 }, { s: GD.cloneState(s0), h: h0, c: true, ev: null, e0: ev0 }], snaps = [], t = from, best = front[0], lvl = 0, dead = 0, done = null, why = new Map(), told = t;
   const HARD = [[150, 1, 1], [300, 2, 1.5], [600, 2, 2], [1200, 2, 2.5], [300, 4, 2.5]];
-  let g = G0, N = N0, cap = Infinity;
+  const must = (o.must || []).flatMap(x => { const m = new Map(); for (const q of w.items) if (["mode", "gravity", "speed", "size", "teleport", "dual", "solo", "mirror"].includes(q.kind) && Math.abs(q.o.x - x) < 2) { const k = q.o.id; if (!m.has(k)) m.set(k, { x, id: k, ids: new Set() }); m.get(k).ids.add(q.i); } return [...m.values()]; }).filter(m => s0.x < m.x + 40);
+  let g = G0, N = N0, cap = Infinity, slow = false;
   while (front.length || lvl <= HARD.length) {
     if (Date.now() - t0 > secs * 1000) { why.set("time", 1); break; }
     if (!front.length) {   // a dead end
@@ -37,15 +41,17 @@ function flood(GD, w, events, o = {}) {
       snaps = snaps.filter(q => q.t <= snap.t); front = snap.front.map(q => ({ ...q, s: GD.cloneState(q.s) })); t = snap.t; why = new Map(); continue; }
     if (lvl && t > dead + 200) { lvl = 0; g = G0; N = N0; }
     if (!snaps.length || t - snaps[snaps.length - 1].t >= 100) { snaps.push({ t, front: front.slice(0, 1200).map(q => ({ ...q, s: GD.cloneState(q.s) })) }); if (snaps.length > 13) snaps.shift();
-      if (process.memoryUsage().heapUsed > 1.3e9) { cap = Math.max(300, Math.round(Math.min(cap, front.length) / 2)); snaps = snaps.slice(-6); say(t + ": over 1.3 GB, " + cap + " states from here"); } }
+      const mb = () => Math.round(process.memoryUsage().heapUsed / 1e6); let m = mb(); if (m > 1300) { gc(); m = mb(); }   // what is not collected yet does not count
+      if (m > 1300) { cap = Math.max(300, Math.round(Math.min(cap, front.length) / 2)); snaps = snaps.slice(-6); say(t + ": " + m + " MB, " + cap + " states from here"); } else if (m < 800 && !slow) cap = Infinity; }
     const nx = new Map(), t1 = Date.now(); let last = front[0], cut = false;
     for (const q of front) { if (Date.now() - t1 > 3000 && nx.size > 20) { cut = true; break; } const s = q.s, h = q.c ? !q.h : q.h, ev = q.c ? { t: s.tick, h, p: q.ev } : q.ev, e0 = q.e0;
       for (let k = 0; k < g - 1 && !s.dead && !s.done; k++) GD.step(w, s, { press: k === 0 && q.c && h, held: h, spNow: false });
       for (const c of [false, true]) { const z = c ? s : GD.cloneState(s); if (!z.dead && !z.done) GD.step(w, z, { press: g === 1 && q.c && h, held: h, spNow: c && !h && !(g === 1 && q.c) });
         if (z.done && !z.dead) { done = done || { s: z, ev, e0 }; break; }
         if (z.dead) { const k = z.why + (z.killer ? "@" + Math.round(z.killer.x) + "," + Math.round(z.killer.y) : ""); why.set(k, (why.get(k) || 0) + 1); continue; }
+        const m = must.find(m => z.x > m.x + 40 && !(z.used || []).some(i => m.ids.has(i))); if (m) { const k = "goes by the portal " + m.id + " at " + m.x; why.set(k, (why.get(k) || 0) + 1); continue; }
         const n = { s: z, h, c, ev, e0 }, k = key(n); if (!nx.has(k)) nx.set(k, n); } }
-    if (done) break; if (cut) { cap = Math.max(40, Math.min(cap, nx.size) >> 1); say(t + ": a slow level, " + cap + " states from here"); } t += g; front = [...nx.values()];
+    if (done) break; if (cut) { slow = true; cap = Math.max(40, Math.min(cap, nx.size) >> 1); say(t + ": a slow level, " + cap + " states from here"); } t += g; front = [...nx.values()];
     const K = Math.min(N, cap); if (front.length > K) { for (let i = 0; i < K; i++) { const j = i + Math.floor(rnd() * (front.length - i)), z = front[i]; front[i] = front[j]; front[j] = z; } front.length = K; }
     if (front.length && t > best.s.tick) best = { s: GD.cloneState(front[0].s), ev: front[0].ev, e0: front[0].e0 };
     if (t - told >= 400 || t < told - 2000) { told = t; say(`${t}: ${nx.size} ways, x ${last.s.x.toFixed(0)}, ${last.s.mode}, ${((Date.now() - t0) / 1000).toFixed(0)} s`); if (o.onBest) o.onBest(evs(best)); }
@@ -64,7 +70,7 @@ if (require.main === module) {
   const from = val("--from-tick") !== undefined ? +val("--from-tick") : Math.max(1, end0 - +val("--back", 60)), out = val("--out", path.join(ROOT, "local", "tmp", "flood_" + a[0] + ".json"));
   const pct = x => (100 * x / w.endX).toFixed(1) + " %", save = events => fs.writeFileSync(out, JSON.stringify({ n: a[0], events }));
   console.log(`${a[0]}: the route ends at tick ${end0}, ${pct(r0.path[end0].x)} (${r0.done && !r0.dead ? "clears" : r0.why}); on from ${from}`);
-  const z = flood(GD, w, ev, { from, states: +val("--states", 3000), grain: +val("--grain", 4), secs: +val("--secs", 240), seed: +val("--seed", 1), onLine: s => console.log(s), onBest: save });
+  const z = flood(GD, w, ev, { from, states: +val("--states", 3000), grain: +val("--grain", 4), secs: +val("--secs", 240), seed: +val("--seed", 1), must: String(val("--must", "")).split(",").filter(Boolean).map(Number), onLine: s => console.log(s), onBest: save });
   save(z.events); const sk = GD.skipCheck(w, z.path, z.events);
   console.log(`${z.done ? "CLEARS" : "stops"} at tick ${z.tick} (replayed: ${z.ends}), ${pct(z.x)}${z.done ? "" : ": " + z.why}${sk && !sk.ok ? "; passes by: " + (sk.skipped || sk.why) : ""} -> ${path.relative(ROOT, out)}`);
 }

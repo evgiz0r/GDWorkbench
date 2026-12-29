@@ -1193,6 +1193,12 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a count trigger (1611) switches its group off when the item reaches the count, not before (Crimson Planet 45866767: 44 small coins, 42 open the wall; GDLM_COUNTTRIG)
   const go = n => { const L = [o(1611, 15, 525, { 51: "7", 77: "2", 80: "1" }), o(1, 900, 15, { 57: "7" })]; for (let i = 0; i < n; i++) L.push(o(1614, 200 + 100 * i, 15, { 79: "1", 80: "1" })); return run(L); };
   assert(go(1).dead, "one coin: the wall stands"); assert(!go(2).dead, "two: it is gone"); }
+{ // across a teleport a ship turns towards the way it came, nearly straight up: 3.75 % of it, as on any tick (Avernus 89496627, 11908 on; GDLM_TPTURN)
+  const p = run([o(13, 150, 45), o(747, 420, 45, { 54: "150" })]).path, i = p.findIndex((s, k) => k && s.y - p[k - 1].y > 100), a = p[i - 1], b = p[i]; assert(i > 0, "teleported");
+  near(b.rot, a.rot + (-Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI - a.rot) * 0.0375, 0.01, "the turn on that tick"); }
+{ // a touch trigger (1595) in hold mode whose group holds a pickup counts one per tap, a count trigger then opens the wall (Thinking Space II 119544028: six taps; GDLM_PRESSSPAWN)
+  const L = [o(1595, 60, 400, { 51: "5", 81: "1" }), o(1817, 60, -45, { 57: "5", 62: "1", 77: "1", 80: "9", 87: "1", 449: "1" }), o(1611, 75, 400, { 51: "7", 77: "3", 80: "9" }), o(1, 1500, 15, { 57: "7" })];
+  const go = n => run(L, Array.from({ length: n }, (_, i) => tap(100 + 120 * i, 20)).flat()); assert(go(2).dead, "two taps: the wall stands"); assert(!go(3).dead, "three: it is gone"); }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
   const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
   for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }
