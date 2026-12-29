@@ -711,7 +711,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // an orb an area turn (3007) has turned is asked by the turned boxes, also back at 0 degrees: a rolling ball reaches it on another tick (145352194, 708; GDLM_AREATURNORB)
   const area = o(3007, 80, 200, { 51: "7", 270: "45", 220: "150", 222: "60", 538: "-1", 262: "1", 263: "1", 264: "1", 276: "1", 283: "1" }), objs = [o(47, 60, 45), o(36, 400, 47, { 57: "7" })];
   const first = l => { for (let t = 260; t < 300; t++) if (run(l, tap(t, 4)).path.some(s => /orb/.test(s.act || ""))) return t; };
-  assert(first(objs) - first([...objs, area]) >= 2, "the ball's corner reaches out"); }
+  assert(first([...objs, area]) - first(objs) >= 2, "a square on its corner has none where the ball comes in"); }
 { // under a still camera an area trigger about the view's centre goes by the object the camera looks at, not 75 ahead of the player; a camera that holds the
   // height only leaves x alone (142831332, 2925-3270; 139832800, 1856; GDLM_AREACAM)
   const at = ex => { const objs = [o(35, 60, 2), o(1914, 20, 600, { 71: "9", 10: "0", ...ex }), o(1764, 30, 230, { 57: "9" }), o(901, 0, 300, { 51: "9", 28: "0", 29: "0", 10: "60", 58: "1" }),
@@ -1175,6 +1175,11 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const q = w.dyn.find(b => b.o.id === 8), at = t => GD.poseOf(w, r[t], q.o, q.groups, q.rots, new GD.PoseCache(new Map())), i = r.findIndex((s, k) => k < 200 && Math.abs(at(k)[1] - 45) > 1e-6);
   const f = Math.min(...Object.values(r[i].fired)); assert.strictEqual(i - f, 1, "it has turned one tick after it fired, not three: " + (i - f));
   near(Math.abs(at(f + 24)[1] - 45), 100 * Math.sin(9 * Math.PI / 180), 0.01, "a tenth of the turn after a tenth of the time"); }
+{ // a rotate or scale trigger saved without a duration acts at once, and the upright orb it turns is met by its turned box: a corner's worth later than by the box around it
+  // (Acid #2 127028328, 2269 and 2325: an orb at 5 degrees, never between; GDLM_NODUR, GDLM_ORBSPUN)
+  const w = GD.makeWorld([o(1346, 30, 300, { 51: "5", 68: "5" }), o(141, 500, 95, { 57: "5" }), o(1, 9000, 15)], {}), r = GD.run(w, [], { maxTicks: 60 }).path, q = w.dyn.find(b => b.o.id === 141);
+  const turn = t => Math.round(GD.poseOf(w, r[t], q.o, q.groups, q.rots, new GD.PoseCache(new Map()))[2] * 100) / 100, seen = new Set(r.map((s, t) => turn(t)));
+  assert.deepStrictEqual([...seen].map(Math.abs).sort(), [0, 5], "it stands at 0, then at 5: " + [...seen]); }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
   const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
   for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }

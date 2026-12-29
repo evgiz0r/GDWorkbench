@@ -2050,11 +2050,10 @@ outputs after a physics change.
 - **Where Run 17 stands: start here** (2026-12-28, home PC): `knowledge/ladder/run17.md`, line by line -- each stuck level's first parting from GD, the rule for it, then solved and played again. The rules marked unchecked in Run 16's
   notes were checked there (TOGGLEONCE, FORCEUFO, SOLOTURN have tests; TIPNEAR and LOCKSTOP are on by default). New rules: PHYSICS.md's table, last rows. Next: play each new route once, then the deaths with no parting, then gauntlets 61-128.
   - **Newest: knowledge/ladder/run17.md "Hand-off 2026-12-29"** (apokalipszis' partings, the new Death #5 / Artificial level routes, the older routes still dying by id, folder and commands on the PC).
-  - Clear in real GD now: 126 (gauntlets 60 of 225, Top 1s 25 of 44, rated 33 of 57, demon ladder 8 of 16; 2026-12-29).
-    On none of the lists, cleared too: 213862, 341613, 75379535, 76000416, 72282, 214523, 17250385; every community level with a GD clear: 159.
+  - Clear in real GD now: 130 (gauntlets 63 of 225, Top 1s 25 of 44, rated 34 of 57, demon ladder 8 of 16; 2026-12-29).
+    On none of the lists, cleared too: 213862, 341613, 75379535, 76000416, 72282, 214523, 17250385; every community level with a GD clear: 163.
     Some levels kill the first attempt on purpose (a compare on the attempt count): `tools/ladderplay.js --second` plays the route as attempt 2.
-  - **Next, in order** (hand-off 2026-12-29, 01:00 UTC): apokalipszis (two more partings found, on the PC now); Death #5 (95.5 % in the simulation) and Artificial level (89 %, a block at
-    block 667.9), new routes not played in GD yet; Acid #2 (8.1 %, an orb at tick 961), Inferno #4, Magic #2; the open Top 1s Athanatos, Crimson Planet, Sonic Wave, GRIEF; Acid #3,
+  - **Next, in order** (2026-12-29, 01:40 UTC; apokalipszis, Death #5 and Inferno #4 cleared): Artificial level (89 %, solve on from tick 13700: the green orb at block 661.7 is the way up, run17.md); Acid #2 (8.1 %, an orb at tick 961), Magic #2; the open Top 1s Athanatos, Crimson Planet, Sonic Wave, GRIEF; Acid #3,
     Power #5, Treasure #3; then gauntlets 61-128. Further off: Buzz Wave 86.3 %, sky highway 70.4 %, Astro 62.4 %, CHAOTIC 61.9 %, TurnOmori 34.4 %, Treasure #2 24.9 %.
     Many rules rest on one play; mini and upside-down cases are often unmeasured. `GDLM_FOOTMID` and `GDLM_SWINGFREE` are off and open.
   - **How the work runs**: a Remote Control session on Home plays, writes rules and pushes to `claude/project-thread-gnj0j2`, with the clears and the count above in its own commits (don't
