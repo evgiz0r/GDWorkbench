@@ -20,7 +20,7 @@ Then start `claude` in any folder and type `/gdworkbench:start`.
 | say | or type |
 |---|---|
 | "Set me up and show me something" | `/gdworkbench:start` |
-| "Make a 30 second level: a glass harbor, cube then ship, not too hard" | `/gdworkbench:new-level` |
+| "Make a 20 second level: a glass harbor, cube then ship, not too hard" | `/gdworkbench:new-level` |
 | "The ship part is boring" | `/gdworkbench:change-level` |
 | "Is my level fair?" with a `.gdlvl` or `.gmd` file | `/gdworkbench:check-level` |
 | "Put it in my game" | `/gdworkbench:play-in-gd` |

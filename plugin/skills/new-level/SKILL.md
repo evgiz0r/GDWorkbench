@@ -13,7 +13,7 @@ Find the bench first: `node "${CLAUDE_PLUGIN_ROOT}/scripts/bench.js" where --dat
 ## 1. Settle the idea
 
 Take what they said and decide the rest yourself; ask at most one question, and only when the answer changes the whole level.
-Without other wishes: 30 seconds, three parts, Normal.
+Without other wishes: 20 seconds, two parts, Normal.
 
 - **Song.** `node "${CLAUDE_PLUGIN_ROOT}/scripts/bench.js" songs [words] --data "${CLAUDE_PLUGIN_DATA}"` lists songs that are already measured (Creative
   Commons, by Newgrounds id). Pick one that fits. For another Newgrounds song, with its id: `node tools/songs.js <id>`, `node tools/beats.js`,
@@ -23,7 +23,7 @@ Without other wishes: 30 seconds, three parts, Normal.
 - **Look.** `node tools/lookdress.js list` prints all 14 with a line on each. Choose one, or one per part.
 
 Tell them the plan in two or three sentences, with the time from
-`node tools/eta.js --secs <length> --sections <parts> --modes <a,b,c>` (the "whole" line). Then start; don't wait for a yes.
+`node tools/eta.js --secs <length> --sections <parts> --modes <a,b,c>` (the "whole" line, for a full build). Then start; don't wait for a yes.
 
 ## 2. Write the brief
 
@@ -54,8 +54,11 @@ Tell them the plan in two or three sentences, with the time from
 Run it in the background, since it takes minutes, and wait for it:
 
 ```
-node tools/typebuild.js briefs/my_<short_name>.types.json --run --jobs 4
+node tools/typebuild.js briefs/my_<short_name>.types.json --run --jobs 4 --align-passes 0
 ```
+
+`--align-passes 0` is the quick draft: 20 seconds of level took 2.3 minutes. Without it the build also moves every portal onto the beat, and 30 seconds of
+level took 10 minutes. Use the draft for a first look, the full build once they like the idea. On a computer with less than 16 GB of memory use `--jobs 2`.
 
 It cuts the song into parts, builds each one, joins them, and plays the whole level in a physics simulation. The
 level lands in `levels/<name_in_lowercase>.gdlvl` and its report beside it in `.report.txt`. **It must say the level clears.** If it doesn't, change `seed` and

@@ -30,7 +30,18 @@ in `plugin/README.md` work for everybody.
 
 ## Measured as a new person (fresh clone, cloud container, 4 cores, no Geometry Dash, 2026-12-29)
 
-MEASURED
+| step | time |
+|---|---|
+| install the plugin from GitHub (sparse) | 2 s, 5 MB |
+| `bench.js get` (the clone) | 11 s here, about 210 MB; a home line takes longer |
+| `tools/setup.js` | 11 s |
+| the viewer's list with the short shelf | 2-9 s, 27 MB (all levels: 80 s, 176 MB) |
+| a 20 s level, two parts, quick draft (`--align-passes 0`) | 2 min 20 s |
+| a 30 s level, three parts, full build | 9 min 49 s |
+| dress it, save its route, draw a check sheet | about 10 s |
+
+Both levels cleared in the simulation. What was NOT tried: a real Claude session choosing and following the skills (this container's Claude Code is not signed in; the
+commands in the skills were run by hand, in order), and a stranger doing it.
 
 ## Open
 
