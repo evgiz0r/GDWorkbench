@@ -28,16 +28,19 @@ function flood(GD, w, events, o = {}) {
     return { s, h, evs: events.filter(e => e.tick < T) }; };
   const a0 = start(from), ev0 = a0.evs, s0 = a0.s, h0 = a0.h; if (s0.dead) return { events: ev0, tick: s0.tick, x: s0.x, done: false, why: "the route is dead before tick " + from };
   const read = new Map(); for (const b of (w.base || w).objects) if ([1611, 1811, 3619, 3620].includes(b.id)) for (const k of ["80", "95"]) if (b.props && b.props[k] !== undefined) { const i = String(b.props[k]), top = b.id === 1611 || b.id === 1811 ? +b.props["77"] || 0 : Infinity; read.set(i, Math.max(read.get(i) || 0, top)); }   // up to the highest count asked for
+  // tick by tick (grain 1) ways a quarter unit apart are kept apart: a press that only works on one tick was merged with the ones beside it and lost (GRIEF 149992717,
+  // 2026-12-29: a ball's flip on 34354 alone passes the spike at x 49883; the search called it a dead end). GDLM_FLOODFINE=0 = as before
+  const FINE = process.env.GDLM_FLOODFINE !== "0"; let g = o.grain || 4;
   const itMax = Object.entries(o.itemMax || {});
-  const key = q => { const s = q.s, u = s.used || []; return [s.it ? Object.keys(s.it).filter(k => read.has(k)).map(k => Math.min(s.it[k], read.get(k) + 1)).join() : 0, Math.round(s.x / 2), Math.round(s.y / 1.5), Math.round(s.vy * 1.5), s.grav, s.sp, s.mode, s.mini ? 1 : 0, q.h ? 1 : 0, q.c ? 1 : 0, s.grounded ? 1 : 0, u.length, u[u.length - 1], u[u.length - 2], s.p2 ? [Math.round(s.p2.y / 2), s.p2.grav, s.p2.mode, Math.round(s.p2.vy * 1.5), s.p2.mini ? 1 : 0, s.p2.grounded ? 1 : 0, (s.p2.used || []).length].join() : ""].join(); };
+  const key = q => { const s = q.s, u = s.used || []; return [s.it ? Object.keys(s.it).filter(k => read.has(k)).map(k => Math.min(s.it[k], read.get(k) + 1)).join() : 0, Math.round(s.x / 2), Math.round(s.y / (g === 1 && FINE ? 0.25 : 1.5)), Math.round(s.vy * (g === 1 && FINE ? 8 : 1.5)), s.grav, s.sp, s.mode, s.mini ? 1 : 0, q.h ? 1 : 0, q.c ? 1 : 0, s.grounded ? 1 : 0, u.length, u[u.length - 1], u[u.length - 2], s.p2 ? [Math.round(s.p2.y / 2), s.p2.grav, s.p2.mode, Math.round(s.p2.vy * 1.5), s.p2.mini ? 1 : 0, s.p2.grounded ? 1 : 0, (s.p2.used || []).length].join() : ""].join(); };
   // a node: the state, the button, does the button change on the next tick (c), the changes so far (a chain)
   let front = [{ s: s0, h: h0, c: false, ev: null, e0: ev0 }, { s: GD.cloneState(s0), h: h0, c: true, ev: null, e0: ev0 }], snaps = [], t = from, best = front[0], lvl = 0, dead = 0, done = null, why = new Map(), told = t;
-  const HARD = [[150, 1, 1], [300, 2, 1.5], [600, 2, 2], [1200, 2, 2.5], [300, 4, 2.5]];
+  const HARD = [[150, 1, 1], ...(FINE ? [[110, 99, 2.5]] : []), [300, 2, 1.5], [600, 2, 2], [1200, 2, 2.5], [300, 4, 2.5]];
   const must = (o.must || []).flatMap(x => { const m = new Map(); for (const q of w.items) if (["mode", "gravity", "speed", "size", "teleport", "dual", "solo", "mirror"].includes(q.kind) && Math.abs(q.o.x - x) < 2) { const k = q.o.id; if (!m.has(k)) m.set(k, { x, id: k, ids: new Set() }); m.get(k).ids.add(q.i); } return [...m.values()]; }).filter(m => s0.x < m.x + 40);
   // which must portals a way has taken, kept beside it: the sim drops portals far behind the player from s.used (GRIEF 149992717, 2026-12-29: every way died ~560 units past a must)
   const taken = (z, was) => must.length ? was.map((v, i) => v || (z.used || []).some(j => must[i].ids.has(j)) || (z.p2 && z.p2.used || []).some(j => must[i].ids.has(j)) ? 1 : 0) : was;
   const got0 = taken(s0, must.map(m => s0.x > m.x + 40 ? 1 : 0));   // a must already behind the start is not asked for
-  let g = G0, N = N0, cap = Infinity, slow = false;
+  let N = N0, cap = Infinity, slow = false; g = G0;
   while (front.length || lvl <= HARD.length) {
     if (Date.now() - t0 > secs * 1000) { why.set("time", 1); break; }
     if (!front.length) {   // a dead end
