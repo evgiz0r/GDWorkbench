@@ -26,6 +26,8 @@ The tower's lanes got real play (tools/prisonv4.js CODE.LN, `laneItems` / `laneS
 - GD 2026-12-21: f0 CLEARS in real GD on the laptop first try (probe attempt 460, `--events f0.planned.json`, 64 s, 166
   presses); game vs sim x gap 0.00 all run, worst y 0.57 unit (robot, tower floor 2). Random copy rebuilt (109k objects,
   followdrift 0 over 160 rolls) in project files `prison/not_in_viewer`. Open: his verdict, his "install".
+- 2026-12-29: merged into main (it had stood on its own branch, PR 819). The fixed copy f0 clears on today's physics; the random copy's saved
+  presses are f0's, so in the sim, which rolls other doors, they die at block 122: play the f0 copy to check a route.
 
 ## STATE 2026-12-20: round 16 asked (his note 2026-12-20 20:17 UTC, after round 15 cleared in GD)
 
