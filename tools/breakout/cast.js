@@ -13,14 +13,15 @@ function fit(p, i0, i1, tol) {
 // the run cut at the splits: {i0, i1, way: null | [k, v], p: the path there}
 function legsOf(T, i0, i1) {
   const paths = [0, 1, 2, 3].map(v => LEV.pathOf(T.plan, SPLITS.map(id => v % PL.waysOf(id)))), out = []; let at = i0; const tk = LEV.tickOf;
-  for (const id of PL.ORDER) { if (PL.waysOf(id) < 2) continue; const a = tk(id === "V" ? PL.V.b0 : PL.J[id].b - 0.3), b = tk(id === "V" ? PL.V.m : PL.J[id].m); if (b <= i0 || a >= i1) continue; if (a > at) out.push({ i0: at, i1: a, way: null, p: paths[0] }); for (let v = 0; v < PL.waysOf(id); v++) out.push({ i0: Math.max(at, a), i1: Math.min(i1, b), way: [SPLITS.indexOf(id), v], p: paths[v] }); at = Math.min(i1, b); }
+  for (const id of PL.ORDER) { if (PL.waysOf(id) < 2) continue; const a = tk(id === "V" ? PL.V.b0 : PL.J[id].b - 0.3), b = tk(id === "V" ? 143.7 : PL.J[id].m); if (b <= i0 || a >= i1) continue; if (a > at) out.push({ i0: at, i1: a, way: null, p: paths[0] }); for (let v = 0; v < PL.waysOf(id); v++) out.push({ i0: Math.max(at, a), i1: Math.min(i1, b), way: [SPLITS.indexOf(id), v], p: paths[v] }); at = Math.min(i1, b); }
   if (at < i1) out.push({ i0: at, i1, way: null, p: paths[0] }); return out;
 }
 function follow(T, q) {
   const { c, K, FX, on, move, turn, alpha, hub, TPS, P } = T, body = q.body || c.group(), lead = q.lead, I = t => Math.max(0, Math.round((t + lead) * TPS)), i0 = I(q.t0), i1 = Math.min(T.path.length - 1, I(q.t1)), s = q.at || T.path[i0], tol = q.tol || 1.6, D = q.fig || q.draw(T, s.x, s.y, body);
   // x: tied to him, plus what the way ahead gains or loses where the speed changes
   on(q.t0, x => FX.T.lockPlayer(x, body, q.t1 - q.t0)); { const gap = t => P(t + lead).x - P(t).x; let was = gap(q.t0); for (let t = q.t0; t < q.t1 - 0.05; t += 0.15) { const g = gap(t + 0.15); if (Math.abs(g - was) > 0.4) { move(t, body, g - was, 0, 0.15); was = g; } } }
-  for (const L of legsOf(T, i0, i1)) { const when = i => i / TPS - lead;
+  const legs = legsOf(T, i0, i1); if (legs[0].way) throw new Error("somebody starts to run inside a split, at " + q.t0.toFixed(2) + " s"); (T.runs = T.runs || []).push({ hub: D.hub, t0: q.t0, t1: q.t1, lead, in: q.in || 0, out: q.back || 0 });
+  for (const L of legs) { const when = i => i / TPS - lead;
     for (const f of fit(L.p, L.i0, L.i1, tol)) { const d = (f.b - f.a) / TPS, t = when(f.a); if (Math.abs(f.d - f.q) > 0.05) move(t, body, 0, f.d - f.q, d, 0, L.way); if (Math.abs(f.q) > 0.05) move(t, body, 0, f.q, d, 2, L.way); }
     let m = L.i0 ? L.p[L.i0 - 1].mode : "cube", gr = L.i0 ? L.p[L.i0 - 1].grav : 1, air = -1; const roll = (a, b, g) => { const d = (b - a) / TPS, n = Math.max(1, Math.round(d * 415 / 90)); if (d > 0.1 && D.roll) turn(when(a), D.roll, D.hub, 90 * n * g, d, 0, L.way); };
     for (let i = L.i0; i <= L.i1; i++) { const z = L.p[i]; if (z.mode !== m) { if (air >= 0 && m === "cube") roll(air, i, gr); air = -1; if (D.mode) D.mode(when(i), z.mode, m, L.way); m = z.mode; } if (z.grav !== gr) { gr = z.grav; if (D.flip) D.flip(when(i), gr, m, L.way); } if (m === "cube" || (m === "ball" && 0)) { if (!z.grounded && air < 0) air = i; if ((z.grounded || i === L.i1) && air >= 0) { roll(air, i, z.grav); air = -1; } } }
@@ -58,9 +59,9 @@ function cast(T) {
   const body = c.group(), A = follow(T, { t0: 0.3, t1: fall, lead: AHEAD, draw: friend, body, tol: 1.3 }), F = A.fig; turn(fall + 0.02, F.roll, F.hub, 75, 0.22, 2); const up = fall + AHEAD - BEHIND; turn(up - 0.3, F.roll, F.hub, -75, 0.25, 1);
   follow(T, { t0: up, t1: T.tEnd - 0.02, lead: BEHIND, fig: F, body, at: P(fall + AHEAD), tol: 1.3 });
   // the guards: each chase comes in from the left edge, closes up, and falls back again
-  let n = 0; const chase = (b0, b1, lags) => lags.forEach((lag, i) => { const g = hid(), t0 = tB(b0) + i * 0.25, t1 = tB(b1), back = 470, q = follow(T, { t0, t1, lead: -lag, draw: (T, x, y, b) => guard(T, x, y, b, i), body: g, tol: 2.6 }); n++;
+  let n = 0; const chase = (b0, b1, lags) => lags.forEach((lag, i) => { const g = hid(), t0 = tB(b0) + i * 0.25, t1 = tB(b1), back = 470, q = follow(T, { t0, t1, lead: -lag, draw: (T, x, y, b) => guard(T, x, y, b, i), body: g, tol: 2.6, in: 2.5, back: 1.8 }); n++;
     alpha(t0, g, 1, 0); move(t0 - 0.03, g, -back, 0, 0); move(t0 + 0.05, g, back, 0, 2.4, 3); move(t1 - 1.7, g, -back, 0, 1.6, 2); alpha(t1 - 0.05, g, 0, 0); const m0 = T.path[q.i0].mode; if (m0 !== "cube" && m0 !== "robot") alpha(t0, q.fig.fly, 1, 0); });
-  chase(53, 92, [0.82, 1.04]); chase(150, 192, [0.8, 1.0, 1.18]); chase(228, 318, [0.92, 1.1]); void on; void FX; void hid;
-  return { fall, n };
+  chase(47.2, 92, [0.82, 1.04]); chase(148.4, 192, [0.8, 1.0, 1.18]); chase(224.9, 318, [0.92, 1.1]); void on; void FX; void hid;
+  return { fall, n, runs: T.runs };
 }
 module.exports = { cast, follow, fit, friend, guard };

@@ -129,6 +129,6 @@ function dress(plan, L, o = {}) {
   const cov = require("../startfade.js").cover(out, path.slice(0, 400), { group: c.group(), until: 0.62, fade: 0.22 }), ORB = new Set([36, 84, 141, 1022, 1330, 1333, 1704, 1751]);
   for (const q of L.objects) if (ORB.has(q.id)) q.props = Object.assign({}, q.props, { 24: "3", 25: "720" }); else if (q.id !== 3801) q.props = Object.assign({}, q.props, { 135: "1" });
   const ink = { rgb: hex(INK) }, header = c.header(K.channels(L.header, { 1000: ink, 1001: ink, 1009: ink, 1002: ink })), pr = c.prelude();
-  return { objects: EDGE.still(L.objects.concat(out, trg, pr, cov)), header, stats, counts: { play: L.objects.length, art: out.length, triggers: trg.length } };
+  stats.runs = cast.runs; return { objects: EDGE.still(L.objects.concat(out, trg, pr, cov)), header, stats, counts: { play: L.objects.length, art: out.length, triggers: trg.length } };
 }
 module.exports = { dress, DIGITS };
