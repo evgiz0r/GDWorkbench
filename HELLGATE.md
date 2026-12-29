@@ -476,7 +476,7 @@ His notes in one line each, and what answers them now (level and shared tool):
 - *Wave slides, few holds*: `wavemotif.js` with legs on the song's half beats. *Dead end of the level*: `autoend.js`, eight pads on the half beats
   226.7 to 229.6 s; floor and scenery run on past GD's end.
 - *Boxes with a spike in them at the bottom of structures, saws set into ceilings* (found on our own frames): `sealedhaz.js --built`, `sawblock.js --row`.
-- How it was made: one section at a time on the built level (`swapsection.js`), then the hand's tools (CLAUDE.md "The hand's tools on a built level"),
+- How it was made: one section at a time on the built level (`swapsection.js`), then the hand's tools (FILES.md "The hand's tools on a built level"),
   each keeping a change only while the route clears. A `typebuild --run` from the brief would not give this level back: the spec is the source.
 - To dress it again: `GDLM_HEAVY_PIN=0 node --stack-size=30000 --max-old-space-size=8192 tools/make.js specs/121_hellgate_full.json --look` (5 to 7 min,
   4 to 5 GB). `tools/layoutonly.js` checks the play in 2 s; it writes the bare play to the level file, so dress after it.
