@@ -2,8 +2,6 @@
 // with GATES (pinch points) that carry the section's planned gravity / speed portals.
 //   node tools/smoothfly.js show [--seed 1] [--cols 60] [--tier hard] [--bpm 128]   -- the map, presses, gates (text)
 //   node tools/smoothfly.js sweep [--seeds 1-8] [--cols 60] [--tiers easy,normal,hard,harder]  -- does each piece's plan clear
-//   node tools/smoothfly.js page [--out dir] [--seeds 1-3] [--tiers normal,hard,insane] [--cols 80]  -- the pieces in THE layout
-//     player (tools/layoutpage.js; each gate framed and named), then publish its publish.json (link:smoothfly)
 //
 // Evgeni 2026-12-12 (his two sketches): "flying smooth structures, both corridors and 'gates' (where you can place reverse /
 // speeds). these are not made of regular blocks, but the hitboxes should be decent and the view smooth. those will be used
@@ -445,17 +443,4 @@ if (require.main === module) {
       n++; const good = z && z.planOk !== false; if (good) ok++;
       console.log(`${tier} seed ${sd}: ${z ? (good ? "clears" : "DIES " + JSON.stringify(z.planDies)) : "no piece"}  presses ${z ? z.presses.length : 0}  gates ${z ? z.gates.map(g => g.k + (g.speed ? ":" + g.speed : "")).join(" ") : ""}  ${Date.now() - t} ms`); }
     console.log(`${ok}/${n} clear`); }
-  else if (cmd === "page") { const path = require("path"), fs = require("fs"), GS = require("./genstages.js"), LP = require("./layoutpage.js");
-    const out = arg("out", path.join(__dirname, "..", "local", "smoothfly")), [s0, s1] = String(arg("seeds", "1-3")).split("-").map(Number), all = [];
-    const KN = { grav: "reverse", speed: "speed", both: "reverse +", none: "pinch" };
-    for (const key of arg("types", "smoothship,smoothswing").split(",")) for (const tier of arg("tiers", "normal,hard,insane").split(",")) for (let sd = s0; sd <= (s1 || s0); sd++) {
-      const z = SG.make(key, { seed: sd, cols: +arg("cols", 80), tier }); if (!z || !z.presses) continue;
-      const e = GS.asEntry(key, z), W = z.map[0].length, nm = key === "smoothship" ? "ship" : "swing";
-      all.push({ name: `${nm} ${tier} · seed ${sd}`, group: "smooth " + nm, fit: "all", level: e.level, events: e.events,
-        bands: (z.gates || []).map(g => ({ x0: e.x0 + (g.c - 1.5) * 30, x1: e.x0 + (g.c + 2.5) * 30, label: KN[g.k] + (g.speed ? " " + g.speed : ""), color: g.k === "none" ? "#8a8fb0" : g.k === "speed" ? "#ffd84d" : "#5adcff" })),
-        about: (key === "smoothship" ? `Smooth ship, ${tier}, ${W} columns, ${z.presses.length} holds (longest ${z.flight.longest} columns), up and down over ${z.flight.span} rows${z.zoom < 1 ? `, zoomed out to ${z.zoom} for room` : ""}, the corridor ${z.gap ? Math.round(z.gap.min / 3) / 10 + "-" + Math.round(z.gap.max / 3) / 10 : "?"} rows tall. ` : `Smooth ${nm}, ${tier}, ${W} columns, ${z.presses.length} clicks. `) + `The walls are smooth curves fitted round the flown path, drawn as deco; hidden saws along each curve are the hitbox (faint here, press H to show them). Gates pinch in where the reverse / speed portals stand. ${e.ok ? "Its planned clicks clear it." : "Its plan dies here: " + e.why + "."}` });
-      console.log(all[all.length - 1].name, e.ok ? "clears" : "DIES " + e.why); fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(path.join(out, "entries.json"), JSON.stringify(all)); }
-    const r = LP.build(all, { out: path.join(out, "page"), key: "smoothfly", title: "Smooth flying structures",
-      description: "Generated ship and swing corridors with smooth curved walls of one steady height and gates carrying reverse / speed portals, in the shared layout player." });
-    console.log(`${all.length} entries -> ${r.out}`); }
 }

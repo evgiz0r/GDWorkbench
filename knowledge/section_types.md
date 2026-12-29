@@ -1408,14 +1408,14 @@ the way back from upside down weighted up the longer it lasts, upright by the en
 
 First numbers (cloud, 64 columns, 6 seeds each): normal / hard / insane 6 / 6 clear each, 1-2 s a piece. make() then forces and
 adds blockers as for any piece; orbClicks, hazPattern and udCeiling are skipped (`r.steps`). Open: ball / robot / spider in the same
-mode (flip = the ball's click), the page bundle (genlab), tier calibration (no tier_calib row yet), symmetry beyond repeats.
+mode (flip = the ball's click), tier calibration (no tier_calib row yet), symmetry beyond repeats.
 
 **The section designer's knobs and a longer layout** (Evgeni 2026-12-08: "we dont need to hit every beat of the plan exactly, that and
 the features of the layout should be somewhat controllable by the section designer"). `o.design` = {menu: {action: weight x},
 beat: share of clicks snapped to the beat (default 0.6), repeat, fall, pace, grav}; `o.segments` = [{to, tier, name, design}]
 changes tier and design along ONE piece (no joins). `stepgen.PLANS.long` (intro normal on the beat -> orb run hard -> reversed
 harder -> drop insane), `node tools/stepgen.js long [--seed N] [--cols 400]`: 38 s, 67 clicks, clears, 1-2 min to build (every
-check replays from the start: the next speed-up). On the page: `node tools/genstages.js --out <dir> --keep --long`.
+check replays from the start: the next speed-up).
 
 **Orb timing: buffer and aim** (Evgeni 2026-12-08: "if you can jump into the orb pretty much wherever and click pretty much wherever
 (or buffer) its pretty easy. Anytime you cannot just buffer an orb its a difficulty spike"). Measured by `tools/stepwin.js` (every
@@ -1435,8 +1435,7 @@ gravity weight) and `motif: [min, max]` (each action repeats as a run of min..ma
 columns). The result's `asked` lists per segment what was asked and placed. `node tools/stepgen.js long --plan exact` (PLANS.exact:
 3 blue orbs in a row, 8 reverse portals, runs of 4-6, no repeats), 480 cols ~2-3.5 min: seeds 2 and 3 hit the script and the count
 exactly; long runs come out 4 and 6 with 1-2 click breaks where the shape couldn't repeat; the way back upright after an even
-portal count is one more portal in the next part. On the page: `genstages.js --long --plan exact --keep` (the per-click step entries
-are dropped: he did not want the step spam).
+portal count is one more portal in the next part.
 
 **Orb chains** (Evgeni 2026-12-08: "3 orb clicks in a row without landing ... we could chain orbs and portals without resetting to
 the gameplay ... such sequences are probably cool according to the vibe"): action `chain` = a jump, then 2-4 links in the air (Y
@@ -1455,8 +1454,7 @@ modes ... a section of ball or spider with long swipes around the level or short
 bug"). Green orb = map letter `E` (1022): cube actions `jgreen` (jump into it) and walk-off `green`, chain link `E`; the same AIR
 rule as yellow. `GEN.stepball` / `GEN.stepspider` (= stepcube with `stepMode`, MENUS per mode): `swipe` = a click on the surface,
 the old surface ends in a guard spike, the new one D rows away on the other side (the spider teleports: its new surface is under the
-click column); `design.swipe: [min, max]` rows sets long or short swipes (PLANS.swipes: short [1,2], long [5,7], mixed with orbs;
-`genstages.js --long --plan swipes --type stepball`). Open: walk-off orbs on the way in ball / spider (0 placed), robot.
+click column); `design.swipe: [min, max]` rows sets long or short swipes (PLANS.swipes: short [1,2], long [5,7], mixed with orbs). Open: walk-off orbs on the way in ball / spider (0 placed), robot.
 Speed: every replay ran from column 0 (a piece cost O(columns^2)); lib/planreplay.js `resumeRun` now starts each replay from a kept
 state left of the first changed column (same pieces, tests/stepgen.js "resume"). make() per piece, before -> after: stepcube 64 cols
 4.0 / 4.6 / 1.6 -> 2.2 / 2.8 / 1.4 s (hard / insane / normal), 120 cols 12.9 / 7.2 / 5.3 -> 5.7 / 5.1 / 3.5 s, ball 80 cols 3.0 ->
@@ -1771,7 +1769,7 @@ roof bulging down and the floor up round the portal.
   tier) and hard on it at the gates (margin `gm`, weight 10). Solid under the surface is plain blocks (the deco pass dresses
   them); at least one block row over the band's floor. Spikes only on flat wall stretches the path clears.
 - **Numbers** (cloud, 2026-12-12): 30 / 30 pieces clear on their planned clicks, easy .. insane, 60 columns, 2-11 s each;
-  80 columns normal 13-19 clicks. Test `node tests/smoothfly.js`; page `node tools/smoothfly.js page` (link:smoothfly).
+  80 columns normal 13-19 clicks. Test `node tests/smoothfly.js`.
 - **Smooth numbers** (cloud, 2026-12-12): 32 / 32 clear, easy .. extreme, 60 columns, 9-35 s each; ~1530 deco pieces + ~200
   hidden saws per 64 columns (object budget: merge the upright columns if it matters). A press-less run dies on a saw at col ~4.
 - **The roof stays under the band's own edge (2026-12-24).** The rounded roof stood 12-15 units over GD's unseen band roof, so a held

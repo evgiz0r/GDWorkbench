@@ -18,7 +18,7 @@ So every new level starts with three questions, asked on one page, before typebu
    one puts `sectionLook` {change, seed} in the brief and typebuild dresses each section itself), each shown on the
    same 30 s reference stretch, and every palette shown on the picked look (the dressed level recoloured into the palette's
    hue). This is a reference stretch, not the new level: once the layout exists, the level's own per-section pictures come
-   from typebuild's deco sheet (`visualjudge.js shots --sections`) on the level page (LEVELPAGE.md).
+   from typebuild's deco sheet (`visualjudge.js shots --sections`).
 
 Hellgate is the model: his marks (knowledge/song_notes/hellgate_marks.json) are seeded into the `hellgate` intake.
 
