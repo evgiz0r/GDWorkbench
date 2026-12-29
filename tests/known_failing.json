@@ -10,5 +10,7 @@
  "playcut": "needs an NVIDIA video encoder",
  "edgeslides": "stepspider seeds 2 and 5: the click-by-click changes of PR 867 made other pieces of these seeds; the test needs new cases, or the pass misses seed 2",
  "saved_routes": "the lives towers GDLM 102 and 105, 44 auto, 44 auto hover, and the Snow Games sketch have no route that clears today (tools/routefix.js --solve does not get through), nor do 44 easy and 44 gameplay seeded, first builds that were given up; the full Hellgate clears, with one robot hold longer than its jump needs (block 1008); GDLM 113's old RainbowRoad build and its bare twin fly under a size portal stretched 2.8 times (GDLM_YSEC, DIFFICULTY.md Run 14)",
- "viewer_beats": "needs the songs, which are only on the owner's computers"
+ "viewer_beats": "needs the songs, which are only on the owner's computers",
+ "flip_head": "the mini ship's slope rule of 2026-12-28 (commit 210253230, MINISHIPFOOT, from Bloodbath in GD) lets an upside-down mini ship live on a floor slope where Theory of Everything 2 killed it in GD (tick 9353); GDLM_MINISHIPFOOT=0 passes. Which of the two holds when needs the physics thread",
+ "seechecks": "GDLM 87 lives lab, an old lab level: its hearts are cut by 23 units on a 16:10 screen (tools/hudcheck.js NARROW)"
 }
