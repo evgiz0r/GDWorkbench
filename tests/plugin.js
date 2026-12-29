@@ -42,6 +42,8 @@ try {
   const env = { ...process.env, HOME: home, USERPROFILE: home, GDWB_REPO: "file://" + src.replace(/\\/g, "/").replace(/^(?=[A-Z]:)/, "/"), GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" };
   const bench = (...a) => cp.spawnSync(process.execPath, [path.join(P, "scripts", "bench.js"), ...a, "--data", data], { cwd: home, env, encoding: "utf8", windowsHide: true });
   ok(bench("where").status === 1, "where: says when it is not there yet");
+  const cut = cp.spawnSync(process.execPath, [path.join(P, "scripts", "bench.js"), "get", "--data", data], { cwd: home, env: { ...env, GDWB_REPO: env.GDWB_REPO + "-gone" }, encoding: "utf8", windowsHide: true });
+  ok(cut.status === 1 && !fs.existsSync(path.join(home, "GDWorkbench")), "get: a clone that fails leaves nothing behind");
   const g = bench("get"), at = path.join(home, "GDWorkbench");
   ok(g.status === 0 && fs.existsSync(path.join(at, "tools", "typebuild.js")), "get: clones into the home folder");
   ok(JSON.parse(bench("where").stdout).folder === at, "where: finds it again");

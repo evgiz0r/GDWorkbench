@@ -41,7 +41,8 @@ else if (cmd === "get") {
   if (!had) {
     if (fs.existsSync(f) && fs.readdirSync(f).length) fail(`${f} exists and is not a GDWorkbench clone; pick another place with --dir <folder>`);
     // blob:none = the whole history (caches are keyed by commit) without the old versions of every file
-    if (git(["clone", "--filter=blob:none", REPO, f], undefined, true).status !== 0) fail("the clone did not finish");
+    // cut off half way (the network), git leaves a folder behind that the next try would refuse: it was empty or new, so it goes
+    if (git(["clone", "--filter=blob:none", REPO, f], undefined, true).status !== 0 || !isBench(f)) { fs.rmSync(f, { recursive: true, force: true }); fail("the clone did not finish; try again"); }
   }
   // a short list in the viewer: three published levels and the person's own (tools/index_levels.js onShelf); all of ours are 170 MB of page
   const shelf = path.join(f, "local", "viewer_shelf.json");
