@@ -1,10 +1,11 @@
 // node tests/spike_mini.js -- GDLM_SPIKEMINI: a mini wave diving along a 2:1 spike slope dies 11.5 from its line once 1 of its box is past the peak (GRIEF 149992717, 9319);
 //   0.72 past it lives (49896559, 4431), and so does 12.48 from the line (3979721, 2026). GDLM_FREEY: a portal of your own mode at the last one's height still turns Free Mode on
+//   (GDLM_SPIKYMINI, a newer rule, kills the first one as well, so the "before" run turns both off)
 "use strict";
 const cp = require("child_process");
 if (process.argv[2] !== "run") {
   const go = env => JSON.parse(cp.execFileSync(process.execPath, [__filename, "run"], { env: { ...process.env, ...env }, windowsHide: true, encoding: "utf8" }));
-  const now = go({}), old = go({ GDLM_SPIKEMINI: "0", GDLM_FREEY: "0" });
+  const now = go({}), old = go({ GDLM_SPIKEMINI: "0", GDLM_SPIKYMINI: "0", GDLM_FREEY: "0" });
   const want = { near: true, corner: false, far: false, free: true }, was = { near: false, corner: false, far: false, free: false };
   const ok = JSON.stringify(now) === JSON.stringify(want) && JSON.stringify(old) === JSON.stringify(was);
   console.log(ok ? "spike_mini: ok" : "spike_mini: FAIL " + JSON.stringify({ now, old })); process.exit(ok ? 0 : 1);
