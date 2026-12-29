@@ -1,4 +1,4 @@
-// tools/spectrum/play.js -- the PLAY of GDLM 137, the new Rainbow Road (tools/spectrum/build.js draws it): 130 s of Wishful from its 36th beat, flown first in
+// tools/spectrum/play.js -- the PLAY of GDLM 138, the new Rainbow Road (tools/spectrum/build.js draws it): 130 s of Wishful from its 36th beat, flown first in
 // the real physics (lib/beatplan.js). The song has exactly seven parts of 32 beats between its break and its outro: one colour each.
 //   node tools/spectrum/play.js [--parts [3,4]] [--vet]      plays it (or each section alone) and says where the plan breaks; --vet = skips and timing windows
 "use strict";

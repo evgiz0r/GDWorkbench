@@ -1,4 +1,4 @@
-# SPECTRUM.md -- GDLM 137, the new Rainbow Road
+# SPECTRUM.md -- GDLM 138, the new Rainbow Road
 
 Evgeni, 2026-12-29: "Let's also improve the Rainbow Road. It's a bit boring having all 7 planets ... variety in the gameplay, not just planets ... just doesn't look as good as your
 new stuff. In the beginning, there is also a glitch where we see the original gameplay. So if you think, just start over ... new ideas or shapes around moving parts."
@@ -27,7 +27,7 @@ The song has exactly seven parts of 32 beats between its break and its outro, so
 - `tools/spectrum/play.js` = the run on the beats (lib/beatplan.js). `--parts 3` tries one part alone (1 s), `--vet` = skips and windows (12 s).
 - `tools/spectrum/look.js` = the rules of the picture, what he runs on, what kills, gates, camera, the wheels, how a colour pours in. `tools/spectrum/places.js` = the nine painters, and per place
   how a ledge comes and goes (`enter`), what hangs under it (`ledge`), what lies in the dark walls (`wall`), the edge of the colour that pours in (`wipe`).
-- `node tools/spectrum/build.js` = 8 s, everything. Then `node tests/spectrum.js` (35 s), `tools/wip.js put ... --plan levels/gdlm_137_rainbow_road.planned.json`.
+- `node tools/spectrum/build.js` = 8 s, everything. Then `node tests/spectrum.js` (35 s), `tools/wip.js put ... --plan levels/gdlm_138_rainbow_road.planned.json`.
 - `node tools/spectrum/hand.js [module]` = how often an unsteady hand dies in each flown part of ANY level planned with lib/beatplan.js, and where.
 
 ## The rules of its picture

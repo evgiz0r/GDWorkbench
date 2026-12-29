@@ -1,4 +1,4 @@
-// GDLM 137, the new Rainbow Road (tools/spectrum/; SPECTRUM.md): the committed level clears with its planned presses, no press can be left out, every change gives
+// GDLM 138, the new Rainbow Road (tools/spectrum/; SPECTRUM.md): the committed level clears with its planned presses, no press can be left out, every change gives
 // half a second, every real object is hidden from the first frame on, no colour GD draws white, no way out of a flown part, a hand can fly it.
 // Usage: node tests/spectrum.js   (~20 s)
 "use strict";
