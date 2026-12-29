@@ -2950,6 +2950,10 @@ behaviour) in lib/physics.js:
 | a wave safe on D tiles that rides or comes down over a rising slope's tip is held on it for one tick, free the next, held again while its box is over the tip | 29416734, 19104-19107; GRIEF 149992717, 16464-16467 | `GDLM_WAVEDTIP=0` |
 | a dash along a block that sinks goes down with it | Magic #4 39853981, 5802-5850 | `GDLM_CARRYDASH=0` |
 | both dual players turned by something of their own in one tick: neither turns the other | Monday October 26th 151297066, 6420, and player 2's death at 6517 | `GDLM_BOTHFLIP=0` |
+| a ship pushed down by a post that ends level with the top of a 2:1 slope takes the post's face too (before: only one that ended lower) | Death #2 43923301, 3904: 12.9 up | `GDLM_POSTLEVEL=0` |
+| a UFO the right way up sliding down a 2:1 ceiling slope is set under the post at its low end at once, and thrown down on the next tick | Death #2, 5291: -5.827, exact | `GDLM_UFOPOST=0` (2 = the ship too, not measured) |
+| a portal in a later 100-unit column than the ceiling slope that pushed the player meets him where the slope put him; in the same or an earlier column, where he was before | Death #2, 5286 (later); Athanatos 75455747, 11769, and Fexty 25449475, 4276 (same) | `GDLM_PUSHCELL=0` |
+| the flat underside of a rising floor slope kills a rising cube's small box past the slope's high end | Power #5 76421638, 14495: 0.45 in | `GDLM_SLOPEHEAD=0` |
 | not a rule of GD: the play world (what searches use) kept no count (1611), sequence or reverse trigger that calls a spawned one, so a door it opens stayed shut there | Force #3 110772842, x 23010 | `GDLM_COUNTLIVE=0` |
 | a ship (not mini) that falls off a ceiling slope by its own speed is thrown off with the slope's launch too, not only at the end | Power #5 76421638, 12866: -3.729, 0.6 before the end; 28794068, 13039 | `GDLM_DROPNEAR=0` |
 | a wave slides on a D-tiled face to the last tick its box is over the block, judged from where it was before the move | GRIEF 149992717, 15671: a mini wave at 3x, 2.3 past the end | `GDLM_WAVEEND=0` |
