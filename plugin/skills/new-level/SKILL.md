@@ -9,6 +9,7 @@ Request: $ARGUMENTS
 
 Find the bench first: `node "${CLAUDE_PLUGIN_ROOT}/scripts/bench.js" where --data "${CLAUDE_PLUGIN_DATA}"`. Not there yet: follow the
 `gdworkbench:start` skill. Run everything below from the bench folder.
+Always quote names and paths in commands; the `gdworkbench:start` house rules say what to do with odd ones.
 
 ## 1. Settle the idea
 
@@ -67,8 +68,8 @@ build again. Never hand over a level that doesn't clear, and say so if you could
 ## 4. Dress it
 
 ```
-node tools/lookdress.js levels/<name>.gdlvl --spec specs/my_<short_name>.json --look <look>[,<look for part 2>,...] --out levels/<name>_dressed.gdlvl
-node tools/routesave.js levels/<name>_dressed.gdlvl levels/<name>_dressed.route.json
+node tools/lookdress.js "levels/<name>.gdlvl" --spec specs/my_<short_name>.json --look <look>[,<look for part 2>,...] --out "levels/<name>_dressed.gdlvl"
+node tools/routesave.js "levels/<name>_dressed.gdlvl" "levels/<name>_dressed.route.json"
 ```
 
 The second line plays the dressed level once more and keeps the route for the viewer. It must not say the route dies. Keep the bare level:
@@ -77,7 +78,7 @@ changes are made on that one.
 ## 5. Look before you show
 
 ```
-node tools/wbshots.js levels/<name>_dressed.gdlvl --out local/tmp/<name>.png
+node tools/wbshots.js "levels/<name>_dressed.gdlvl" --out local/tmp/<name>.png
 ```
 
 Open the picture. Check that the play is easy to see, that nothing deadly hides in the background, and that the last frame

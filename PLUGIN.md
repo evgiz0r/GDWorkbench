@@ -12,11 +12,21 @@ in `plugin/README.md` work for everybody.
 - `plugin/`: the plugin. Five skills (`start`, `new-level`, `change-level`, `check-level`, `play-in-gd`) and `scripts/bench.js`.
 - **The tools are not in the plugin.** The first skill clones this repo to the person's home folder and every skill runs the tools there. Reasons:
   the tools need the git history (caches are keyed by commit), the person's levels must survive a plugin update or uninstall (Claude Code replaces the
-  plugin's folder on update and deletes its data folder on uninstall), and they can update tools without waiting for a plugin release.
-- `bench.js where | get | update | creator <name> | songs [words]`: finds, clones and updates that clone. `update` keeps their levels and changes.
+  plugin's folder on update and deletes its data folder on uninstall).
+- `bench.js where | get | update [--yes] | creator <name> | songs [words]`: finds, clones and updates that clone. `update` keeps their levels and changes.
 - **Their levels are signed by them**: `bench.js creator Nova` writes `local/creator.json`, and `tools/signature.js` reads it. Without that file everything
   still says evgiz0r, so nothing changes on Evgeni's computers. Before this, `install.js` wrote "Made by evgiz0r" into any level.
 - The skills tell Claude not to read CLAUDE.md whole: it is long, and mostly one owner's rules.
+
+## The pin (the security check of 2026-12-29)
+
+- `plugin/scripts/pin.json` names one full commit. `get` checks that one out and `update` goes to that one, never to "whatever main is": a bad push to main must not
+  run on other people's computers. `update` first says what changes; `--yes` does it, and the skills run it only when the person asks.
+- The clone sits on its own branch `plugin`, and `local/no_self_update` turns off the fast-forward of `tools/heavy.js` and `tools/serve.js` there.
+- **Releasing new tools to plugin users:** main holds the wanted, tested commit -> put its full hash in `pin.json` -> raise `version` in `plugin.json` -> `node tests/plugin.js` -> PR,
+  merged with a merge commit (a squash would leave the pinned commit outside main).
+- `bench.js` uses a folder only when its git remote is this repo, and never looks through the folders above the current one.
+- The viewer is started with `--local-only`. Names from strangers go into commands only in quotes, odd ones not at all.
 
 ## Rules when you change it
 

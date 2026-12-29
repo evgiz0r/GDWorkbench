@@ -10,11 +10,12 @@ Level: $ARGUMENTS
 Find the bench: `node "${CLAUDE_PLUGIN_ROOT}/scripts/bench.js" where --data "${CLAUDE_PLUGIN_DATA}"` (missing: `gdworkbench:start`). Run everything
 from the bench folder and give the level as a full path. Reading a level never changes it. A level that only exists in their game (Windows): step 2
 also takes `save:<level name>` in place of a file.
+Always quote names and paths in commands; the `gdworkbench:start` house rules say what to do with odd ones.
 
-1. `node tools/check.js <level>`: can it be beaten, and with how many clicks. A long level can take minutes: run it in
+1. `node tools/check.js "<level>"`: can it be beaten, and with how many clicks. A long level can take minutes: run it in
    the background and tell them.
-2. `node tools/review.js <level> --no-html`: a ranked list of issues.
-3. `node tools/difficulty.js <level>`: how hard it is, and how many milliseconds each click leaves.
+2. `node tools/review.js "<level>" --no-html`: a ranked list of issues.
+3. `node tools/difficulty.js "<level>"`: how hard it is, and how many milliseconds each click leaves.
 
 Then tell them, in this order: whether it can be beaten, how hard it is, and the three things most worth fixing, each with
 the second it happens. Leave the rest for when they ask. Say what each thing does to a player ("you can't see the spike

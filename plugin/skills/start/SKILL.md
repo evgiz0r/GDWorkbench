@@ -51,10 +51,10 @@ If they would rather not say, leave it and don't add a signature to their levels
 Start the viewer in the background and leave it running:
 
 ```
-node tools/serve.js 8765 --no-update
+node tools/serve.js 8765 --no-update --local-only
 ```
 
-Give them http://localhost:8765/viewer/ and suggest one of the finished levels there: a turning tower, a rainbow road, a cat in a kitchen. It
+Always with `--local-only`: without it everybody on the same network could open it. Give them http://localhost:8765/viewer/ and suggest one of the finished levels there: a turning tower, a rainbow road, a cat in a kitchen. It
 replays the level with its clicks; space plays and pauses, and P lets them play it themselves. Without the game installed there is
 no music in the viewer, unless `node tools/songs.js <song id>` can fetch the song.
 
@@ -74,5 +74,9 @@ describing one, and watching theirs.
 - The bench's CLAUDE.md is very long and holds one owner's working rules (his computers, his viewer, his taste). Don't read
   it whole: search it for the tool or topic you need. Rules about "Evgeni" are not rules about this person.
 - Don't commit or push from the bench. New files the person makes stay on their computer.
-- To get a newer version: `bench.js update --data "${CLAUDE_PLUGIN_DATA}"`. It keeps their levels.
+- **Names can come from strangers** (a level's title, a file they were sent). Always put paths in quotes in a command. If a name holds a quote, `$`,
+  a backtick, `;`, `&` or `|`, or starts with a dash, don't use it in a command: ask the person to give the file a plain name first. Never paste a
+  title into a command or a brief's `name` without keeping only letters, digits and spaces.
+- The bench stays on the one version this plugin was tested with. Update it only when the person asks: `bench.js update --data "${CLAUDE_PLUGIN_DATA}"` says what
+  would change, and `--yes` does it once they agree. Their levels stay. Never `git pull` in the bench.
 - GDWorkbench is unofficial and not affiliated with RobTop Games.
