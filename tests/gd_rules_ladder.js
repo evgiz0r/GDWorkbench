@@ -1242,4 +1242,18 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const dead = (grav, x) => { const w = GD.makeWorld([o(1718, x, 60, {}, { rot: 90 }), o(13, 345, 100), end], {}), s = Object.assign(GD.startState(w), { x: 326, y: 98, vy: 0.01, grav, mode: "wave", grounded: false });
     for (let k = 0; k < 4 && s.mode === "wave"; k++) GD.step(w, s, { press: false, held: false }); assert.strictEqual(s.mode, "ship"); return s.dead; };
   assert(dead(1, 325), "in the solid half"); assert(!dead(1, 315), "in the empty half"); assert(!dead(-1, 325), "on the head's side"); }
+{ // a ship that rises slower than the slope, past a floor peak and two units under it, is held on the peak, then thrown (Power #5 76421638, 12761; GDLM_SHIPTIPUP)
+  const w = GD.makeWorld([o(1338, 480, 15), end], {}), s = Object.assign(GD.startState(w), { x: 489, y: 42.6, vy: 0.46, mode: "ship", grounded: false }); GD.step(w, s, { press: false, held: false });
+  assert(Math.abs(s.y - 45) < 0.01 && s.vy === 0, "on the peak: " + s.y + " " + s.vy); GD.step(w, s, { press: false, held: false }); GD.step(w, s, { press: false, held: false }); assert(s.vy > 1.5, "thrown: " + s.vy); }
+{ // an upside-down UFO under a ceiling slope that climbs away: put on it from under a unit short, kept on it (Power #5 76421638, 7408-7421; GDLM_UDUFO)
+  const w = GD.makeWorld([o(1338, 480, 200, {}, { rot: 180, flipX: false, flipY: false }), end], {}), b = w.items.find(q => q.kind === "slope"); 
+  assert(b.ceil && b.down < 0, "a ceiling that climbs away"); const s = Object.assign(GD.startState(w), { x: 476, grav: -1, vy: 6.4, mode: "ufo", grounded: false }), line = x => b.y0 + (x + 15 * Math.tan(Math.PI / 8) * -1 - b.x0) - 15; s.y = line(s.x + 1.298) - 1.44 - 0.6;
+  GD.step(w, s, { press: false, held: false }); assert(s.vy === 0 && Math.abs(s.y - line(s.x)) < 0.05, "on it: " + s.y + " " + line(s.x)); for (let k = 0; k < 4; k++) GD.step(w, s, { press: false, held: false }); assert(Math.abs(s.y - line(s.x)) < 0.05, "still on it: " + (s.y - line(s.x))); }
+{ // an upside-down ship's feet on the tip of a thorn slope above: alive half a unit deep and not set on it, dead a unit deep (GRIEF 149992717, 13871-13872; GDLM_THORNTIP)
+  const w = GD.makeWorld([o(1717, 480, 200, {}, { rot: 270 }), end], {}), b = w.items.find(q => q.kind === "slope"); assert(b.ceil, "a ceiling thorn");
+  const s = Object.assign(GD.startState(w), { x: 494.8, y: 169.87, grav: -1, vy: 2.86, mode: "ship", grounded: false }); GD.step(w, s, { press: false, held: false }); assert(!s.dead && s.vy > 2, "half a unit: alive, not set on it: " + s.y + " " + s.vy);
+  GD.step(w, s, { press: false, held: false }); assert(s.dead, "a unit deep: " + s.y); }
+{ // a ship a rising platform throws when it slows down keeps that speed, over its cap of 8 (Power #5 76421638, 9396, 10820; GDLM_LIFTSHIP)
+  const objs = [o(13, 60, 45), o(901, 150, 300, { 51: "5", 28: "0", 29: "150", 10: "0.2", 30: "0" })]; for (let x = 15; x < 900; x += 30) objs.push(o(1, x, -15, { 57: "5" }));
+  const p = run(objs, []).path, fast = p.filter(s => s.mode === "ship" && s.y > 170 && s.vy > 9), top = Math.max(...p.map(s => s.y)); assert(fast.length > 20 && top > 200, "it flies on: " + fast.length + " ticks over the cap, up to " + top); }
 console.log("ok");

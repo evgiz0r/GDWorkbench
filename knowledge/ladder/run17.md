@@ -391,3 +391,7 @@ A test layout for a rule can pass because another rule covers the same spot (PAD
 **A search that ran out of time looked like a wall.** 166 of the 189 levels still open after the search over all of them stopped at its 90 s, with ways still going: "time" was one reason among thousands in the printout.
 `tools/floodroute.js` now says "OUT OF TIME, N ways still going, no wall", and `tools/floodladder.js` carries such a level on (`--on 6`) while it gains. Read "more searching did not help" (Force #3, Treasure #3, Acid #3 above) with that in mind:
 Force #3's stop at tick 10171 has open space ahead of it, and Acid #3's at 22355 is passed by one longer robot jump.
+**GRIEF, 32.4 % in GD** (run17cg, 13872): the end of a thorn slope just above an upside-down ship's feet: a unit deep it dies, less and it flies on, not set on it (THORNTIP).
+**Power #5, 65.5 % in GD** (run17ch, 13004, a spike): the ship was held on a floor peak while it still rose, and thrown (SHIPTIPUP); two units lower the simulation flew on.
+Also from this play: a UFO climbing with the button held leaves a slope's top at once (UFOHELDOFF), an upside-down UFO goes from one ceiling slope to the next, and a ship thrown by a lift keeps its speed over the cap (LIFTSHIP).
+**Acid #3 124602136 and Power #5 76421638 clear in the simulation**; both GD plays are queued (run17cj, run17ci). Acid #3 needed one longer robot jump and then 700 s of search. Force #3 went on from x 17000 to past 19600 with 900 s.
