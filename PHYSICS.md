@@ -2994,6 +2994,11 @@ behaviour) in lib/physics.js:
 | a spider pad met on the tick the button goes down acts first, the press turns him back after it | CHAOTIC 151677971, 22188-22190 | `GDLM_PADHERE=0` |
 | a second spider pad on the same tick asks for the rows round where he stood, not where the first put him | CHAOTIC, 22188 | `GDLM_TWOPADS=0` |
 | a held UFO that climbs over a slope's top leaves with the slope's throw when that is faster than its own speed; one that has just flapped keeps its own | Death #2 43923301, 5359: 5.544; Power #5, 9085: 1.871 against a throw of 0.967 | `GDLM_UFOFASTER=0` |
+| a 2:1 slope of thorns (364, 367, 1718, 1724) kills all but a wave 15.25 over his half size from its face | GRIEF 149992717, 18743: a mini UFO dead at 24.11, alive at 24.51; alive: a full-size ship at 39.0 (18053), a mini ship at 24.37 (25449475, 4851). ONE death | `GDLM_SPIKY21=0` |
+| an upside-down ball is not held by the block over the second of two ceiling slopes that come down in one line: it goes on up to the first | Cursed #3 69487890, 10886-10902: thrown 6.417 at the end, as GD | `GDLM_UDJOINT=0` |
+| an upside-down ball pushed up along a floor slope is thrown off its end by the ticks it was pushed, not always in full | Cursed #3, 10914: 4.107 after 9 ticks | `GDLM_UPTICKS=0` |
+| a mini ball's tap off a ceiling slope takes the same slope share as a full-size one | Cursed #3, 10919: 0.770 at 4x | `GDLM_UDTAPMINI=0` |
+| a cube climbing a floor slope with its middle over the flat top of a ceiling slope beside it does not hit that slope with its head | reasoned, UNMEASURED in GD: Power #5 76421638, 14481, 0.002 under the top it had just stood on | `GDLM_HEADOVER=0` |
 
 The search had to follow: how long a line has ridden a slope decides its launch, so `solveSweep` no longer merges two lines that differ only there
 (`GDLM_SLOPEKEY=0` = the old merge). Without it the search never found Hexagon Force's way through the two balls at block 664, which hand-placed presses did.

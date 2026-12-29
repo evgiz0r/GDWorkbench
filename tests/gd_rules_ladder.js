@@ -1333,4 +1333,11 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const w = GD.makeWorld([o(3005, 230, 517, {}, { flipY: true }), o(1, 225, 75), o(1, 255, 75), end], "kA37,1"), s = Object.assign(GD.startState(w), { x: 195, y: 503, vy: -1, mode: "ball", spin: 2.5, rot: 0, floorY: 0, ceilY: Infinity }); let was = 0, met = 0;
   while (!s.dead && s.x < 260 && !met) { was = s.rot; GD.step(w, s, { press: false, held: false }); if (s.act === "spider pad") met = s.rot - was; }
   assert(s.act === "spider pad" && s.vy === -1 && s.grav === 1, "set down in the air: " + s.y + " " + s.vy); near(met, -1.768, 0.02, "turned about"); }
+{ // a time warp that waits for a spawn or a touch does nothing to a player who only passes its x (Strange #3 99230232, 16; GDLM_WARPSPAWN)
+  const at = p => { const w = GD.makeWorld([o(1935, 100, 100, Object.assign({ 120: "0.5" }, p)), end], {}); return GD.run(w, []).path[200].x; }, plain = GD.run(GD.makeWorld([end], {}), []).path[200].x;
+  assert(at({}) < plain - 50, "one met by x slows him"); near(at({ 62: "1" }), plain, 1e-6, "spawn triggered"); near(at({ 11: "1" }), plain, 1e-6, "touch triggered"); }
+{ // a 2:1 slope of thorns kills a small flier 15.25 over his half size from its face: a mini UFO at 24.1 dead, at 24.5 alive (GRIEF 149992717, 18743; GDLM_SPIKY21)
+  const w = GD.makeWorld([o(1718, 585, 180, {}, { rot: 270, flipX: true }), end], {}), b = w.items.find(q => q.kind === "slope"); assert(!b.ceil && b.up > 0 && b.rise > 1.9);
+  const at = d => { const s = Object.assign(GD.startState(w), { x: b.x0 + 14, y: b.y0 + 14 * b.rise + d, vy: 7.529, mode: "ufo", mini: true, grav: -1, grounded: false, floorY: 0, ceilY: Infinity }); s.y += 0.4; GD.step(w, s, { press: false, held: false }); return s; };
+  assert(at(23.5).dead, "dead near it"); assert(!at(26.5).dead, "alive further off"); }
 console.log("ok");
