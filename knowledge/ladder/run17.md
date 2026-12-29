@@ -286,7 +286,15 @@ Still open there: 6521 (ufo, 3.25), 8185 (ball, 0.5), 13835-13920 (spider, 0.5 t
 **Honeycrisp 152275089 CLEARED in GD** (run18, attempt 1, tick 12644, no parting from the simulation at all). **Avernus 89496627 CLEARED in GD** (run17as, attempt 1, normal mode, tick 18788). Now 136 different levels on the lists (Top 1s 29 of 44, rated 36 of 57, gauntlets 64 of 225, demon ladder 8 of 16; one or more is on two lists), 170 in all: `node tools/laddertally.js`.
 **Cougar Ambush 145226559 died in GD at 90.8 % (13109)**: a press on a toggle orb (12904, kA40 on) is still there for a spider orb met 9 ticks later; the simulation had spent it. Rule FRESHKEEP, the simulation dies on GD's tick now.
 **SAMMAN 152688999 died in GD at 34.1 % (5714), by no object, as in run15**: an upside-down ball slides down a steep (2:1) ceiling slope onto a thin line, is set on the line's far side and squeezed. Rule LINESQUASH.
-**lost in a dream 146197533: third play that dies on tick 1, by no object.** The cube starts at (0, 975) in the air, 15 over blocks that an area move trigger (3006 at -255, group 194) lifts. OPEN.
+**lost in a dream 146197533: third play that dies on tick 1, by no object.** The cube starts at (0, 975) in the air, 15 over blocks that an area move trigger (3006 at -255, group 194) lifts. See below.
 541 plays with FRESHKEEP and LINESQUASH: 494 end as in GD (492), none worse; 44 of 44 main plays.
 
 **Cougar Ambush 145226559 CLEARED in GD** (run17at, attempt 1, normal mode, tick 13900): 137 different levels on the lists (rated 37 of 57), 171 in all. Left without harm: the spider orb a tick sooner in GD (7932, 9112, 12925), 13602 (0.34).
+
+**lost in a dream 146197533 kills attempt 1 on tick 1, whatever is pressed** (four plays); attempt 2 starts from the same place and lives: play it with `ladderplay --second`. Attempt 2 (run17av) died at 8.4 % (1387), squeezed by no object: rule BALLSQUEEZE.
+**SAMMAN 152688999 died at 34.2 % again (run17aw, 5729)** on a new route to the same spot: LINESQUASH now holds for a ball just flipped as well.
+**GRIEF 149992717, 66 %**: the route had gone by the gravity and size portals at x 35715 (y 157-174); without them the cubes run on the ceiling and never reach the teleport on the floor (36767). A two-player level: both start alike in its duals, that is right. On with `--must 35715,36090,36767`.
+**Thinking Space II 119544028, 66.3 %**: off the platform's edge and one red orb, 11898 / 11924, after a jump that works on ONE tick (11805): the search with a grain of 2 had missed it.
+The spider orb "a tick sooner in GD" is only the log's row: the paths agree from the next tick on in 20 of 24 cases. Dropped.
+For helpers that replay a route by hand: `GD.playWorld(GD.makeWorld(...))`, as floodroute does; without it GRIEF ends at 16576.
+541 plays with both rules: 494 end as in GD, none worse; 44 of 44 main plays.
