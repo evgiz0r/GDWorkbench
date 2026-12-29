@@ -1,4 +1,5 @@
-// node tools/floodladder.js [--ids 1,2 | --lists top1,rated,ladder,gauntlets] [--from-gauntlet 61 --to-gauntlet 128] [--secs 90] [--states 2500] [--jobs 2] [--dir local/ladder/flood] [--play run18 --batch 5] [--again] [--skip 3,4] [--dry]
+// node tools/floodladder.js [--ids 1,2 | --lists top1,rated,ladder,gauntlets] [--from-gauntlet 61 --to-gauntlet 128] [--secs 90] [--states 2500] [--jobs 2] [--dir local/ladder/flood] [--play run18 --batch 5] [--again] [--skip 3,4] [--on 6] [--dry]
+//   A search that runs out of time while its ways still go on is not at a wall: it is carried on from there, up to --on times while each gains 0.3 % or more.
 //   Every level of the four community lists GD has not cleared yet: its furthest saved route (none: from the start) carried on by tools/floodroute.js,
 //   two at a time (each takes its heavy slot itself). One line per level in <dir>/results.jsonl the moment it is done: {id, name, from %, to %, done, why, by (a portal passed by)};
 //   the route in <dir>/c<id>.json. A level already in results.jsonl is left out (--again: not), so a stopped run carries on.
@@ -53,8 +54,9 @@ $g=@(Get-Process GeometryDash -ErrorAction SilentlyContinue).Count
     if (process.platform === "win32" && playing()) { await sleep(20); continue; }
     const [id, name] = todo.shift(), lvl = path.join(ROOT, "local", "community", id + ".gdlvl"); if (!fs.existsSync(lvl)) { noFile.push(id); continue; }
     const start = path.join(DIR, `c${id}.start.json`), out = path.join(DIR, `c${id}.json`), t0 = Date.now(), from = parseFloat(await run([__filename, "--best", String(id), ...routesOf(id), "--out", start])) || 0; let to = from, fin = from === 100, why = "", by = "";
-    if (fin) fs.copyFileSync(start, out); else { const o = await run([path.join(__dirname, "floodroute.js"), "c" + id, "--route", start, "--states", val("--states", "2500"), "--secs", val("--secs", "90"), "--out", out], path.join(DIR, `c${id}.log`));
-      const m = /^(CLEARS|stops) at tick \d+ \(replayed: \d+\), ([\d.]+) %(.*) -> /m.exec(o); if (m) { fin = m[1] === "CLEARS"; to = fin ? 100 : +m[2]; why = (m[3].split("; passes by")[0] || "").slice(2, 160); by = (/passes by: (.*)/.exec(m[3]) || [])[1] || ""; } else why = "no result: " + o.trim().split("\n").pop().slice(0, 160); }
+    if (fin) fs.copyFileSync(start, out); else for (let k = 0, src = start, was = from; k < +val("--on", 6) && !fin; k++) { const o = await run([path.join(__dirname, "floodroute.js"), "c" + id, "--route", src, "--states", val("--states", "2500"), "--secs", val("--secs", "90"), "--out", out], path.join(DIR, `c${id}.log`));
+      const m = /^(CLEARS|stops) at tick \d+ \(replayed: \d+\), ([\d.]+) %(.*) -> /m.exec(o); if (m) { fin = m[1] === "CLEARS"; to = fin ? 100 : +m[2]; why = (m[3].split("; passes by")[0] || "").slice(2, 160); by = (/passes by: (.*)/.exec(m[3]) || [])[1] || ""; } else why = "no result: " + o.trim().split("\n").pop().slice(0, 160);
+      if (fin || !/OUT OF TIME/.test(why) || to < was + 0.3) break; was = to; src = path.join(DIR, `c${id}.on.json`); fs.copyFileSync(out, src); while (process.platform === "win32" && playing()) await sleep(20); }
     const row = { id, name, from, to, done: fin, why, by: by || undefined, secs: Math.round((Date.now() - t0) / 1000), at: new Date().toISOString() }; fs.appendFileSync(RES, JSON.stringify(row) + "\n"); say(`${++n}/${all} ${id} ${name}: ${from} -> ${fin ? "CLEARS" : to + " % " + why.split(",").slice(0, 2).join(",")}`); if (fin) clears.push(row);
     if (val("--play") && clears.length >= +val("--batch", 5)) plays = plays.then(play); } };
   await Promise.all(Array.from({ length: +val("--jobs", 2) }, lane)); await (plays = plays.then(play));

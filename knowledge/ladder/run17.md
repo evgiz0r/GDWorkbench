@@ -387,3 +387,7 @@ a mini wave along a 2:1 thorn slope (SPIKYMINI), a wave turning ship on a block 
 then PUSHROLL, BALLFRONT, FLIPEND and the wider ROLLHELD: now 1 to 4 degrees out, dead on GD's tick. A turned thorn is met with the ball's turned box, so a wrong roll is a wrong death: `tools/gdruns.js` compares only the place, look at the turn too.
 **Search over the 206 open levels finished** (`local/ladder/flood.log`). Furthest: Magic #4 93.8 %, Monday October 26th 91.6, Buzz Wave 89.2, CHAOTIC 88.5, Death #2 88.1, Project Muse 87.4, Lava #3 86.4, Mystery #4 84.3, Cursed #3 80.2 (in the simulation).
 A test layout for a rule can pass because another rule covers the same spot (PADLIFT, since LIFTJUMP): switch the rule off and see the test fail before trusting it.
+**Power #5, 37.7 % in GD** (run17cf, 8667): an upside-down UFO on slopes (rule UDUFO); the simulation now fits the play to its last tick.
+**A search that ran out of time looked like a wall.** 166 of the 189 levels still open after the search over all of them stopped at its 90 s, with ways still going: "time" was one reason among thousands in the printout.
+`tools/floodroute.js` now says "OUT OF TIME, N ways still going, no wall", and `tools/floodladder.js` carries such a level on (`--on 6`) while it gains. Read "more searching did not help" (Force #3, Treasure #3, Acid #3 above) with that in mind:
+Force #3's stop at tick 10171 has open space ahead of it, and Acid #3's at 22355 is passed by one longer robot jump.
