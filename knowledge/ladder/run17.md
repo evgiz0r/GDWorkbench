@@ -335,3 +335,5 @@ Regression for BALLPAIR, DUALKEEP, HRIDE: 596 plays, 544 end as in GD, none wors
 
 **Demon #3 27786218 CLEARED in GD** (run17bj, normal mode, attempt 1, 14364). 182 in all.
 Regression with TIPUP and STACKFLY as well: 598 plays, 547 end as in GD, 405 never part, none worse, Thinking Space II's run17bh now on GD's tick; 44 of 44 mains.
+
+**Force #4 15619194 CLEARED in GD** (run17bk, normal mode, attempt 1, 18340). 183 in all. OPEN, small: 16092, a cube is stood on something 0.42 higher in the simulation 7 ticks early; both stand level at 16099.
