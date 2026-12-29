@@ -45,6 +45,8 @@ or what is long gone hangs over the picture. tools/airhaz.js looks where the run
 - 2026-12-29: in the viewer (session rainbow-spectrum). Clears in the sim, no click can be left out, every change gives half a second, an unsteady hand flies every flown part. About 140 frames looked at.
 - **Real GD, first play 2026-12-29 (home PC): cleared first try**, 131.8 s, path as the sim. Median 58 fps, but the orange part ran at 31-45: GD turned a whole wheel of 4000+ objects at once. Round 2 the same evening: each wheel
   is small bins turned only while in view (look.js `turning`, 900-1350 turned at once; `node tools/turnload.js`), plus the drawing flaws its 57 pictures showed. Not installed, not uploaded.
-- Lessons of that play: a pouring sheet must lie over everything of the old place (B4 over the wheels); a slanted front needs its full block to start past the slant; a ledge that crosses onto a wheel stays straight as a whole;
+- **Real GD, second play the same evening (commit 46a16ab8): cleared twice, first try, 60 fps in every part**, no frame over 55 ms, the ten faults of the first play gone or small. After it, drawing only and not re-shot: the falling stars are out (white slivers behind ledges), the orange's rim
+  has its missing thorn and goes on further to the left. Left as they are: tiny overlaps in half-faded rims, the snake's outline still a little stepped at 60-66 s.
+- Lessons of the first play: a pouring sheet must lie over everything of the old place (B4 over the wheels); a slanted front needs its full block to start past the slant; a ledge that crosses onto a wheel stays straight as a whole;
   a black wall that ends tapers to a point; a bent band is drawn from edge point to edge point, never as turned rectangles; a flash over a gate is one piece (two see-through pieces show their seam); nothing pale hangs in points.
 - Known: the ship's clicks at 60-61 s are short; the flip at 68.7 s forgives 40 ms, not 100.
