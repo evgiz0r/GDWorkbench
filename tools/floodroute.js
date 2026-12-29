@@ -6,6 +6,7 @@
 //   Where the solver says "no way past the spot" and this goes on, the search was at fault, not the physics (Sonic Wave 26681070, block
 //   282, 2026-12-29: the solver threw the route away for a portal it passes by, GD had taken it). Weak where every tick counts (a tight
 //   ship or wave tunnel): --grain 2 or 1. One line each 400 ticks; the best so far is in --out at any time.
+//   Runs with other pickups (item counts) are never merged: a wall can wait for a count (Crimson Planet 45866767: 42 of 44).
 //   A level that is slow to step (thousands of moving objects) or takes over 1.3 GB gets fewer states by itself.
 //   module: flood(GD, w, events, {from, states, grain, secs, seed, onLine}) -> {events, tick, x, done, why}
 "use strict";
@@ -20,7 +21,7 @@ function flood(GD, w, events, o = {}) {
   const start = T => { const s = GD.startState(w); let h = false; while (!s.dead && !s.done && s.tick < T) { const e = on.get(s.tick); if (e) h = e === "press"; GD.step(w, s, { press: e === "press", held: h, spNow: !e && T > s.tick + 1 && on.get(s.tick + 1) === "press" }); }
     return { s, h, evs: events.filter(e => e.tick < T) }; };
   const a0 = start(from), ev0 = a0.evs, s0 = a0.s, h0 = a0.h; if (s0.dead) return { events: ev0, tick: s0.tick, x: s0.x, done: false, why: "the route is dead before tick " + from };
-  const key = q => { const s = q.s, u = s.used || []; return [Math.round(s.x / 2), Math.round(s.y / 1.5), Math.round(s.vy * 1.5), s.grav, s.sp, s.mode, s.mini ? 1 : 0, q.h ? 1 : 0, q.c ? 1 : 0, s.grounded ? 1 : 0, u.length, u[u.length - 1], u[u.length - 2], s.p2 ? Math.round(s.p2.y / 2) + "," + s.p2.grav + s.p2.mode : ""].join(); };
+  const key = q => { const s = q.s, u = s.used || []; return [s.it ? Object.values(s.it).join() : 0, Math.round(s.x / 2), Math.round(s.y / 1.5), Math.round(s.vy * 1.5), s.grav, s.sp, s.mode, s.mini ? 1 : 0, q.h ? 1 : 0, q.c ? 1 : 0, s.grounded ? 1 : 0, u.length, u[u.length - 1], u[u.length - 2], s.p2 ? Math.round(s.p2.y / 2) + "," + s.p2.grav + s.p2.mode : ""].join(); };
   // a node: the state, the button, does the button change on the next tick (c), the changes so far (a chain)
   let front = [{ s: s0, h: h0, c: false, ev: null, e0: ev0 }, { s: GD.cloneState(s0), h: h0, c: true, ev: null, e0: ev0 }], snaps = [], t = from, best = front[0], lvl = 0, dead = 0, done = null, why = new Map(), told = t;
   const HARD = [[150, 1, 1], [300, 2, 1.5], [600, 2, 2], [1200, 2, 2.5], [300, 4, 2.5]];

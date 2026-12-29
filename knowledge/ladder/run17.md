@@ -271,3 +271,9 @@ Crimson Planet run17aq died at 66 % (10267): a spider walked off its block on th
 541 plays with SPEDGE: the same, none worse; 44 of 44 main plays.
 
 **Acid #2 127028328 CLEARED in GD** (run17aq, attempt 1, normal mode, tick 15316): 133 on the lists (rated 34 of 57, gauntlets 64 of 225, demon ladder 8 of 16, Top 1s 27 of 44), 166 in all. The flood took it from 61.5 % to the end in 2.5 minutes. A parting at 10966 (ship, 0.39) does no harm: open.
+
+**Crimson Planet 45866767 CLEARED in GD** (run17ar, attempt 1, normal mode, tick 16088): 134 on the lists (rated 34 of 57, gauntlets 64 of 225, demon ladder 8 of 16, Top 1s 28 of 44), 167 in all. The simulation still died at 99 % then: the wall and the portals at the end go off once 42 of the 44 small coins on the way are taken (a count trigger, 1611): COUNTTRIG. Count triggers in open levels: Thinking Space II 119544028 (6 of item 99), GRIEF 149992717 (two).
+Still open there: 6521 (ufo, 3.25), 8185 (ball, 0.5), 13835-13920 (spider, 0.5 to 1.9).
+
+**Artificial level 139168426 CLEARED in GD** (run17ar, attempt 1, normal mode, tick 14805; it ends at 93.7 % by its end trigger): 135 on the lists (rated 35 of 57, gauntlets 64 of 225, demon ladder 8 of 16, Top 1s 28 of 44), 168 in all. The flood took 4 minutes from 89.8 %, with only 150-300 ways kept (a slow level). Partings left there without harm: 6526 (ball, 4.19) and on. 13385: a spider orb taken by the pressed ball a tick sooner in GD (OPEN).
+541 plays with COUNTTRIG: the same, none worse; 44 of 44 main plays.
