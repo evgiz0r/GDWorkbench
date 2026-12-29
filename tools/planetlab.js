@@ -71,6 +71,17 @@ const REV_PLAN = [
 // his route dies: his "there shouldn't be skips")
 const LAYOUT_F = arg("--layout", ""), SHIFT = 266;
 const LAYOUT = LAYOUT_F ? require("../lib/planetsketch.js").PLANETSKETCH.read(JSON.parse(fs.readFileSync(LAYOUT_F, "utf8")), { shift: SHIFT }) : null;
+// his viewer marks on the built level, kept beside his sketch (never in it): <sketch>.edits.json {drop: [{k, x}], add: [{k, x, h | r}]}
+// in line x (12-15 "remove the first one the 4", "extend this cloud forward like 3 blocks")
+if (LAYOUT) { const EF = LAYOUT_F.replace(/\.sketch\.json$/, ".edits.json");
+  if (EF !== LAYOUT_F && fs.existsSync(EF)) { const E = JSON.parse(fs.readFileSync(EF, "utf8"));
+    for (const d of E.drop || []) { const i = LAYOUT.items.findIndex(q => q.k === d.k && Math.abs(q.x - d.x) < 3); if (i < 0) throw new Error("edits: no " + d.k + " at x " + d.x); LAYOUT.items.splice(i, 1); }
+    for (const q of E.add || []) { const it = { k: q.k, x: q.x }; if (q.h != null) it.h = q.h; if (q.r != null) it.r = q.r; if (!LAYOUT.items.some(p => p.k === it.k && p.x === it.x)) LAYOUT.items.push(it); }
+    // set: change one of his pieces in place, e.g. {k: "orb", x, id: 141, s: 1.5} (an orb's kind and its size)
+    for (const d of E.set || []) { const it = LAYOUT.items.find(q => q.k === d.k && Math.abs(q.x - d.x) < 3); if (!it) throw new Error("edits: no " + d.k + " at x " + d.x);
+      for (const [k, v] of Object.entries(d)) if (!["k", "x", "why"].includes(k)) it[k] = v; }
+    LAYOUT.items.sort((p, q) => p.x - q.x);
+    console.log(`  edits: ${(E.drop || []).length} dropped, ${(E.add || []).length} added (${EF})`); } }
 const RAINBOW = a.includes("--rainbow") || !!LAYOUT, HOP = a.includes("--hop") || RAINBOW, ORBIT = a.includes("--orbit") || !!LAYOUT;   // two planets: a dash from the first to the second (12-15 his "dash into another planet and continue from there ... smoothly transitioning")
 const LAPS = Math.min(+arg("--laps", LAP_PLAN.length), LAP_PLAN.length);
 const TAIL = 10;                  // blocks of line after the last lap (a clean planet: the last lap fades out too, 12-15 his "last lap hits the spikes")
@@ -111,7 +122,10 @@ else {
 // --rainbow ends with a dash too (12-15 his "the ending dash into just some kind of something very pretty with rainbows, and it
 // just dashes all the way to the finish"): off the last planet through rainbow ribbons to the end (FIN, not a planet)
 if (LAYOUT && PLANETS[0].O !== X0) throw new Error("--layout: the red planet starts at " + PLANETS[0].O + ", not " + X0 + " (SHIFT)");
-const FIN = LAYOUT ? { O: LAYOUT.fin.end - 300, fin: true } : RAINBOW ? { O: PLANETS[PLANETS.length - 1].end + 900, fin: true } : null;
+// 12-15 after v8 in GD, his "let's do so the player can let go after the dash, let's say after a second ... and have the end
+// screen": the final dash is held ~1 s (rel: hidden spikes under and over the line only up to there), then free on the line,
+// and the end comes ~1 s later (the dash is ~2 s, was ~2.6)
+const FIN = LAYOUT ? { O: Math.min(LAYOUT.fin.end - 750, PLANETS[PLANETS.length - 1].end + Math.round(2.0 * V)), rel: PLANETS[PLANETS.length - 1].end + Math.round(1.0 * V), fin: true } : RAINBOW ? { O: PLANETS[PLANETS.length - 1].end + 900, fin: true } : null;
 const NEXT = i => PLANETS[i + 1] || FIN;
 const LAST = PLANETS[PLANETS.length - 1], XEND = FIN ? FIN.O : LAST.end;
 // --rainbow starts with a dash too (12-15 his "instead of that first block, also that we are gliding on the clouds ... a fitting
@@ -119,7 +133,12 @@ const LAST = PLANETS[PLANETS.length - 1], XEND = FIN ? FIN.O : LAST.end;
 const ENTRY = RAINBOW, EX = 90, ENT = { end: EX, entry: true };
 // the rainbow (red .. violet), one hue a planet: its steps and spikes in it, the rim and clouds a light tint, the disc a dark shade
 const HUES = [[255, 64, 64], [255, 150, 40], [255, 225, 60], [70, 215, 90], [60, 140, 255], [100, 80, 235], [190, 90, 240]];
-const CHBH = 760, CHO2 = 761, HOLE = -1, CHO = 989, TUNC = 940, TUNK = 3, CHL = 991, CHBG = 990, CHC = 992, CHS = 720, CHA = 700, CHG = 710, CHF = 730;   // CHF the finale's ribbons   // CHS sky tint (982 + planet), CHA the aura rings, CHG the planet glows   // + the clouds' highlight, the sky cover, the soft background clouds (992 + planet)   // the tunnels' colour channels: TUNC + 2 (TUNK gap + k) (+1 the back puffs)
+const CHRL = 750, rbw = x => RAINBOW ? CHRL + ((Math.floor(x / 60) % 7) + 7) % 7 : null;   // 12-15 his "all our white lines everywhere to be rainbowish": lit edges in rainbow bands 2 blocks each (CHRL 750-756, the pure hues a touch lit; the planet rims blend in CHF 0-6 so they shine)
+// a cloud ceiling's running surface, one column. 12-15 it was a dark band with a rainbow edge line (his "not clear where the ground
+// is"); 12-16 his "remove those rainbow lines from the clouds ... any lines ... the gameplay is okay now": in --layout (Rainbow Road)
+// the underside is plain cloud body (ch 9), no band, no line. `--cloud-lines` brings the old look back.
+const CLOUD_LINES = a.includes("--cloud-lines") || !LAYOUT_F;
+const CGL = 300, CHBH = 760, CHO2 = 761, HOLE = -1, CHO = 989, TUNC = 940, TUNK = 3, CHL = 991, CHBG = 990, CHC = 992, CHS = 720, CHA = 700, CHG = 710, CHF = 730;   // CHF the finale's ribbons   // CHS sky tint (982 + planet), CHA the aura rings, CHG the planet glows   // + the clouds' highlight, the sky cover, the soft background clouds (992 + planet)   // the tunnels' colour channels: TUNC + 2 (TUNK gap + k) (+1 the back puffs)
 const T_ALL = (XEND + 400 - X0) / V;   // every lock / rotate of the last planet runs past the end (GD fires 3600 ~400 units early)
 
 // the rolling map: a point (x, y) of the line -> planet P at the start (angle, radius) and the outward turn (GD rot, clockwise deg)
@@ -149,7 +168,7 @@ const FLY = new Set(["ship", "ufo", "wave", "swing"]);
 const modeAt = x => { let m = "cube", bx = -Infinity; if (LAYOUT) for (const q of LAYOUT.items) if (q.k === "portal" && q.x <= x && q.x > bx) { m = q.mode; bx = q.x; } return m; };
 function build() {
   const real = [], deco = [], mach = [];
-  const inGap = x => PLANETS.some((P, i) => P.dash && x > P.end + 15 && x < NEXT(i).O - 15);
+  const inGap = x => PLANETS.some((P, i) => P.dash && x > P.end + 15 && x < (NEXT(i).rel || NEXT(i).O) - 15);
   // the line: an invisible floor of blocks from the start to past the end, open over each dash gap (hidden spikes under it)
   for (let x = 0; x < XEND + 600; x += B) {
     if (!inGap(x + 15)) real.push(grp(o(1, x + 15, F - 15), G.HID));
@@ -163,6 +182,7 @@ function build() {
   // in the world (the dash is straight there), faded in as the cube nears the orb and out once it is on the next planet
   // (left in, they would swing round the screen with the view's turn)
   function tunnel(A, N, gi, glide) {
+    if (LAYOUT && !glide) mach.push(ripple(A.end - 30));   // see SH below: a soft ripple as the dash starts
     const x0 = A.end + 15, x1 = N.O - 15, g = G.TUN + gi, R2 = K.rng(91 + gi);
     if (!glide) for (let x = x0 + 15; x < x1; x += B) real.push(grp(o(8, x, F + 75, {}, { flipY: true }), G.HID));
     // 12-15 his "the transition clouds are still very ugly compared to everything else": two banks of shaded cumulus (planetlab
@@ -183,9 +203,25 @@ function build() {
   }
   // the final dash: rainbow ribbons over and under the line (7 bands each, red outside, as a rainbow), a soft glow behind,
   // sparkles, hidden spikes over the corridor as in every dash; rects of at most 150 units (GD culls by an object's centre)
+  // 12-15 round 4 his "maybe we can use some of the new warping techniques slightly somewhere": GD 2.2 shader triggers at the
+  // lightest settings of the warp lab (tools/warplab.js on PR 792, knowledge/shaders.md there; his verdict "a tiny bit of those
+  // here there ... especially in dreamy and planety and colorful stuff", no pinch): a soft ripple from the cube as each dash
+  // starts, a light bulge + colour split through the final dash. The sim never sees them (screen only); the viewer can't draw them.
+  const SH = (id, x, p) => K.trig(id, x, Object.assign({ 10: "0.5", 30: "0" }, p)), r3s = v => String(Math.round(v * 1000) / 1000);
+  // 12-15 after v6 in GD: the strength-2 ripple at the dash start "way, way, way too strong" -> a fifth of it, thinner
+  const ripple = x => SH(2905, x, { 175: "1", 180: "2", 176: "0.4", 179: "8", 181: "0", 182: "1", 512: "0", 138: "1", 188: "1", 10: "0" });
+  const bulge = (x, b, secs, r = 400) => SH(2916, x, { 10: r3s(secs), 176: r3s(b), 180: String(r), 138: "1", 188: "1" });
+  const chroma = (x, d, secs) => SH(2910, x, { 10: r3s(secs), 180: r3s(d), 189: r3s(d * 0.5), 188: "1", 190: "1" });
+  if (RAINBOW && LAYOUT) mach.push(SH(2904, 6, { 196: "0", 197: "0" }));
+  // 12-15 his "if we can do some slight warping, really slight in the gameplay": on every planet the view breathes, a bulge
+  // easing up to 0.16 and back to 0.05 every 2 bars (the warp lab: 0.3 at radius 0 barely shows; 0.5 is the playable cap)
+  if (RAINBOW && LAYOUT) for (const P of PLANETS) { const BR2 = 8 * 60 / 118.33 * V;
+    for (let x = P.O + 0.5 * V, j = 0; x < P.end - 1.2 * V; x += BR2 / 2, j++) mach.push(bulge(x, j % 2 ? 0.05 : 0.16, 1.8));
+    mach.push(bulge(P.end - 1.0 * V, 0, 0.8)); }
   function finale(A, N) {
-    const x0 = A.end + 15, x1 = N.O + 300, g = G.TUN + 7, R2 = K.rng(97);
-    for (let x = x0 + 15; x < N.O - 15; x += B) real.push(grp(o(8, x, F + 75, {}, { flipY: true }), G.HID));
+    if (LAYOUT) mach.push(ripple(A.end - 30), bulge(A.end + 30, 0.45, 1.2), chroma(A.end + 30, 1.3, 1.2), bulge(N.O - 0.6 * V, 0, 1.5), chroma(N.O - 0.6 * V, 0, 1.5));
+    const x0 = A.end + 15, x1 = N.O + 1300, g = G.TUN + 7, R2 = K.rng(97);   // the ribbons run on past the end (the view still shows it)
+    for (let x = x0 + 15; x < (N.rel || N.O) - 15; x += B) real.push(grp(o(8, x, F + 75, {}, { flipY: true }), G.HID));
     for (let x = x0; x < x1; x += 150) { const w = Math.min(150, x1 - x), cx = x + w / 2;
       for (let k = 0; k < 7; k++) {
         deco.push(K.obj(211, cx, F + 58 + (6 - k) * 9, { ch: CHF + k, z: 1, zo: 2, sx: +(w / 30).toFixed(3), sy: 0.3, groups: [g] }));    // over: violet low .. red high
@@ -199,6 +235,28 @@ function build() {
     // that the ribbons stay the brightest thing
     const span = Math.max(300, N.O + 300 - A.end);
     for (let k = 0; k < 8; k++) { const hk = HUES[k % 7]; mach.push(K.colour(A.end + k * span / 8, CHBG, hk.map((v, i) => Math.round(v + ([8, 10, 26][i] - v) * 0.72)), span / 8 / V)); }
+    // 12-15 his "make the ending dash something pretty happening, make the screen [warp], more deco more stuff, screen full with
+    // stuff" (no spins: he dropped the black hole's): the whole view filled with wavy rainbow bands above and below the ribbons,
+    // the two halves swaying against each other on every beat, a colour wave running through them, warp streaks rushing past
+    // in two layers, and the view breathing out wide at the start of the dash and back in as it lands
+    const mxF = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t)), GB1 = G.TUN + 12, GB2 = G.TUN + 13, GW1 = G.TUN + 14, GW2 = G.TUN + 15, BEAT = 60 / 118.33, R3 = K.rng(131);
+    const bx0 = A.end - 900, bx1 = N.O + 1300;
+    // 12-15 after v8 his "instead of this rectangular rainbow pattern, it doesn't fit with what's happening in the rest of the
+    // level": the screen above and below is rainbow CLOUD banks (soft overlapping puffs, as the clouds on the planets), one colour a
+    // bank, rolling on the same wave and swaying on the beat; no rectangles
+    for (let i = 0; i < 12; i++) for (const sd of [1, -1]) { const R4 = K.rng(500 + i * 2 + (sd > 0 ? 0 : 1)), k = (i + (sd < 0 ? 3 : 0)) % 7;
+      for (let x = bx0; x < bx1; x += 34 + R4() * 18) {
+        const y = sd > 0 ? F + 150 + i * 54 : F - 110 - i * 54, wv = 30 * Math.sin(x / 210 + i * 0.7 + (sd < 0 ? 1.6 : 0)), r = 30 + R4() * 16;
+        deco.push(K.obj(1764, x, y + wv + (R4() - 0.5) * 14, { ch: CHF + 8 + k, z: -1, zo: i % 2, s: +(r / 4).toFixed(2), groups: [g, (i % 2) ? GB2 : GB1] }));
+        if (R4() < 0.35) deco.push(K.obj(1764, x + (R4() - 0.5) * 20, y + wv + sd * (16 + R4() * 10), { ch: CHF + 8 + k, z: -1, zo: 2, hsv: "0a0.7a1.25a0a0", s: +((12 + R4() * 8) / 4).toFixed(2), groups: [g, (i % 2) ? GB2 : GB1] })); } }
+    for (let n = 0; n < 220; n++) { const far = n % 3 !== 0, x = bx0 + R3() * (bx1 - bx0 + 1800), y = F + (R3() - 0.5) * 1150;
+      if (Math.abs(y - F - 15) < 110) continue;
+      deco.push(K.obj(211, x, y, { ch: CHL, z: -1, zo: far ? 1 : 3, sx: +((far ? 1.5 : 3.5) + R3() * 2).toFixed(2), sy: far ? 0.04 : 0.07, groups: [g, far ? GW1 : GW2] })); }
+    const Tf = (bx1 - A.end) / V;
+    mach.push(K.move(A.end - 0.15 * LAP, GW1, -900, 0, Tf, 0), K.move(A.end - 0.15 * LAP, GW2, -1800, 0, Tf, 0));
+    mach.push(...K.bob(A.end - 0.15 * LAP, N.O + 300, GB1, 18, BEAT * V, BEAT * 0.95), ...K.bob(A.end - 0.15 * LAP + BEAT * V / 2, N.O + 300, GB2, -18, BEAT * V, BEAT * 0.95));
+    for (let b = 0, x = A.end; x < N.O + 300; b++, x += BEAT * V / 2) { const k = b % 7; mach.push(K.colour(x, CHF + 8 + k, mxF(HUES[k], [255, 255, 255], 0.25), 0.12), K.colour(x + 0.3 * V, CHF + 8 + k, mxF(HUES[k], [8, 10, 26], 0.45), 0.6)); }
+    mach.push(K.zoom(A.end + 30, 0.3, 0.9), K.zoom((N.rel || N.O - 1.2 * V), 0.45, 1.0));
   }
   // 12-15 his "some warping, some kind of non-linear thing happening somewhere like in the middle, like some black hole effect":
   // the middle dash (HOLE) flies through a black hole instead of a cloud tunnel: a black core right on the dash line, a rainbow
@@ -227,12 +285,14 @@ function build() {
     const lapX = (lap, u) => P.O + lap * LAP + u * B;
     // drawn copies, rolled onto the planet; dg = the lap's bin group
     const dsq = (x, y, w, h, c, z, dg) => { const p = roll(x, y, P); deco.push(K.obj(211, p.px, p.py, { ch: c, z, sx: +(w / 30 * p.k).toFixed(3), sy: +(h / 30).toFixed(3), rot: deg(p.rot), groups: [GM, GR, dg] })); };
+    const cloudBase = (x, cy, dg) => { if (CLOUD_LINES) { dsq(x, cy + 10, 31, 20, ch(10), 2, dg); dsq(x, cy + 1.5, 31, 3, (rbw(x) || ch(2)), 3, dg); } else dsq(x, cy + 10, 31, 20, ch(9), 2, dg); }
     // 12-15 evening his "the spikes to have some kind of strong outlines so we can see them, otherwise they are pretty hidden": each
-    // spike over a light copy of itself 1.35x about its middle (a 3-4 unit rim all round), on CHO
+    // spike over a light copy of itself 1.35x about its middle (a 3-4 unit rim all round); 12-15 round 4 his "I don't want any
+    // white spikes. All the spikes in the color of their planets": the rim is the planet's light tint (ch 19), never white
     const OUT = 1.35, dspike = (x, y, dg, up = 1) => { for (const side of [-1, 1]) {
       const p = roll(x + side * 7.5, y + up * 15, P), q = roll(x + side * 7.5 * OUT, y + up * (10 + 5 * OUT), P);
-      deco.push(K.obj(693, q.px, q.py, { ch: up < 0 ? CHO2 : CHO, z: 2, zo: 9, sx: +(0.5 * OUT).toFixed(3), sy: OUT, rot: deg(q.rot), flipX: side > 0, flipY: up < 0, groups: [GM, GR, dg] }));
-      deco.push(K.obj(693, p.px, p.py, { ch: ch(6), z: 3, sx: 0.5, sy: 1, rot: deg(p.rot), flipX: side > 0, flipY: up < 0, groups: [GM, GR, dg] })); } };
+      deco.push(K.obj(693, q.px, q.py, { ch: ch(19), z: 2, zo: 9, sx: +(0.5 * OUT).toFixed(3), sy: OUT, rot: deg(q.rot), flipX: side > 0, flipY: up < 0, groups: [GM, GR, dg] }));
+      deco.push(K.obj(693, p.px, p.py, { ch: up < 0 ? CHBH : ch(6), z: 3, sx: 0.5, sy: 1, rot: deg(p.rot), flipX: side > 0, flipY: up < 0, groups: [GM, GR, dg] })); } };   // 12-15 his "those yellow spikes on clouds ... just black": hanging ones black on a light rim
     P.laps.forEach((items, lap) => {
       const h = {}, L = gl + lap;
       for (const it of items) { const [k, ...n] = it.split(" "); const u = +n[0];
@@ -250,7 +310,7 @@ function build() {
           // the step drawn as a body + a lit top edge, rolled column by column (wider outside, as a wedge of the planet)
           for (let c = 0; c < w; c++) { const cx = lapX(lap, u + c) + 15;
             dsq(cx, F + hh * B / 2, 31, hh * B, ch(5), 1, dg);
-            dsq(cx, F + hh * B - 2, 31, 4, ch(2), 2, dg); }
+            dsq(cx, F + hh * B - 2, 31, 4, (rbw(cx) || ch(2)), 2, dg); }
         } else if (k === "o") {
           const y = F + (+n[1]) * B + 15;
           real.push(grp(o(36, x, y), G.HID));
@@ -269,7 +329,7 @@ function build() {
           // 12-15 his "it's not exactly clear where the ground is ... where you can jump": the ceiling's running surface drawn
           // plainly, a solid band in the cloud's dark tone with a lit edge line right where the cube runs (rolled like the steps)
           for (let c = 0; c < w; c++) { const cx = lapX(lap, u + c) + 15, dgc = binOf(L, cx);
-            dsq(cx, cy + 10, 31, 20, ch(10), 2, dgc); dsq(cx, cy + 1.5, 31, 3, ch(2), 3, dgc); }
+            cloudBase(cx, cy, dgc); }
           const R2 = K.rng(31 * u + lap);
           for (let c = 0; c <= w * 2; c++) { const cx = lapX(lap, u) + c * 15, edge = c === 0 || c === w * 2, dg = binOf(L, cx);   // each puff in its own bin (one bin for the whole ceiling faded it out over the cube)
             const p = roll(cx, cy + 16 + R2() * 8, P), s1 = (edge ? 1.6 : 2.2 + R2() * 1.2) * p.k;
@@ -294,7 +354,12 @@ function build() {
       // a portal is a gate: copies stacked up to the ceiling over it (or the seal), so no jump goes over it; one drawn
       // the seal's underside: SEAL_R rows over the line, 2 over his drawn path where it goes higher, never past SEAL_MAX, where the view ends (the round play must fit
       // the screen at every angle: rim 8 + 4.6 blocks < 13.3), so whatever would leave the view dies instead
+      // 12-15 his "I need to be able to jump to the orb and to the next orb ... easier ... it doesn't have to be a timing": over
+      // an orb the seal goes as high as the view allows, so the cube can take the orb anywhere in its box (the seal right over
+      // the orb made each orb a ~4-tick catch between its box and the hidden spikes)
+      const orbsY = (P.items || []).filter(q => q.k === "orb").map(q => ({ x: q.x, y: q.y }));
       const sealAt = x => { let h = 0; for (let d = -90; d <= 90; d += 15) { const v = LAYOUT.pathAt(x + d); if (v != null) h = Math.max(h, v); }
+        for (const q of orbsY) if (Math.abs(q.x - x) < 150) h = Math.max(h, q.y + 90);
         return F + Math.min(SEAL_MAX * B, Math.max(SEAL_R * B, Math.ceil((h + 60) / B) * B)); };
       const gate = (id, x, yc, extra) => {
         const c = ceilAt(x), top = c ? F + c.r * B : sealAt(x) + 30;
@@ -306,7 +371,7 @@ function build() {
         const x = it.x, dg = dgAt(x);
         if (it.k === "block") {
           for (let r = 0; r < it.h; r++) real.push(grp(o(1, x, F + r * B + 15), G.HID));
-          dsq(x, F + it.h * B / 2, 31, it.h * B, ch(5), 1, dg); dsq(x, F + it.h * B - 2, 31, 4, ch(2), 2, dg);
+          dsq(x, F + it.h * B / 2, 31, it.h * B, ch(5), 1, dg); dsq(x, F + it.h * B - 2, 31, 4, (rbw(x) || ch(2)), 2, dg);
         } else if (it.k === "spike") {
           real.push(grp(o(8, x, F + it.h * B + 15), G.HID)); dspike(x, F + it.h * B, dg);
         } else if (it.k === "hang") {
@@ -314,11 +379,14 @@ function build() {
         } else if (it.k === "orb") {
           const aj = ADJ[LAYOUT.items.indexOf(it)] || { dx: 0, dy: 0 }, x = it.x + aj.dx;
           const y = F + Math.max(15, Math.round((it.y - 15) / B) * B + 15) + aj.dy;
-          real.push(grp(o(36, x, y), G.HID));
+          // 12-15 after v8 his "these two yellow orbs ... still far apart ... really annoying timing": an orb up at his clouds
+          // (taken upside down between two of them) is drawn and hit 1.5x, so the press has a wide window
+          const OS = it.s || 1, OID = it.id || 36;
+          real.push(grp(o(OID, x, y, OS > 1 ? { 32: String(OS) } : {}), G.HID));
           const p = roll(x, y, P);
           // 12-15 his "bulbs ... should look like not a circle with bulbs": GD's own yellow orb (No Touch: only the hidden one on
           // the line is ever taken), turned with the planet, over a soft glow of its colour
-          deco.push(K.obj(1764, p.px, p.py, { ch: ch(7), z: 2, zo: 8, s: 3.6, groups: [GM, GR, dg] }), K.obj(36, p.px, p.py, { z: 4, rot: deg(p.rot), groups: [GM, GR, dg], props: { 121: "1" } }));
+          deco.push(K.obj(1764, p.px, p.py, { ch: OID === 141 ? ch(18) : ch(7), z: 2, zo: 8, s: +(3.6 * OS).toFixed(2), groups: [GM, GR, dg] }), K.obj(OID, p.px, p.py, { z: 4, rot: deg(p.rot), s: OS, groups: [GM, GR, dg], props: { 121: "1" } }));
         } else if (it.k === "grav") {
           const c = ceilAt(x + 60) || ceilAt(x - 60) || ceilAt(x);
           const yc = it.y > 60 && c ? F + c.r * B - 45 : F + 45;
@@ -338,15 +406,24 @@ function build() {
           // (12-15 the ship rode the indigo ceiling 1.3 s past his descent), unless his own path runs along it there
           const hp = LAYOUT.pathAt(c.x);
           if (FLY.has(modeAt(c.x)) && !(hp != null && hp > cs[i].r * B - 50)) { real.push(grp(o(8, c.x, cy - 15, {}, { flipY: true }), G.HID)); dspike(c.x, cy, dgc, -1); }   // and shown: a row of outlined teeth
-          dsq(c.x, cy + 10, 31, 20, ch(10), 2, dgc); dsq(c.x, cy + 1.5, 31, 3, ch(2), 3, dgc); }
+          cloudBase(c.x, cy, dgc); }
         const x0 = run[0].x - 15, n = run.length * 2;
         for (let c = 0; c <= n; c++) { const cx = x0 + c * 15, edge = c === 0 || c === n, dgc = dgAt(cx);
           const p = roll(cx, cy + 16 + R2() * 8, P), s1 = (edge ? 1.6 : 2.2 + R2() * 1.2) * p.k;
           deco.push(K.obj(1764, p.px, p.py, { ch: ch(9), z: 2, s: +(s1 * 30 / 8 / 2.2).toFixed(3), groups: [GM, GR, dgc] }));
           if (c % 2 === 0) { const q = roll(cx, cy + 34 + R2() * 10, P); deco.push(K.obj(1764, q.px, q.py, { ch: ch(10), z: 1, s: +(2.6 * p.k * 30 / 8 / 2.2 * (R2() < 0.3 ? 1.3 : 1)).toFixed(3), groups: [GM, GR, dgc] })); }
           if (c % 3 === 1) { const q = roll(cx + R2() * 6, cy + 44 + R2() * 8, P); deco.push(K.obj(1764, q.px, q.py, { ch: ch(9), z: 2, zo: 5, hsv: "0a0.8a1.2a0a0", s: +((1.2 + R2() * 0.8) * p.k).toFixed(3), groups: [GM, GR, dgc] })); }
-          if (R2() < 0.15) { const q = roll(cx, cy + 22 + R2() * 16, P); deco.push(K.obj(1764, q.px, q.py, { ch: CHL, z: 3, s: 0.45, groups: [GM, GR, dgc] })); } }
+          if (R2() < 0.15) { const q = roll(cx, cy + 22 + R2() * 16, P); deco.push(K.obj(1764, q.px, q.py, { ch: CHL, z: 3, s: 0.45, groups: [GM, GR, dgc] })); }
+          // 12-15 round 4 his "some kind of effects inside the clouds": glints in two sets that light up in turn on the beat
+          if (c % 2 === 1 && !edge) { const q = roll(cx + (R2() - 0.5) * 10, cy + 18 + R2() * 22, P);
+            deco.push(K.obj(1764, q.px, q.py, { ch: CHL, z: 3, zo: 2, s: +(1.1 + R2() * 0.7).toFixed(2), groups: [GM, GR, dgc, CGL + 2 * pi + (c % 4 === 1 ? 0 : 1)] })); } }
         i = j + 1;
+      }
+      if (cs.length) {   // the glints' beat (two sets, half a beat apart) and a soft light swell through the cloud body every bar
+        const BT = 60 / 118.33 * V, base = HUES[pi % HUES.length].map(v => Math.round((v + (255 - v) * 0.1) * 0.72)), lit = base.map(v => Math.round(v + (255 - v) * 0.5));
+        mach.push(K.alpha(7, CGL + 2 * pi, 0.15, 0), K.alpha(7, CGL + 2 * pi + 1, 0.15, 0));
+        for (let b = 0, x = Math.max(P.O, cs[0].x - 2 * BT); x < P.end; b++, x += BT / 2) mach.push(K.alpha(x, CGL + 2 * pi + (b % 2), 1, 0.08), K.alpha(x + 0.12 * V, CGL + 2 * pi + (b % 2), 0.15, 0.35));
+        for (let x = Math.max(P.O, cs[0].x - 2 * BT); x < P.end; x += 4 * BT) mach.push(K.colour(x, ch(9), lit, 0.25), K.colour(x + 0.3 * V, ch(9), base, 1.2));
       }
       // the seal (his "if I click on the spider and there is no roof on my planet, I just die"): wherever no ceiling is over the
       // line, a hidden row of hanging spikes SEAL_R rows up under a solid row (a spider's flip lands on it and dies), so a flip, a
@@ -384,7 +461,7 @@ function build() {
       const t0 = (k + 0.5) / NB * 2 * Math.PI, len = 2 * Math.PI * RR / NB / 30, rot = deg(90 - t0 * 180 / Math.PI);
       const at = r => [P.O + r * Math.cos(t0), CY + r * Math.sin(t0)];
       deco.push(K.obj(211, ...at(RR - 18), { ch: ch(1), z: 1, sx: +(len * 1.08).toFixed(3), sy: 1.2, rot, groups: [GM, GR] }));
-      deco.push(K.obj(211, ...at(RR - 1.5), { ch: ch(2), z: 2, sx: +(len * 1.1).toFixed(3), sy: 0.1, rot, groups: [GM, GR] }));
+      deco.push(K.obj(211, ...at(RR - 1.5), { ch: RAINBOW ? CHF + Math.floor(k * 7 / NB) : ch(2), z: 2, sx: +(len * 1.1).toFixed(3), sy: RAINBOW ? 0.16 : 0.1, rot, groups: [GM, GR] }));
     }
     const R = K.rng(7 + pi);
     // 12-15 his "small angles ... change of heights": the rim band's inside is a crust of rock teeth pointing in, each its own
@@ -427,7 +504,26 @@ function build() {
         () => { for (let k = 0; k < 7; k++) for (let j = 0; j < 34; j++) { const f = (j + 1) / 34, r = R0 * (0.05 + 0.88 * f); dot(r, (k % 2 ? 1 : -1) * 4.4 * f + Math.floor(k / 2) * 2 * Math.PI / 4, k, 7 + r * 0.16); } },   // galaxy: tight arms both ways
         () => { for (let k = 0; k < 7; k++) { const r = R0 * (0.2 + 0.11 * k), n = 5 + k; for (let j = 0; j < n * 8; j++) { const t = j * 2 * Math.PI / (n * 8), rr = r + 9 * Math.sin(n * t); dot(rr, t, (k + j) % 7 === me ? me : k, 10); } } },   // wavy rings
       ];
-      INSIDES[pi % INSIDES.length]();
+      // 12-15 after v7 in GD his "I hate these circular patterns which are completely symmetrical ... those dots look like bugs in
+      // the textures. I want coherent structures and textures, not just random dots everywhere": no rings of shards any more. The
+      // planet is a map: a crust from the rim inward with a waving inner coast, and 7 land masses (one per rainbow colour, this
+      // planet's own the biggest, lit along its coast), each one organic blob of overlapping discs, laid out unevenly round the
+      // disc, all on GS so they still turn in bursts and take the colour waves (ch 11 + k)
+      { const RL = K.rng(131 + pi), F1 = v => +v.toFixed(3);
+        // the crust: a dark band from the rim in to a coast that waves (two waves of its own, not a circle), slivers round the disc
+        const NS = 84, cin = R0 * 0.7, A = 7 + RL() * 6, m = 2 + (pi % 3), ph = RL() * 6.3, ph2 = RL() * 6.3;
+        for (let j = 0; j < NS; j++) { const t = (j + 0.5) * 2 * Math.PI / NS, ri = cin + A * Math.sin(m * t + ph) + A * 0.6 * Math.sin((m + 3) * t + ph2), rm = (ri + R0 + 4) / 2;
+          deco.push(K.obj(211, P.O + rm * Math.cos(t), CY + rm * Math.sin(t), { ch: ch(10), z: -1, zo: 2, sx: F1(2 * Math.PI * (R0 + 4) / NS / 30 * 1.15), sy: F1((R0 + 4 - ri) / 30), rot: deg(90 - t * 180 / Math.PI), groups: [GM, GR, GS] })); }
+        // the land: 7 masses at uneven angles and depths, sizes uneven, the planet's own the biggest
+        let t = RL() * 6.3; const gaps = Array.from({ length: 7 }, () => 0.6 + RL()), gs = gaps.reduce((a, b) => a + b, 0);
+        for (let k = 0; k < 7; k++) {
+          const own = k === me, S = R0 * (own ? 0.46 : 0.24 + RL() * 0.12), rc = Math.min(R0 * 0.9 - S * 0.75, R0 * (0.3 + RL() * 0.35));
+          const cx = P.O + rc * Math.cos(t), cy = CY + rc * Math.sin(t), parts = [[0, 0, S * 0.55]];
+          for (let j = 0, n = own ? 9 : 5 + Math.floor(RL() * 3); j < n; j++) { const a = RL() * 6.3, d = S * (0.25 + RL() * 0.45); parts.push([d * Math.cos(a), d * Math.sin(a), S * (0.22 + RL() * 0.26)]); }
+          for (const [dx, dy, r0] of parts) { const x = cx + dx, y = cy + dy, rr = Math.min(r0, R0 * 0.9 - Math.hypot(x - P.O, y - CY)); if (rr < 4) continue;
+            if (own) deco.push(K.obj(1764, x, y, { ch: ch(19), z: -1, zo: 3, s: F1(2 * (rr + 3) / 8), groups: [GM, GR, GS] }));   // its lit coast
+            deco.push(K.obj(1764, x, y, { ch: ch(11 + k), z: -1, zo: own ? 4 : 3, s: F1(2 * rr / 8), groups: [GM, GR, GS] })); }
+          t += gaps[k] / gs * 2 * Math.PI; } }
       // 12-15 his "some kind of color change on the screen. Some gradient changes on the decor inside the planet": a light wave
       // runs through the pattern's 7 colours once a bar (each colour brightens in turn, a beat apart, and settles back), and the
       // sky round the planet shades over toward the next planet's colour while this one is played, so the screen's colour moves
@@ -572,6 +668,17 @@ function build() {
   // hidden: the line's objects, the machinery
   mach.push(K.alpha(3, G.HID, 0, 0), K.alpha(4, G.MACH, 0, 0), K.zoom(5, ZOOM, 0), K.trig(2899, 6, { 161: "1", 195: "1" }));
   mach.push(K.trig(3600, XEND + (FIN ? 420 : 500), {}, 45));   // FIN: fires about as the final dash lands   // GD fires 3600 ~400 units early (LOOP.md "GD run 1 (outside)")
+  // this file stacks deco on numbers -1 < 1 < 2 < 3 < 4, but GD has no layers 2 or 4 (12-15 v5 in GD: the white spike rims on 2
+  // drew over the planet-coloured bodies on B1, "they're all white"): 2 goes into B1 under what was on 3, 4 into B1 over it,
+  // the order kept by key 25 (tools/zlayer.js, rules.js "z layer")
+  // 12-15 after v8 his "I need the end card made by the GD workbench ... there was no end signature in the level": the sign
+  // (signature.js overlay) fades in as the final dash starts, locked to the view, bottom right under the line (the line and the
+  // cube are in the top half at the end's zoom 0.45; scale 1.3 reads as the usual 0.6 on screen); channels 677-693, group 965
+  if (RAINBOW && LAYOUT) deco.push(...require("./signature.js").overlay({ endX: XEND, xOfT: t => t * V, tOfX: x => x / V, secs: (XEND - LAST.end) / V,
+    cam: CY, top: 120, dx: 300, scale: 1.3, ch0: 680, group0: 960 }));
+  for (const q of real) if (q.id === 8) q.props[21] = String(CHBH);   // the line's hidden spikes: black, never GD's white, if they ever show
+  for (const q of deco) { const z = q.props[24], zo = +(q.props[25] || 0);
+    if (z === "2") { q.props[24] = "3"; q.props[25] = String(zo - 60); } else if (z === "4") { q.props[24] = "3"; q.props[25] = String(zo + 60); } }
   return { objs: real.concat(deco, mach) };
 }
 
@@ -588,7 +695,7 @@ function plan(w) {
       console.log(`  entry dash: press t ${(t0 / TPS).toFixed(3)} s, held to ${(t1 / TPS).toFixed(3)} s`); continue; }
     const gap = PLANETS.find((P, i) => P.dash && !P.dashed && dx > P.end - 60 && dx < NEXT(i).O + 60);
     if (gap) { const N = NEXT(PLANETS.indexOf(gap)), t0 = tickAt(r, gap.end - 4);
-      const t1 = t0 + Math.ceil((N.O + 30 - (gap.end - 4)) / (V / TPS));
+      const t1 = t0 + Math.ceil(((N.rel || N.O) + 30 - (gap.end - 4)) / (V / TPS));
       holds.push({ tick: t0, type: "press" }, { tick: t1, type: "release" }); gap.dashed = true;
       console.log(`  dash: press t ${(t0 / TPS).toFixed(3)} s, held to ${(t1 / TPS).toFixed(3)} s`); continue; }
     const last = Math.max(taps[taps.length - 1] || 0, ...holds.map(h => h.tick));
@@ -607,8 +714,9 @@ function plan(w) {
 
 // --layout: the presses along HIS drawn path (lib/followplan.js); the dashes held as in plan()
 function planLayout(w) {
+  const ceilAt0 = x => LAYOUT.items.some(q => q.k === "ceil" && Math.abs(q.x - x) < 16);
   const FP = require("../lib/followplan.js").FOLLOWPLAN;
-  const gaps = PLANETS.map((P, i) => ({ x0: P.end - 4, x1: NEXT(i).O + 30 }));
+  const gaps = PLANETS.map((P, i) => ({ x0: P.end - 4, x1: (NEXT(i).rel || NEXT(i).O) + 30 }));
   const exp = s => { if (s.x < X0 || gaps.some(g => s.x > g.x0 - 30 && s.x < g.x1 + 30)) return null; const h = LAYOUT.pathAt(s.x); return h == null ? null : F + h - 15 * s.grav; };
   const t0 = Date.now();
   const go = () => FP.follow(GD, w, { exp, fixed: gaps, verbose: a.includes("--verbose"),
@@ -647,6 +755,41 @@ function planLayout(w) {
     if (!fixed) break;
     remake(); R = go();
     console.log(`  fit: ${fixed} -> ${R.stuck ? "stuck at x " + R.stuck.x : "clears"}`);
+  }
+  // ORB CHAINS (12-15 his notes on v7: "I need to be able to jump to the orb and to the next orb and to the next easier ... It
+  // doesn't have to be a timing"): an orb the upside-down cube takes over a gap in his clouds sits where the arc before it
+  // (from the jump or the orb before, pressed mid-window) comes back up to the orb's height, so the cube runs into the orb's
+  // middle, not its corner; one at a time in x order, the follow redone after each, kept only while it still clears
+  for (let pass = 0; pass < 2 && !R.stuck; pass++) {
+    const orbs = LAYOUT.items.map((it, i) => ({ it, i })).filter(q => q.it.k === "orb").sort((p, q) => p.it.x - q.it.x);
+    for (const { it, i } of orbs) {
+      const ev = R.events.slice().sort((p, q) => p.tick - q.tick), path = GD.run(w, ev).path;
+      const aj = ADJ[i] || { dx: 0, dy: 0 }, ox = it.x + aj.dx, oy = F + Math.max(15, Math.round((it.y - 15) / B) * B + 15) + aj.dy;
+      const pr = ev.filter(e => e.type === "press" && path[e.tick] && Math.abs(path[e.tick].x - ox) < 45 && Math.abs(path[e.tick].y - oy) < 45)[0];
+      if (!pr || path[pr.tick].grav > 0 || ceilAt0(ox)) continue;
+      const p0 = ev.filter(e => e.type === "press" && e.tick < pr.tick).pop(); if (!p0 || pr.tick - p0.tick > 200) continue;
+      // the launch it is fitted to: a jump half a block before his cloud ends (on the cloud, not off its edge), or the orb before
+      // taken at its middle; not the follow's own press, which may sit at an edge of its window
+      const ce = LAYOUT.items.filter(q => q.k === "ceil" && q.x < ox && q.x > ox - 260).sort((p, q) => q.x - p.x)[0];
+      const prevOrb = orbs.filter(q => q.it.x + ((ADJ[q.i] || {}).dx || 0) < ox - 30 && q.it.x + ((ADJ[q.i] || {}).dx || 0) > ox - 260).pop();
+      const lx = prevOrb && (!ce || prevOrb.it.x + ((ADJ[prevOrb.i] || {}).dx || 0) > ce.x) ? prevOrb.it.x + ((ADJ[prevOrb.i] || {}).dx || 0) : ce ? ce.x : null;
+      let tL = lx == null ? p0.tick : Math.max(p0.tick - 60, Math.min(p0.tick + 60, path.findIndex(q => q.x >= lx)));
+      if (prevOrb && lx === prevOrb.it.x + ((ADJ[prevOrb.i] || {}).dx || 0)) {   // the middle of the ticks the cube spends in that orb's box
+        const pa = ADJ[prevOrb.i] || { dx: 0, dy: 0 }, py = F + Math.max(15, Math.round((prevOrb.it.y - 15) / B) * B + 15) + pa.dy;
+        const fr = GD.run(w, ev.filter(e => e.tick < p0.tick)).path, inBox = [];
+        for (let k = p0.tick - 80; k < Math.min(fr.length, p0.tick + 80); k++) if (fr[k] && Math.abs(fr[k].x - lx) < 30 && Math.abs(fr[k].y - py) < 30) inBox.push(k);
+        if (inBox.length) tL = inBox[Math.floor(inBox.length / 2)];
+      }
+      const base = ev.filter(e => e.tick < p0.tick).concat([{ tick: tL, type: "press" }, { tick: tL + 1, type: "release" }]).sort((p, q) => p.tick - q.tick);
+      const solo = GD.run(w, base).path, y0 = solo[tL] ? solo[tL].y : path[p0.tick].y;
+      let t = tL + 20, far = 0; for (; t < solo.length; t++) { const d = y0 - solo[t].y; far = Math.max(far, d); if (far > 20 && d <= Math.max(0, y0 - oy)) break; }
+      if (t >= solo.length) continue;
+      const nx = Math.round(solo[t].x) + 4, old = ADJ[i];
+      if (Math.abs(nx - ox) < 4) continue;
+      ADJ[i] = { dx: nx - it.x, dy: aj.dy }; remake(); const R2 = go();
+      if (R2.stuck) { ADJ[i] = old; remake(); R = go(); console.log(`  orb chain: orb at x ${it.x} to ${nx} dies: kept at ${ox}`); continue; }
+      R = R2; console.log(`  orb chain: orb at x ${it.x} (drawn) to ${nx}, the middle of the arc's way back up`);
+    }
   }
   // IN VIEW: the play must stay inside the turning view (the cube's top under its edge); where an orb throws the route over
   // the line, that orb (the last before the high spot) goes down 15 units at a time, at most 2 blocks' worth of tries,
@@ -722,6 +865,8 @@ if (RAINBOW) {
     RB[CHG + i] = { rgb: shade(h, 0.1), blend: true }; });
   HUES.forEach((h, k) => { RB[CHA + k] = { rgb: mix(h, SKY, 0.74) };   /* softer aura (was 0.62) */ RB[CHF + k] = { rgb: mix(h, W, 0.1), blend: true }; });
   RB[CHF + 7] = { rgb: [40, 30, 70], blend: true };
+  HUES.forEach((h, k) => { RB[CHRL + k] = { rgb: mix(h, W, 0.15) }; });   // the rainbow lines on clouds and blocks
+  HUES.forEach((h, k) => { RB[CHF + 8 + k] = { rgb: mix(h, SKY, 0.45) }; });   // the finale's full-screen bands (738-744)
   const tun = PLANETS.map((P, i) => P.dash ? [i, HUES[i % 7], HUES[(i + 1) % 7]] : null).filter(Boolean);
   if (ENTRY) tun.push([PLANETS.length - 1, HUES[0], HUES[0]]);   // the entrance: red clouds (12-15 his "the entering cloud is white")
   tun.forEach(([i, a, z]) => {
@@ -735,7 +880,7 @@ if (RAINBOW) {
   const pale = cloudCh.filter(c => RB[c] && sat(RB[c].rgb) < 0.3);
   if (pale.length) { console.log("!! PALE CLOUDS (read white):", pale.map(c => c + " " + RB[c].rgb.join(",")).join("; ")); process.exitCode = 1; }
 }
-const header = K.channels(GD.DEFAULT_HEADER.replace(/kA36,\d+/, "kA36," + G.SPAWN).replace(/(^|,)kA13,[-0-9.]+/, "$1kA13," + (LAYOUT ? +(SHIFT / V).toFixed(3) : 0)), {
+const header = (RAINBOW && LAYOUT ? h => require("./signature.js").header(h, { ch0: 680 }) : h => h)(K.channels(GD.DEFAULT_HEADER.replace(/kA36,\d+/, "kA36," + G.SPAWN).replace(/(^|,)kA13,[-0-9.]+/, "$1kA13," + (LAYOUT ? +(SHIFT / V).toFixed(3) : 0)), {
   1000: { rgb: [8, 10, 26] }, 1001: { rgb: [8, 10, 26] }, 1009: { rgb: [8, 10, 26] }, 1002: { rgb: [8, 10, 26] }, 1013: { rgb: [8, 10, 26] }, 1014: { rgb: [8, 10, 26] },
   801: { rgb: [52, 120, 160] }, 802: { rgb: [210, 250, 255], blend: true }, 803: { rgb: [26, 48, 80] }, 804: { rgb: [36, 70, 108] },
   805: { rgb: [70, 150, 190] }, 806: { rgb: [255, 255, 255] }, 807: { rgb: [255, 220, 60], blend: true }, 808: { rgb: [255, 250, 200] }, 809: { rgb: [200, 220, 255] },
@@ -747,7 +892,7 @@ const header = K.channels(GD.DEFAULT_HEADER.replace(/kA36,\d+/, "kA36," + G.SPAW
   841: { rgb: [120, 80, 180] }, 842: { rgb: [235, 215, 255], blend: true }, 843: { rgb: [44, 30, 80] }, 844: { rgb: [64, 46, 108] },
   845: { rgb: [150, 110, 210] }, 846: { rgb: [255, 255, 255] }, 847: { rgb: [255, 220, 60], blend: true }, 848: { rgb: [255, 250, 200] },
   861: { rgb: [70, 150, 90] }, 862: { rgb: [215, 255, 220], blend: true }, 863: { rgb: [24, 60, 36] }, 864: { rgb: [36, 84, 52] },
-  865: { rgb: [100, 180, 110] }, 866: { rgb: [255, 255, 255] }, 867: { rgb: [255, 220, 60], blend: true }, 868: { rgb: [255, 250, 200] }, ...RB });
+  865: { rgb: [100, 180, 110] }, 866: { rgb: [255, 255, 255] }, 867: { rgb: [255, 220, 60], blend: true }, 868: { rgb: [255, 250, 200] }, ...RB }));
 let LV = { header, objects: objs };
 let w = GD.makeWorld(objs, LV.header);
 const P = LAYOUT ? planLayout(w) : plan(w), r = P.r, path0 = r.path;
