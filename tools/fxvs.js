@@ -189,7 +189,7 @@ function pictures(J, S, G, outDir, lvlFile, render = true) {
 }
 
 function page(J, rows, pairs, G, outDir) {
-  const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const cls = v => v === "agree" ? "ok" : v === "DIFF" ? "bad" : "warn";
   const st = J.stations, shotsOf = s => pairs.filter(p => s.span && p.n >= s.span[0] && p.n <= s.span[1]);
   const body = rows.map(r => {

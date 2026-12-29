@@ -1300,7 +1300,7 @@ function summary() {
       : `<p class="bad">▶ The plan breaks here: block ${(s.dieAt.x / 30).toFixed(1)} (x ${Math.round(s.dieAt.x)}), ${(s.dieAt.tick / P.TPS).toFixed(2)} s${s.why ? ": " + esc(s.why) : ""}. After it the camera goes on as a ghost.</p>`)
     : s.ok ? `<p class="ok">Beatable in ${nP} click${nP === 1 ? "" : "s"} ${kind}` +
               (ws.length ? ` · tightest window ${Math.min(...ws)} ms` : "") + `</p>`
-            : s.pending ? `<p class="muted">${esc(s.why)}</p>` : `<p class="bad">${kind} Not beatable in the simulation. The furthest run dies at block ${(s.dieAt.x / 30).toFixed(1)} (${(s.dieAt.tick / P.TPS).toFixed(2)} s): ${s.why}. The replay shows that furthest run.</p>`;
+            : s.pending ? `<p class="muted">${esc(s.why)}</p>` : `<p class="bad">${kind} Not beatable in the simulation. The furthest run dies at block ${(s.dieAt.x / 30).toFixed(1)} (${(s.dieAt.tick / P.TPS).toFixed(2)} s): ${esc(s.why)}. The replay shows that furthest run.</p>`;
   if (L.deaths && L.deaths.length) h += `<p class="bad">Your real deaths (normal mode, from recordings): ${L.deaths.length} at ${L.deaths.slice().sort((a, b) => a - b).map(p => p.toFixed(0) + "%").join(", ")} (red marks).</p>`;
   if (unsim) h += `<p class="muted">${unsim} objects are not simulated yet (unsupported portals or unknown ids).</p>`;
   if (deco) h += `<p class="muted">${deco} decoration and trigger objects (no physics).</p>`;
@@ -1324,7 +1324,7 @@ function beatOf(t) { return GD.SYNC.timeToBeat(L.beats.grid, L.beats.offset, t);
 function timeOfBeat(b) { return GD.SYNC.beatToTime(L.beats.grid, L.beats.offset, b); }
 // level beat b starts a bar when its song beat index is the grid's downbeat, mod 4
 function isDownbeat(b) { const g = L.beats.grid, k = Math.round((timeOfBeat(b) + L.beats.offset - g.t0) / g.period); return ((k - g.downbeat) % 4 + 4) % 4 === 0; }
-function esc(s) { return String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]); }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
 
 // ---------- controls ----------
 const playBtn = document.getElementById("play");
