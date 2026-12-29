@@ -369,7 +369,7 @@ full loop clears at 95.85 s, rules 0 FAIL (9 min, estimate 4-9).
 - what broke: the roof run was planned last and failed after 6 minutes of good cards, twice (test the last part alone first); a random trigger rolls by its place
   among the objects, so the dealt tower must be read back from the written file; a wave at tier 0.1 searches forever.
 
-## GDLM 137 the new Rainbow Road, 2026-12-29 (cloud)
+## GDLM 138 the new Rainbow Road, 2026-12-29 (cloud)
 - 131 s, nine places, 160 clicks. The play was tried part by part (1 s each); a full build with drawing takes 8 s, so every look round was a rebuild and 48 frames beside it (20 s, eight sheets at once).
 - what worked: cutting the level by the song first (it has exactly seven even parts); one colour rule for the whole level (black kills, pale holds), so nine loud places stay readable; one table per place for
   shape, entrance, underside and edge, so a place is ~20 lines.

@@ -1,4 +1,4 @@
-// tools/spectrum/look.js -- the look of the new Rainbow Road (GDLM 137): require("./look.js").dress(L) -> { objects, header }.
+// tools/spectrum/look.js -- the look of the new Rainbow Road (GDLM 138): require("./look.js").dress(L) -> { objects, header }.
 // THE IDEA: a colouring book. The world begins as an empty page with pale outlines; a beam of white light goes through a glass prism on the drop, and he runs
 // through the seven colours one by one. Each has its own SHAPE, its own MOVEMENT and its own way to play (places.js draws them).
 // The rules everything here keeps:

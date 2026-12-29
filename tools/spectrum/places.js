@@ -1,4 +1,4 @@
-// tools/spectrum/places.js -- the nine places of the new Rainbow Road (GDLM 137), one painter each, and how each place's things move:
+// tools/spectrum/places.js -- the nine places of the new Rainbow Road (GDLM 138), one painter each, and how each place's things move:
 //   grey    an empty page, pale pencil outlines of what is to come; a glass prism splits his white beam on the drop
 //   red     TRIANGLES that FOLD: a pop-up book, mountains stand up, paper cranes
 //   orange  CIRCLES that ROLL: he runs on top of a rolling orange, then inside its peel (the wheels themselves: look.js WH)

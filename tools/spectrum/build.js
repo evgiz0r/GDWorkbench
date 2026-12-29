@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// node tools/spectrum/build.js [--bare] [--only 20-52] [--out levels/x.gdlvl]      -> levels/gdlm_137_rainbow_road.gdlvl + .planned.json
-// GDLM 137, the new Rainbow Road (Evgeni 2026-12-29: "a bit boring having all 7 planets ... just start over ... new ideas or shapes around moving parts"):
+// node tools/spectrum/build.js [--bare] [--only 20-52] [--out levels/x.gdlvl]      -> levels/gdlm_138_rainbow_road.gdlvl + .planned.json
+// GDLM 138, the new Rainbow Road (Evgeni 2026-12-29: "a bit boring having all 7 planets ... just start over ... new ideas or shapes around moving parts"):
 // seven colours, each its own shape, movement and way to play. play.js = the run, look.js = the rules of the picture, places.js = the nine places. SPECTRUM.md.
 "use strict";
 if (require.main === module) require("../heavy.js").claim();
 const fs = require("fs"), path = require("path"), { GD, writeGdlvl } = require("../io.js"), BP = require("../../lib/beatplan.js"), { tuckEnd } = require("../islandkit.js"), PLAY = require("./play.js"), ROOT = path.resolve(__dirname, "../..");
-const NAME = "RainbowRoad", BASE = "gdlm_137_rainbow_road";
+const NAME = "RainbowRoad", BASE = "gdlm_138_rainbow_road";
 function build() {
   const P = PLAY.layout(), end = P.path[P.path.length - 1], E = BP.edges(P, PLAY.ROOM), xT = b => P.path[Math.min(P.path.length - 1, P.tickOf(b))].x, a = xT(52), b2 = xT(84), open = xT(251.6);
   // no ceiling where none is drawn: over the rolling orange, and over the road at the end
