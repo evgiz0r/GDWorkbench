@@ -107,9 +107,10 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   assert(i > 0 && j - i > 20, "a dash"); for (let k = i; k < j; k++) assert.strictEqual(p[k].rot, 0, "level through the dash");
   near(p[j].rot % 16, 0, 1e-6, "whole frames"); near(p[j].rot, 4 * (j - i) - 16, 4.01, "the turn shown at its end"); near(p[j + 1].rot - p[j].rot, 1.7308, 1e-6, "and on from there"); }
 
-{ // in a level with kA40 off a toggle orb takes a held button first: the orb on the same spot acts after that tick's move, not before it (Dash 9966); kA40 on, before
-  const at = h => { const objs = [o(35, 150, 2), o(1594, 270, 130, { 51: "9", 504: "1" }), o(36, 270, 130)], w = GD.makeWorld(objs, h); const p = GD.run(w, [{ tick: 130, type: "press" }]).path, i = p.findIndex(s => /yellow orb/.test(s.act || "")); assert(i > 0, "taken"); return [i, p[i].y - p[i - 1].y, p[i - 1].y - p[i - 2].y]; };
-  const on = at("kA4,0,kA40,1"), off = at("kA4,0,kA40,0"); assert.strictEqual(on[0], off[0]); assert(on[1] > on[2] + 0.5, "the orb's own speed at once " + on); assert(off[1] < off[2], "still the old flight on that tick " + off); }
+{ // in a level with kA40 off a toggle orb takes a held button first: a dash orb on the same spot acts after that tick's move, not before it (Dash 9966); kA40 on, or another orb (75603568, 10970; GDLM_TOGGLEALL), before
+  const at = (h, id = 1704) => { const objs = [o(35, 150, 2), o(1594, 270, 130, { 51: "9", 504: "1" }), o(id, 270, 130)], w = GD.makeWorld(objs, h); const p = GD.run(w, [{ tick: 130, type: "press" }]).path, i = p.findIndex(s => /yellow orb|dash orb/.test(s.act || "")); assert(i > 0, "taken"); return [i, p[i].y - p[i - 1].y, p[i - 1].y - p[i - 2].y]; };
+  const ye = ["1", "0"].map(k => at("kA4,0,kA40," + k, 36)); for (const v of ye) assert(v[1] > v[2] + 0.5, "the yellow orb's own speed at once " + v);
+  const on = at("kA4,0,kA40,1"), off = at("kA4,0,kA40,0"); assert(Math.abs(on[1] - on[2]) > 0.3, "the dash at once " + on); assert(Math.abs(off[1] - off[2]) < 0.3, "still the old flight on that tick " + off); }
 { // a ball that comes up into a block from its side is not set under it when its head is already deep in; its middle dies there (39853981, 5348; GDLM_BALLSIDE)
   let bumps = 0, sides = 0;
   for (let dx = 0; dx < 90; dx += 3) {
@@ -193,9 +194,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const p = run(objs).path, i = p.findIndex((s, k) => s.x > 400 && /teleport/.test(s.act || "")); assert(i > 0 && p[i - 1].onSlope, "it rides in");
   near(p[i].vy, 0, 1e-6, "vy at the exit"); assert(p[i + 1].vy <= 0 && p[i + 1].vy > -0.3, "then it only falls: " + p[i + 1].vy); }
 
-{ // a UFO's press on a toggle orb goes on to the red orb on the same spot, kA40 off or on (75191065, 3841); a cube's is spent with it off (GDLM_UFOTOGGLE)
+{ // a UFO's press on a toggle orb goes on to the red orb on the same spot, kA40 off or on (75191065, 3841); a cube's too (GDLM_UFOTOGGLE, GDLM_TOGGLEALL)
   const vy = (id, hdr) => { const p = run([o(id, 100, 45), o(1594, 300, 30, { 51: "9" }), o(1333, 300, 30)], tap(228), hdr).path; return Math.max(...p.slice(227, 232).map(s => s.vy)); };
-  near(vy(111, {}), 11.275, 0.01, "the UFO takes the red orb (a flap is 6.871)"); assert(vy(12, {}) < 11.6, "the cube only jumps: " + vy(12, {}));
+  near(vy(111, {}), 11.275, 0.01, "the UFO takes the red orb (a flap is 6.871)"); assert(vy(12, {}) > 13, "the cube takes it too: " + vy(12, {}));
   const low = (robot, hdr) => { const p = run([o(robot ? 745 : 12, 100, 45), o(1594, 300, 60, { 51: "9" }), o(1330, 300, 60)], [...tap(150, 30), ...tap(212)], hdr).path; return Math.min(...p.slice(212, 216).map(s => s.vy)); };
   near(low(true, {}), -15, 0.2, "a robot's press goes on to the black orb (75191065, 8119)"); }
 
