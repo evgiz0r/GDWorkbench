@@ -2947,6 +2947,10 @@ behaviour) in lib/physics.js:
 | the tall side of a falling slope is a wall for a ship 15 or more under the peak, met with its small box | Power #5 76421638, 13305: 35 under, dead 0.17 in, alive 1.4 before; 13422: 15.4 under (`GDLM_SIDEDEEP`) | `GDLM_SHIPSIDE=0` |
 | an upside-down ball too rolls on along a climbing ceiling slope's line past its high end, until level with its top, then is thrown off at 0.9 of its climb (the cube's UDEXT) | Force #3 110772842, 9757-9773: 1:2 at 3x, 30 past the end, then 3.900; also closes an open parting in 68048356 and 4243988 | `GDLM_UDBALLEXT=0` |
 | a mode, speed, size or gravity portal met before a 747 teleport on the same tick is taken from where the player was, even when the exit is clear of it | GRIEF 149992717, 15607: a mini wave comes out a ship | `GDLM_TPOLD=0` |
+| a wave safe on D tiles that rides or comes down over a rising slope's tip is held on it for one tick, free the next, held again while its box is over the tip | 29416734, 19104-19107; GRIEF 149992717, 16464-16467 | `GDLM_WAVEDTIP=0` |
+| a dash along a block that sinks goes down with it | Magic #4 39853981, 5802-5850 | `GDLM_CARRYDASH=0` |
+| both dual players turned by something of their own in one tick: neither turns the other | Monday October 26th 151297066, 6420, and player 2's death at 6517 | `GDLM_BOTHFLIP=0` |
+| not a rule of GD: the play world (what searches use) kept no count (1611), sequence or reverse trigger that calls a spawned one, so a door it opens stayed shut there | Force #3 110772842, x 23010 | `GDLM_COUNTLIVE=0` |
 | a ship (not mini) that falls off a ceiling slope by its own speed is thrown off with the slope's launch too, not only at the end | Power #5 76421638, 12866: -3.729, 0.6 before the end; 28794068, 13039 | `GDLM_DROPNEAR=0` |
 | a wave slides on a D-tiled face to the last tick its box is over the block, judged from where it was before the move | GRIEF 149992717, 15671: a mini wave at 3x, 2.3 past the end | `GDLM_WAVEEND=0` |
 | a 2902 teleport may be its own target (keys 51 and 57 the same): it sets the height and gives its push | Acid #3 124602136, 9158: 3.15 added (keys 443, 346) | `GDLM_TPSELF=0` |

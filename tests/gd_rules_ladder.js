@@ -1286,4 +1286,18 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a ship that falls off a ceiling slope by its own speed, near its low end, is thrown off it as well (Power #5 76421638, 12866; GDLM_DROPNEAR)
   const w = GD.makeWorld([o(1339, 330, 250, {}, { rot: 180, flipX: true }), end], {}), b = w.items.find(q => q.kind === "slope"), s = Object.assign(GD.startState(w), { x: b.x0 + 20, y: b.y1 - 28.5, vy: -1, mode: "ship", grounded: false }); let v = 0, on = 0;
   while (!s.dead && s.x < b.x1 + 10 && !v) { GD.step(w, s, { press: false, held: s.x < b.x0 + 38 }); if (s.cslXe) on = 1; else if (on) v = s.vy; } near(v, -3, 0.005, "off with the slope's launch"); }
+{ // a dash along a block that sinks goes down with it (Magic #4 39853981, 5802-5850; GDLM_CARRYDASH)
+  const w = GD.makeWorld([...Array.from({ length: 12 }, (_, i) => o(1, 60 + 30 * i, 45, { 57: "5" })), o(1704, 240, 75), o(901, 150, 300, { 51: "5", 10: "2", 28: "0", 29: "-40" }), end], {}), s = Object.assign(GD.startState(w), { x: 100, y: 75 }); let pr = false;
+  while (!s.dead && s.x < 290) { const h = s.x > 222; GD.step(w, s, { press: h && !pr, held: h }); pr = h; } assert(s.dashing, "dashing"); near(s.y, 66.25, 0.4, "down with the block"); }
+{ // a green orb taken by each dual player in one tick turns each once: neither turns the other (Monday October 26th 151297066, 6420 and player 2's death at 6517; GDLM_BOTHFLIP)
+  const w = GD.makeWorld([o(286, 60, 60), o(1022, 200, 45), o(1022, 200, 205), end], {}), s = GD.startState(w); let set = false, pr = false;
+  while (!s.dead && s.x < 185) { if (s.x > 170 && !set) { set = true; s.y = 60; s.vy = -3; Object.assign(s.p2, { y: 190, vy: 3, grav: -1 }); } const h = s.x > 172; GD.step(w, s, { press: h && !pr, held: h }); pr = h; }
+  assert(s.grav === -1 && s.p2.grav === 1, "each turned once: " + s.grav + " " + s.p2.grav); }
+{ // a wave safe on D tiles that rides or comes down over a rising slope's tip is held on it for a tick, off it the next (29416734, 19104-19107; GRIEF 149992717, 16464-16467; GDLM_WAVEDTIP)
+  const w = GD.makeWorld([o(1338, 300, 100), o(1755, 300, 100), o(1755, 330, 110), o(1755, 300, 130), end], {}), b = w.items.find(q => q.kind === "slope"), s = Object.assign(GD.startState(w), { x: b.x1 - 6, y: b.y1 + 14, vy: -5.77, mode: "wave", grounded: false }); let on = 0;
+  while (!s.dead && s.x < b.x1 + 8) { GD.step(w, s, { press: false, held: false }); if (Math.abs(s.y - b.y1 - 5) < 1e-6 && s.vy === 0) on++; } assert(on === 1, "held on the tip: " + on); }
+{ // the play world keeps a count (1611) that calls a spawned toggle: a door that opens at a pickup is open in it too (Force #3 110772842, x 23010; GDLM_COUNTLIVE)
+  const w = GD.makeWorld([o(1614, 200, 15, { 79: "1", 80: "2" }), o(1611, 60, 300, { 80: "2", 77: "1", 51: "8", 56: "1" }), o(1049, 60, 330, { 51: "9", 57: "8", 62: "1", 87: "1" }), ...[15, 45, 75, 105].map(y => o(1, 500, y, { 57: "9" })), end], {});
+  const go = q => { const s = GD.startState(q); while (!s.dead && s.x < 700) GD.step(q, s, { press: false, held: false }); return s; };
+  assert(!go(w).dead, "open in the whole world"); assert(!go(GD.playWorld(w)).dead, "and in the play world"); }
 console.log("ok");
