@@ -1,0 +1,12 @@
+{
+  "name": "gdworkbench",
+  "description": "GDWorkbench: make Geometry Dash levels with Claude Code. Unofficial, not affiliated with RobTop Games.",
+  "owner": { "name": "evgiz0r", "url": "https://github.com/evgiz0r" },
+  "plugins": [
+    {
+      "name": "gdworkbench",
+      "source": "./plugin",
+      "description": "Describe a Geometry Dash level, get one that is checked to be beatable, change it by talking about it, and import it into your game."
+    }
+  ]
+}
