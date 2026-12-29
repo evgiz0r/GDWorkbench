@@ -2894,6 +2894,9 @@ behaviour) in lib/physics.js:
 | the solo portal's box is 41 x 90, as the dual portal's | Athanatos 75455747, 13338 (a wave 6.71 over 86: player 1 goes on, not 2); 6939821, 12649 (a mini wave, 4.28) | `GDLM_SOLO90=0` |
 | a blue pad ends a robot's hover as a gravity portal does: one more tick without gravity | Athanatos 75455747, 12444-12446 | `GDLM_HOVERPAD=0` |
 | a spider that walks off its block on the tick of the press is in the air by then: no teleport (the press acts at the end of the tick) | Crimson Planet 45866767, 10264 | `GDLM_SPEDGE=0` (recorded plays) |
+| a count trigger (1611), once met, switches its group (56 = 1 on, else off) when its item reaches the count | Crimson Planet 45866767: 44 small coins, at 42 the end wall goes off | `GDLM_COUNTTRIG=0` |
+| across a teleport up or down a ship and a wave turn towards the way they came as on any tick (3.75 % of it for the ship), nearly straight up or down | Avernus 89496627, 11908-11920: a turned gravity portal met a tick later; 49 of 54 recorded ship teleports and 29 of 34 of the wave's to 0.05 degrees | `GDLM_TPTURN=0` |
+| UNMEASURED in GD outside GLUNGUS's rooms: a touch trigger (1595) that switches its group on sets off the spawn triggers in it (a tap counter) | Thinking Space II 119544028: six taps take three saws out of a doorway (block 415) | `GDLM_PRESSSPAWN=0` |
 | after a spider pad sends him off, the pads in its own 100-unit cell are met from where he stood, those in a later cell from where he was put | Artificial level 139168426, 10448-10671 (16 same cell, 1 next cell); 139832800 9642 | `GDLM_SPCELL=0` |
 | a force block turned off the grid is met by its turned square against the cube's own turned box | Artificial level 139168426, 10707 and 10709 (GD's logged angle 29.4; only 28 to 33 fits both) | `GDLM_FORCEOBB=0` |
 | a spider pad sets the cube straight, 180 upside down, 0 upright | about 40 pads in 12 levels, GD's logged angle, 2026-12-29 | `GDLM_SPPADROT=0` |
