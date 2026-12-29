@@ -298,3 +298,10 @@ Still open there: 6521 (ufo, 3.25), 8185 (ball, 0.5), 13835-13920 (spider, 0.5 t
 The spider orb "a tick sooner in GD" is only the log's row: the paths agree from the next tick on in 20 of 24 cases. Dropped.
 For helpers that replay a route by hand: `GD.playWorld(GD.makeWorld(...))`, as floodroute does; without it GRIEF ends at 16576.
 541 plays with both rules: 494 end as in GD, none worse; 44 of 44 main plays.
+
+**2026-12-29, a batch of five (run18): Nine Circles 4284013, Fire #4 28225110 and Poison #4 26317634 CLEARED in GD** (attempt 1, normal mode, ticks 21031, 13408, 15627): 140 different levels on the lists (gauntlets 66 of 225, demon ladder 9 of 16, rated 37 of 57, Top 1s 29), 174 in all.
+**Bonus #4 28270854 died in GD at 75.9 % (9903), the simulation cleared**: a robot on falling slopes parted at 2760 and never quite came back. Five rules: BACKJOINT, DESCROBOT, TWINTOP, SLOWROBOT, LEGTIP (PHYSICS.md); the simulation now dies on GD's tick. What the cube and ball were known to do on slopes, the robot does as well.
+**Ice #4 24302376 died at 41.3 % (6565)**: a ball in an orb it touches only by a corner of its turned box; GD teleports it a tick sooner, 1.3 degrees apart by then. No rule: the route was too tight, a new one from tick 6480 with another seed clears.
+**GRIEF 149992717, 66 %**: triple spikes that a trigger at x 35325 slides 180 back stand at 36465-36495 when he comes: jump at 28055-28085, then at 28314-28317 into the teleport (36767), then a mini wave at 4x that wants a grain of 1.
+**lost in a dream 146197533, 74 %**: the search flew over the level's roof as a UFO; on with `--must 15825,16965,17325,17595`.
+541 plays with the five rules: 496 end as in GD (494), none worse; 44 of 44 main plays.
