@@ -264,3 +264,4 @@ Crimson Planet 45866767 run17ap died at 65.8 % (10244): the route was found in t
 541 recorded plays after DASHLAND, CUBEDROP, HFLIP and SPIKEFIRST: same ending 492, never part 372 (one more), none worse; 44 of 44 main plays. The first form of CUBEDROP (thrown off any ceiling slope's end) made 25706351 worse: the throw needs an H block at the end (three thrown with one, five not thrown without).
 
 Athanatos 75455747 run17ao died at 74.9 % (13387; 66 % before): the solo portal was met by player 1 a tick before the simulation's player 2, so the other one went on.
+SOLO90 (its box is 90 high) and HOVERPAD (a blue pad ends a robot's hover) explain it; the simulation dies on GD's tick now. 541 plays: 6939821's first parting 12649 -> 12650, none worse; 44 of 44 main plays. The flood clears it again from there in 66 s.

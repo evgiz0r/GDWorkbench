@@ -1184,6 +1184,8 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const roof = []; for (let x = 315; x < 1500; x += 30) roof.push(o(1, x, 195)); const L = sp => [o(1331, 150, 45), ...roof, ...(sp ? [o(8, 600, 15)] : [])], play = (sp, ev) => GD.run(GD.makeWorld([...L(sp), end], {}), ev, { asGame: true });
   const T = play(true, []).path.length - 1; assert(play(true, []).why === "spike", "untouched it dies on the spike");
   const go = t => play(true, tap(t)).path; assert.strictEqual(go(T).length - 1, T, "pressed on that tick: dead there"); assert(go(T - 1).length - 1 > T + 20, "a tick sooner: on the roof"); }
+{ // the solo portal's box is 90 high, as the dual portal's (Athanatos 75455747, 13338: a wave 6.71 over the 86; a mini one 4.28 over it, 6939821, 12649; GDLM_SOLO90)
+  for (const id of [286, 287]) { const b = GD.makeWorld([o(id, 300, 100), end], {}).items.find(q => q.o.id === id); assert.deepStrictEqual([b.x1 - b.x0, b.y1 - b.y0], [41, 90], "portal " + id); } }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
   const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
   for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }
