@@ -30,13 +30,16 @@ function flood(GD, w, events, o = {}) {
   let front = [{ s: s0, h: h0, c: false, ev: null, e0: ev0 }, { s: GD.cloneState(s0), h: h0, c: true, ev: null, e0: ev0 }], snaps = [], t = from, best = front[0], lvl = 0, dead = 0, done = null, why = new Map(), told = t;
   const HARD = [[150, 1, 1], [300, 2, 1.5], [600, 2, 2], [1200, 2, 2.5], [300, 4, 2.5]];
   const must = (o.must || []).flatMap(x => { const m = new Map(); for (const q of w.items) if (["mode", "gravity", "speed", "size", "teleport", "dual", "solo", "mirror"].includes(q.kind) && Math.abs(q.o.x - x) < 2) { const k = q.o.id; if (!m.has(k)) m.set(k, { x, id: k, ids: new Set() }); m.get(k).ids.add(q.i); } return [...m.values()]; }).filter(m => s0.x < m.x + 40);
+  // which must portals a way has taken, kept beside it: the sim drops portals far behind the player from s.used (GRIEF 149992717, 2026-12-29: every way died ~560 units past a must)
+  const taken = (z, was) => must.length ? was.map((v, i) => v || (z.used || []).some(j => must[i].ids.has(j)) || (z.p2 && z.p2.used || []).some(j => must[i].ids.has(j)) ? 1 : 0) : was;
+  const got0 = taken(s0, must.map(m => s0.x > m.x + 40 ? 1 : 0));   // a must already behind the start is not asked for
   let g = G0, N = N0, cap = Infinity, slow = false;
   while (front.length || lvl <= HARD.length) {
     if (Date.now() - t0 > secs * 1000) { why.set("time", 1); break; }
     if (!front.length) {   // a dead end
       if (t > dead + 100) lvl = 0; if (lvl >= HARD.length) break; dead = Math.max(dead, t);
       const [back, fine, more] = HARD[lvl++], early = snaps[0].t === from && dead - back < from && dead - back > 0 ? start(dead - back) : null;   // before the first tick: from the route again
-      if (early && !early.s.dead) snaps.unshift({ t: dead - back, front: [false, true].map(c => ({ s: GD.cloneState(early.s), h: early.h, c, ev: null, e0: early.evs })) });
+      if (early && !early.s.dead) snaps.unshift({ t: dead - back, front: [false, true].map(c => ({ s: GD.cloneState(early.s), h: early.h, c, ev: null, e0: early.evs, got: taken(early.s, must.map(m => early.s.x > m.x + 40 ? 1 : 0)) })) });
       const snap = snaps.filter(q => q.t <= dead - back).pop() || snaps[0]; g = Math.max(1, Math.round(G0 / fine)); N = Math.round(N0 * more);
       say(`${dead}: all dead (${[...why].sort((a, b) => b[1] - a[1]).slice(0, 3).map(q => q.join(" x")).join(", ")}); again from ${snap.t}, grain ${g}, ${N} states`);
       snaps = snaps.filter(q => q.t <= snap.t); front = snap.front.map(q => ({ ...q, s: GD.cloneState(q.s) })); t = snap.t; why = new Map(); continue; }
@@ -50,8 +53,8 @@ function flood(GD, w, events, o = {}) {
       for (const c of [false, true]) { const z = c ? s : GD.cloneState(s); if (!z.dead && !z.done) GD.step(w, z, { press: g === 1 && q.c && h, held: h, spNow: c && !h && !(g === 1 && q.c) });
         if (z.done && !z.dead) { done = done || { s: z, ev, e0 }; break; }
         if (z.dead) { const k = z.why + (z.killer ? "@" + Math.round(z.killer.x) + "," + Math.round(z.killer.y) : ""); why.set(k, (why.get(k) || 0) + 1); continue; }
-        const m = must.find(m => z.x > m.x + 40 && !(z.used || []).some(i => m.ids.has(i)) && !(z.p2 && z.p2.used || []).some(i => m.ids.has(i))); if (m) { const k = "goes by the portal " + m.id + " at " + m.x; why.set(k, (why.get(k) || 0) + 1); continue; }
-        const n = { s: z, h, c, ev, e0 }, k = key(n); if (!nx.has(k)) nx.set(k, n); } }
+        const got = taken(z, q.got || got0), m = must.find((m, i) => z.x > m.x + 40 && !got[i]); if (m) { const k = "goes by the portal " + m.id + " at " + m.x; why.set(k, (why.get(k) || 0) + 1); continue; }
+        const n = { s: z, h, c, ev, e0, got }, k = key(n) + (must.length ? "/" + got : ""); if (!nx.has(k)) nx.set(k, n); } }
     if (done) break; if (cut) { slow = true; cap = Math.max(40, Math.min(cap, nx.size) >> 1); say(t + ": a slow level, " + cap + " states from here"); } t += g; front = [...nx.values()];
     const K = Math.min(N, cap); if (front.length > K) { for (let i = 0; i < K; i++) { const j = i + Math.floor(rnd() * (front.length - i)), z = front[i]; front[i] = front[j]; front[j] = z; } front.length = K; }
     if (front.length && t > best.s.tick) best = { s: GD.cloneState(front[0].s), ev: front[0].ev, e0: front[0].e0 };
