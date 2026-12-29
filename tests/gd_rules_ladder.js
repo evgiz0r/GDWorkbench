@@ -1227,4 +1227,11 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const at = (x, y) => { const s = Object.assign(GD.startState(w), { x, y, vy: -4.014, mode: "cube", grounded: false }); GD.step(w, s, { press: false, held: false }); const u = y - 0.951; return { dead: s.dead, deep: 130 - (u - 15), over: u - (130 - (s.x - 300)) }; };   // u: where the fall takes him, before the peak sets him on top
   let alive = 0, dead = 99; for (let y = 146; y > 142; y -= 0.02) { const r = at(311.6, y); if (r.over < 27.7 && r.deep > 0) { if (r.dead) dead = Math.min(dead, r.deep); else alive = Math.max(alive, r.deep); } }
   assert(dead >= 1.06 && dead <= 1.24, "dead from " + dead); assert(alive < dead + 0.05, "alive down to " + alive); }
+{ // a mini wave falling along a 2:1 thorn slope: dead 11.74 over its line, alive at 12.44 (GRIEF 149992717, 12256, 8335; GDLM_SPIKYMINI). Two pink orbs met on one tick: the earlier in the
+  // level is spent, not the left one (11496; GDLM_ORBWALK)
+  const w = GD.makeWorld([o(1718, 315, 130, {}, { rot: 90 }), end], {}), b = w.items.find(q => q.kind === "slope"); assert(b.rise > 1.9 && !b.ceil && b.up < 0, "a 2:1 slope that falls: " + b.rise + " " + b.up);
+  const at = over => { const x = b.x0 + 6, s = Object.assign(GD.startState(w), { x: x - 1.298, vy: -5.193, mode: "wave", mini: true, grounded: false }); s.y = b.y1 - 2 * (s.x - b.x0) + over; for (let k = 0; k < 4 && !s.dead; k++) GD.step(w, s, { press: false, held: false }); return s.dead; };
+  assert(at(11.74), "dead at 11.74"); assert(!at(12.44), "alive at 12.44");
+  const v = GD.makeWorld([o(141, 230, 15), o(141, 205, 15), end], {}), s = Object.assign(GD.startState(v), { x: 217, y: 49, vy: -8, mode: "cube", grounded: false }), r = v.items.filter(q => q.kind === "orb");
+  GD.step(v, s, { press: false, held: false }); GD.step(v, s, { press: true, held: true }); assert(/pink/.test(s.act), "an orb taken"); const u = r.find(q => s.used.includes(q.i)); assert(u && u.x0 > 205, "the right one, first in the list"); }
 console.log("ok");
