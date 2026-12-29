@@ -21,7 +21,7 @@ The song has exactly seven parts of 32 beats between its break and its outro, so
 | 212 | 107.7 | violet | crystals that grow | swing, then cube, half of it under the roof |
 | 244 | 124 | all | seven steps, then the dash along the road | cube, 2x |
 
-131 s, 160 clicks, 117,344 objects (110k of them drawn, about 7,000 triggers).
+131 s, 160 clicks, 117,344 objects in the file, about 7,000 of them triggers.
 
 ## Files
 - `tools/spectrum/play.js` = the run on the beats (lib/beatplan.js). `--parts 3` tries one part alone (1 s), `--vet` = skips and windows (12 s).
