@@ -2631,7 +2631,7 @@ behaviour) in lib/physics.js:
 | an unarmed wave flies through one-way / breakable blocks (143) | 28794068, 7768 to 7850, four rows | `GDLM_WAVE143=0` |
 | a pad under a landing cube is met from where it was before the landing's jump snap moved it sideways | Lava #4 4243988, 9406 (yellow pad, snap 2 back) | `GDLM_PADUNSNAP=0` |
 | a cube at its fall limit that enters a ship portal is a ship at the ship's own cap at once, held or not; one still speeding up, or a robot, climbs back to it | 120432, 11982; 167264, 18237 | `GDLM_CAPIN=0` |
-| an unarmed wave flying down along a falling 45-degree ceiling slope dies once its box is within 0.3 of the line | 23262780, 2345; 75243812, 9329 | `GDLM_WAVEUNDER=0` |
+| an unarmed wave flying down along a falling 45-degree ceiling slope made of THORNS (363 ...) dies once its box is within 0.3 of the line | 23262780, 2345. Along a plain slope it lives: Halloween #1 75243812, 9313-9329, 0.23 off for 16 ticks (first misread as a death there) | `GDLM_WAVEUNDER=0`; `GDLM_THORNUNDER=0` = plain ones too |
 | an upside-down cube that falls onto the flat back of a ceiling slope is set on it once its INNER box is in the slope | 31462941, 8939; 8660411, 1970: 0.9 deep flies on | `GDLM_BACKTOP=0` |
 | a D block arms the wave against the blocks of the same tick | 75603568, 6265, 6480 | `GDLM_DNOW=0` |
 | a speed, mode or size portal at a teleport's exit that he already touched from where he teleported is taken on the teleport's tick | 75603568, 7107 | `GDLM_TPWAS=0` |
@@ -2999,6 +2999,12 @@ behaviour) in lib/physics.js:
 | an upside-down ball pushed up along a floor slope is thrown off its end by the ticks it was pushed, not always in full | Cursed #3, 10914: 4.107 after 9 ticks | `GDLM_UPTICKS=0` |
 | a mini ball's tap off a ceiling slope takes the same slope share as a full-size one | Cursed #3, 10919: 0.770 at 4x | `GDLM_UDTAPMINI=0` |
 | a cube climbing a floor slope with its middle over the flat top of a ceiling slope beside it does not hit that slope with its head | reasoned, UNMEASURED in GD: Power #5 76421638, 14481, 0.002 under the top it had just stood on | `GDLM_HEADOVER=0` |
+| an upside-down ship that a ceiling slope carries down goes through a moved platform under it: not held, not killed; 12.4 deep (not 14.5) it is set under the platform and thrown the tick after | Halloween #1 75243812, 8094-8111, player 2, mini, two plays; still blocks UNMEASURED | `GDLM_SLABTHROUGH=0` |
+| a UFO that falls past the top of a rising slope is held on the tip a tick, then thrown (as cube, ball, spider, robot, ship) | Galaxy #4 83315343, 5921: 945.000, then 5.827; 58002670, 8886 (194.042 falling, then 195.000 and 0). Not while a ceiling slope pushes it down (33244195, 8414-8455) | `GDLM_TIPUFO=0` |
+| a ball a ceiling slope pushed down is thrown off its end by the time it slid (13 ticks = 13/24), not always the least share 0.4 | Galaxy #4, 6221: -6.411 | `GDLM_BALLOFFT=0` |
+| a speed portal met by a ball in the air sets it rolling at that speed's plain rate from the next tick, also one of the speed he has | Galaxy #4, 8295 (a turned gravity portal caught him a tick sooner for it); Force #3 110772842, 5027: the plain rate, not the slope's he last rolled on; 205 of 206 such spots have GD's rate | `GDLM_SPEEDROLL=0` |
+| an upside-down UFO thrown over a slope's peak so slowly that a tick later it is still within half a unit of it is set on the peak once more while its middle is before it | 113410989, 8078 (600.000 and 0, 0.4 before the end); that play then follows GD to 13766 (was 8077); not at 2.877 and 7.217 (137210453, 8669, 7896) | `GDLM_UDPEAK=0` |
+| in dual, the last mode portal either player met decides on free mode (key 111) for both | Astro 139882519, 13965: player 2, its controls off, has a road of its own above a floor of spikes; UNMEASURED in GD | `GDLM_DUALMODEFREE=0` |
 
 The search had to follow: how long a line has ridden a slope decides its launch, so `solveSweep` no longer merges two lines that differ only there
 (`GDLM_SLOPEKEY=0` = the old merge). Without it the search never found Hexagon Force's way through the two balls at block 664, which hand-placed presses did.
