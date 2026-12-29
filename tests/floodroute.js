@@ -19,4 +19,9 @@ const spikes = xs => xs.map(x => o(8, x, 15)), end = o(1, 1800, 15 - 300);
   assert(!GD.run(w, z.events).path.pop().used.some(i => w.items.find(b => b.i === i).o.x === 300), "the sim has dropped it"); assert(z.done, "a must taken long ago: " + z.why); }
 { // a search cut off by its time says so, with the ways it still had: no wall
   const w = world([o(8, 400, 15), ...Array.from({ length: 200 }, (_, i) => o(8, 1000 + 300 * i, 15)), end]), z = flood(GD, w, [], { from: 5, states: 400, grain: 1, secs: 0.05 }); assert(!z.done && z.late > 0 && /^OUT OF TIME/.test(z.why), "out of time: " + z.why); }
+{ // tick by tick, a robot's long hold over a wide bed is not lost among the ways that tap (FLOOD_CALM=0: it is)
+  const bed = n => Array.from({ length: n }, (_, i) => o(8, 500 + 30 * i, 15)), w = world([o(745, 200, 45), ...bed(4), end]), z = flood(GD, w, [], { from: 60, states: 60, grain: 1, secs: 25 }); assert(z.done, "a long hold: " + z.why); }
+{ // a door that opens at a pickup up on a shelf: ways without it are dropped where it lies
+  const L = [o(1, 520, 45), o(1, 550, 45), o(1, 580, 45), o(1614, 550, 75, { 79: "1", 80: "2" }), end], w = world(L), z = flood(GD, w, [], { from: 5, states: 200, grain: 4, secs: 20, itemMin: [{ item: 2, n: 1, x: 620 }] });
+  assert(z.done && z.path.some(s => (s.it || {})[2] === 1), "takes the pickup: " + z.why); }
 console.log("floodroute: ok");

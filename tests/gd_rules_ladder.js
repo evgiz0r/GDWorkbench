@@ -1274,4 +1274,16 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const w = GD.makeWorld([o(1, 315, 15), o(13, 346.6, 165), o(747, 330, 165, { 54: "-120" }), end], {}), s = Object.assign(GD.startState(w), { x: 290, y: 150, vy: 0, mode: "wave", grounded: false });
   let y0 = 150, n = 0; while (!s.dead && n++ < 60 && Math.abs(s.y - y0) < 50) { y0 = s.y; GD.step(w, s, { press: false, held: n % 2 > 0 }); }
   assert(Math.abs(s.y - y0) > 50 && s.mode === "ship", "a ship out of the teleport: " + s.mode + " " + s.y); }
+{ // a mini wave at 3x slides on a D-tiled roof to the last tick its box is under it (GRIEF 149992717, 15671; GDLM_WAVEEND)
+  const lv = []; for (let x = 15; x < 400; x += 30) lv.push(o(2, x, 107), o(1755, x, 107)); const w = GD.makeWorld([...lv, end], {}), s = Object.assign(GD.startState(w), { x: 300, y: 89, vy: 0, mode: "wave", mini: true, sp: 3, grounded: false }); let last = 0;
+  while (!s.dead && s.x < 420) { GD.step(w, s, { press: false, held: true }); if (s.y < 89.01) last = s.x; } const x1 = lv[lv.length - 1].x + 15; assert(last > x1 + 1 && last < x1 + 3, "flat to " + (last - x1) + " past the end"); }
+{ // ...and the tall side of a falling slope stops a ship 15 under the peak as well (Power #5 76421638, 13422; GDLM_SIDEDEEP)
+  const w = GD.makeWorld([o(1339, 510, 200, {}, { flipX: true }), end], {}), b = w.items.find(q => q.kind === "slope"), s = Object.assign(GD.startState(w), { x: b.x0 - 6.5, y: b.y1 - 0.5, vy: 0, mode: "ship", grounded: false });
+  while (!s.dead && s.x < b.x0 + 5) GD.step(w, s, { press: false, held: s.vy < 0 }); assert(s.dead && s.x < b.x0, "dead at its side: x " + (s.x - b.x0) + " " + s.why); }
+{ // a 2902 whose target is its own group pushes the player all the same (Acid #3 124602136, 9158: 3.15 added; GDLM_TPSELF)
+  const w = GD.makeWorld([o(2902, 330, 15, { 51: "10", 57: "10", 345: "1", 346: "3.15", 350: "1", 352: "1", 443: "1" }, { rot: -270 }), end], {}), s = Object.assign(GD.startState(w), { x: 200, y: 15 }); let v = 0;
+  while (!s.dead && s.x < 400) { GD.step(w, s, { press: false, held: false }); v = Math.max(v, s.vy); } assert(v > 2.5 && v < 3.2, "pushed up: " + v); }
+{ // a ship that falls off a ceiling slope by its own speed, near its low end, is thrown off it as well (Power #5 76421638, 12866; GDLM_DROPNEAR)
+  const w = GD.makeWorld([o(1339, 330, 250, {}, { rot: 180, flipX: true }), end], {}), b = w.items.find(q => q.kind === "slope"), s = Object.assign(GD.startState(w), { x: b.x0 + 20, y: b.y1 - 28.5, vy: -1, mode: "ship", grounded: false }); let v = 0, on = 0;
+  while (!s.dead && s.x < b.x1 + 10 && !v) { GD.step(w, s, { press: false, held: s.x < b.x0 + 38 }); if (s.cslXe) on = 1; else if (on) v = s.vy; } near(v, -3, 0.005, "off with the slope's launch"); }
 console.log("ok");

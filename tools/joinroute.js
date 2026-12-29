@@ -28,6 +28,7 @@ function main() {
   if (!out) { console.log("node tools/joinroute.js <id> <new.json> <old.json> <from> <to> <out.json> [--step 2] [--shift 6]"); process.exit(1); }
   const L = readGdlvl("local/community/" + id + ".gdlvl").level, w = GD.playWorld(GD.makeWorld(L.objects, L.header)), ev = f => JSON.parse(fs.readFileSync(f, "utf8")).events;
   const b = join(GD, w, ev(A), ev(B), +F, +T, { step, shift, say: s => console.log(s) });
+  if (!b) { console.log("no join: the new route ends before " + F + "; kept as it is"); fs.writeFileSync(out, JSON.stringify({ id: +id, events: ev(A) })); return; }
   const again = GD.run(w, b.events, { asGame: true, verdict: true });
   console.log(`replayed from the start: ends ${again.end.tick}${again.end.tick === b.n ? "" : "  !! not the same as from the saved state (" + b.n + ")"}`);
   fs.writeFileSync(out, JSON.stringify({ id: +id, events: b.events }));
