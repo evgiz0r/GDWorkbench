@@ -1464,4 +1464,17 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const p = run(L, [{ tick: 463, type: "press" }, { tick: 466, type: "release" }]).path, i = p.findIndex(s => s.x > 590 && s.mode === "cube" && s.y <= 165);
   near(p[i].y, 165, 0.001, "held at the low end"); near(p[i + 1].vy, -7.41, 0.02, "thrown the tick after"); }
 
+{ // the place on a turning tile that the jump snap remembers is taken from where the tile was last drawn, a frame every 4 ticks (Fantasy #4 89465157, 5656 -> 5730; GDLM_TURNLAG)
+  let seen = 0;
+  for (let k = 0; k < 6; k++) {
+    const w = GD.makeWorld([o(1346, 15, 525, { 51: "7", 71: "8", 68: "20", 10: "4", 70: "0" }), o(8, 1000, 525), o(1, 330 + 1.3 * k, 15, { 57: "7" }), o(1, 330 + 1.3 * k, -485, { 57: "8" }), end], {});
+    const b = w.dyn.find(d => d.o.groups ? d.o.y === 15 : d.groups && d.o.y === 15), p = GD.run(w, [{ tick: 175, type: "press" }, { tick: 178, type: "release" }], { maxTicks: 330 }).path;
+    const cx = s => GD.poseOf(w, s, b.o, b.groups, b.rots, new GD.PoseCache(new Map()))[0], t = p.findIndex(s => s.snapI === b.i); if (t < 0) continue;
+    const from = 4 * Math.floor((t - 1) / 4) - 1; near(p[t].snapD, p[t].x - cx(p[from]), 0.02, "from the last drawn place, landing at " + t); assert(Math.abs(cx(p[t]) - cx(p[from])) > 0.05, "it moves sideways"); seen++; }
+  assert(seen > 2, "landed on it"); }
+{ // a flipped mini UFO whose middle is just under a block's top as it runs into its side: rising it is set on it, sinking it dies (Demon #4 27728679, 7564; GDLM_LIFTUP)
+  const L = y => { const q = [o(11, 60, 45), o(111, 90, 60), o(101, 90, 60), o(1, 600, y)]; for (let x = 0; x < 900; x += 30) q.push(o(1, x, 345)); return q; };
+  const go = (y, t) => { const r = GD.run(GD.makeWorld([...L(y), end], {}), [{ tick: t, type: "press" }, { tick: t + 4, type: "release" }], { maxTicks: 520 }); return r.path[r.path.length - 1]; };
+  assert(!go(245, 396).dead, "rising: set on it"); const d = go(251, 424); assert(d.dead && d.why === "block", "sinking: dead"); }
+
 console.log("ok");
