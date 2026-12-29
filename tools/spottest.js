@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 // One spot of a level played in real GD, cut down to a test of one physics rule.
-//   node tools/spottest.js <play> <from tick> <to tick> <GDLM_SWITCH> [--rot] [--x] [--dies] [--eps 0.02] [--write]
+//   node tools/spottest.js <play> <from tick> <to tick> <GDLM_SWITCH> [--rot] [--x] [--dies] [--nosnap] [--eps 0.02] [--write]
 // Starts from the simulation's state at <from> (it must agree with GD there), plays the run's own presses to <to> and keeps only the objects without
 // which the end differs: with the rule every tick lands on GD's, with GDLM_SWITCH=0 it does not. --rot compares the turn as well (needs the play file's
 // last column). --write puts it in tests/gd_rules_spots.json, which tests/gd_rules_ladder.js replays. Only the few objects right at the spot are kept,
@@ -30,6 +30,7 @@ function cut(name, from, to, rule, a = []) {
   if (a.includes("--rot")) zlib.gunzipSync(fs.readFileSync(file)).toString().split("\n").forEach(l => { const c = l.split("\t"); if (c.length > 9) rots[+c[0]] = +c[c.length - 1]; });
   const spot = { rule, play: name, from, to, eps: +val("--eps", 0.02), state: {}, held: false, events: [], want: [], objs: [] };
   const s0 = GD.startState(GD.makeWorld([], {})); for (const k of Object.keys(st)) if (!SKIP.test(k) && typeof st[k] !== "object" && st[k] !== undefined && st[k] !== s0[k]) spot.state[k] = st[k];
+  if (a.includes("--nosnap")) for (const k of ["snapCx", "snapCy", "snapD"]) delete spot.state[k];   // starts with no block remembered for the jump snap
   if (rots[from + 1] !== undefined) spot.state.rot = rots[from + 1];   // --rot: from GD's own angle
   for (const e of run.events) if (e.tick < from) spot.held = e.type === "press"; else if (e.tick <= to) spot.events.push([e.tick, e.type]);
   for (let k = from + 1; k <= to; k++) if (run.rows[k]) spot.want.push(rots[k + 1] === undefined ? [k, run.rows[k].y] : [k, run.rows[k].y, rots[k + 1]]);
@@ -41,7 +42,7 @@ function cut(name, from, to, rule, a = []) {
   const idx = []; for (let i = 0; i < W.length; i++) { const q = posed[i] || W[i]; if ((near.has(W[i]) || (w.dyn || []).some(b => b.o === W[i])) && q.x > x0 && q.x < x1 && q.y > lo && q.y < hi) idx.push(i); }
   const obj = i => { const q = posed[i] || W[i], p = {}; for (const k of ["32", "128", "129", "54", "24", "25", "20"]) if (W[i].props && W[i].props[k] !== undefined && !/^2[045]$/.test(k)) p[k] = (q.props || W[i].props)[k]; return [q.id, +q.x.toFixed(4), +q.y.toFixed(4), q.rot || 0, q.flipX ? 1 : 0, q.flipY ? 1 : 0].concat(Object.keys(p).length ? [p] : []); };
   // the slope he is on is known to the state by its place among the objects
-  const make = L => { const s = Object.assign({}, spot, { objs: L.map(obj), state: Object.assign({}, spot.state) }); for (const k of ["slopeI", "snapI", "cslEdge", "endI", "gI"]) if (st[k] !== undefined && st[k] !== null) { const j = L.indexOf(st[k]); if (j >= 0) s.state[k] = j; } const u = (st.used || []).map(i => L.indexOf(i)).filter(i => i >= 0); if (u.length) s.state.used = u; return s; };
+  const make = L => { const s = Object.assign({}, spot, { objs: L.map(obj), state: Object.assign({}, spot.state) }); for (const k of ["slopeI", a.includes("--nosnap") ? "" : "snapI", "cslEdge", "endI", "gI"]) if (st[k] !== undefined && st[k] !== null) { const j = L.indexOf(st[k]); if (j >= 0) s.state[k] = j; } const u = (st.used || []).map(i => L.indexOf(i)).filter(i => i >= 0); if (u.length) s.state.used = u; return s; };
   return { idx, make, run, sim, w, GD };
 }
 module.exports = { play, off, cut };

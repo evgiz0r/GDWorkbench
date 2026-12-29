@@ -233,3 +233,9 @@ Solved on, not clear yet: Death #5 35418014 80.5 -> 95.5 % (time cap), Artificia
 - after a rule: `sh local/ladder/run17/chk.sh local/ladder/run17/b88.txt b89` (541 plays against this state, and the 44 main plays), `node tests/gd_rules_ladder.js`, `node tests/gd_rules_mains.js`, `node tests/fast_states.js` (stepOne 59,907 of 60,000 bytes: new code goes in helpers outside it).
 - a test from a play: `node tools/spottest.js <play> <from> <to> <SWITCH> [--rot] [--eps] --write`.
 - solve on, then play each clear once in GD: `node local/ladder/run17/seed28.js <ids>`, then `sh local/ladder/run17/round28.sh` (copy both with the next number; seed28 starts from the last GD play, not from the new routes above).
+
+## 2026-12-29, second session (branch claude/project-thread-f26sxf)
+GD plays (route run17af, one each): Death #5 35418014 died at 95.6 % (40334), Artificial level 139168426 at 89 % (13917), both on the simulation's own tick: the two new routes are real as far as they go.
+Two deaths with no known cause explained, the simulation dies on GD's tick now: Inferno #4 57066554, 7072 (WAVEBACKMINI: the mini wave's back corner in the slope it has just passed) and
+Magic #2 29416734, 12218 (HEADSNAP: the jump snap of 1 at 11789 comes from the block he bumped his head on, 77 ticks before). HEADSNAP also explains Death #3 43537990, 553 (first parting now 902).
+Every recorded play: 541, same ending 486 -> 489, no parting 364 -> 366, nothing worse; 44 of 44 main plays the same.
