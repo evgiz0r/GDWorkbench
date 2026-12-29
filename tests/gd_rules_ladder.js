@@ -1300,4 +1300,19 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const w = GD.makeWorld([o(1614, 200, 15, { 79: "1", 80: "2" }), o(1611, 60, 300, { 80: "2", 77: "1", 51: "8", 56: "1" }), o(1049, 60, 330, { 51: "9", 57: "8", 62: "1", 87: "1" }), ...[15, 45, 75, 105].map(y => o(1, 500, y, { 57: "9" })), end], {});
   const go = q => { const s = GD.startState(q); while (!s.dead && s.x < 700) GD.step(q, s, { press: false, held: false }); return s; };
   assert(!go(w).dead, "open in the whole world"); assert(!go(GD.playWorld(w)).dead, "and in the play world"); }
+{ // the flat underside of a floor slope kills a cube that rises into it past the slope's high end (Power #5 76421638, 14495; GDLM_SLOPEHEAD)
+  const w = GD.makeWorld([o(1743, 600, 215), end], {}), b = w.items.find(q => q.kind === "slope"); assert(!b.ceil && b.up > 0, "a floor slope that rises");
+  const s = Object.assign(GD.startState(w), { x: b.x1 - 3, y: b.y0 - 6, vy: 5, mode: "cube", grounded: false }); for (let i = 0; i < 4 && !s.dead; i++) GD.step(w, s, { press: false, held: false });
+  assert(s.dead && s.why === "slope", "dead under it: " + s.y); }
+{ // a UFO sliding down a 2:1 ceiling slope is set under the post at its low end at once, thrown down the tick after (Death #2 43923301, 5291; GDLM_UFOPOST), and a speed portal of a later cell sees him where
+  // the slope has put him (5286; GDLM_PUSHCELL)
+  const w = GD.makeWorld([o(1339, 685, 180, {}, { rot: -90 }), o(468, 699.25, 165, {}, { rot: -270 }), o(1334, 715, 135), end], {}), b = w.items.find(q => q.kind === "slope"); assert(b.ceil && b.down > 0 && b.rise > 1.9, "comes down");
+  const s = Object.assign(GD.startState(w), { x: 656, y: 179, vy: 5, mode: "ufo", grounded: false }); const P = []; while (!s.dead && s.x < 700) { GD.step(w, s, { press: false, held: false }); P.push({ x: s.x, y: s.y, vy: s.vy, sp: s.sp }); }
+  const i = P.findIndex(q => Math.abs(q.y - 135) < 1e-6 && q.vy === 0); assert(i > 0 && P[i - 1].y - P[i].y > 6, "set under the post at once: " + (i > 0 && P[i - 1].y)); assert(P[i + 1].vy < -3, "then thrown down");
+  const j = P.findIndex(q => q.sp === 4); assert(j >= 0, "fast"); assert(P[j].y - 15 < 163 && P[j].x + 15 > 680.5, "in the portal as the slope left him"); if (process.env.SHOWJ) console.log(j, P[j], P[j - 1]);
+  assert(P[j - 1].y - 15 > 163 || P[j - 1].x + 15 < 680.5, "and not a tick late"); }
+{ // a ship going up a 2:1 floor slope is set on the post at its far end though that is level with the slope's top (Death #2 43923301, 3904; GDLM_POSTLEVEL)
+  const w = GD.makeWorld([o(1339, 585, 180, {}, { rot: -270, flipY: true }), o(468, 599.25, 195, {}, { rot: -270 }), end], {}), b = w.items.find(q => q.kind === "slope"); assert(!b.ceil && b.up > 0 && b.rise > 1.9, "rises: " + b.up + " " + b.rise);
+  const s = Object.assign(GD.startState(w), { x: 560, y: 178, vy: 3, mode: "ship", grounded: false }); let best = 0, p = s.y; while (!s.dead && s.x < 606) { GD.step(w, s, { press: false, held: true }); best = Math.max(best, s.y - p); p = s.y; if (s.y === b.y1 + 15) break; }
+  assert(s.y === b.y1 + 15 && best > 7, "up at once: " + best + " " + s.y); }
 console.log("ok");
