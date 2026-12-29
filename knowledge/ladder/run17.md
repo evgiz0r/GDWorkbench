@@ -461,3 +461,37 @@ Rotate triggers (2026-12-29): ROTCUT, TURNEDSLOPE (PHYSICS.md). Played: Bloodlus
 Demon #4 27728679 cleared in GD (run17dl, attempt 1, 15672 ticks): 203 in all, 169 on the lists, gauntlets 89 of 225. Three rules: GDLM_WAVEFALLDYN (9135), GDLM_CAPTHROW (5397, 13826; at the portal only), GDLM_HEADLATE (Power #1 91791295, 7215-7295). Check b174: 703 plays, 2 better, none worse, 44 of 44. Power #1 dies 7832 (run17dk, dl, dm); open there: 7042.
 - **Power #1 91791295 cleared in GD** (run17do, attempt 1, 14644 ticks). Six rules, each with a test: GDLM_SPIDERCOYOTE, SPSHRINK, SAWFIRST, LOCKP1, DASHPAIR (Power #4's double flip at 11141: both players take the orb), P2SAMETICK (narrows P2FRESH). Check b176: 707 plays, none worse, 44/44. Two older test scenes (SPEDGE, SPEDGE2) had the spider the other way up than their evidence: put right.
 - **Power #4 112995381 cleared in GD** (run17dp, attempt 1, 15744 ticks). Its route was made with two moved blocks at 10686 met the other way round (the general order is still open).
+
+## Hand-off 2026-12-29 evening
+
+The order of the open levels is in DIFFICULTY.md "Where Run 17 stands: start here". Here: where things are and how they are run (home PC, shared `local/`).
+
+**One round**: play a route once in GD -> the first place where the play leaves the simulation and never comes back before the death -> a rule in `lib/physics.js` / `lib/dual.js` behind a `GDLM_` switch, with a test that fails
+with the switch off (`tests/gd_rules_ladder.js`) and a row in PHYSICS.md's table -> the check over every recorded play -> a new route -> play again. Look at every other recorded spot of the same kind before believing a rule.
+
+**Commands** (from the work tree; scripts in `local/ladder/run17/`, routes in its `keep/`):
+- check: `sh local/ladder/run17/reg.sh <new name> <base name> 3` (10-13 min; last base b177; "only in" lines and "44 of 44" at the end; none may be worse).
+- search: `node tools/floodroute.js c<id> --route <file> --from-tick N --grain 2 --states 3000 --secs 600 --out <file>` (`--must x`, `--gate x0:x1:y0:y1`, `--avoid`); short mends: `patch2.sh <id> <route> <old route> <out> 8 90`.
+- play: put the route at `local/ladder/run17/fl/c<id>.json`, then `sh local/ladder/run17/playfl.sh play<n> <route name> "<id>:<Name>"`. It waits until GD is closed, the PC idle for 3 minutes and no heavy job runs. Every play needs a new
+  route name (used up to run17dp; play lists up to play150). A search put behind `gap.sh` runs in the pause after a play.
+- record a clear: `sh local/ladder/run17/rec.sh <id>.<route name>`; commit and push: `sh local/ladder/run17/push.sh "<message>" "<line for this file>"`.
+- `node tools/ladderopen.js`: levels played in GD and still open, furthest first. `node tools/laddertally.js`: the count.
+- helpers in `tools/ladderlab/` (newest versions in the scratch copy `~/gdlm-exp`): `offs2.js <play> <from> <eps> <max>` (partings), `endcmp.js <play> n 1` (where the simulation ends), `two.js` / `p2two.js` (player 1 / 2 tick by tick), `map.js` and `objs.js` (what stands where at a
+  tick), `clrg.js id=route` (does it clear), `both.js`, `padud.js`, `dstart.js`, `fresh.js` (all recorded spots of one kind). Only in the scratch copy: `GDLM_ORDFLIP=a,b` swaps the order of two blocks (Power #4: 21552,21553).
+
+**Routes on the PC**: Force #3 `keep/force_h.json` (over the wall with no press) and `force_i.json` (the search from there); Power #1 `pow1_u`, Power #4 `pow4_a` (both cleared); Treasure #3 `tre_x`; CHAOTIC `chao_n`, `chao_o`; GRIEF `grief_d`; Project Muse `muse_d`;
+Astro `astro_c`; Magic #4 `magic4_c`.
+
+**Partings still open, by tick** (a play leaves the simulation there; most heal): Power #1 7042; Power #4 8562, 10686; Demon #4 3309, 5785-6862; Cursed #3 3373, 10565, 10887, 10926-10934; Fantasy #4 3976, 5044, 7166, 8045; Discord #1 2133, 13247, 17054, 19064; Death #2 3306, 7536,
+8478, 12501, 12834, 13984; Inferno #1 2838, 2952, 3067; Buzz Wave 8232, 9142; CHAOTIC 8141, 14864, 15257, 17327, 20218; Power #5 4720, 7974, 8805, 9396, 13741-15171; Strange #3 27-520, 11581, 11649, 11838, 17031; Spooky #5 11305, 13909; Forest #2 7590, 12274, 13783; Mystery #4 678-3040,
+9114; Force #4 16092; Force #3 1026, 2186, 2446, 3699, 4390, 4721, 5294, 8895, 9176, 9695, 9857, 11327, 11388; Acid #2 9014, 10966; Acid #3 2086, 3371, 3566, 7334; Crimson Planet 6521, 8185, 13835; Magic #1 12511; Magic #2 19104, 21860; Doom #3 6144, 13493; Thinking Space II 2000, 4962,
+7094, 8135; Halloween #1 6632, 6694; Galaxy #4 671, 5922; Bloodlust 19251, 28186, 30347, 34534, 35496; 93878047 17067, 17860, 19707, 19885.
+
+**Searches left**
+- The longer flood: `node tools/floodladder.js --ids $(cat local/ladder/run17/ontime.txt) --secs 240 --on 6 --jobs 2 --dir local/ladder/flood2` (22 of 159 done, goes on where it stopped).
+- Free-mode dual levels, to search again with the dual rules of today: 100080980 107805281 110772842 114281093 130891319 131860273 133405788 136981369 139882519 143523624.
+- Levels whose physics changed since their last search: "random" moves 104679338 105693414 113352688 137210453 139168426 143563955 150410719 151247337 151331147 152430888 152602754 152685340 152765343 152894176; event triggers `evopen.txt` (55);
+  counts `countlive.txt`; force ranges 112482571 113352688; static cameras 98150072 106517747 122545424 108372523 102341639 97472588 131860273 131048791 144576348; area edits 100080980 110774310 116284799 116285414 126539075 126765939 128000865 130891319 132687104 133175713 148904112 152270145;
+  touch triggers on moving groups 151163186 151677971 65044525 44062068 40638411 43908596 106517747 91446593 49941534 131860273.
+- Levels with "unlink dual gravity" (new, GDLM_UNLINK): 110772842 139882519 151163186 152702190.
+- **The options trigger's key 160 "unlink dual gravity"** (GDLM_UNLINK, replaces BOTHFLIP; GDLM_DSTART, unchecked in GD): Force #3's wall at 58 % is passed with no press. Check b177: 708 plays, none worse, 44/44.

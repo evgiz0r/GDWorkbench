@@ -1,0 +1,2 @@
+// node tools/ladderlab/two.js <id.route> t0 t1 : player 1 tick by tick, simulation | GD
+const {compare}=require("../gdruns.js");const {sim,run}=compare(process.argv[2]);for(let t=+process.argv[3];t<=+process.argv[4];t++){const s=sim.path[t],r=run.rows[t];console.log(t,s?[s.x.toFixed(2),s.y.toFixed(3),s.vy.toFixed(3),s.mode,s.mini?"mini":"","g"+s.grav,s.act||"",s.grounded?"G":""].join(" "):"-","| gd",r?[r.x.toFixed(2),r.y.toFixed(3),r.vy,r.mode,r.held?"HELD":"","g"+r.grav].join(" "):"-")}
