@@ -19,4 +19,6 @@ const spikes = xs => xs.map(x => o(8, x, 15)), end = o(1, 1800, 15 - 300);
   assert(!GD.run(w, z.events).path.pop().used.some(i => w.items.find(b => b.i === i).o.x === 300), "the sim has dropped it"); assert(z.done, "a must taken long ago: " + z.why); }
 { // a search cut off by its time says so, with the ways it still had: no wall
   const w = world([o(8, 400, 15), ...Array.from({ length: 200 }, (_, i) => o(8, 1000 + 300 * i, 15)), end]), z = flood(GD, w, [], { from: 5, states: 400, grain: 1, secs: 0.05 }); assert(!z.done && z.late > 0 && /^OUT OF TIME/.test(z.why), "out of time: " + z.why); }
+{ // tick by tick, a robot's long hold over a wide bed is not lost among the ways that tap (FLOOD_CALM=0: it is)
+  const bed = n => Array.from({ length: n }, (_, i) => o(8, 500 + 30 * i, 15)), w = world([o(745, 200, 45), ...bed(4), end]), z = flood(GD, w, [], { from: 60, states: 60, grain: 1, secs: 25 }); assert(z.done, "a long hold: " + z.why); }
 console.log("floodroute: ok");
