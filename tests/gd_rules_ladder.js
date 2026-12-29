@@ -564,7 +564,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 
 { // a wave turned ship or UFO takes a TURNED portal beside its gate the same tick by its new, bigger box, an upright one by the wave's own small one (23262780, 4652; GDLM_WAVEOUT); turned cube, always by the small one
   // (Geometrical Dominator 19321, Deadlocked 4283; 152803582, 9498; GDLM_WAVELAND=0 = the bigger box for the cube too)
-  const lag = (gate, dx, rot = 0) => { const p = run([o(660, 60, 45), o(gate, 300, 45), o(202, 300 + dx, 45, {}, { rot })]).path;
+  const lag = (gate, dx, rot = 0) => { const p = run([o(660, 60, 45), o(gate, 270, 45), o(202, 270 + dx, 45, {}, { rot })]).path;   // (270: off the 100-unit line, GDLM_SECEDGE)
     const a = p.findIndex((s, i) => i > 80 && s.mode !== "wave"), b = p.findIndex((s, i) => i > 80 && s.x - p[i - 1].x > 1.4); return b - a; };
   assert.equal(lag(13, 14, 10), 1, "ship: the faster step comes right after"); assert.equal(lag(111, 14, 10), 1, "UFO too"); assert.equal(lag(13, 14), 2, "upright: a tick later"); assert.equal(lag(111, 14), 2, "UFO, upright"); assert.equal(lag(12, 14), 2, "cube: a tick later"); }
 
