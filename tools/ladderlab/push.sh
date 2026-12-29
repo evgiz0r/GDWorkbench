@@ -12,4 +12,4 @@ if len(sys.argv)>1 and sys.argv[1]:
 P
 git add -A DIFFICULTY.md knowledge/ladder PHYSICS.md lib tests 2>/dev/null; git commit -qm "$1
 
-Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"; git push origin HEAD:claude/project-thread-f26sxf 2>&1 | tail -1
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"; git push origin "HEAD:$(git rev-parse --abbrev-ref HEAD)" 2>&1 | tail -1
