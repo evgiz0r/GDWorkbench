@@ -135,7 +135,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 
 { // a hold that "no auto jump" dropped reads as let go in a ship too: it does not climb (37188385, 2173; GDLM_NAJFLY)
   const objs = []; for (let x = 225; x < 420; x += 30) objs.push(o(1, x, 15), o(1813, x, 45)); objs.push(o(13, 440, 60));
-  const p = run(objs, [...tap(110), { tick: 170, type: "press" }]).path, i = p.findIndex(s => s.mode === "ship"); assert(i > 0, "it gets to the ship");
+  const p = run(objs, [{ tick: 110, type: "press" }]).path, i = p.findIndex(s => s.mode === "ship"); assert(i > 0, "it gets to the ship");   // (the jump spends the press: a fresh one would be kept, GDLM_NAJKEEP)
   assert(p[i + 10].y <= p[i].y, `it does not climb, held or not: ${p[i].y} -> ${p[i + 10].y}`); }
 
 { // controls switched off: a held ship falls from the tick the trigger fires in (113410989, 3137; GDLM_CTLNOW)
