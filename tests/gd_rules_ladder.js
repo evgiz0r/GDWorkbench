@@ -1265,4 +1265,13 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const w = GD.makeWorld([o(1339, 510, 200, {}, { flipX: true }), end], {}), b = w.items.find(q => q.kind === "slope"); assert(!b.ceil && b.up < 0, "a floor slope that falls");
   const s = Object.assign(GD.startState(w), { x: b.x0 - 9, y: b.y1 - 20, vy: 0, mode: "ship", grounded: false }); while (!s.dead && s.x < b.x0 + 5) GD.step(w, s, { press: false, held: s.vy < 0 });
   assert(s.dead && s.x + 4.5 > b.x0 && s.x + 4.5 < b.x0 + 1.5, "dead at its side: x " + (s.x - b.x0) + " " + s.why); }
+{ // an upside-down ball rolls on along a climbing ceiling slope's line past its high end, level with its top, then off at 0.9 of its climb (Force #3 110772842, 9757-9773; GDLM_UDBALLEXT)
+  const w = GD.makeWorld([o(1339, 510, 300, {}, { flipX: true, flipY: true }), end], {}), b = w.items.find(q => q.kind === "slope"); assert(b.ceil && b.down < 0, "a ceiling slope that climbs");
+  const s = Object.assign(GD.startState(w), { x: b.x0 + 12, y: b.y0 - 12, vy: 3, mode: "ball", grav: -1, grounded: false }); let top = null;
+  while (!s.dead && s.x < b.x1 + 60) { const g = s.grounded; GD.step(w, s, { press: false, held: false }); if (g && !s.grounded && s.x > b.x1 && top === null) top = [s.x - b.x1, s.y - b.y1, s.vy]; }
+  assert(top && top[0] > 15 && Math.abs(top[1]) < 1 && top[2] > 1, "off at the top: " + top); }
+{ // a mode portal met before a teleport portal on the same tick, touched only from where he was, is taken as well (GRIEF 149992717, 15607; GDLM_TPOLD)
+  const w = GD.makeWorld([o(1, 315, 15), o(13, 346.6, 165), o(747, 330, 165, { 54: "-120" }), end], {}), s = Object.assign(GD.startState(w), { x: 290, y: 150, vy: 0, mode: "wave", grounded: false });
+  let y0 = 150, n = 0; while (!s.dead && n++ < 60 && Math.abs(s.y - y0) < 50) { y0 = s.y; GD.step(w, s, { press: false, held: n % 2 > 0 }); }
+  assert(Math.abs(s.y - y0) > 50 && s.mode === "ship", "a ship out of the teleport: " + s.mode + " " + s.y); }
 console.log("ok");
