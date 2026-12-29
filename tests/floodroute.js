@@ -24,4 +24,7 @@ const spikes = xs => xs.map(x => o(8, x, 15)), end = o(1, 1800, 15 - 300);
 { // a door that opens at a pickup up on a shelf: ways without it are dropped where it lies
   const L = [o(1, 520, 45), o(1, 550, 45), o(1, 580, 45), o(1614, 550, 75, { 79: "1", 80: "2" }), end], w = world(L), z = flood(GD, w, [], { from: 5, states: 200, grain: 4, secs: 20, itemMin: [{ item: 2, n: 1, x: 620 }] });
   assert(z.done && z.path.some(s => (s.it || {})[2] === 1), "takes the pickup: " + z.why); }
+{ // --avoid: no way through the box, though nothing stands there for the simulation
+  const box = [580, 620, 0, 40], w = world([end]), z = flood(GD, w, [], { from: 5, states: 200, grain: 4, secs: 20, avoid: [box] }), inBox = r => r.path.some(s => s.x > box[0] && s.x < box[1] && s.y < box[3]);
+  assert(inBox(GD.run(w, [])), "idle, he runs through it"); assert(z.done && !inBox(GD.run(w, z.events)), "round the box: " + z.why); }
 console.log("floodroute: ok");

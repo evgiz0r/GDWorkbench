@@ -2053,11 +2053,11 @@ outputs after a physics change.
   - **The flood** (`tools/floodroute.js`, 2026-12-29): try it FIRST on a level the solver calls stuck. It keeps every way on alive at once instead of one best route: one step costs a clone and 4 sim ticks,
     so 1500 states run ~200 ticks a second. Sonic Wave: 56.5 -> 81.6 % in 35 s; the solver had thrown the GD-confirmed route away for a gravity portal it passes by. It allows portals passed by (named at the end),
     so its routes count only once GD has played them. Where a flood dies as well, everywhere, at one object with a fine grain, look at the physics there.
-  - Clear in real GD now: 153 different levels on the lists (gauntlets 77 of 225, Top 1s 29 of 44, rated 39 of 57, demon ladder 9 of 16; 187 in all; 2026-12-29; `node tools/laddertally.js` counts them).
+  - Clear in real GD now: 155 different levels on the lists (gauntlets 77 of 225, Top 1s 29 of 44, rated 41 of 57, demon ladder 9 of 16; 189 in all; 2026-12-29; `node tools/laddertally.js` counts them).
     On none of the lists, cleared too: 213862, 341613, 75379535, 76000416, 72282, 214523, 17250385; every community level with a GD clear: 163.
     Some levels kill the first attempt on purpose (a compare on the attempt count): `tools/ladderplay.js --second` plays the route as attempt 2.
   - **Next, in order** (2026-12-29, 01:40 UTC; apokalipszis, Death #5 and Inferno #4 cleared): Artificial level (89 %, solve on from tick 13700: the green orb at block 661.7 is the way up, run17.md); Acid #2 (8.1 %, an orb at tick 961), Magic #2; the open Top 1s Athanatos, Crimson Planet, Sonic Wave, GRIEF; Acid #3,
-    Power #5, Treasure #3; then gauntlets 61-128. Further off: Buzz Wave 86.3 %, sky highway 70.4 %, Astro 62.4 %, CHAOTIC 61.9 %, TurnOmori 34.4 %, Treasure #2 24.9 %.
+    Power #5, Treasure #3; then gauntlets 61-128. Further off: Astro 62.4 %, CHAOTIC 61.9 %, TurnOmori 34.4 %, Treasure #2 24.9 %.
     Many rules rest on one play; mini and upside-down cases are often unmeasured. `GDLM_FOOTMID` and `GDLM_SWINGFREE` are off and open.
   - **How the work runs**: a Remote Control session on Home plays, writes rules and pushes to `claude/project-thread-gnj0j2`, with the clears and the count above in its own commits (don't
     edit those lines on main too: it conflicts). The cloud thread merges that branch, reads the diff for level data, runs `node tests/saved_routes.js` beside main (19 of 112 fail on both) and
