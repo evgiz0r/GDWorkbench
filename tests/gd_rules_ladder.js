@@ -1554,4 +1554,10 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   near(at(100).floorY, 15, 1e-6, "140 - 125"); for (const k of [80, 100, 110]) near(at(k).y, 30 - 22 / 1.2 * (1 - k / 120) ** 2, 1e-6, "on the sliding floor, tick " + k);
   const q = go([{ tick: i + 95, type: "press" }]), z = [94, 95, 96, 97, 98, 99].map(k => q.at(k).vy), j = z.indexOf(0); assert(at(94).vy < -3 && j > 0, "stopped by the press: " + z); near(z[j + 1], 0.127, 0.03, "then up"); }
 
+{ // a mini ship a portal turns into a UFO on a slope is thrown off and taken back, so its ride starts again: off the slope's end a moment later with the smallest share, 0.4; a full-size one
+  // rides on and gets the whole throw (Sakupen Egg 58002670, 8867-8875; 28200611, 5403; GDLM_SHIPUFO)
+  const off = mini => { const objs = [o(13, 60, 45), ...(mini ? [o(101, 120, 45)] : []), o(111, 495, 185)]; for (let i = 0; i < 6; i++) objs.push(o(1338, 315 + 30 * i, 15 + 30 * i));
+    const p = run(objs).path, i = p.findIndex(s => s.mode === "ufo"), j = p.findIndex((s, k) => k > i + 1 && s.vy > 0.5 && !s.onSlope); assert(i > 0 && p[i - 2].onSlope && j > i && j < i + 10, `rides, UFO at ${i}, off at ${j}`); return p[j].vy; };
+  const a = off(true), b = off(false); assert(a < 0.55 * b, `thrown off the end: mini ${a}, full size ${b}`); }
+
 console.log("ok");
