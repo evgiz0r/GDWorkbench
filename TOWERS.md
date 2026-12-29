@@ -201,6 +201,9 @@ Cube, ship, ball, swing, cube, spider, cube.
 
 ## C. House of Cards (GDLM 136, `tools/cardtower.js`, `tools/cards/*.js`): the random tower redone, BUILT 2026-12-27
 
+**TURNED DOWN by Evgeni, 2026-12-29:** "didn't like at all". The play is "way too bland", the theme "is not applied at all" ("just 5 cards and then 5 sections"),
+and "it doesn't feel like a tower ... we continue and we don't climb up". Nothing more is built on it. What he wants instead, and five ideas: section D.
+
 Evgeni (2026-12-27): redo the tower whose rooms swap, with a theme that joins lives, respawns and towers; of three concepts (RANDOM_LAYOUTS.md) he
 picked this one, with "the difficulty ... balanced somehow", "average or some other calculation", and "the theming is also maybe a different gameplay".
 
@@ -229,6 +232,24 @@ picked this one, with "the difficulty ... balanced somehow", "average or some ot
 - Test `node tests/cardtower.js`. **Played in real GD** 2026-12-28 (knowledge/labs/gdlm136_runs.md): five hands with all twenty
   cards and a come-back on floor 3, all cleared, median 60 fps, game and sim together to the end. Its six drawing flaws are fixed since (the +1 LIFE sign over a saw
   is now a heart that leaves the door card, over before the room begins); same presses, not shot in GD again. Not installed, not uploaded.
+
+## D. The next tower: five ideas, nothing built (2026-12-29)
+
+**What he asks of any tower** (voice, 2026-12-29): real climbing; play that is interesting and varied; a theme that means something and changes the play. Free to use many
+floors that get harder slowly, or fewer and longer themed floors. Lives "do add a bit", not a must. His own direction: "the same paths, you need to go different ways
+according to your card or to whatever you have ... your card decides how you should play. Everything else kills you. Like in that prison level".
+
+Pitched as one private page, `link:towerideas` (source `/mnt/project-files/tower-ideas/`); his pick is open. Do not pitch these again as new:
+
+| idea | what he holds | how it climbs | floors, length | start | hard part |
+|---|---|---|---|---|---|
+| **The Big Heist** (recommended) | a disguise: cook (rooms, food lift), window cleaner (outside), electrician (ceilings, shafts), guest (front way) | hotel, garage to roof; parachute down past it at the end | 5 long, ~2:00 | order of disguises rolled; caught = that disguise is gone, the same floor again another way | 20 ways that share rooms; a come-back on a floor that runs left (channel of the respawn teleport, never tried in GD) |
+| **Rock Paper Scissors** (second) | a hand: rock = ball, paper = ship / wave, scissors = robot / spider; take the door you beat | ladder of fighters who throw on the beat | 9 short, faster and faster, ~1:45 | throws rolled | time to read (prison tower: ~1.2 s), each fighter needs his own floor |
+| **Seven Stones** | seven stones, one falls off per level: heavy breaks floors, light needs the high way, none = flying; gold always kills | mountain, out of the dark to the sky (Dante) | 7, ~2:10 | always the same, no lives | the mood; "gold kills" clear at once |
+| **Get Well Soon** | a blood type: only its veins let him in | inside a person, foot to brain; heart valves on the beat, lungs breathe him up and down | 6, ~2:00 | type rolled | not the microbes of Singularity Race again |
+| **Promotion** | a badge that changes on the way: old doors shut, deadly ones open | office, mail room to boss | 11 short, ~1:50 | same or rolled | stands on its jokes; near Clean Slate |
+
+Lengths are plans, not measured. First step for any pick: ONE floor of ~20 s with every way through it playable, then the tower.
 
 ## Checks (both)
 
