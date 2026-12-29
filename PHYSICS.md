@@ -2873,6 +2873,8 @@ behaviour) in lib/physics.js:
 | an upside-down ball is held on a falling ceiling slope's line from the tick its box is over the slope's start, as the ship | 108855943, 2025-2027 (one sighting) | `GDLM_BALLFORE=0` |
 | a press nothing has used yet does jump on landing at a "no auto jump" block (1813); one an orb or a jump used does not | Death #5 35418014, 35136 (one jump); 8 landings in 7 levels with a used press | `GDLM_NAJNEW=0` |
 | a move is turned only by the turning still to come after it | Force #2 68048356, 8611 (one sighting: a door turned 45 degrees, then opened) | `GDLM_TURNLEFT=0` |
+| a UFO takes 0.58 of a force block's push (0.6 before), and from the push on it is not cut to its speed limit | apokalipszis 143490003, 12462-12478: 0.249 a tick under the 2g switch, 0.206 over it, to -9.571; Amethyst 119550490's 0.013 fits | `GDLM_FORCEUFO2=0` |
+| a falling swing meets a falling ceiling slope on its centre's line (15 / cos under the slope), as ball, cube and robot do | apokalipszis 143490003, 15359-15363 (one sighting, 0.01 off the line). Open: the cube it turns into there has -2 in GD, -1.67 in ours | `GDLM_SWINGDOWN=0` |
 | after a spider pad sends him off, the pads in its own 100-unit cell are met from where he stood, those in a later cell from where he was put | Artificial level 139168426, 10448-10671 (16 same cell, 1 next cell); 139832800 9642 | `GDLM_SPCELL=0` |
 | a force block turned off the grid is met by its turned square against the cube's own turned box | Artificial level 139168426, 10707 and 10709 (GD's logged angle 29.4; only 28 to 33 fits both) | `GDLM_FORCEOBB=0` |
 | a spider pad sets the cube straight, 180 upside down, 0 upright | about 40 pads in 12 levels, GD's logged angle, 2026-12-29 | `GDLM_SPPADROT=0` |

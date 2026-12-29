@@ -211,3 +211,25 @@ NAJNEW: Death #5 35418014.run17i now ends in the simulation on GD's tick (35198;
 DASHFRAME, BALLDASH, HEADROLL, PADFLAT, ROLLTURN, ROLLFLAT, ROLLCSL, ROLLLEVEL, BALLFORE: how a ball rolls and what a dash hides: wrong ball ticks 9,998 -> 2,025 of 366,067. 541 plays: four better (68048356, 35418014, 108855943, 9229228), none worse; 44 of 44 main plays. Tried and dropped: a flat roll at any slope while held level (it made two plays worse).
 CLEARED in real GD (one play, attempt 1, not practice, 0 deaths, complete at tick 15656): Force #2 68048356 (gauntlet; 159 levels, 126 on the lists, gauntlets 60/225), run17ae; solved on from 59.3 % in 12 s once TURNLEFT was in.
 Solved on, not clear yet: Death #5 35418014 80.5 -> 95.5 % (time cap), Artificial level 139168426 88.4 -> 89 % (a block at block 667.9).
+
+## Hand-off 2026-12-29
+
+**apokalipszis 143490003** (play run17i; GD dies on a spike, object 3035 at 31995, at row 16226; no GD clear yet). Two partings explained, both rules on by default with a test; the simulation now dies on the same tick.
+- 12461-12478, an upside-down UFO in a force block (2069, key 149 = 2.569): GD changes 0.249 a tick, then 0.206 past its limit; ours 0.261 and cut at 8.347. GD's push is 0.335 (0.58 of the block's), not cut. `GDLM_FORCEUFO2`.
+- 15359, a falling swing at a 2:1 ceiling slope (1744): ours threw it down at -17.3 four ticks too early; GD lets it fall till its centre is on the slope's line, 15363, where a cube portal takes it. `GDLM_SWINGDOWN`.
+- Left: from 15363 GD's cube has vy -2, ours -1.67 (then up to 0.9 lower, x 0.45 behind, healed by the next landing). Suspected: the portal halves the swing's speed, then the slope sets it off at -2 at least, as it does a robot. Tried: the robot's line for mode "swing" in `pushDown`; no effect, the mode is already cube there. One sighting.
+- Not solved on from 16226 yet, and no new play.
+- `GDLM_SWINGDOWN` broke one saved route of ours (GDLM design themes, a swing at block 492.9); mended with tools/routefix.js, one repair.
+
+**New routes** (presses only; not played in GD, not clears): `knowledge/ladder/routes/c35418014.part.json` (Death #5, 95.5 %, stopped by the time cap at tick 40256) and `c139168426.part.json` (Artificial level, 89 %, a block at block 667.9). On the PC: `local/difficulty/c35418014.part.json`, `local/difficulty/c139168426.json`.
+
+**Older saved routes** (`tools/ladderreplay.js --fresh` on this code, 194 levels, 65 s): 89 clean, 19 clear but skip a portal, 86 die.
+- 56 of the 86 have a GD play that clears in GD and in the simulation (`gdruns`), so only the saved file is old: 1018758, 11317271, 113410989, 120432, 13703326, 139832800, 141079854, 142831332, 142942, 144922805, 145352194, 146888885, 149027, 150410719, 151035232, 150599400, 151475804, 151575889, 152430888, 152685340, 152755949, 152895958, 17250385, 18025697, 199761, 214523, 23262780, 25449475, 26618473, 26897899, 27732941, 28677296, 28794068, 29094196, 3013070, 32614529, 33244195, 34851342, 36792656, 38427291, 4243988, 4259126, 60978746, 6939821, 72282, 63521554, 75214901, 75603568, 75191065, 814678, 8660411, 90809996, 9229228, 9787477, 137750763, 137210453.
+- 2 clear in GD, not in the simulation: 137706235, 143564993.
+- 28 have no GD clear: 124602136, 127028328, 104679338, 143490003, 139168426, 151297066, 15619194, 24302376, 26681070, 27728679, 27786218, 29416734, 35418014, 39853981, 4284013, 41736289, 43923301, 43537990, 55520, 57066554, 58002670, 62995779, 69487890, 7116121, 75243812, 75455747, 84330334, 91791295.
+
+**Going on, on this PC:** work tree `gdlm-om045w` in the user's home folder, branch `claude/project-thread-gnj0j2` (pushed; main not touched). Its `local/` is the shared one; helpers and logs in `local/ladder/run17/`. Run from the work tree:
+- first partings of a play: `node tools/gdruns.js <id>.<route>`; both sides at a spot: `node local/ladder/run17/near.js <play> <from> <to> [radius]`; where they part and heal: `offs2.js <play> <from> <eps> <n>`.
+- after a rule: `sh local/ladder/run17/chk.sh local/ladder/run17/b88.txt b89` (541 plays against this state, and the 44 main plays), `node tests/gd_rules_ladder.js`, `node tests/gd_rules_mains.js`, `node tests/fast_states.js` (stepOne 59,907 of 60,000 bytes: new code goes in helpers outside it).
+- a test from a play: `node tools/spottest.js <play> <from> <to> <SWITCH> [--rot] [--eps] --write`.
+- solve on, then play each clear once in GD: `node local/ladder/run17/seed28.js <ids>`, then `sh local/ladder/run17/round28.sh` (copy both with the next number; seed28 starts from the last GD play, not from the new routes above).

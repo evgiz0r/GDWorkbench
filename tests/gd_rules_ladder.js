@@ -1160,6 +1160,16 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     const p = run(objs).path, w = GD.makeWorld(objs, {}), at = x => { const q = GD.posedObjects(w, p.find(s => s.x > x)).find(e => e.o.id === 8); return q ? [q.o.x, q.o.y] : [1000, 300]; }; return [at(390), at(600)]; };
   const [a, b] = go(100, 400); near(b[0] - a[0], -9, 1e-6, "after the turn: straight, x"); near(b[1] - a[1], 9, 1e-6, "y");
   const c = go(400, 100)[1]; near(c[0] - a[0], -9 * Math.SQRT2, 1e-6, "before it: turned with the rest, x"); near(c[1] - a[1], 0, 1e-6, "y"); }
+{ // a UFO takes 0.58 of a force block's push, and is not cut to its speed limit by it (apokalipszis 143490003, 12462-12478; GDLM_FORCEUFO2)
+  const go = f => run([o(111, 60, 45), o(2069, 330, 45, { 128: "14", 129: "30", 149: f })]).path, a = go("2.569"), b = go("0"), i = a.findIndex((s, k) => k > 60 && s.mode === "ufo" && !s.grounded && s.vy !== b[k].vy);
+  assert(i > 0, "the push is felt"); const top = Math.max(...a.map(s => s.mode === "ufo" ? s.vy : 0)); let n = 0;
+  for (let k = i + 2; k < a.length && a[k].mode === "ufo" && a[k].vy > a[k - 1].vy && a[k].x < 500; k++) { const d = +(a[k].vy - a[k - 1].vy).toFixed(3); assert([0.206, 0.249].some(v => Math.abs(d - v) < 0.0015), "0.335 less its own fall, tick " + k + ": " + d); n++; }
+  assert(n > 20, "for a while: " + n); assert(top > 8.4, "past its limit: " + top); }
+{ // a falling swing meets a steep falling ceiling slope on GD's line, 15 / cos under it, not when its box's corner is over it (apokalipszis 143490003, 15359-15363; GDLM_SWINGDOWN)
+  const f = [o(747, 40, 45, { 54: "270" }), o(1933, 110, 285)], free = run(f).path, i = free.findIndex((s, k) => k > 60 && s.mode === "swing" && s.vy < -2.5); assert(i > 0, "a falling swing");
+  const x0 = free[i].x + 15 - 0.5, top = free[i + 4].y + 15 * Math.sqrt(5) + 2 * (free[i + 4].x - x0) + 0.3, p = run([...f, o(1744, x0 + 15, top - 30, {}, { rot: -90 })]).path;
+  const line = s => top - 2 * (s.x - x0) - 15 * Math.sqrt(5), k = p.findIndex((s, j) => j >= i && Math.abs(s.y - free[j].y) > 1e-6); assert(k > 0, "the slope is met");
+  assert(free[k].y > line(free[k]) && free[k - 1].y <= line(free[k - 1]) + 0.01, "only past the line, tick " + (k - i)); near(p[k].y, line(p[k]), 0.01, "set on it"); }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
   const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
   for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }
