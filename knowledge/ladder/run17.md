@@ -444,3 +444,4 @@ b158 (fifth batch, against b155): 657 plays, none worse, same ending 609 (was 60
 Magic #4 39853981 died at 26.3 % (5913): a dashing ball is set down on a block switched on just under it (DASHON; the block was last seen higher, reaching into him); with it the simulation follows the play to the same death.
 GD plays wait while any heavy job runs (tools/ladderplay.js heavyBusy): searches back to back hold the whole line. Search in the pause right after a play (local gap.sh).
 **CLEARED in GD, 2026-12-29, attempt 1: Death #2 43923301 (run17cy, 14620) and Halloween #1 75243812 (run17cz, 11394).** Magic #4 39853981 clears in the simulation again (17628) with DASHON.
+Rules DASHON, SECEDGE (order of blocks), BALLFOOT, UFOPOST at the slope's own end (b159, against b158): 662 plays, none worse, 3 better, same ending 616 (was 609), never part 449, 44 of 44 mains. Lava #3 28127292 died at 51 % (8905), now followed to the same tick; Strange #3 99230232 died at 38.1 % (9503).
