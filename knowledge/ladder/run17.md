@@ -329,3 +329,9 @@ OPEN there: a ball that taps on the very ticks it reaches the falling slope's en
 OPEN, small: Demon #3's death is 3 ticks later in GD than ours (saw 183 at 2831, 265: the box's top 6.9 in it).
 
 **Magic #1 37269362 CLEARED in GD** (run17bf, normal mode, attempt 1, 17832), on the route searched after those rules. 181 in all. Regression with RISELAND (5), CUBECARRY, SHIPREACH and TIPREACH: 593 plays, 541 end as in GD, none worse; 44 of 44 main plays.
+
+**Second plays, same evening.** Demon #3 (run17bg) died at 90.5 % (12722, was 12.2): the ball pair's bounce (BALLPAIR) and stacked dual portals (DUALKEEP). Force #4's OPEN death at 13896 is explained: player 2 is let go where the H blocks end, its protection counts 2, 1, 0 to that very tick (HRIDE); run17bi, round it, died at 87.4 % (15753, was 76.6): a cube rising past a ceiling slope's low end (TIPUP). Thinking Space II (run17bh) died at 55.5 % (10498, was 27.8): an upside-down ship squeezed between a floor slope and two blocks (STACKFLY). The simulation now dies on GD's own tick in all three.
+Regression for BALLPAIR, DUALKEEP, HRIDE: 596 plays, 544 end as in GD, none worse; 44 of 44 mains.
+
+**Demon #3 27786218 CLEARED in GD** (run17bj, normal mode, attempt 1, 14364). 182 in all.
+Regression with TIPUP and STACKFLY as well: 598 plays, 547 end as in GD, 405 never part, none worse, Thinking Space II's run17bh now on GD's tick; 44 of 44 mains.
