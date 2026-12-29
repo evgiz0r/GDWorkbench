@@ -4,7 +4,7 @@
 // Everything marked data-comment-home stays hidden until ENDPOINT is set, so no page ever shows a box that goes nowhere.
 // It takes the page's own colours and fonts. The limits in here are only a courtesy; the real ones are in comments/Code.gs.
 {
-const ENDPOINT = window.COMMENT_ENDPOINT || "";
+const ENDPOINT = window.COMMENT_ENDPOINT ?? "https://script.google.com/macros/s/AKfycbwGo9BKnv5U3emkEQ9MSrOtCtyu5GSXM4EeNd82Vbr-JB6xLKetwaYkNVtITy256hrP9w/exec";
 const MAX = 1000, PER_10MIN = 3, PER_DAY = 20;
 const mem = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const WHY = { long: "That is a bit too long. Please shorten it and send again.", empty: "Write a few words first.",
