@@ -1,0 +1,6 @@
+// node tools/ladderlab/tppath.js <i> <K> : every recorded teleport (60+ up or down in a tick, no spider) that passes still hazards on its way: which, and whether GD died within 4 ticks
+const G=require("../gdruns.js"),fs=require("fs");const [i,K]=process.argv.slice(2).map(Number);
+const ids=fs.readFileSync("local/ladder/run16/ladder_ids.txt","utf8").split(/\s+/).filter(Boolean).filter((_,k)=>k%K===i);const seen=new Set();
+for(const P of ids){let r;try{r=G.load(P)}catch(e){continue}if(!r)continue;const R=r.rows;let H=null;for(let t=3;t<R.length;t++){const a=R[t],b=R[t-1];if(a.mode==="spider"||b.mode==="spider"||Math.abs(a.y-b.y)<60)continue;const died=R.length-1-t<=3;const k=P.split(".")[0]+":"+Math.round(a.x/3)+(died?"D":"");if(seen.has(k))continue;seen.add(k);
+if(!H){try{const w=G.world(P),D=new Set((w.dyn||[]).map(b=>b.i));H=w.items.filter(b=>b.kind==="hazard"&&!D.has(b.i))}catch(e){break}}
+const h=a.mini?9:15,lo=Math.min(a.y,b.y)+h,hi=Math.max(a.y,b.y)-h;const Q=H.filter(q=>q.x1>a.x-h&&q.x0<a.x+h&&q.y0>lo&&q.y1<hi);if(Q.length||died)console.log(P,t,a.mode,"y",b.y.toFixed(0),"->",a.y.toFixed(0),died?"DIED +"+(R.length-1-t):"lives","passes",Q.length,Q.slice(0,4).map(q=>q.o.id+(q.r?"o":"")).join(","))}}

@@ -1537,5 +1537,14 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   assert(seen > 10, "a faster ball is caught: " + seen);
   for (const ev of [[], [{ tick: 250, type: "press" }]]) { const p = go(33, 1, ev), i = p.findIndex((s, k) => s.x > 330 && k > 2 && s.vy === 0 && p[k - 1].vy < -0.2);
     assert(i > 0, "stopped on the block"); near(p[i].y, 345, 1e-6, "on the block's top"); assert(!p[i].grounded && p[i + 1].grav === 1 && p[i + 1].vy < 0 && p[i + 1].vy > -0.3, "it falls on from rest, unturned"); } }
+{ // a held ship that rises off a sinking block leaves from where it stood, not from where the block went that tick (Astro 139882519, 5079; GDLM_SHIPLEAVE)
+  const objs = [o(747, 60, 45, { 54: "100" }), o(13, 150, 105)]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 75, { 57: "5" }));
+  objs.push(o(901, 400, 300, { 51: "5", 28: "0", 29: "-60", 10: "1", 30: "0" }));
+  const p = run(objs, [{ tick: 330, type: "press" }]).path, i = p.findIndex((s, k) => k > 325 && s.vy > 0 && p[k - 1].vy === 0);
+  assert(i > 0 && p[i - 2].y > p[i - 1].y, "it sinks with the block, then rises off it"); near(p[i].y - p[i - 1].y, p[i].vy * 0.225, 1e-3, "its first tick is its own speed"); }
+{ // a robot a teleport puts on the ground jumps on a held button a tick later than a cube (Abyss of Darkness 49896559, 11556; GDLM_ROBOTTP)
+  const wait = m => { const objs = [o(m, 60, 45), o(747, 60, 45, { 54: "700" }), o(747, 330, 173, { 54: "300" })]; for (let x = 315; x < 900; x += 30) objs.push(o(1, x, 447));
+    const p = run(objs, [{ tick: 200, type: "press" }]).path, i = p.findIndex((s, k) => k > 150 && /teleport/.test(s.act || "")); assert(i > 0 && p[i].grounded, "the teleport puts him on the ground"); return p.findIndex((s, k) => k > i && s.vy > 1) - i; };
+  assert.deepEqual([wait(745), wait(12)], [2, 1], "ticks to the jump: robot, cube"); }
 
 console.log("ok");
