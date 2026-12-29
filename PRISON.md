@@ -1,5 +1,7 @@
 # PRISON.md -- the prison escape level: follow the other prisoner
 
+**Replaced 2026-12-29 by GDLM 137, built new from the same idea: BREAKOUT.md.** What follows is the old level (GDLM 119).
+
 Evgeni 2026-12-13 (voice): "a randomized level ... there is a character in front of me ... he says follow me, we will escape
 prison ... the path is completely randomized"; "everything looks like one big spikes but the prisoner jumps through them and
 either they just vanish somehow or remain without hitboxes ... we have to follow him and it's randomized. If we just randomly

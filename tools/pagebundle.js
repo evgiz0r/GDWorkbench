@@ -1,5 +1,5 @@
 // require("./pagebundle.js").sectionGen() -> JS text that defines window.SectionGen (tools/sectiongen.js) in a page.
-// Used by the catalogue's 🎲 generator (tools/designs.js) and the layout lab (tools/genlab.js); tests/sectiongen_page.js runs
+// Used by the catalogue's 🎲 generator (tools/designs.js); tests/sectiongen_page.js runs
 // this same text, so what the test checks is what the pages run.
 // sectiongen's node requires, as the page gets them:
 //   ./layoutsections.js -> only grid() (the rest reads knowledge/ files)

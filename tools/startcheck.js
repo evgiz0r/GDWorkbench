@@ -10,6 +10,9 @@
 //   SPAWNGROUP -- the spawn group (kA36) holds anything but ONE 38xx marker, or a trigger moves / rotates / hides it: GD
 //               spawns the player on an object of that group (RGB dream v38, 2026-12-15: group 60 was also the drawn
 //               avatar's, and in GD the cube spun at the start and died at once on attempt 2). Give it a group of its own.
+//   PLAIN    -- real blocks / hazards by the start that only a trigger hides, one at x >= 0: it fires after the first picture, so the
+//               plain level shows for a moment (Evgeni 2026-12-29 on Rainbow Road: "a glitch where we see the original gameplay").
+//               Hide them by themselves: key 135 on each.
 // rules.js "start height"; test tests/startcheck.js.
 "use strict";
 const { GD, readGdlvl } = require("./io.js");
@@ -33,6 +36,9 @@ function check(level) {
     if (marks.length !== 1 || other) issues.push(`SPAWNGROUP: spawn group ${spawn} holds ${marks.length} marker(s) and ${other} other object(s) -- one 38xx marker, alone in its group`);
     const hit = level.objects.filter(o => o.props && [51, 71].some(k => String(o.props[k]) === spawn));
     if (hit.length) issues.push(`SPAWNGROUP: ${hit.length} trigger(s) act on spawn group ${spawn} (ids ${[...new Set(hit.map(o => o.id))].join(", ")})`); }
+  const late = new Set(level.objects.filter(o => o.id === 1007 && o.x >= 0 && o.x < 200 && +(o.props[35] || 0) === 0 && o.props[62] !== "1" && o.props[11] !== "1").map(o => String(o.props[51])));
+  const plain = late.size ? level.objects.filter(o => o.x < 700 && (o.props || {})[135] !== "1" && String((o.props || {})[57] || "").split(".").some(g => late.has(g)) && ["solid", "hazard", "slope"].includes((GD.objInfo(o.id, o) || {}).kind)).length : 0;
+  if (plain) issues.push(`PLAIN: ${plain} real block(s) / hazard(s) by the start are hidden only by a trigger at x >= 0, so they show in the first picture -- hide them by key 135`);
   return { issues, spawn: spawn && spawn !== "0" ? +spawn : null, y0 };
 }
 

@@ -1,4 +1,4 @@
-// THE PACE OF A PART: how many presses a second it needs, one table for every tool that asks (typebuild, genfirst, genstages, towergen).
+// THE PACE OF A PART: how many presses a second it needs, one table for every tool that asks (typebuild, genfirst, towergen).
 // Usage: const { MIN_PPS, floorOf } = require("./partpace.js")   |   node tools/partpace.js = the table
 //   MIN_PPS[tier]            under it a part is "sparse": the seed ranks below every other (Evgeni 2026-12-01 on TowerOfSkill v19: "some
 //                            sections have almost no clicks" -- 0.55-0.72 a second at hard to insane)

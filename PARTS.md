@@ -18,7 +18,7 @@ update when needed, but ... its a hassle and spams the gd. but thats what i woul
   it again REPLACES that one entry in My Levels, so GD holds one preview per level, never a pile; `GDLM` names hot-install
   with GD open (probe mod inbox).
 - **The viewer**: the preview is also a build stage (session `parts`, `<level>_preview`) in the in-progress list, with the
-  parts' own routes joined, so it replays at once; the level's own page (LEVELPAGE.md) already plays each section alone.
+  parts' own routes joined, so it replays at once.
 - **The shared folder**: a build in the cloud also copies the preview to `/mnt/project-files/previews/<level>.gdlvl`
   (+ a `.json` saying which parts and versions), where the PC thread picks it up.
 

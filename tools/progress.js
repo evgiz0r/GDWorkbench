@@ -1,8 +1,8 @@
-// The level-in-progress store (LEVELPAGE.md; Evgeni 2026-11-28: "in the process i dont play enough. or view ... I think would
+// The level-in-progress store (Evgeni 2026-11-28: "in the process i dont play enough. or view ... I think would
 // be cool to have a 'level in progress' page. where its dedicated to that level"). One file per level being built,
 // local/levelpage/<base>/progress.json, written by the pipeline AS EACH STAGE LANDS (typebuild: the song plan, every
-// section the moment it is generated and checked alone, the joined layout, make's solve and deco, the judge), read by the
-// level's own page (tools/levelpage.js): the stages with their state, each section playable on its own, the judge, now / next.
+// section the moment it is generated and checked alone, the joined layout, make's solve and deco, the judge), read by
+// tools/buildstatus.js (the per-level page that showed it is retired, WORKBENCH.md took over): the stages with their state, each section playable on its own, the judge, now / next.
 //
 //   const PG = require("./progress.js");
 //   PG.start(base, { name, song, brief, steps? })          a new build (keeps the old sections' notes)
@@ -135,7 +135,7 @@ function rows(base, out) {
 }
 
 // levels whose local progress changed since their rows were last made: the page shows them stale until a session pushes
-// (node jobs cannot write the page's database -- only a Claude session's ArtifactData call can; LEVELPAGE.md "Keeping it live")
+// (node jobs cannot write the page's database -- only a Claude session's ArtifactData call can)
 function pending() {
   let ds = []; try { ds = fs.readdirSync(DIR); } catch (e) {}
   return ds.map(b => ({ base: b, p: read(b) })).filter(x => x.p && x.p.at && (!x.p.pushedAt || x.p.pushedAt < x.p.at)).map(x => ({ base: x.base, at: x.p.at, pushedAt: x.p.pushedAt || null }));

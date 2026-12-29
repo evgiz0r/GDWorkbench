@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// node tools/playpic.js <spec.json | level.gdlvl> --at 776-880[,1500-1560] [--route r.json] [--out pic.png] [--px 12]
+// node tools/playpic.js <spec.json | level.gdlvl> --at 776-880[,1500-1560] [--route r.json] [--out local/playpic.png] [--px 12]
 //   -- the PLAY of a stretch as one picture, no dressing: what is solid, what kills, portals and orbs by name, the route with its
 //   presses (white dots) and releases (grey), one strip per stretch, the height that is played. A spec needs no make: ~4 s for a four
 //   minute level. For judging structures and joins while a level is still being cut together (tools/swapsection.js --pic).
@@ -25,7 +25,7 @@ function picture(strips, S = 12) { let y = 0, W = 0, out = ""; for (const q of s
 async function save(pic, out) { if (/\.svg$/.test(out)) return fs.writeFileSync(out, pic.svg); const { chromium } = require("playwright"), B = await chromium.launch(), p = await B.newPage({ viewport: { width: pic.w, height: pic.h } });
   await p.setContent(`<body style="margin:0;background:#000">${pic.svg}`); await p.screenshot({ path: out }); await B.close(); }
 module.exports = { picture, save };
-if (require.main === module) { const a = process.argv.slice(2), arg = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; }; if (!a[0] || !arg("--at")) { console.log("node tools/playpic.js <spec.json | level.gdlvl> --at a-b[,c-d] [--route r.json] [--out pic.png]"); process.exit(1); }
+if (require.main === module) { const a = process.argv.slice(2), arg = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; }; if (!a[0] || !arg("--at")) { console.log("node tools/playpic.js <spec.json | level.gdlvl> --at a-b[,c-d] [--route r.json] [--out local/playpic.png]"); process.exit(1); }
   let objs, header, events; if (/\.json$/.test(a[0])) { const L = require("./swapsection.js").load(a[0], arg("--route")); ({ objs, header } = L); events = L.ev; }
   else { const l = io.readGdlvl(a[0]); header = l.level.header; objs = l.level.objects; const rf = arg("--route") || [a[0].replace(/\.gdlvl$/, ".route.json"), a[0].replace(/\.gdlvl$/, ".planned.json")].find(f => fs.existsSync(f)); events = rf ? JSON.parse(fs.readFileSync(rf, "utf8")).events : []; }
-  save(picture(arg("--at").split(",").map(q => { const [x, y] = q.split("-").map(Number); return { objs, header, events, a: x, b: y }; }), +(arg("--px") || 12)), arg("--out") || "playpic.png"); }
+  save(picture(arg("--at").split(",").map(q => { const [x, y] = q.split("-").map(Number); return { objs, header, events, a: x, b: y }; }), +(arg("--px") || 12)), arg("--out") || (fs.mkdirSync("local", { recursive: true }), "local/playpic.png")); }

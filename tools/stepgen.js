@@ -15,7 +15,7 @@
 //   require("./sectiongen.js").make("stepcube", {tier, seed, cols, bpm})                     -- as any section type
 //
 // Returns {map, mode: "cube", presses, path, actions: [{a, at, ...}], steps: [{map, presses, a, at}]} -- steps = the piece after
-// each click, for tools/genstages.js. Map letters as sectiongen (# block, ^ v spikes, Y / B yellow / blue orb, G / N gravity).
+// each click. Map letters as sectiongen (# block, ^ v spikes, Y / B yellow / blue orb, G / N gravity).
 "use strict";
 const SG = require("./sectiongen.js");
 const PR = require("../lib/planreplay.js");

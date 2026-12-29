@@ -19,7 +19,7 @@ const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); retu
 if (require.main === module && (!args.length || args[0].startsWith("--"))) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
 const GAME = require("./gdpaths.js").GAME;
 const SAVE = require("./gdpaths.js").SAVE;
-const MAX_MB = +(opt("--max-mb") || 30);   // --max-mb: an artifact asset is at most 20 MiB (tools/layoutvideo.js asks 19)
+const MAX_MB = +(opt("--max-mb") || 30);   // --max-mb: an artifact asset is at most 20 MiB
 
 // the level, its saved route and its song file + offset
 function resolve(w) {

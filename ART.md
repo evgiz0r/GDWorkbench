@@ -153,8 +153,7 @@ Clean: 41, 43, 46 sketch, 51, 52, 60, 61, 64, 64 v5.
 
 
 The signature came out pure white in the real game (GDLM 60): its 211 squares on channels 988-999, channels
-in the header. Not understood yet; the visuals session's `tools/colourtest.js` (rows A-J) asks the user. Until
-the answer: props set BOTH colour keys (21 main and 22 detail -- either way 211 gets its channel), use channels
+in the header. Not understood yet; to be safe, props set BOTH colour keys (21 main and 22 detail -- either way 211 gets its channel), use channels
 600+ (opts.ch0), and the prop test level opens with four pumpkins: **A** keys 21+22 on ch 6xx (what every prop
 does), **B** key 21 only, **C** key 22 only, **D** keys 21+22 on channels 40+. Which are orange in the game
 decides the default (`chKeys`, `ch0`). Write the answer here.

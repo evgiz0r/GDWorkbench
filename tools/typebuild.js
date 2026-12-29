@@ -739,7 +739,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
   // that speed (never slower than the feel's), so its portal and its columns match the piece. brief.stepSpeed === false = off
   if (brief.stepSpeed !== false) { const SO = ["0.5x", "1x", "2x", "3x"], ST = require("./stepgen.js").tierSpeed;
     for (const s of secs) if (/^step/.test(s.type || "")) { const v = ST(s.mode, s.tier); if (v && SO.indexOf(v) > SO.indexOf(s.speed)) s.speed = v; } }
-  // the level's page (tools/progress.js, LEVELPAGE.md): each stage as it lands, each section playable the moment it is checked
+  // the level's page (tools/progress.js): each stage as it lands, each section playable the moment it is checked
   const PB = o.dry ? null : require("./make.js").slug(brief.name), PGs = (fn, ...x) => { if (PB) try { require("./progress.js")[fn](PB, ...x); } catch (e) {} };
   if (PB && (!o.pre || o.first)) PGs("start", { name: brief.name, brief: o.briefFile || null, song: { id: +brief.song, from: SP.from || 0 } });
   // the parts library (tools/parts.js, PARTS.md): each section, the moment it is checked, playable in GD through ONE preview
@@ -2078,7 +2078,7 @@ function runChecks(brief, note, PB, PG, pg, lv) {
     "\nDeco sheets (2 frames a section): " + (sheets.length ? sheets.map(x => path.relative(ROOT, x.trim()).replace(/\\/g, "/")).join(", ") + "  -- judge: node tools/visualjudge.js review " + lv + " --sections" : "none (" + (ds.status ? "failed" : "no sections") + ")") + "\n");
   try { PG.judge(PB, fs.readFileSync(path.join(ROOT, lv.replace(/\.gdlvl$/, ".report.txt")), "utf8")); PG.fromLevel(lv, { spec: brief.out, base: PB }); } catch (e) {}
   pg("judge", "done"); pg("sheets", sheets.length ? "done" : "failed", { note: sheets.length + " sheet(s)" }); pg("review", "waiting", { now: "", next: "your look: play it, mark it" });
-  console.log("\n-> " + lv + " + " + lv.replace(/\.gdlvl$/, ".report.txt") + "  (its page: node tools/levelpage.js " + PB + ")");
+  console.log("\n-> " + lv + " + " + lv.replace(/\.gdlvl$/, ".report.txt"));
 }
 if (require.main === module) {
   require("./heavy.js").claim();
@@ -2363,7 +2363,7 @@ if (require.main === module) {
       const lf = path.join(logDir, PB + ".log"), fd = fs.openSync(lf, "w");
       require("child_process").spawn(process.execPath, [path.join(ROOT, "tools", "typebuild.js"), a[0], "--checks-only"], { cwd: ROOT, detached: true, stdio: ["ignore", fd, fd], windowsHide: true }).unref();
       console.log(`\n== checks (judge, secret ways, view, sheets): in the background, ~35 s -> ${lv.replace(/\.gdlvl$/, ".report.txt")} (log ${path.relative(ROOT, lf)}; --checks waits)`);
-      console.log("\n-> " + lv + "  (its page: node tools/levelpage.js " + PB + ")"); }
+      console.log("\n-> " + lv); }
     else runChecks(brief, x => steps.push(x), PB, PG, pg, lv);
   }
   if (!a.includes("--dry")) console.log("\n" + secTable(runs, steps, Date.now() - tRun).join("\n"));

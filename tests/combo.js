@@ -1,6 +1,6 @@
-// node tests/combo.js -- lib/combo.js (the layout lab's two-section builder, LAYOUTLAB.md) and tools/genlab.js's page build
+// node tests/combo.js -- lib/combo.js (generated sections joined into one playable level)
 "use strict";
-const assert = require("assert"), path = require("path"), fs = require("fs"), os = require("os");
+const assert = require("assert");
 const SG = require("../tools/sectiongen.js"), PR = require("../lib/planreplay.js"), SJ = require("../lib/scenejoin.js"), C = require("../lib/combo.js"), { GD } = require("../tools/io.js");
 Object.assign(GD, require("../lib/difficulty.js"));
 const log = console.log; console.log = () => {};
@@ -30,12 +30,5 @@ try {
     const p = C.pace(c), bal = C.balance(c, GD);
     assert.strictEqual(p.secs.length, 3); assert.strictEqual(p.joins.length, 2); assert.strictEqual(bal.secs.length, 3); assert.strictEqual(bal.steps.length, 2);
     res.push(`3 pieces: ${r.seconds.toFixed(1)} s, presses ${p.secs.map(q => q.presses).join("+")}, across joins ${p.joins.map(q => q.across).join(" / ")} s, ${bal.ratio}x`); }
-  // the page build
-  const out = fs.mkdtempSync(path.join(os.tmpdir(), "genlab-")), g = require("../tools/genlab.js").build({ out });
-  const html = fs.readFileSync(path.join(out, "index.html"), "utf8");
-  for (const f of ["sectiongen.js", "data.json", "lib/combo.js", "lib/planreplay.js", "lib/scenejoin.js", "lib/layoutplayer.js", "lib/physics.js"]) { assert.ok(fs.existsSync(path.join(out, f)), f); assert.ok(g.pub.files[f], "published " + f); }
-  assert.ok(html.includes('id="glGo"') && html.includes('src="lib/combo.js"') && html.includes('src="lib/layoutplayer.js"') && html.includes('id="glPlayer"') && !html.includes("<header>"), "the lab around the shared layout player, no viewer build");
-  assert.ok(g.data.types.length >= 10 && g.data.types.every(t => g.data.health.per[t.key]), "types and their health");
-  fs.rmSync(out, { recursive: true, force: true });
 } finally { console.log = log; }
 console.log(res.join("\n") + "\ncombo: all ok");
