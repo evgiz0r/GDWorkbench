@@ -8,7 +8,7 @@ const fs = require("fs"), path = require("path"), { GD, writeGdlvl, readGdlvl } 
 const NAME = "GDLM 137 Breakout", BASE = "gdlm_137_breakout";
 function write(o = {}) {
   const plan = PL.load(), L = LEV.level(plan, { fixed: o.hand }), A = o.bare ? { objects: L.objects, header: L.header, counts: {} } : ART.dress(plan, L, { hand: o.hand }), rec = GD.newRecord(NAME + (o.hand ? " " + o.hand.join("") : ""), "Made by evgiz0r. GitHub: evgiz0r GDWorkbench"), file = path.join(ROOT, o.hand ? "local/breakout" : "levels", BASE + (o.hand ? "_" + o.hand.join("") : "") + ".gdlvl");
-  GD.setField(rec, "k45", "i", PL.SONG); writeGdlvl(file, rec, { header: A.header, objects: A.objects }); let hand = o.hand;
+  fs.mkdirSync(path.dirname(file), { recursive: true }); GD.setField(rec, "k45", "i", PL.SONG); writeGdlvl(file, rec, { header: A.header, objects: A.objects }); let hand = o.hand;
   if (!hand) hand = rolled(plan, file); const events = LEV.events(plan, hand); fs.writeFileSync(file.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events }) + "\n"); return { file, hand, counts: A.counts, events, plan, runs: (A.stats || {}).runs };
 }
 // which ways a first attempt gets in the sim (a random trigger's pick goes by its place in the file): the doors that went up tell

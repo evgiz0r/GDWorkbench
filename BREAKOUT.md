@@ -49,6 +49,10 @@ view, one over the other. Steel bars stand in each. A press takes him up, no pre
 - **Lines that end a lane need a reason to press**: the lower way ends one row under the meeting ledge, so its last jump is needed.
 - **Flights are searched with feelers**: saws nearer than the built walls, only while searching, so no flight leans on a window's edge.
 
+- **Red light over a room = the wall's own colour channel, not a see-through sheet.** In GD the sheet showed its joints as thin lines and stopped in mid room.
+
 ## State
 
-See the bottom of this file for GD plays. In the viewer: session `breakout`. Not installed, not uploaded.
+2026-12-29: the first version (31f89de8) was played twice in real GD on the home PC, ways 0000000000 and 1112111111: both cleared at the first try, 60 fps median,
+the sim's path all the way. What the pictures showed (alarm sheet, blocks through the red strips, cut gates, the numbered doors opening late) is fixed after it.
+In the viewer: session `breakout`. Not installed, not uploaded. His verdict is open.

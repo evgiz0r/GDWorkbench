@@ -18,7 +18,7 @@ let kept = new Map();
 function pathOf(plan, hand) { const k = hand.join(); if (!kept.has(k)) { const P = PL.start(4, PL.S0), pre = P.path.slice(0, plan.legs[0].ways[0].way.path[0] ? tickOf(0.6) + 1 : 0), out = pre.slice(); let last = -1; for (const L of plan.legs) for (const q of L.ways[pickOf(hand, L.id)].way.path) if (q.x > last) { out.push(q); last = q.x; } kept.set(k, out); } return kept.get(k); }
 
 // where the play can be: rectangles cut out of the building. {id, v, x0, x1, y0, y1}
-const DOOR = 1.9, LEAD = 0.9, SOON = 1.25;           // the door stands DOOR beats behind the split; the friend runs LEAD s ahead; when he leads himself a door opens SOON beats before he is there
+const DOOR = 1.9, LEAD = 0.9, SOON = 1.8;           // the door stands DOOR beats behind the split; the friend runs LEAD s ahead; when he leads himself a door opens SOON beats before he is there
 function regions(plan) {
   const all = Array.from({ length: 4 }, (_, v) => pathOf(plan, SPLITS.map(() => v % 2))), xAt = b => all[0][Math.min(all[0].length - 1, tickOf(b))].x, out = [], near = (ps, x0, x1) => { let lo = 1e9, hi = -1e9; for (const p of ps) for (const q of p) if (q.x >= x0 && q.x <= x1) { lo = Math.min(lo, q.y); hi = Math.max(hi, q.y); } return [lo, hi]; };
   const snap = (y, up) => M.Y0 + (up ? Math.ceil((y - M.Y0) / 30) : Math.floor((y - M.Y0) / 30)) * 30;
