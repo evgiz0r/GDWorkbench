@@ -18,7 +18,7 @@ let kept = new Map();
 function pathOf(plan, hand) { const k = hand.join(); if (!kept.has(k)) { const P = PL.start(4, PL.S0), pre = P.path.slice(0, plan.legs[0].ways[0].way.path[0] ? tickOf(0.6) + 1 : 0), out = pre.slice(); let last = -1; for (const L of plan.legs) for (const q of L.ways[pickOf(hand, L.id)].way.path) if (q.x > last) { out.push(q); last = q.x; } kept.set(k, out); } return kept.get(k); }
 
 // where the play can be: rectangles cut out of the building. {id, v, x0, x1, y0, y1}
-const DOOR = 1.9, LEAD = 0.9, SOON = 1.8;           // the door stands DOOR beats behind the split; the friend runs LEAD s ahead; when he leads himself a door opens SOON beats before he is there
+const DOOR = 1.9, LEAD = 0.9, SOON = 2.1;           // the door stands DOOR beats behind the split; the friend runs LEAD s ahead; when he leads himself a door opens SOON beats before he is there
 function regions(plan) {
   const all = Array.from({ length: 4 }, (_, v) => pathOf(plan, SPLITS.map(() => v % 2))), xAt = b => all[0][Math.min(all[0].length - 1, tickOf(b))].x, out = [], near = (ps, x0, x1) => { let lo = 1e9, hi = -1e9; for (const p of ps) for (const q of p) if (q.x >= x0 && q.x <= x1) { lo = Math.min(lo, q.y); hi = Math.max(hi, q.y); } return [lo, hi]; };
   const snap = (y, up) => M.Y0 + (up ? Math.ceil((y - M.Y0) / 30) : Math.floor((y - M.Y0) / 30)) * 30;
@@ -55,7 +55,7 @@ function level(plan, o = {}) {
   // doors: a wall of bars from the floor of the way up, a fixed lintel over it. The right one goes up
   for (const [id, j] of Object.entries(J)) { const k = SPLITS.indexOf(id), x = Math.round(xAt(j.b + DOOR)), mine = id[0] === "D";
     j.ways.forEach((w, v) => { const y0 = row(w.f), y1 = row(w.f + w.h), H = Math.min(5, w.h - 2), g = G.door(k, v), bars = []; for (let y = y0 + 15; y < y0 + H * 30; y += 30) bars.push(inG(O(1, x, y), g)); put(...bars); for (let y = y0 + H * 30 + 15; y < y1 + 1; y += 30) solid(O(1, x, y));
-      const t = mine ? j.b + DOOR - SOON : j.b + DOOR - LEAD / PERIOD - 1.35, dur = mine ? 0.3 : 0.42; doors.push({ id, k, v, g, x, y0, y1, H, mine, b: t, dur });
+      const t = mine ? j.b + DOOR - SOON : j.b + DOOR - LEAD / PERIOD - 1.35, dur = mine ? 0.2 : 0.42; doors.push({ id, k, v, g, x, y0, y1, H, mine, b: t, dur });
       put(...way(k, v, move(xAt(t), y1 + 200, g, 0, H * 30 - 4, dur, { 30: 2, 85: 2 }))); }); }
   // the vents: a shutter in every window; those of the flight that is right go up one after the other, as the friend comes to them
   const kv = SPLITS.indexOf("V"), shutters = [];

@@ -51,8 +51,13 @@ view, one over the other. Steel bars stand in each. A press takes him up, no pre
 
 - **Red light over a room = the wall's own colour channel, not a see-through sheet.** In GD the sheet showed its joints as thin lines and stopped in mid room.
 
+- **A colour flash mixes toward one fixed colour.** A little red over olive or teal only turns grey; every room goes most of the way to the same dark red.
+- **What a room repeats must not be words**, and words keep clear of doors and gates (`A.clear` in art.js).
+
 ## State
 
-2026-12-29: the first version (31f89de8) was played twice in real GD on the home PC, ways 0000000000 and 1112111111: both cleared at the first try, 60 fps median,
-the sim's path all the way. What the pictures showed (alarm sheet, blocks through the red strips, cut gates, the numbered doors opening late) is fixed after it.
+2026-12-29: played three times in real GD on the home PC, each cleared at the first try along the sim's path. Ways 0000000000 and 1112111111 (first version, 60 fps median),
+then 1013101010 (a6915a9c, 113 s, 60 fps median, slowest 1% at 23, about 40 away from the screenshots, with a solver job running beside it: the frame load is not settled).
+Round 2, drawing only, same presses, NOT replayed in GD: the train roof runs on to the end, the alarm is clearly red in every room, the numbered doors open 0.3 s sooner,
+kitchen words differ and stand clear of doors, no notches or loose wire at the room joins, a soft green light at open doors.
 In the viewer: session `breakout`. Not installed, not uploaded. His verdict is open.
