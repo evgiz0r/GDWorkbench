@@ -1,0 +1,74 @@
+{
+ "limits": {
+  "pullDays": 7,
+  "oldPulls": [],
+  "sizes": {
+   "CLAUDE.md, KB": {
+    "max": 120,
+    "why": "every Claude session reads all of it before it starts"
+   },
+   "all files, MB": {
+    "max": 400,
+    "why": "every new computer and cloud session downloads them"
+   },
+   "biggest file, MB": {
+    "max": 50,
+    "why": "GitHub refuses a file over 100 MB"
+   },
+   "repository on GitHub, MB": {
+    "max": 1000,
+    "why": "GitHub asks to stay under 1 GB"
+   },
+   "branches on GitHub": {
+    "max": 150,
+    "why": "merged branches are left behind; deleting them needs Evgeni's yes"
+   },
+   "viewer's folder, MB": {
+    "max": 1000,
+    "why": "old versions of levels pile up in the project files"
+   }
+  }
+ },
+ "oldRoutes": {
+  "gdlm_102_tower_regen": "generated 2026-12, paused, replaced by the later towers; no repair found",
+  "gdlm_113_rainbow_road": "an older Rainbow Road; dies on a slope at block 582.9 since a slope rule changed, no repair found",
+  "gdlm_113_rainbow_road_bare": "the same level without its drawing",
+  "gdlm_105_random_tower": "rooms are picked at random; a route passes only the picked rooms' portals",
+  "gdlm_137_breakout": "the ways split at random; a route passes only the picked way's portals",
+  "gdlm_133_friends": "reported as passing by a teleport portal at x 3156; the level cleared in the simulation",
+  "gdlm_44_hellgate_auto": "plays by itself, one gravity portal is passed by",
+  "gdlm_44_hellgate_auto_hover": "the same auto part, another version",
+  "gdlm_44_hellgate_easy": "an old version without a route",
+  "gdlm_44_hellgate_gameplay_seeded": "an old version without a route",
+  "gdlm_77_missing_physics_lab": "a lab of open physics questions, it changes with the physics",
+  "snow_games_sketch": "a sketch without a route"
+ },
+ "sites": [
+  "https://evgiz0r.github.io/GDWorkbench/",
+  "https://evgiz0r.github.io/GDWorkbench/viewer/",
+  "https://evgiz0r.github.io/"
+ ],
+ "speed": {
+  "at": "2026-12-29",
+  "rows": [
+   { "name": "fly_a_g3_s2_1", "ok": true, "secs": 1.15, "steps": 318667 },
+   { "name": "fly_a_g3_s3_1", "ok": true, "secs": 1.03, "steps": 313866 },
+   { "name": "fly_a_g3_s3_2", "ok": true, "secs": 1.47, "steps": 460164 },
+   { "name": "fly_a_g4_s3_1", "ok": true, "secs": 0.84, "steps": 253820 },
+   { "name": "fly_b_g4_2", "ok": true, "secs": 0.45, "steps": 231713 },
+   { "name": "fly_b_g5_1", "ok": true, "secs": 0.51, "steps": 275677 },
+   { "name": "fly_d_g6_s2_1", "ok": true, "secs": 0.2, "steps": 39693 },
+   { "name": "fly_d_g7_s1_1", "ok": true, "secs": 0.26, "steps": 63353 },
+   { "name": "fly_e_s1_1", "ok": true, "secs": 1.73, "steps": 343047 },
+   { "name": "gen_ball_insane", "ok": true, "secs": 0.42, "steps": 100211 },
+   { "name": "gen_dual_insane", "ok": true, "secs": 5.15, "steps": 187797 },
+   { "name": "gen_flappy_insane", "ok": true, "secs": 0.79, "steps": 130033 },
+   { "name": "gen_fly_insane", "ok": true, "secs": 0.47, "steps": 40240 },
+   { "name": "gen_opencube_insane", "ok": true, "secs": 0.67, "steps": 104090 },
+   { "name": "gen_staircase_insane", "ok": true, "secs": 0.33, "steps": 36379 },
+   { "name": "gen_wave_insane", "ok": true, "secs": 0.36, "steps": 30056 },
+   { "name": "move_c_1", "ok": true, "secs": 0.36, "steps": 53736 },
+   { "name": "move_c_crowd_1", "ok": true, "secs": 0.37, "steps": 53736 }
+  ]
+ }
+}
