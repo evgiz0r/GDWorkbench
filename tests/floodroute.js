@@ -1,0 +1,13 @@
+// node tests/floodroute.js : tools/floodroute.js carries a dead route on to the end of a small level, passes a trap where the high way dies later, and says why where nothing passes
+"use strict";
+const assert = require("assert"), { GD } = require("../tools/io.js"), { flood } = require("../tools/floodroute.js");
+const o = (id, x, y, props) => ({ id, x, y, rot: 0, flipX: false, flipY: false, props: props || {} }), world = l => GD.playWorld(GD.makeWorld(l, {}));
+const spikes = xs => xs.map(x => o(8, x, 15)), end = o(1, 1800, 15 - 300);
+{ const w = world([...spikes([400, 640, 670, 900, 1130, 1160, 1400]), end]), z = flood(GD, w, [], { from: 5, states: 200, grain: 4, secs: 20 });
+  assert(z.done, "through seven spikes: " + z.why); assert(GD.run(w, z.events).done, "and the route it gives clears"); }
+{ // a row of blocks up over the first spike ends in a wall of spikes: the way is along the floor
+  const wall = []; for (let y = 105; y < 400; y += 30) wall.push(o(8, 1000, y)); const shelf = []; for (let x = 460; x < 990; x += 30) shelf.push(o(1, x, 75));
+  const w = world([o(8, 400, 15), ...shelf, ...wall, end]), z = flood(GD, w, [], { from: 5, states: 200, grain: 4, secs: 20 }); assert(z.done, "the low way: " + z.why); }
+{ const wall = []; for (let y = 15; y < 900; y += 30) wall.push(o(1, 700, y)); const said = [], w = world([...wall, end]), z = flood(GD, w, [], { from: 5, states: 60, grain: 4, secs: 20, onLine: s => said.push(s) });
+  assert(!z.done && /@700/.test(z.why), "a wall stops it, named: " + z.why); assert(said.some(s => /again from/.test(s)), "it went back and tried finer"); }
+console.log("floodroute: ok");

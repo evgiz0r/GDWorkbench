@@ -1,0 +1,69 @@
+// node tools/floodroute.js <c<id> | n> --route f.json [--from-tick T | --back 60] [--states 3000] [--grain 4] [--secs 240] [--seed 1] [--out f.json]
+//   Carries a route on by a flood: from the route's state at tick T EVERY way on is stepped, a button change at most each --grain ticks,
+//   near twins merged and --states of them kept (a random pick, so no idea of "best" can lose the way). A dead end: back 150, 300, 600,
+//   1200 ticks with a finer grain and more states. A portal passed by is no reason to stop (the pushed route is played in GD, which
+//   decides); they are named at the end (GD.skipCheck). Steps as a recorded play does (asGame), and replays its result before writing it.
+//   Where the solver says "no way past the spot" and this goes on, the search was at fault, not the physics (Sonic Wave 26681070, block
+//   282, 2026-12-29: the solver threw the route away for a portal it passes by, GD had taken it). Weak where every tick counts (a tight
+//   ship or wave tunnel): --grain 2 or 1. One line each 400 ticks; the best so far is in --out at any time.
+//   A level that is slow to step (thousands of moving objects) or takes over 1.3 GB gets fewer states by itself.
+//   module: flood(GD, w, events, {from, states, grain, secs, seed, onLine}) -> {events, tick, x, done, why}
+"use strict";
+process.env.GDLM_ENDGD = process.env.GDLM_ENDGD || "1";
+if (require.main === module) require("./heavy.js").claim();
+const fs = require("fs"), path = require("path");
+
+function flood(GD, w, events, o = {}) {
+  const from = o.from, N0 = o.states || 3000, G0 = o.grain || 4, t0 = Date.now(), secs = o.secs || 240, say = o.onLine || (() => {});
+  let seed = (o.seed || 1) * 2654435761 >>> 0; const rnd = () => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; };
+  const on = new Map(events.map(e => [e.tick, e.type]));
+  const start = T => { const s = GD.startState(w); let h = false; while (!s.dead && !s.done && s.tick < T) { const e = on.get(s.tick); if (e) h = e === "press"; GD.step(w, s, { press: e === "press", held: h, spNow: !e && T > s.tick + 1 && on.get(s.tick + 1) === "press" }); }
+    return { s, h, evs: events.filter(e => e.tick < T) }; };
+  const a0 = start(from), ev0 = a0.evs, s0 = a0.s, h0 = a0.h; if (s0.dead) return { events: ev0, tick: s0.tick, x: s0.x, done: false, why: "the route is dead before tick " + from };
+  const key = q => { const s = q.s, u = s.used || []; return [Math.round(s.x / 2), Math.round(s.y / 1.5), Math.round(s.vy * 1.5), s.grav, s.sp, s.mode, s.mini ? 1 : 0, q.h ? 1 : 0, q.c ? 1 : 0, s.grounded ? 1 : 0, u.length, u[u.length - 1], u[u.length - 2], s.p2 ? Math.round(s.p2.y / 2) + "," + s.p2.grav + s.p2.mode : ""].join(); };
+  // a node: the state, the button, does the button change on the next tick (c), the changes so far (a chain)
+  let front = [{ s: s0, h: h0, c: false, ev: null, e0: ev0 }, { s: GD.cloneState(s0), h: h0, c: true, ev: null, e0: ev0 }], snaps = [], t = from, best = front[0], lvl = 0, dead = 0, done = null, why = new Map(), told = t;
+  const HARD = [[150, 1, 1], [300, 2, 1.5], [600, 2, 2], [1200, 2, 2.5], [300, 4, 2.5]];
+  let g = G0, N = N0, cap = Infinity;
+  while (front.length || lvl <= HARD.length) {
+    if (Date.now() - t0 > secs * 1000) { why.set("time", 1); break; }
+    if (!front.length) {   // a dead end
+      if (t > dead + 100) lvl = 0; if (lvl >= HARD.length) break; dead = Math.max(dead, t);
+      const [back, fine, more] = HARD[lvl++], early = snaps[0].t === from && dead - back < from && dead - back > 0 ? start(dead - back) : null;   // before the first tick: from the route again
+      if (early && !early.s.dead) snaps.unshift({ t: dead - back, front: [false, true].map(c => ({ s: GD.cloneState(early.s), h: early.h, c, ev: null, e0: early.evs })) });
+      const snap = snaps.filter(q => q.t <= dead - back).pop() || snaps[0]; g = Math.max(1, Math.round(G0 / fine)); N = Math.round(N0 * more);
+      say(`${dead}: all dead (${[...why].sort((a, b) => b[1] - a[1]).slice(0, 3).map(q => q.join(" x")).join(", ")}); again from ${snap.t}, grain ${g}, ${N} states`);
+      snaps = snaps.filter(q => q.t <= snap.t); front = snap.front.map(q => ({ ...q, s: GD.cloneState(q.s) })); t = snap.t; why = new Map(); continue; }
+    if (lvl && t > dead + 200) { lvl = 0; g = G0; N = N0; }
+    if (!snaps.length || t - snaps[snaps.length - 1].t >= 100) { snaps.push({ t, front: front.slice(0, 1200).map(q => ({ ...q, s: GD.cloneState(q.s) })) }); if (snaps.length > 13) snaps.shift();
+      if (process.memoryUsage().heapUsed > 1.3e9) { cap = Math.max(300, Math.round(Math.min(cap, front.length) / 2)); snaps = snaps.slice(-6); say(t + ": over 1.3 GB, " + cap + " states from here"); } }
+    const nx = new Map(), t1 = Date.now(); let last = front[0], cut = false;
+    for (const q of front) { if (Date.now() - t1 > 3000 && nx.size > 20) { cut = true; break; } const s = q.s, h = q.c ? !q.h : q.h, ev = q.c ? { t: s.tick, h, p: q.ev } : q.ev, e0 = q.e0;
+      for (let k = 0; k < g - 1 && !s.dead && !s.done; k++) GD.step(w, s, { press: k === 0 && q.c && h, held: h, spNow: false });
+      for (const c of [false, true]) { const z = c ? s : GD.cloneState(s); if (!z.dead && !z.done) GD.step(w, z, { press: g === 1 && q.c && h, held: h, spNow: c && !h && !(g === 1 && q.c) });
+        if (z.done && !z.dead) { done = done || { s: z, ev, e0 }; break; }
+        if (z.dead) { const k = z.why + (z.killer ? "@" + Math.round(z.killer.x) + "," + Math.round(z.killer.y) : ""); why.set(k, (why.get(k) || 0) + 1); continue; }
+        const n = { s: z, h, c, ev, e0 }, k = key(n); if (!nx.has(k)) nx.set(k, n); } }
+    if (done) break; if (cut) { cap = Math.max(40, Math.min(cap, nx.size) >> 1); say(t + ": a slow level, " + cap + " states from here"); } t += g; front = [...nx.values()];
+    const K = Math.min(N, cap); if (front.length > K) { for (let i = 0; i < K; i++) { const j = i + Math.floor(rnd() * (front.length - i)), z = front[i]; front[i] = front[j]; front[j] = z; } front.length = K; }
+    if (front.length && t > best.s.tick) best = { s: GD.cloneState(front[0].s), ev: front[0].ev, e0: front[0].e0 };
+    if (t - told >= 400 || t < told - 2000) { told = t; say(`${t}: ${nx.size} ways, x ${last.s.x.toFixed(0)}, ${last.s.mode}, ${((Date.now() - t0) / 1000).toFixed(0)} s`); if (o.onBest) o.onBest(evs(best)); }
+  }
+  function evs(q) { const L = []; for (let c = q.ev; c; c = c.p) L.push({ tick: c.t, type: c.h ? "press" : "release" }); return q.e0.concat(L.reverse()); }
+  const out = evs(done || best), r = GD.run(w, out, { asGame: true }), e = r.path[r.path.length - 1];
+  return { events: out, tick: (done || best).s.tick, ends: r.path.length - 1, x: (done || best).s.x, done: !!done && !!r.done && !r.dead, why: done ? "" : [...why].sort((a, b) => b[1] - a[1]).slice(0, 5).map(q => q.join(" x")).join(", "), path: r.path, end: e };
+}
+module.exports = { flood };
+
+if (require.main === module) {
+  const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; }, { GD, readGdlvl } = require("./io.js"), ROOT = path.join(__dirname, "..");
+  if (!/^c?\d+$/.test(a[0] || "") || !val("--route")) { console.error("usage: node tools/floodroute.js <c<id> | n> --route f.json [...] (see the top of the file)"); process.exit(2); }
+  const L = a[0][0] === "c" ? readGdlvl(path.join(ROOT, "local", "community", a[0].slice(1) + ".gdlvl")).level : require("./difficulty_solve.js").level(+a[0]);
+  const w = GD.playWorld(GD.makeWorld(L.objects, L.header)), ev = JSON.parse(fs.readFileSync(val("--route"), "utf8")).events, r0 = GD.run(w, ev, { asGame: true }), end0 = r0.path.length - 1;
+  const from = val("--from-tick") !== undefined ? +val("--from-tick") : Math.max(1, end0 - +val("--back", 60)), out = val("--out", path.join(ROOT, "local", "tmp", "flood_" + a[0] + ".json"));
+  const pct = x => (100 * x / w.endX).toFixed(1) + " %", save = events => fs.writeFileSync(out, JSON.stringify({ n: a[0], events }));
+  console.log(`${a[0]}: the route ends at tick ${end0}, ${pct(r0.path[end0].x)} (${r0.done && !r0.dead ? "clears" : r0.why}); on from ${from}`);
+  const z = flood(GD, w, ev, { from, states: +val("--states", 3000), grain: +val("--grain", 4), secs: +val("--secs", 240), seed: +val("--seed", 1), onLine: s => console.log(s), onBest: save });
+  save(z.events); const sk = GD.skipCheck(w, z.path, z.events);
+  console.log(`${z.done ? "CLEARS" : "stops"} at tick ${z.tick} (replayed: ${z.ends}), ${pct(z.x)}${z.done ? "" : ": " + z.why}${sk && !sk.ok ? "; passes by: " + (sk.skipped || sk.why) : ""} -> ${path.relative(ROOT, out)}`);
+}
