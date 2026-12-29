@@ -288,3 +288,5 @@ Still open there: 6521 (ufo, 3.25), 8185 (ball, 0.5), 13835-13920 (spider, 0.5 t
 **SAMMAN 152688999 died in GD at 34.1 % (5714), by no object, as in run15**: an upside-down ball slides down a steep (2:1) ceiling slope onto a thin line, is set on the line's far side and squeezed. Rule LINESQUASH.
 **lost in a dream 146197533: third play that dies on tick 1, by no object.** The cube starts at (0, 975) in the air, 15 over blocks that an area move trigger (3006 at -255, group 194) lifts. OPEN.
 541 plays with FRESHKEEP and LINESQUASH: 494 end as in GD (492), none worse; 44 of 44 main plays.
+
+**Cougar Ambush 145226559 CLEARED in GD** (run17at, attempt 1, normal mode, tick 13900): 137 different levels on the lists (rated 37 of 57), 171 in all. Left without harm: the spider orb a tick sooner in GD (7932, 9112, 12925), 13602 (0.34).
