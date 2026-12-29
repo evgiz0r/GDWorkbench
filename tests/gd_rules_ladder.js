@@ -1352,4 +1352,49 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const w = GD.makeWorld([o(1718, 585, 180, {}, { rot: 270, flipX: true }), end], {}), b = w.items.find(q => q.kind === "slope"); assert(!b.ceil && b.up > 0 && b.rise > 1.9);
   const at = d => { const s = Object.assign(GD.startState(w), { x: b.x0 + 14, y: b.y0 + 14 * b.rise + d, vy: 7.529, mode: "ufo", mini: true, grav: -1, grounded: false, floorY: 0, ceilY: Infinity }); s.y += 0.4; GD.step(w, s, { press: false, held: false }); return s; };
   assert(at(23.5).dead, "dead near it"); assert(!at(26.5).dead, "alive further off"); }
+{ // batch eight (2026-12-29): two players, a sinking roof, stopped loops, a spider's longest reach ...
+  const L = {
+  STOPWAIT() { // a stop trigger on a spawn loop's group ends the wait it is in too (Project Muse 31912642; GDLM_STOPWAIT)
+    const p = run([o(1268, 60, 300, { 51: "5", 63: "0" }), o(1268, 0, 400, { 51: "5", 63: "0.1", 57: "5", 62: "1", 87: "1" }), o(1817, 0, 450, { 80: "1", 77: "1", 57: "5", 62: "1", 87: "1" }), o(1616, 500, 300, { 51: "5" })]).path;
+    const at = x => ((p.find(q => q.x > x) || {}).it || {})[1] || 0; assert(at(480) > 5, "the loop counts: " + at(480)); assert(at(1200) - at(520) <= 0, "and stands still after the stop: " + at(520) + " -> " + at(1200)); },
+  DUALITEMS() { // points player 2 picks up count for the level (Project Muse 31912642, 877; GDLM_DUALITEMS)
+    const p = run([o(286, 200, 45), o(1817, 500, 255, { 80: "1", 77: "-1000", 11: "1" })]).path, q = p.find(z => z.x > 560); assert(q && q.p2, "in dual"); assert.equal((q.it || {})[1], -1000, "player 2 at " + q.p2.y); },
+  SPIDERFAR3() { // a spider goes 3000 up at most, also with a block further up (CHAOTIC 151677971, 23712: 13.5 -> 3000; GDLM_SPIDERFAR3)
+    const objs = [o(1331, 100, 45, { 111: "1" })]; for (let x = 15; x < 1500; x += 30) objs.push(o(1, x, 3600));
+    const p = run(objs, tap(200)).path; near(Math.max(...p.slice(200, 206).map(q => q.y)), 3001.5, 0.1, "3000 up, his box under that line"); },
+  P2FRESHTP() { // player 2 starts with every portal unused: a teleport player 1 has been through takes him too (Power #1 91791295, 7128; GDLM_P2FRESHTP)
+    const p = run([o(747, 178, 45, { 54: "60" }), o(286, 225, 75)]).path, i = p.findIndex(q => q.p2); assert(i > 0, "in dual"); assert(p[i].y < 104, "player 1 has been through and falls: " + p[i].y);
+    const y = p.slice(i, i + 5).map(q => q.p2.y); assert(y.some((v, k) => k ? v - y[k - 1] > 3 : v - p[i].y > 6), "player 2 goes through on his own: " + p[i].y.toFixed(1) + " / " + y.map(v => v.toFixed(1))); },
+  HEADPRESSON() { // a roof that sinks faster than he falls stays on his head (Mystery #4 56026863, 7459; GDLM_HEADPRESSON)
+    const objs = [o(901, 60, 400, { 51: "7", 28: "0", 29: "-120", 10: "1.2", 30: "0" })]; for (let x = 15; x < 900; x += 30) objs.push(o(1, x, 45 + 90, { 57: "7" }), o(1859, x, 45 + 90, { 57: "7" }));
+    let n = 0; for (let t = 60; t < 200; t += 4) { const p = run(objs, tap(t)).path; for (let i = t + 2; i < p.length - 1 && i < t + 80; i++) { const a = p[i - 1], b = p[i], c = p[i + 1]; if (b.vy < -1.3 && b.vy > -4 && Math.abs(b.y - a.y - (c.y - b.y)) < 1e-6 && Math.abs(b.y - a.y) > 0.3) n++; } }
+    assert(n > 0, "pressed on at falling speed"); },
+  FLAPCARRY() { // a UFO's flap off a block that sinks is a whole flap (Demon #4 27728679, 6170; GDLM_FLAPCARRY)
+    const up = sinks => { const objs = [o(35, 60, 2), o(111, 150, 105)]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 75, { 57: "5" })); if (sinks) objs.push(o(901, 350, 300, { 51: "5", 28: "0", 29: "-90", 10: "1", 30: "0" }));
+      const p = run(objs, tap(342)).path, i = p.findIndex((s, k) => k > 335 && s.vy > 3); assert(i > 0 && p[i].mode === "ufo", "flaps"); return [p[i].y - p[i - 1].y, p[i - 1].y - p[i - 2].y]; };
+    const still = up(false), sink = up(true); near(sink[1], -0.375, 1e-3, "the block takes it down"); near(sink[0], still[0], 1e-3, "the flap goes as far as off a block that stands still"); },
+  PUSHUNDER() { // a cube that jumps up against the flat underside of a slope is not put on top of it (Discord #1 89521875, 20157; GDLM_PUSHUNDER)
+    let most = 0, met = 0; for (const flip of [false, true]) for (let h = 0; h < 35; h += 5) for (let t = 180; t < 230; t += 4) { const p = run([o(1338, 300, 60 + h, {}, { flipX: flip })], tap(t)).path; if (p[p.length - 1].dead) met++; for (let i = 1; i < p.length; i++) most = Math.max(most, p[i].y - p[i - 1].y); }
+    assert(met > 0, "met"); assert(most < 30, "never set up onto it: " + most); },
+  WAVEORBOBB() { // a wave takes an orb turned off the grid only where it meets its turned box (GRIEF 149992717, 21246: a toggle orb at -135; GDLM_WAVEORBOBB)
+    const taken = rot => [430, 435, 440, 445, 450, 455, 460, 465, 470, 475, 480, 485, 490].map(T => { const p = run([o(660, 100, 45), o(1594, 600, 32, { 51: "9" }, { rot }), o(1, 1500, 900, { 57: "9" })], tap(T, 3)).path, q = p[T + 1]; return [q.x - 600, !!(p[T + 40].off && p[T + 40].off[9])]; });
+    const far = L => L.filter(([d, on]) => on && Math.abs(d) > 13 && Math.abs(d) < 20).length; assert(far(taken(0)) > 0, "straight: taken 13 to 20 beside it: " + JSON.stringify(taken(0))); assert.equal(far(taken(-135)), 0, "turned: not from there"); },
+  GAPSNAP() { // in a gap his own height it is the floor's block the next jump snap goes by, not the roof's (Mystery #4 56026863, 7957 -> 8049; GDLM_GAPSNAP)
+    let n = 0; for (let s = 0; s < 30; s += 3) { const objs = [o(747, 75, 45, { 54: "45" })]; for (let x = 105 + s; x < 620; x += 30) { objs.push(o(1, x, 15)); if (x > 300) objs.push(o(1, x, 75), o(1859, x, 75)); }
+      const last = objs[objs.length - 1].x; objs.push(o(200, last + 10, 45)); objs.push(o(1, last + 120, 45));
+      const p = run(objs, [{ tick: 280, type: "press" }]).path, i = p.findIndex((q, k) => k && q.x > last + 60 && q.grounded); if (i < 2 || Math.abs(p[i].y - 75) > 1) continue; n++; near(p[i].x - p[i - 1].x, p[i - 1].x - p[i - 2].x, 1e-3, "no snap"); }
+    assert(n > 3, "lands on the step: " + n); },
+  DUALOWNX() { // each player has his own x: a jump snap moves only the one that lands (Power #1 91791295, 7171; 9787477, 13018; GDLM_DUALOWNX)
+    let n = 0; for (let s = 0; s < 30; s += 6) for (let t = 300; t < 330; t += 5) { const objs = [o(286, 100, 45)]; for (let x = 105; x < 420; x += 30) objs.push(o(1, x, 255)); for (const d of [120, 150]) objs.push(o(1, 400 + s + d, 255 + (d === 120 ? -30 : 30)));
+      const p = run(objs, tap(t)).path; const off = q => !!(q && q.p2 && q.p2.x !== undefined && Math.abs(q.p2.x - q.x) > 0.3); if (p.some((q, i) => off(q) && off(p[i + 10]) && off(p[i + 20]))) n++; } assert(n > 0, "player 2 alone is moved on: " + n); },
+  RISEJOINT() { // a cube that only reaches the corner where a ramp starts on a ceiling slope's flat top is on the ramp's line (Power #5 76421638, 16099; GDLM_RISEJOINT)
+    let n = 0; for (let y = 40; y < 110; y += 3) for (let X = 270; X < 300; X += 4) { const p = run([o(747, 220, 45, { 54: String(y) }), o(1338, X, 45, {}, { rot: -90 }), o(1338, X, 75)]).path;
+      for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i]; if (b.x < X - 15 && b.x > X - 31 && b.y > a.y + 3) assert.fail("set up on the flat top: " + a.y.toFixed(1) + " -> " + b.y.toFixed(1)); if (b.x > X - 15 && b.onSlope) n++; } } assert(n > 0, "met: " + n); },
+  WARPSWING() { // a time warp slows gravity, not the 0.8 a swing keeps when it turns round (Strange #3 99230232, 14593; GDLM_WARPSWING)
+    const p = run([o(1933, 100, 45), o(747, 150, 45, { 54: "300" }), o(1935, 200, 300, { 120: "0.5" })], tap(180)).path, i = p.findIndex((q, k) => k > 175 && q.act === "swing"); assert(i > 0, "turns round");
+    const g = Math.abs(p[i - 1].vy - p[i - 2].vy); near(Math.abs(p[i].vy), Math.abs(p[i - 1].vy) * 0.8 - g, 0.003, "0.8 of " + p[i - 1].vy + " and a tick of gravity, " + g); },
+  };
+  for (const k in L) L[k]();
+}
+
 console.log("ok");
