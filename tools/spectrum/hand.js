@@ -1,0 +1,5 @@
+// node tools/spectrum/hand.js [mod]  -- how often an imperfect hand (lib/flyhand.js) dies in each flown stretch of a level planned with lib/beatplan.js, and where
+"use strict";
+const GD = require("../../lib/physics.js"), BP = require("../../lib/beatplan.js"), FH = require("../../lib/flyhand.js"), path = require("path");
+const TP = require(process.argv[2] ? path.resolve(process.argv[2]) : "./play.js"), P = TP.layout({}), E = BP.edges(P, TP.ROOM), w = GD.makeWorld(BP.solids(GD, P, E, TP.SOLID).objects.concat(P.FAR || []), P.header), run = GD.run(w, P.events), at = run.path, FLY = ["ship", "ufo", "wave", "swing"];
+for (let a = 0; a < at.length;) { let b = a; while (b < at.length && at[b].mode === at[a].mode) b++; if (FLY.includes(at[a].mode)) { const r = FH.rate(GD, w, run, { mode: at[a].mode, events: P.events, a: a + 12, b: b - 24, trials: 24, every: 60 }), beat = t => ((t / 240 - P.t0) / P.period).toFixed(1); console.log(at[a].mode, beat(a) + "-" + beat(b), "mean", (100 * r.mean).toFixed(0) + "%", "worst", (100 * r.worst).toFixed(0) + "%", r.at.filter(q => q.v > 0.2).map(q => beat(q.t) + ":" + Math.round(q.v * 100)).join(" ")); } a = b; }

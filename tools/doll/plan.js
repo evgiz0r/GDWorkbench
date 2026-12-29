@@ -134,7 +134,7 @@ function room(P, F, mode, seed) {
     if (air) { if (mode !== "wave") P.grow(P.on(), P.xAt(F.bS + 2.1)); moves = fly(P, F, mode, R, F.bX); if (moves) { if (P.state().grav < 0) { P.back(m0); return null; } P.gate("cube", P.beatNow() + 0.1, { y: mid, tall }); P.ground([[P.beatNow() + 0.02, "fall", { y: F.ex, x0: 80 }]], F.bX, { base: Y0, tail: 0 }); } }
     else { moves = foot(P, F, mode, seed * 7919 + F.k * 101 + 13, mode === "cube" ? F.bX - 0.5 : F.bX - 0.9); if (moves && mode !== "cube") { P.gate("cube", F.bX - 0.5, { y: mid, tall, floor: 60 }); } }
     if (moves) { const t = P.tickOf(F.bX); if (P.state().tick > t) { P.back(m0); return null; } P.ground([], F.bX, { base: Y0, tail: 40 }); P.upTo(t); if (!P.state().grounded || P.state().mode !== "cube") moves = null; }
-  } catch (e) { if (!e.plan) throw e; P.why = e.message; moves = null; }
+  } catch (e) { if (!e.plan && !(e instanceof TypeError)) throw e; P.why = e.message; moves = null; }
   const way = P.back(m0); if (!moves || !inside(F, way)) return null; return Object.assign(way, { moves, mode, seed });
 }
 
