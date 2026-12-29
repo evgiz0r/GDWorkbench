@@ -219,6 +219,7 @@ Solved on, not clear yet: Death #5 35418014 80.5 -> 95.5 % (time cap), Artificia
 - 15359, a falling swing at a 2:1 ceiling slope (1744): ours threw it down at -17.3 four ticks too early; GD lets it fall till its centre is on the slope's line, 15363, where a cube portal takes it. `GDLM_SWINGDOWN`.
 - Left: from 15363 GD's cube has vy -2, ours -1.67 (then up to 0.9 lower, x 0.45 behind, healed by the next landing). Suspected: the portal halves the swing's speed, then the slope sets it off at -2 at least, as it does a robot. Tried: the robot's line for mode "swing" in `pushDown`; no effect, the mode is already cube there. One sighting.
 - Not solved on from 16226 yet, and no new play.
+- `GDLM_SWINGDOWN` broke one saved route of ours (GDLM design themes, a swing at block 492.9); mended with tools/routefix.js, one repair.
 
 **New routes** (presses only; not played in GD, not clears): `knowledge/ladder/routes/c35418014.part.json` (Death #5, 95.5 %, stopped by the time cap at tick 40256) and `c139168426.part.json` (Artificial level, 89 %, a block at block 667.9). On the PC: `local/difficulty/c35418014.part.json`, `local/difficulty/c139168426.json`.
 
