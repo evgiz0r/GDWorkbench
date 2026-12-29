@@ -1186,6 +1186,10 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const go = t => play(true, tap(t)).path; assert.strictEqual(go(T).length - 1, T, "pressed on that tick: dead there"); assert(go(T - 1).length - 1 > T + 20, "a tick sooner: on the roof"); }
 { // the solo portal's box is 90 high, as the dual portal's (Athanatos 75455747, 13338: a wave 6.71 over the 86; a mini one 4.28 over it, 6939821, 12649; GDLM_SOLO90)
   for (const id of [286, 287]) { const b = GD.makeWorld([o(id, 300, 100), end], {}).items.find(q => q.o.id === id); assert.deepStrictEqual([b.x1 - b.x0, b.y1 - b.y0], [41, 90], "portal " + id); } }
+{ // a spider that walks off its block on the tick of the press is in the air by then: no teleport; pressed a tick sooner it is on the roof (Crimson Planet 45866767, 10264; GDLM_SPEDGE)
+  const L = [o(1331, 60, 45)]; for (let x = 105; x < 1500; x += 30) { L.push(o(1, x, 345)); if (x < 600) L.push(o(1, x, 195)); }   // up on the first roof, which ends at 600; a second one over it
+  const play = ev => GD.run(GD.makeWorld([...L, end], {}), [...tap(150), ...ev], { asGame: true, maxTicks: 900 }).path, T = play([]).findIndex((s, k) => k > 200 && s.mode === "spider" && !s.grounded); assert(T > 300, "it walks off: " + T);
+  const up = t => { const p = play(tap(t)); return p[Math.min(p.length - 1, t + 3)].grav === 1; }; assert(up(T - 1), "a tick sooner: teleported"); assert(!up(T), "on that tick: falls on"); }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
   const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
   for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }

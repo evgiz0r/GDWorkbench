@@ -265,3 +265,9 @@ Crimson Planet 45866767 run17ap died at 65.8 % (10244): the route was found in t
 
 Athanatos 75455747 run17ao died at 74.9 % (13387; 66 % before): the solo portal was met by player 1 a tick before the simulation's player 2, so the other one went on.
 SOLO90 (its box is 90 high) and HOVERPAD (a blue pad ends a robot's hover) explain it; the simulation dies on GD's tick now. 541 plays: 6939821's first parting 12649 -> 12650, none worse; 44 of 44 main plays. The flood clears it again from there in 66 s.
+
+**Athanatos 75455747 CLEARED in GD** (run17aq, attempt 1, normal mode, tick 17519; never parts from the simulation): 132 on the lists (rated 34 of 57, gauntlets 63 of 225, demon ladder 8 of 16, Top 1s 27 of 44), 165 in all.
+Crimson Planet run17aq died at 66 % (10267): a spider walked off its block on the very tick of the press, so it was in the air and did not teleport (SPEDGE).
+541 plays with SPEDGE: the same, none worse; 44 of 44 main plays.
+
+**Acid #2 127028328 CLEARED in GD** (run17aq, attempt 1, normal mode, tick 15316): 133 on the lists (rated 34 of 57, gauntlets 64 of 225, demon ladder 8 of 16, Top 1s 27 of 44), 166 in all. The flood took it from 61.5 % to the end in 2.5 minutes. A parting at 10966 (ship, 0.39) does no harm: open.

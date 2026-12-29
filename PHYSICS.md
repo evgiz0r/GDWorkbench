@@ -2893,6 +2893,7 @@ behaviour) in lib/physics.js:
 | a spike met on the tick of a spider's press kills it where it stood (a block there is spared) | Crimson Planet 45866767, 10244 | `GDLM_SPIKEFIRST=0` (recorded plays) |
 | the solo portal's box is 41 x 90, as the dual portal's | Athanatos 75455747, 13338 (a wave 6.71 over 86: player 1 goes on, not 2); 6939821, 12649 (a mini wave, 4.28) | `GDLM_SOLO90=0` |
 | a blue pad ends a robot's hover as a gravity portal does: one more tick without gravity | Athanatos 75455747, 12444-12446 | `GDLM_HOVERPAD=0` |
+| a spider that walks off its block on the tick of the press is in the air by then: no teleport (the press acts at the end of the tick) | Crimson Planet 45866767, 10264 | `GDLM_SPEDGE=0` (recorded plays) |
 | after a spider pad sends him off, the pads in its own 100-unit cell are met from where he stood, those in a later cell from where he was put | Artificial level 139168426, 10448-10671 (16 same cell, 1 next cell); 139832800 9642 | `GDLM_SPCELL=0` |
 | a force block turned off the grid is met by its turned square against the cube's own turned box | Artificial level 139168426, 10707 and 10709 (GD's logged angle 29.4; only 28 to 33 fits both) | `GDLM_FORCEOBB=0` |
 | a spider pad sets the cube straight, 180 upside down, 0 upright | about 40 pads in 12 levels, GD's logged angle, 2026-12-29 | `GDLM_SPPADROT=0` |
