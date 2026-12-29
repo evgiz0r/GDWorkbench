@@ -1547,4 +1547,11 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     const p = run(objs, [{ tick: 200, type: "press" }]).path, i = p.findIndex((s, k) => k > 150 && /teleport/.test(s.act || "")); assert(i > 0 && p[i].grounded, "the teleport puts him on the ground"); return p.findIndex((s, k) => k > i && s.vy > 1) - i; };
   assert.deepEqual([wait(745), wait(12)], [2, 1], "ticks to the jump: robot, cube"); }
 
+{ // the same way in under a zoom of 1.2: all of it is 1.2 times smaller, and the floor goes to the still camera's middle less half the zoomed band, also from under the ground (Clubslide
+  // 104679338, 7659-7686; GDLM_BANDSLIDEZ); a press on the floor that still slides stops the ship's fall at once (7687; GDLM_SLIDEPRESS)
+  const objs = [o(1914, 30, 600, { 71: "9", 10: "0" }), o(1913, 40, 600, { 371: "1.2", 10: "0" }), o(1764, 500, 140, { 57: "9" }), o(13, 330, 45)];
+  const go = ev => { const p = run(objs, ev).path, i = p.findIndex(s => s.mode === "ship"); assert(i > 0, "the portal"); return { at: k => p[i + k], i }; }, { at, i } = go([]);
+  near(at(100).floorY, 15, 1e-6, "140 - 125"); for (const k of [80, 100, 110]) near(at(k).y, 30 - 22 / 1.2 * (1 - k / 120) ** 2, 1e-6, "on the sliding floor, tick " + k);
+  const q = go([{ tick: i + 95, type: "press" }]), z = [94, 95, 96, 97, 98, 99].map(k => q.at(k).vy), j = z.indexOf(0); assert(at(94).vy < -3 && j > 0, "stopped by the press: " + z); near(z[j + 1], 0.127, 0.03, "then up"); }
+
 console.log("ok");

@@ -517,3 +517,12 @@ Astro `astro_c`; Magic #4 `magic4_c`.
 - **Magic #4 39853981, why every way died at 5913**: two platforms (467, group 340) go along with the player and sink 90 from x 6615, on to small saws; the route rides the LOWER one. The way must be on top of the upper one (y about 198 at x 6625):
   search with `--gate 6625:6700:170:270` from tick 5000.
 - `tools/ladderlab/watch.js <play> <tick a> <tick b> [fields]`: every write to the player's fields in those steps with the line of lib/physics.js that made it. Found both causes above in one run each: use it first on a parting.
+
+Later the same day, 31 open plays run through today's sim (`node tools/ladderlab/lastpart.js <id.route> ...`: does it end on GD's tick, else the last parting):
+
+- The sim goes with GD to the death, so these need a ROUTE: 59075347, 152388952, 152750722, 62995779, 149992717, 151677971, 149517742, 38655495, 27690100, 152702190, 151247337, 119550490, 91446593, 116662608, 151163186, 151919974, 143563955, 52374843, 31912642, 86407629, 119544028.
+- Explained by a new rule, each on ONE play: Abyss of Darkness 49896559 (`GDLM_ROBOTTP`, now ends on GD's tick 11564), Astro 139882519 (`GDLM_SHIPLEAVE`, now with GD to 5219), Clubslide 104679338 (`GDLM_BANDSLIDEZ`, `GDLM_SLIDEPRESS`, now with GD to 7701).
+- Astro's death at 5219: a spike (217, group 72, built at 7815, 924) that GD has near (7822.8, 927.8) and the sim at (7815, 936). Two area turn triggers (3007) at x 5535 move it. Wanted: a play that watches that spike.
+- Still parting: Sakupen Egg 58002670 (UFO at 8875, a press in the first tick off a slope gives 0.967, ours 2.417), Firework 75206202 (dual ball at 1749, one gravity tick after a tap), Rever Au Fond 108855943 (UFO at 3372, a second press on a slope tip), Digital Descent 37456092 (4908), Treasure #2 113352688 (6839), Death #3 43537990 (x 1.00 off from 1549).
+- Path equal, death missed: Artificial Ascent 27122654 (2 ticks after a teleport, "by" a saw 815 away; `tppath.js`: 153 other teleports past hazards live, so not a sweep of the path), 152693010 (3651).
+- Magic #4 39853981: 4 min from tick 5000 with a gate at x 6625, y 170-270 (on top of the upper of the two sinking platforms) ran out of time at 26 %, no wall found.
