@@ -337,3 +337,8 @@ Regression for BALLPAIR, DUALKEEP, HRIDE: 596 plays, 544 end as in GD, none wors
 Regression with TIPUP and STACKFLY as well: 598 plays, 547 end as in GD, 405 never part, none worse, Thinking Space II's run17bh now on GD's tick; 44 of 44 mains.
 
 **Force #4 15619194 CLEARED in GD** (run17bk, normal mode, attempt 1, 18340). 183 in all. OPEN, small: 16092, a cube is stood on something 0.42 higher in the simulation 7 ticks early; both stand level at 16099.
+
+**Two faults of the search, not of the physics** (tools/floodroute.js):
+- *Slipping out long before the portal it misses.* Forest #2 86517581 "reached 99.7 %" on the ground under the whole level; it had fallen off its last platform 1500 units before the first portal missed, and the tool went back only 300. It now goes back before the last inputs too: Forest #2 41 % by the real way. `tools/floodskips.js` lists flood routes with 1500+ ticks and no input (Force #3 110772842 was the other one).
+- *Tap counts.* GRIEF 149992717 has a touch trigger that counts taps from x 49095: each pulls a saw 6 nearer over the teleport at 49432, the sixth turns a spike on over it, so at most 5 taps are allowed there. Another item counts every tap of the level for one trigger that asks for 4, and kept all ways apart. Counts are now compared only up to the highest number a trigger asks for, and `--item-max 2:5@49420` drops ways over a limit.
+GRIEF: 88.5 % (33946) before that spot.

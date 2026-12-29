@@ -6,7 +6,9 @@
 //   Where the solver says "no way past the spot" and this goes on, the search was at fault, not the physics (Sonic Wave 26681070, block
 //   282, 2026-12-29: the solver threw the route away for a portal it passes by, GD had taken it). Weak where every tick counts (a tight
 //   ship or wave tunnel): --grain 2 or 1. One line each 400 ticks; the best so far is in --out at any time.
-//   Runs with other pickups (item counts) are never merged: a wall can wait for a count (Crimson Planet 45866767: 42 of 44).
+//   Runs with other pickups (item counts) are never merged: a wall can wait for a count (Crimson Planet 45866767: 42 of 44). Only items a trigger reads (1611, 1811, 3619, 3620):
+//   one that merely counts every tap for a label would keep all ways apart (GRIEF 149992717, item 10).
+//   --item-max 2:5@49420: ways whose item 2 goes over 5 before x 49420 (none = anywhere) are dropped (GRIEF, x 49095-49432: a touch trigger counts taps, the sixth closes the way out).
 //   --must 36090,36767: ways that go by the portals at those x without touching one of each kind there are dropped. For a route that slips out of the level and
 //   ends at a dead end thousands of units on (GRIEF 149992717: under the dual portal at 36090, a wall at 39915).
 //   By itself: a route that stops and went by all the last portals before its end is searched again from the first of them, with that one a must (up to --secs more).
@@ -25,7 +27,9 @@ function flood(GD, w, events, o = {}) {
   const start = T => { const s = GD.startState(w); let h = false; while (!s.dead && !s.done && s.tick < T) { const e = on.get(s.tick); if (e) h = e === "press"; GD.step(w, s, { press: e === "press", held: h, spNow: !e && T > s.tick + 1 && on.get(s.tick + 1) === "press" }); }
     return { s, h, evs: events.filter(e => e.tick < T) }; };
   const a0 = start(from), ev0 = a0.evs, s0 = a0.s, h0 = a0.h; if (s0.dead) return { events: ev0, tick: s0.tick, x: s0.x, done: false, why: "the route is dead before tick " + from };
-  const key = q => { const s = q.s, u = s.used || []; return [s.it ? Object.values(s.it).join() : 0, Math.round(s.x / 2), Math.round(s.y / 1.5), Math.round(s.vy * 1.5), s.grav, s.sp, s.mode, s.mini ? 1 : 0, q.h ? 1 : 0, q.c ? 1 : 0, s.grounded ? 1 : 0, u.length, u[u.length - 1], u[u.length - 2], s.p2 ? [Math.round(s.p2.y / 2), s.p2.grav, s.p2.mode, Math.round(s.p2.vy * 1.5), s.p2.mini ? 1 : 0, s.p2.grounded ? 1 : 0, (s.p2.used || []).length].join() : ""].join(); };
+  const read = new Map(); for (const b of (w.base || w).objects) if ([1611, 1811, 3619, 3620].includes(b.id)) for (const k of ["80", "95"]) if (b.props && b.props[k] !== undefined) { const i = String(b.props[k]), top = b.id === 1611 || b.id === 1811 ? +b.props["77"] || 0 : Infinity; read.set(i, Math.max(read.get(i) || 0, top)); }   // up to the highest count asked for
+  const itMax = Object.entries(o.itemMax || {});
+  const key = q => { const s = q.s, u = s.used || []; return [s.it ? Object.keys(s.it).filter(k => read.has(k)).map(k => Math.min(s.it[k], read.get(k) + 1)).join() : 0, Math.round(s.x / 2), Math.round(s.y / 1.5), Math.round(s.vy * 1.5), s.grav, s.sp, s.mode, s.mini ? 1 : 0, q.h ? 1 : 0, q.c ? 1 : 0, s.grounded ? 1 : 0, u.length, u[u.length - 1], u[u.length - 2], s.p2 ? [Math.round(s.p2.y / 2), s.p2.grav, s.p2.mode, Math.round(s.p2.vy * 1.5), s.p2.mini ? 1 : 0, s.p2.grounded ? 1 : 0, (s.p2.used || []).length].join() : ""].join(); };
   // a node: the state, the button, does the button change on the next tick (c), the changes so far (a chain)
   let front = [{ s: s0, h: h0, c: false, ev: null, e0: ev0 }, { s: GD.cloneState(s0), h: h0, c: true, ev: null, e0: ev0 }], snaps = [], t = from, best = front[0], lvl = 0, dead = 0, done = null, why = new Map(), told = t;
   const HARD = [[150, 1, 1], [300, 2, 1.5], [600, 2, 2], [1200, 2, 2.5], [300, 4, 2.5]];
@@ -53,6 +57,7 @@ function flood(GD, w, events, o = {}) {
       for (const c of [false, true]) { const z = c ? s : GD.cloneState(s); if (!z.dead && !z.done) GD.step(w, z, { press: g === 1 && q.c && h, held: h, spNow: c && !h && !(g === 1 && q.c) });
         if (z.done && !z.dead) { done = done || { s: z, ev, e0 }; break; }
         if (z.dead) { const k = z.why + (z.killer ? "@" + Math.round(z.killer.x) + "," + Math.round(z.killer.y) : ""); why.set(k, (why.get(k) || 0) + 1); continue; }
+        if (z.it) { const m = itMax.find(([k, v]) => z.it[k] > v[0] && !(z.x > v[1])); if (m) { const k = "item " + m[0] + " over " + m[1]; why.set(k, (why.get(k) || 0) + 1); continue; } }
         const got = taken(z, q.got || got0), m = must.find((m, i) => z.x > m.x + 40 && !got[i]); if (m) { const k = "goes by the portal " + m.id + " at " + m.x; why.set(k, (why.get(k) || 0) + 1); continue; }
         const n = { s: z, h, c, ev, e0, got }, k = key(n) + (must.length ? "/" + got : ""); if (!nx.has(k)) nx.set(k, n); } }
     if (done) break; if (cut) { slow = true; cap = Math.max(40, Math.min(cap, nx.size) >> 1); say(t + ": a slow level, " + cap + " states from here"); } t += g; front = [...nx.values()];
@@ -74,8 +79,13 @@ function slipped(w, path) {
 function floodOn(GD, w, events, o = {}) {
   const t0 = Date.now(), secs = o.secs || 240, say = o.onLine || (() => {}); let z = flood(GD, w, events, o), must = [...(o.must || [])], q = z;
   for (let n = 0; n < 4 && !q.done; n++) { const x = slipped(w, q.path), left = secs * 2 - (Date.now() - t0) / 1000; if (x === null || must.includes(x) || left < 20) break; must.push(x);
-    const from = Math.max(1, q.path.findIndex(s => s.x >= x - 300)); say(`the route goes by every portal from x ${x} on: out of the level; again from tick ${from}, through that one`);
-    const q2 = flood(GD, w, q.events.filter(e => e.tick < from), { ...o, from, must, secs: Math.min(secs, left), onBest: null });
+    // it may have left the level long before the portal it misses (Forest #2 86517581: fell off its last platform 1500 units before): where that start gets nowhere, again from
+    // before the last inputs that came before it
+    const f0 = Math.max(1, q.path.findIndex(s => s.x >= x - 300)), last = q.events.filter(e => e.tick < f0), back = k => Math.max(1, (last.length > k ? last[last.length - 1 - k].tick : 1) - 40);
+    let q2 = null; for (const from of [...new Set([f0, back(1), back(7), back(15)])]) { const left2 = secs * 2 - (Date.now() - t0) / 1000; if (left2 < 20) break;
+      say(`the route goes by every portal from x ${x} on: out of the level; again from tick ${from}, through that one`);
+      q2 = flood(GD, w, q.events.filter(e => e.tick < from), { ...o, from, must, secs: Math.min(secs, left2), onBest: null }); if (q2.done || q2.x > x + 60) break; }
+    if (!q2) break;
     if (q2.done || q2.x > x + 60 && slipped(w, q2.path) === null) z = q2; if (!(q2.x > x + 60)) break; q = q2; }
   return z;
 }
@@ -89,7 +99,7 @@ if (require.main === module) {
   const from = val("--from-tick") !== undefined ? +val("--from-tick") : Math.max(1, end0 - +val("--back", 60)), out = val("--out", path.join(ROOT, "local", "tmp", "flood_" + a[0] + ".json"));
   const pct = x => (100 * x / w.endX).toFixed(1) + " %", save = events => fs.writeFileSync(out, JSON.stringify({ n: a[0], events }));
   console.log(`${a[0]}: the route ends at tick ${end0}, ${pct(r0.path[end0].x)} (${r0.done && !r0.dead ? "clears" : r0.why}); on from ${from}`);
-  const z = floodOn(GD, w, ev, { from, states: +val("--states", 3000), grain: +val("--grain", 4), secs: +val("--secs", 240), seed: +val("--seed", 1), must: String(val("--must", "")).split(",").filter(Boolean).map(Number), onLine: s => console.log(s), onBest: save });
+  const z = floodOn(GD, w, ev, { from, states: +val("--states", 3000), grain: +val("--grain", 4), secs: +val("--secs", 240), seed: +val("--seed", 1), must: String(val("--must", "")).split(",").filter(Boolean).map(Number), itemMax: Object.fromEntries(String(val("--item-max", "")).split(",").filter(Boolean).map(q => { const m = /^(\d+):(\d+)(?:@(\d+))?$/.exec(q); return [m[1], [+m[2], m[3] ? +m[3] : Infinity]]; })), onLine: s => console.log(s), onBest: save });
   save(z.events); const sk = GD.skipCheck(w, z.path, z.events);
   console.log(`${z.done ? "CLEARS" : "stops"} at tick ${z.tick} (replayed: ${z.ends}), ${pct(z.x)}${z.done ? "" : ": " + z.why}${sk && !sk.ok ? "; passes by: " + (sk.skipped || sk.why) : ""} -> ${path.relative(ROOT, out)}`);
 }
