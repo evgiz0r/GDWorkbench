@@ -1210,6 +1210,10 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const go = (low, up = 0.022) => { const w = GD.makeWorld([o(1, 330, 300 + up), o(1, 330, 240 + up - low), end], {}), s = Object.assign(GD.startState(w), { x: 300.4, y: 277, vy: 6.5, mode: "ball", grav: -1, grounded: false });
     for (let i = 0; i < 6 && !s.dead; i++) GD.step(w, s, { press: false, held: false }); return s.why; };
   assert.strictEqual(go(0), "squeezed"); assert.notStrictEqual(go(3), "squeezed"); assert.notStrictEqual(go(0, 0), "squeezed", "on the grid it lives"); }
+{ // a mini wave made a ball meets a turned speed portal of the same cell only a tick later when its wave's upright box is not in that one's yet; deep in it, at once (Thinking Space II 119544028, 3804; GDLM_EARLYCELL)
+  const go = y => { const w = GD.makeWorld([o(47, 299, 108.5, { 128: "0.25", 129: "0.25" }, { rot: -5 }), o(200, 299, y, { 128: "0.52", 129: "0.52" }, { rot: -6 }), end], {}), s = Object.assign(GD.startState(w), { x: 289.97, y: 117.7, vy: -5.77, sp: 1, mode: "wave", mini: true, grav: 1, rot: 63 });
+    const at = {}; for (let t = 1; t < 9; t++) { GD.step(w, s, { press: false, held: false }); if (s.mode === "ball") at.ball = at.ball || t; if (s.sp === 0) at.slow = at.slow || t; } return at; };
+  const a = go(99), b = go(108); assert(a.ball && a.slow === a.ball + 1, "a tick later: " + JSON.stringify(a)); assert(b.slow <= b.ball, "at once: " + JSON.stringify(b)); }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
   const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
   for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }
