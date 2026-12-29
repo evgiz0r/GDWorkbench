@@ -14,6 +14,8 @@ renderers; look at every one. New level worth showing: a line in LEVEL and MADE 
 their files stay because tools still write them, and the notes below about them are history. The claude.ai copy answered "not found" on
 2026-12-27, so the site is the only public copy.
 
+The comment box at the bottom (`comment-box.js`, hidden until it has its address): comments/README.md.
+
 - Draft as a private artifact: `link:welcome` (publish `showcase/index.html` with its
   `gens.js` and `img/` as files).
 - **Public rules:** every picture is our own renderer (`shoot.js --shapes`, `levelmap.js --shapes`), never GD art; no song
