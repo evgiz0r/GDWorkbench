@@ -242,8 +242,8 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   for (const id of [1587, 1589, 1598]) assert(!run([o(id, 200, 15)]).path.some(s => s.dead && s.x < 400), id + " kills nobody"); }
 
 { // an area move centred on an edge of the screen moves what is near that edge, not what is near (0, 0) (Buzz Wave 152894176; GDLM_AREAEDGE)
-  const lift = c => { const w = GD.makeWorld([o(3006, 30, 300, { 51: "5", 538: String(c), 222: "100", 241: "1", 237: "0", 239: "90" }), o(1, 700, 75, { 57: "5" }), end], {}), p = GD.run(w, []).path;
-    const at = x => { const s = p.find(q => q.x >= x), b = GD.posedObjects(w, s).find(q => Math.abs(q.o.x - 700) < 1); return Math.abs((b ? b.o.y : 75) - 75); }; return { right: at(700 - 75 - 284.5), left: at(700 - 75 + 284.5), mid: at(625) }; };
+  const lift = c => { const w = GD.makeWorld([o(3006, 30, 300, { 51: "5", 538: String(c), 222: "100", 241: "1", 237: "0", 239: "90" }), o(1, 700, 115, { 57: "5" }), end], {}), p = GD.run(w, []).path;
+    const at = x => { const s = p.find(q => q.x >= x), b = GD.posedObjects(w, s).find(q => Math.abs(q.o.x - 700) < 1); return Math.abs((b ? b.o.y : 115) - 115); }; return { right: at(700 - 75 - 284.5), left: at(700 - 75 + 284.5), mid: at(625) }; };
   const R = lift(-10), L = lift(-5); assert(R.right > 60 && R.left < 1 && R.mid < 1, "right edge " + JSON.stringify(R)); assert(L.left > 60 && L.right < 1 && L.mid < 1, "left edge " + JSON.stringify(L)); }
 
 { // a solid marked "Passable" (key 134) is gone through from the front and from below, and stood on from the side the player falls to (SAMMAN 152688999; GDLM_PASSLAND)
@@ -1315,4 +1315,22 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const w = GD.makeWorld([o(1339, 585, 180, {}, { rot: -270, flipY: true }), o(468, 599.25, 195, {}, { rot: -270 }), end], {}), b = w.items.find(q => q.kind === "slope"); assert(!b.ceil && b.up > 0 && b.rise > 1.9, "rises: " + b.up + " " + b.rise);
   const s = Object.assign(GD.startState(w), { x: 560, y: 178, vy: 3, mode: "ship", grounded: false }); let best = 0, p = s.y; while (!s.dead && s.x < 606) { GD.step(w, s, { press: false, held: true }); best = Math.max(best, s.y - p); p = s.y; if (s.y === b.y1 + 15) break; }
   assert(s.y === b.y1 + 15 && best > 7, "up at once: " + best + " " + s.y); }
+{ // the random part of an area move is the same on every first attempt: Buzz Wave 152894176 in GD, 2026-12-29, group 5's own trigger and the place of its objects in the draw (GDLM_AREAVAR), about the
+  // camera's centre, 115 up on low ground (camFollow). Here: two objects alike are shifted by different amounts, the same in each new world, and none without the random part
+  const mk = v => GD.makeWorld([o(3006, -225, 105, { 51: "5", 222: "300", 220: "-60", 238: v, 240: v, 241: "1", 242: "1", 243: "2", 263: "1", 264: "1", 538: "-3" }), o(1, 260, 115, { 57: "5" }), o(10, 100, 400), o(1, 260, 115, { 57: "5" }), end], {});
+  const at = v => { const w = mk(v), s = GD.startState(w); GD.step(w, s, { press: false, held: false }); return GD.posedObjects(w, s).map(q => [q.o.x - 260, q.o.y - 115]); };
+  const a = at("12"), b = at("12"); assert(a.length === 2 && JSON.stringify(a) === JSON.stringify(b), "the same each time"); assert(Math.abs(a[0][0] - a[1][0]) + Math.abs(a[0][1] - a[1][1]) > 0.1, "each its own");
+  // GD's generator by hand: object k takes draw n + 7 + (portals made twice) + k, its x and y are table entries 8 and 9 on
+  const lcg = s => (Math.imul(s, 214013) + 2531011) >>> 0, V = []; let s = 0; for (let i = 0; i < 2000; i++) { s = lcg(s); V.push((s >>> 16 & 32767) / 32767 * 2 - 1); }
+  s = 0; const I = []; for (let i = 0; i < 40; i++) { s = lcg(s); I.push(Math.trunc((s >>> 16 & 32767) / 32767 * 1900)); }
+  const n = 5 + 1, c = [I[7 + n + 1], I[7 + n + 4]]; a.forEach((q, k) => near(q[0] / q[1], V[c[k] + 8] / V[c[k] + 9], 1e-3, "object " + k + "'s own direction"));
+  assert(at("0").every(q => !q[0] && !q[1]), "and none without it"); }
+{ // a ship climbing a 2:1 floor slope that a portal makes mini is thrown off it, by as much as it has ridden (Buzz Wave 152894176, 7303; GDLM_SHRINKFLOOR)
+  const w = GD.makeWorld([o(1339, 585, 180, {}, { rot: -270, flipY: true }), end], {}), b = w.items.find(q => q.kind === "slope"); assert(!b.ceil && b.up > 0 && b.rise > 1.9);
+  const s = Object.assign(GD.startState(w), { x: 560, y: 178, vy: 0, mode: "ship", grounded: false }); let on = 0, was = false; for (let i = 0; i < 24 && !s.dead; i++) { GD.step(w, s, { press: false, held: false }); if (s.onSlope && ++on === 4) { s.mini = true; was = true; GD.step(w, s, { press: false, held: false }); break; } }
+  assert(was && !s.onSlope && s.vy > 2, "thrown off: " + on + " " + s.vy); }
+{ // a spider pad that sets a ball down in the air, its gravity the same, turns its roll about for that tick (CHAOTIC 151677971, 20597; GDLM_PADAIRSPIN)
+  const w = GD.makeWorld([o(3005, 230, 517, {}, { flipY: true }), o(1, 225, 75), o(1, 255, 75), end], "kA37,1"), s = Object.assign(GD.startState(w), { x: 195, y: 503, vy: -1, mode: "ball", spin: 2.5, rot: 0, floorY: 0, ceilY: Infinity }); let was = 0, met = 0;
+  while (!s.dead && s.x < 260 && !met) { was = s.rot; GD.step(w, s, { press: false, held: false }); if (s.act === "spider pad") met = s.rot - was; }
+  assert(s.act === "spider pad" && s.vy === -1 && s.grav === 1, "set down in the air: " + s.y + " " + s.vy); near(met, -1.768, 0.02, "turned about"); }
 console.log("ok");

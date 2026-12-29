@@ -25,7 +25,7 @@ const state = () => cp.execFileSync("powershell", ["-NoProfile", "-Command", "-"
 const heavyBusy = () => { const d = path.join(fs.realpathSync(path.join(ROOT, "local")), "locks", "heavy"); return fs.readdirSync(d).some(f => { const m = /^(\d+)\.json$/.exec(f); if (!m) return false; try { process.kill(+m[1], 0); return true; } catch (e) { return false; } }); };
 
 function record(id, logf, events) {   // the attempt as gdruns rows + how it compares
-  const { GD } = require("./io.js"), G = require("./gdruns.js"), r = require("./probe.js").read(logf), w = G.world(id + ".x"), sim = GD.run(w, events), T = r.ticks, m = new Map(events.map(e => [e.tick, e.type === "press" ? 1 : 0])); let h = 0, last = -1;
+  const { GD } = require("./io.js"), G = require("./gdruns.js"), r = require("./probe.js").read(logf), w = Object.assign(G.world(id + ".x"), SECOND ? { second: true } : null), sim = GD.run(w, events), T = r.ticks, m = new Map(events.map(e => [e.tick, e.type === "press" ? 1 : 0])); let h = 0, last = -1;
   const rows = T.map(t => { for (let i = last + 1; i <= t.n; i++) if (m.has(i)) h = m.get(i); last = t.n; const p = t.p; return [t.n, p[8].toFixed(4), p[9].toFixed(4), p[2].toFixed(3), p[3], p[4] ? -1 : 1, p[6] < 1 ? 1 : 0, p[7], h, "", t.rot ? t.rot[0] : ""].join("\t"); });
   const outcome = r.end && r.end.result === "complete" ? "cleared" : "died", head = { log: path.basename(logf), level: +id, route: ROUTE, outcome, both: w.twoPlayer ? true : undefined, attempt: SECOND ? 2 : undefined, tick: T[T.length - 1].n, cols: "tick x y vy mode gravity mini speed held simrot gdrot", events };
   fs.mkdirSync(path.join(LAD, "gdruns"), { recursive: true });
