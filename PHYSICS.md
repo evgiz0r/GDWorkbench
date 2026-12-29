@@ -2537,7 +2537,7 @@ behaviour) in lib/physics.js:
 | a cube turned by a pad right under a ceiling stands on it the same tick | 151071450, 1053 | `GDLM_PADFLIPLAND=0` |
 | an orb turns the spin on the tick it throws the player, as a pad does; a press held into the orb turns it from one tick earlier. (The older "a tick after" was the log's row read one off.) | 151575889 3021, Dash 9871, every play with rotations | `GDLM_ORBSPIN=0` = a tick after |
 | a cube that becomes a robot, a spider or a UFO is level from the entry tick on (GD then tilts a UFO a little by its path: not in the sim) | the same plays | `GDLM_ENTRYROT=0` |
-| a dashing cube is drawn at the dash's angle and turns on unseen; at the dash's end it shows that turn, 3.75-4.0 degrees a tick by its gravity (not the same each time; 3.85 used), and spins on from there | Dash 9757 and five more dash ends | `GDLM_DASHTURN=0` |
+| a dashing cube is drawn at the dash's angle and turns on unseen; at the dash's end it shows that turn (16 degrees a drawn frame, `GDLM_DASHFRAME` below), and spins on from there | Dash 9757 and five more dash ends | `GDLM_DASHTURN=0` |
 | a ball's head is stopped under a block only when it is less than 10 in; one that comes in from the block's side is left alone and dies when its middle gets there | 39853981, ticks 5348 (13.8 deep, flies on) and 5355 (dies) | `GDLM_BALLSIDE=0` |
 | a hazard's plain box kills when it is only touched, edge on edge; turned boxes and round saws as before | 393159, tick of its death (a ball rolling with its top exactly at y 558) | `GDLM_HAZEDGE=0` |
 | a spiked slope on the player's floor side kills from behind its upright side as well, one on the head side only once the centre is past that side; the wave is caught 4 early whatever its gravity; the line runs on past the thin end | 8660411, 23262780 (each now dies on GD's tick) | `GDLM_SPIKEBACK=0` |
@@ -2862,6 +2862,17 @@ behaviour) in lib/physics.js:
 | an upside-down full-size ship riding a floor slope is lifted onto any block whose top is 6 or less over its lower edge, its speed kept, also a block an area move (3006) holds | the same play, 11603, 11614, 11689 (not at 6.5, 11688) | `GDLM_SLOPELIFT=0` |
 | the throw of a ship or UFO a block lifts off its slope goes past the usual cap of 6.4 | the same play, 11615-11616 (9.798, then 9.712; one sighting) | `GDLM_LIFTBOOST=0` |
 | at the end of one slope while a longer one drawn over it carries the same line on: no throw | the same play, 11674 (one sighting) | `GDLM_TWINEDGE=0` |
+| the turn a dash hides goes by 16 degrees a drawn frame (every 4th tick), the first frame left out; ball and cube | 203 recorded dash ends (2026-12-29): 164 within 1 degree, 6 of 202 with the old 3.85 a tick. Open: most of the other 39 are one frame (16) off | `GDLM_DASHFRAME=0` |
+| a dashing ball does not roll: it is drawn at the dash's angle, shows the hidden turn at the end, then rolls as on the ground | the ball dashes among them (29394058, 4960) | `GDLM_BALLDASH=0` |
+| a ball whose far side is stopped by a block starts its roll again, flat, the way its gravity rolls it | 27 spots (13519, 2633; 27448202, 21583) | `GDLM_HEADROLL=0` |
+| a pad gives a ball the flat roll, off a slope too | 13 spots (26618473, 8953; 29094196, 12394) | `GDLM_PADFLAT=0` |
+| whatever turns a ball's gravity over (tap, blue / green orb, blue pad, portal) gives it the flat roll, any slope, both sizes; a yellow or pink orb leaves the slope's on | 38 of 38 turns; left on: 28794068, 13689; 38655495, 3413 | `GDLM_ROLLTURN=0` (by slope and size, FLIPROLL below) |
+| once taken off, the slope's roll stays off for the next orb | 5 plays, about 970 ticks (13703326, 4601) | `GDLM_ROLLFLAT=0` |
+| on a ceiling slope a ball rolls by that slope, not by the last floor slope's | 108855943, 2028 | `GDLM_ROLLCSL=0` |
+| held by a flat block at a ceiling slope's low tip, already stopped, it rolls flat; flying into the slope it takes the slope's roll | 108855943, 2059; 75455747, 7744; 105693414, 9763 against 4259126, 5583; 26681070, 6930. Not explained: 27786218, 5954 | `GDLM_ROLLLEVEL=0` |
+| an upside-down ball is held on a falling ceiling slope's line from the tick its box is over the slope's start, as the ship | 108855943, 2025-2027 (one sighting) | `GDLM_BALLFORE=0` |
+| a press nothing has used yet does jump on landing at a "no auto jump" block (1813); one an orb or a jump used does not | Death #5 35418014, 35136 (one jump); 8 landings in 7 levels with a used press | `GDLM_NAJNEW=0` |
+| a move is turned only by the turning still to come after it | Force #2 68048356, 8611 (one sighting: a door turned 45 degrees, then opened) | `GDLM_TURNLEFT=0` |
 | after a spider pad sends him off, the pads in its own 100-unit cell are met from where he stood, those in a later cell from where he was put | Artificial level 139168426, 10448-10671 (16 same cell, 1 next cell); 139832800 9642 | `GDLM_SPCELL=0` |
 | a force block turned off the grid is met by its turned square against the cube's own turned box | Artificial level 139168426, 10707 and 10709 (GD's logged angle 29.4; only 28 to 33 fits both) | `GDLM_FORCEOBB=0` |
 | a spider pad sets the cube straight, 180 upside down, 0 upright | about 40 pads in 12 levels, GD's logged angle, 2026-12-29 | `GDLM_SPPADROT=0` |

@@ -30,6 +30,7 @@ function cut(name, from, to, rule, a = []) {
   if (a.includes("--rot")) zlib.gunzipSync(fs.readFileSync(file)).toString().split("\n").forEach(l => { const c = l.split("\t"); if (c.length > 9) rots[+c[0]] = +c[c.length - 1]; });
   const spot = { rule, play: name, from, to, eps: +val("--eps", 0.02), state: {}, held: false, events: [], want: [], objs: [] };
   const s0 = GD.startState(GD.makeWorld([], {})); for (const k of Object.keys(st)) if (!SKIP.test(k) && typeof st[k] !== "object" && st[k] !== undefined && st[k] !== s0[k]) spot.state[k] = st[k];
+  if (rots[from + 1] !== undefined) spot.state.rot = rots[from + 1];   // --rot: from GD's own angle
   for (const e of run.events) if (e.tick < from) spot.held = e.type === "press"; else if (e.tick <= to) spot.events.push([e.tick, e.type]);
   for (let k = from + 1; k <= to; k++) if (run.rows[k]) spot.want.push(rots[k + 1] === undefined ? [k, run.rows[k].y] : [k, run.rows[k].y, rots[k + 1]]);
   if (a.includes("--x")) for (const q of spot.want) { q[2] = q[2] === undefined ? null : q[2]; q[3] = run.rows[q[0]].x; }

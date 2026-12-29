@@ -102,10 +102,10 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   assert(i > 0 && p[i].grav === -1, "the orb is taken upside down"); const before = turn(p, i - 1);
   assert.strictEqual(before, 1, "a gravity portal leaves the turn alone"); assert.strictEqual(turn(p, i), -before, "the other way from the orb's tick");
   for (const id of [745, 1331, 111]) { const q = run([o(id, 200, 45)], tap(100)).path, i = q.findIndex((s, k) => k && s.mode !== "cube"); assert(i > 0 && q[i - 1].rot !== 0, "it goes in turned"); const e = id === 111 ? 1.5 : 1e-9; near(q[i].rot, 0, e, "level on the entry tick"); near(q[i + 5].rot, 0, e, "and after"); } }
-{ // a dash holds the dash's angle; at its end the cube shows the turn it made unseen, 3.85 degrees a tick by its gravity, and spins on (Dash 9757; GDLM_DASHTURN)
+{ // a dash holds the dash's angle; at its end the cube shows the turn it made unseen, 16 degrees a drawn frame by its gravity, and spins on (Dash 9757; GDLM_DASHTURN, GDLM_DASHFRAME)
   const p = run([o(35, 150, 2), o(1704, 270, 130)], [{ tick: 130, type: "press" }, { tick: 230, type: "release" }]).path, i = p.findIndex(s => s.dashing), j = p.findIndex((s, k) => k > i && !s.dashing);
   assert(i > 0 && j - i > 20, "a dash"); for (let k = i; k < j; k++) assert.strictEqual(p[k].rot, 0, "level through the dash");
-  near(p[j].rot, 3.85 * (j - i), 1e-6, "the turn shown at its end"); near(p[j + 1].rot - p[j].rot, 1.7308, 1e-6, "and on from there"); }
+  near(p[j].rot % 16, 0, 1e-6, "whole frames"); near(p[j].rot, 4 * (j - i) - 16, 4.01, "the turn shown at its end"); near(p[j + 1].rot - p[j].rot, 1.7308, 1e-6, "and on from there"); }
 
 { // in a level with kA40 off a toggle orb takes a held button first: the orb on the same spot acts after that tick's move, not before it (Dash 9966); kA40 on, before
   const at = h => { const objs = [o(35, 150, 2), o(1594, 270, 130, { 51: "9", 504: "1" }), o(36, 270, 130)], w = GD.makeWorld(objs, h); const p = GD.run(w, [{ tick: 130, type: "press" }]).path, i = p.findIndex(s => /yellow orb/.test(s.act || "")); assert(i > 0, "taken"); return [i, p[i].y - p[i - 1].y, p[i - 1].y - p[i - 2].y]; };
@@ -474,9 +474,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const objs = [o(747, 90, 45, { 54: "300" })]; for (let x = 30; x < 900; x += 30) objs.push(o(1, x, 134.9)); for (let x = 15; x < 900; x += 30) objs.push(o(468, x, 149.25));
   const s = run(objs).path.find((q, i) => i > 75 && q.grounded && q.y > 100); assert.equal(s.y, 165, "stands on the higher top"); assert.equal(s.snapCx, 165, "and it is the one remembered"); }
 
-{ // a "no auto jump" block set into the ceiling he lands on, edge on edge, drops the held button (151575889, 1855; GDLM_NAJEDGE=0 = he jumps off again)
-  const objs = [o(11, 120, 45)]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 165), o(1813, x, 165));
-  const p = run(objs, tap(115, 585)).path, i = p.findIndex(s => s.grav === -1 && s.grounded); assert(i > 0, "lands under the ceiling, held");
+{ // a "no auto jump" block set into the ceiling he lands on, edge on edge, drops the held button, one a blue orb had used, as in that play (151575889, 1848-1855; GDLM_NAJEDGE=0 = he jumps off again)
+  const objs = [o(84, 160, 45)]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 165), o(1813, x, 165));
+  const p = run(objs, tap(115, 585)).path, i = p.findIndex(s => s.grav === -1 && s.grounded); assert(i > 0 && p.slice(0, i).some(s => /blue orb/.test(s.act || "")), "the orb takes the press, he lands under the ceiling, held");
   for (let k = i; k < i + 200; k++) assert(p[k].grounded && p[k].y === 135, "and stays there, tick " + (k - i)); }
 
 { // a touch trigger turned off the grid fires where its turned box is met (152803582, 11990-12000; GDLM_TURNTOUCH=0 = by the box as if not turned)
@@ -1148,6 +1148,18 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a teleport orb's target: the pad standing there throws the player on the next tick, not one later (oSiriS 147921736, 1449; GDLM_TPORBNOW)
   const p = run([o(3027, 300, 45, { 51: "7" }), o(1, 900, 255, { 57: "7" }), o(35, 900, 245)].map(q => q.id === 1 ? { ...q, id: 1329 } : q), tap(215)).path, i = p.findIndex((s, k) => k && s.y - p[k - 1].y > 100);
   assert(i > 0, "it teleports"); assert(p[i].vy > 14, "the pad throws it on that same tick: " + p[i].vy); }
+{ // the turn a dash hides: 16 degrees a drawn frame, the first left out, so 4 a tick - 16 over whole frames; the ball does not roll in it and shows the same turn (29394058, 4960; GDLM_DASHFRAME, GDLM_BALLDASH)
+  const cube = n => { const p = run([o(1704, 400, 45)], [{ tick: 297, type: "press" }, { tick: 297 + n, type: "release" }]).path, a = p.findIndex(s => s.dashing), b = p.findIndex((s, i) => i > a && !s.dashing); assert(a > 0 && b > a + 30, "the cube dashes"); near(p[b - 1].rot, 0, 1e-6, "drawn level"); return p[b].rot; };
+  near(cube(36), 128, 0.01, "cube, 9 frames"); near(cube(64), 240, 0.01, "cube, 16 frames");
+  const f = [o(47, 60, 45)], up = tap(200), q = run(f, up).path, i = q.findIndex(s => s.x > 330); assert(q[i].mode === "ball" && !q[i].grounded, "a ball in the air");
+  const p = run([...f, o(1704, q[i].x + 10, q[i].y)], [...up, { tick: i, type: "press" }, { tick: i + 60, type: "release" }]).path, a = p.findIndex(s => s.dashing), b = p.findIndex((s, k) => k > a && !s.dashing);
+  assert(a > 0 && b > a + 30, "the ball dashes"); near(p[b - 1].rot, 0, 1e-6, "it does not roll"); const roll = p[b + 1].rot - p[b].rot, full = (Math.abs(p[b].rot) - 2.5) % 16; assert(Math.abs(Math.abs(roll) - 2.5) < 0.01, "then its ground roll: " + roll);
+  assert(Math.min(full, 16 - full) < 0.01, "whole frames of 16 degrees: " + p[b].rot); }
+{ // a move made after a turn is over stays straight, one made before it is turned with the rest (Force #2 68048356, 8611: a door turned 45 degrees, then opened by (-9, 9); GDLM_TURNLEFT)
+  const go = (x1, x2) => { const objs = [o(8, 1000, 300, { 57: "5" }), o(1, 980, 330, { 57: "6" }), o(1346, x1, 300, { 51: "5", 71: "6", 68: "-45", 10: "0.2", 20: "0" }), o(901, x2, 300, { 51: "5", 28: "-9", 29: "9", 10: "0.2", 30: "0" })];
+    const p = run(objs).path, w = GD.makeWorld(objs, {}), at = x => { const q = GD.posedObjects(w, p.find(s => s.x > x)).find(e => e.o.id === 8); return q ? [q.o.x, q.o.y] : [1000, 300]; }; return [at(390), at(600)]; };
+  const [a, b] = go(100, 400); near(b[0] - a[0], -9, 1e-6, "after the turn: straight, x"); near(b[1] - a[1], 9, 1e-6, "y");
+  const c = go(400, 100)[1]; near(c[0] - a[0], -9 * Math.SQRT2, 1e-6, "before it: turned with the rest, x"); near(c[1] - a[1], 0, 1e-6, "y"); }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
   const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
   for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }
