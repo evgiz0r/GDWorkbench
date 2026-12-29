@@ -2049,17 +2049,28 @@ outputs after a physics change.
   24 gauntlets (23 still clear in the simulation, Lava #3 stops at 75.6 % as before): restore those GD had cleared from their GD recordings. Both scripts refuse an empty list now.
 - **Where Run 17 stands: start here** (2026-12-28, home PC): `knowledge/ladder/run17.md`, line by line -- each stuck level's first parting from GD, the rule for it, then solved and played again. The rules marked unchecked in Run 16's
   notes were checked there (TOGGLEONCE, FORCEUFO, SOLOTURN have tests; TIPNEAR and LOCKSTOP are on by default). New rules: PHYSICS.md's table, last rows. Next: play each new route once, then the deaths with no parting, then gauntlets 61-128.
-  - **Newest: knowledge/ladder/run17.md "Hand-off 2026-12-29"** (apokalipszis' partings, the new Death #5 / Artificial level routes, the older routes still dying by id, folder and commands on the PC).
+  - **Newest: knowledge/ladder/run17.md "Hand-off 2026-12-29 evening"** (at the end of the file: open levels, partings by tick, searches left, files and commands on the PC).
   - **The flood** (`tools/floodroute.js`, 2026-12-29): try it FIRST on a level the solver calls stuck. It keeps every way on alive at once instead of one best route: one step costs a clone and 4 sim ticks,
     so 1500 states run ~200 ticks a second. Sonic Wave: 56.5 -> 81.6 % in 35 s; the solver had thrown the GD-confirmed route away for a gravity portal it passes by. It allows portals passed by (named at the end),
     so its routes count only once GD has played them. Where a flood dies as well, everywhere, at one object with a fine grain, look at the physics there.
   - Clear in real GD now: 171 different levels on the lists (gauntlets 91 of 225, Top 1s 30 of 44, rated 42 of 57, demon ladder 9 of 16; 205 in all; 2026-12-29; `node tools/laddertally.js` counts them).
     On none of the lists, cleared too: 213862, 341613, 75379535, 76000416, 72282, 214523, 17250385; every community level with a GD clear: 163.
     Some levels kill the first attempt on purpose (a compare on the attempt count): `tools/ladderplay.js --second` plays the route as attempt 2.
-  - **Next, in order** (2026-12-29, 01:40 UTC; apokalipszis, Death #5 and Inferno #4 cleared): Artificial level (89 %, solve on from tick 13700: the green orb at block 661.7 is the way up, run17.md); Acid #2 (8.1 %, an orb at tick 961), Magic #2; the open Top 1s Athanatos, Crimson Planet, Sonic Wave, GRIEF; Acid #3,
-    Power #5, Treasure #3; then gauntlets 61-128. Further off: Astro 62.4 %, CHAOTIC 61.9 %, TurnOmori 34.4 %, Treasure #2 24.9 %.
-    Many rules rest on one play; mini and upside-down cases are often unmeasured. `GDLM_FOOTMID` and `GDLM_SWINGFREE` are off and open.
-  - **How the work runs**: a Remote Control session on Home plays, writes rules and pushes to `claude/project-thread-gnj0j2`, with the clears and the count above in its own commits (don't
+  - **Next, in order** (hand-off, 2026-12-29 evening; % = the furthest real GD play, by x; `node tools/ladderopen.js` prints this list from the PC's logs; the places and files on the PC, how a check and a play are run:
+    `knowledge/ladder/run17.md` "Hand-off 2026-12-29 evening"):
+    1. Force #3 110772842 (47.8 %, 11865): the wall at 58 % was the options trigger's "unlink dual gravity" (`GDLM_UNLINK`, `GDLM_DSTART`); search on from there, one GD play decides `GDLM_DSTART`.
+    2. GRIEF 149992717, Top 1 (52.0 %, 21293, a moved spike; followed exactly up to there): needs a route past 22325 (55 %) in the simulation; a long flood.
+    3. CHAOTIC 151677971 (77.6 %, 24007, a spider reaches y 3000): routes end at 26527 (87 %); a long flood.
+    4. Treasure #3 116662608 (10.1 %, an old route): the simulation is at 82.7 % (22350); search on with `--must 39675`, then a play.
+    5. Project Muse 31912642 (5.3 %, 877, an old route): the search ran out of time at 99 % on one way, a longer one is needed; a diagonal beam takes 3000 points at a touch.
+    6. Cursed #3 69487890 (53.0 %, 10968): the play leaves the simulation at 10926; cause open. Physics first, no search.
+    7. Magic #4 39853981 (26.3 %, 5913): every way dies there; look at the physics. Astro 139882519 (34.0 %; simulation 64.6 %), a dual, search again with the new dual rules.
+    8. Thinking Space II 119544028, Top 1 (51.4 %, 10498): its dual from 12397 has no way past 16846: search again now that duals changed. Then Sakupen Egg 58002670 (62.5 %), Portal #2 62995779 (54.7 %), Clubslide 104679338 (53.1 %, a turned-gameplay escape),
+       and the Top 1s played once long ago: Abyss of Darkness 38.7 %, Artificial Ascent 36.6 %, Tartarus 32.7 %.
+    9. The longer flood over 159 levels (22 done, 12 of them clear), then gauntlets 61-128.
+  - **Open physics questions**: which of two moved blocks GD meets first (Power #4 112995381, 10686: its route was made with that pair swapped by hand); a mini UFO off a ceiling slope is 13.42 lower in GD (Power #1 91791295, 7042);
+    Cursed #3, 10926. Many rules rest on ONE play (PHYSICS.md's table says which); `GDLM_SWINGDOWN` first if a swing goes wrong. `GDLM_FOOTMID` and `GDLM_SWINGFREE` are off and open.
+  - **How the work runs**: a Remote Control session on Home plays, writes rules and pushes to `claude/project-thread-f26sxf` (since 2026-12-29), with the clears and the count above in its own commits (don't
     edit those lines on main too: it conflicts). The cloud thread merges that branch, reads the diff for level data, runs `node tests/saved_routes.js` beside main (19 of 112 fail on both) and
     the physics tests, then merges to main. One session plays GD at a time, video work goes first, and it stops when somebody uses the PC.
 - **Where Run 16 stands** (hand-off, 2026-12-28 midday).

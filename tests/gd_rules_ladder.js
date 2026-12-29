@@ -1301,8 +1301,8 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a dash along a block that sinks goes down with it (Magic #4 39853981, 5802-5850; GDLM_CARRYDASH)
   const w = GD.makeWorld([...Array.from({ length: 12 }, (_, i) => o(1, 60 + 30 * i, 45, { 57: "5" })), o(1704, 240, 75), o(901, 150, 300, { 51: "5", 10: "2", 28: "0", 29: "-40" }), end], {}), s = Object.assign(GD.startState(w), { x: 100, y: 75 }); let pr = false;
   while (!s.dead && s.x < 290) { const h = s.x > 222; GD.step(w, s, { press: h && !pr, held: h }); pr = h; } assert(s.dashing, "dashing"); near(s.y, 66.25, 0.4, "down with the block"); }
-{ // a green orb taken by each dual player in one tick turns each once: neither turns the other (Monday October 26th 151297066, 6420 and player 2's death at 6517; GDLM_BOTHFLIP)
-  const w = GD.makeWorld([o(286, 60, 60), o(1022, 200, 45), o(1022, 200, 205), end], {}), s = GD.startState(w); let set = false, pr = false;
+{ // a green orb taken by each dual player in one tick turns each once: neither turns the other where an options trigger has unlinked them, as in that level (Monday October 26th 151297066, 6420 and player 2's death at 6517; GDLM_UNLINK)
+  const w = GD.makeWorld([o(286, 60, 60), o(2899, 120, 300, { 160: "1" }), o(1022, 200, 45), o(1022, 200, 205), end], {}), s = GD.startState(w); let set = false, pr = false;
   while (!s.dead && s.x < 185) { if (s.x > 170 && !set) { set = true; s.y = 60; s.vy = -3; Object.assign(s.p2, { y: 190, vy: 3, grav: -1 }); } const h = s.x > 172; GD.step(w, s, { press: h && !pr, held: h }); pr = h; }
   assert(s.grav === -1 && s.p2.grav === 1, "each turned once: " + s.grav + " " + s.p2.grav); }
 { // a wave safe on D tiles that rides or comes down over a rising slope's tip is held on it for a tick, off it the next (29416734, 19104-19107; GRIEF 149992717, 16464-16467; GDLM_WAVEDTIP)
@@ -1522,5 +1522,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   { // a gravity portal player 1 meets on the very tick the dual starts counts for player 2 too; one met before it does not (Power #1 91791295, 8597; 25449475, 8591; GDLM_P2SAMETICK)
     const p = go([o(747, 300, 15, { 54: "200" }), o(286, 300, 215), o(10, 300, 215)], []), i = p.findIndex(s => s.p2); assert(i > 0, "in the dual"); assert.equal(p[i + 4].p2.grav, -1, "player 2 stays upside down"); }
 }
+
+{ // a dual that starts while "unlink dual gravity" (options trigger, key 160) is on gives player 2 player 1's gravity; at -1 or without it he is turned (Force #3 110772842, 14003; GDLM_DSTART)
+  const p2 = v => { const p = GD.run(GD.makeWorld([o(286, 200, 45), ...(v ? [o(2899, 60, 300, { 160: v })] : []), end], {}), [], { asGame: true, maxTicks: 300 }).path; return p.find(s => s.p2).p2.grav; };
+  assert.deepEqual([p2("1"), p2("-1"), p2("")], [1, -1, -1], "player 2's gravity: unlinked, linked, no trigger"); }
 
 console.log("ok");
