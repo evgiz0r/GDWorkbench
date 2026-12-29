@@ -91,10 +91,13 @@ const isLoop = a => a === "::1" || /^127\./.test(a);
 const isLan = a => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a);
 const LAN_FILES = /^\/(viewer\/[\w.\/-]*|lib\/[\w.-]+\.js|levels\/[\w.-]+|examples\/[\w.-]+|local\/(beats\.local\.js|marks\.jsonl|official_\d+\.json|(maps|wip|community)\/[\w.\/ -]+))$/;
 const LEGO = { building: false, error: "" };
+const GUARD = require("./webguard.js");
 const SERVER = http.createServer((req, res) => {
   const ra = String(req.socket.remoteAddress || "").replace(/^::ffff:/, ""), lan = !isLoop(ra);
   if (lan && !isLan(ra)) { res.writeHead(403); return res.end("this viewer answers only this PC and the home network"); }
-  let p = decodeURIComponent(req.url.split("?")[0]);
+  const asked = GUARD.check(req, { public: PAGES_ORIGINS });   // no other website's page, no foreign host name, no ".."
+  if (asked.status) { res.writeHead(asked.status, { "Content-Type": "text/plain" }); return res.end(asked.why); }
+  let p = asked.path;
   const origin = req.headers.origin;
   if (origin && PAGES_ORIGINS.includes(origin)) {
     const readable = /^\/(version$|song\/|gdres\/)/.test(p);
@@ -266,7 +269,7 @@ const SERVER = http.createServer((req, res) => {
   }
   if (req.method === "POST" && p === "/shots") {
     const chunks = [];
-    req.on("data", c => chunks.push(c));
+    let got = 0; req.on("data", c => { got += c.length; if (got > 2e8) return req.destroy(); chunks.push(c); });   // pictures: 200 MB is a whole level map with room to spare
     req.on("end", () => {
       const body = Buffer.concat(chunks).toString(), m = /^data:image\/png;base64,(.+)$/.exec(body);
       if (!m) { res.writeHead(400); return res.end("not a png"); }
@@ -282,7 +285,7 @@ const SERVER = http.createServer((req, res) => {
   const cat = req.method === "POST" && /^\/catalogue\/([\w.\-]+\.(png|json)|done)$/.exec(p);
   if (cat) {
     const chunks = [];
-    req.on("data", c => chunks.push(c));
+    let got = 0; req.on("data", c => { got += c.length; if (got > 2e8) return req.destroy(); chunks.push(c); });   // pictures: 200 MB is a whole level map with room to spare
     req.on("end", () => {
       const dir = path.join(root, "local", "catalogue"); fs.mkdirSync(dir, { recursive: true });
       const body = Buffer.concat(chunks).toString(), m = /^data:image\/png;base64,(.+)$/.exec(body);
@@ -303,7 +306,7 @@ const SERVER = http.createServer((req, res) => {
   const sp = req.method === "POST" && /^\/shoot\/([\w\-]+)\/(\d+\.png|\d+\.json|f\d+\.jpg|geo\.json|done)$/.exec(p);
   if (sp) {
     const chunks = [];
-    req.on("data", c => chunks.push(c));
+    let got = 0; req.on("data", c => { got += c.length; if (got > 2e8) return req.destroy(); chunks.push(c); });   // pictures: 200 MB is a whole level map with room to spare
     req.on("end", () => {
       const dir = path.join(root, "local", "shoot", sp[1]); fs.mkdirSync(dir, { recursive: true });
       const body = Buffer.concat(chunks).toString(), m = /^data:image\/(?:png|jpeg);base64,(.+)$/.exec(body);
@@ -604,7 +607,7 @@ const SERVER = http.createServer((req, res) => {
   const song = /^\/song\/(official|custom)\/([A-Za-z0-9]+)\.(mp3|ogg)$/.exec(p);
   // custom songs: the game's save folder, else the shared cache tools/songs.js fills (either extension)
   if (song) f = song[1] === "official" ? path.join(GAME, "Resources", song[2] + "." + song[3]) : (require("./songs.js").songFile(song[2]) || path.join(SAVE, song[2] + "." + song[3]));
-  else if (!f.startsWith(root)) { res.writeHead(403); return res.end(); }
+  else if (!GUARD.inside(root, f)) { res.writeHead(403); return res.end(); }
   const list = /^\/viewer\/levels(\.local)?\.js$/.test(p);
   // a headless shot, map or video carries its own level (viewer/index.html SHOOT): over 100 MB it need not load
   if (list && /[?&]shoot=/.test(req.headers.referer || "")) { res.writeHead(200, { "Content-Type": "text/javascript", "Cache-Control": "no-store" }); return res.end(""); }
@@ -615,14 +618,14 @@ const SERVER = http.createServer((req, res) => {
   }));
 });
 // a restarted server (self-update) retries the port for 20 s while the old process lets go of it
+const LOCAL_ONLY = process.argv.includes("--local-only"), HOST = LOCAL_ONLY ? "127.0.0.1" : undefined;
 let listenTries = 0;
 SERVER.on("error", e => {
-  if (e.code === "EADDRINUSE" && process.env.GDLM_RESTART && ++listenTries < 40) return setTimeout(() => SERVER.listen(port), 500);
+  if (e.code === "EADDRINUSE" && process.env.GDLM_RESTART && ++listenTries < 40) return setTimeout(() => SERVER.listen(port, HOST), 500);
   console.error(e.message); process.exit(1);
 });
 // --local-only: this PC alone (no home network)
-const LOCAL_ONLY = process.argv.includes("--local-only");
-SERVER.listen(port, LOCAL_ONLY ? "127.0.0.1" : undefined, () => {
+SERVER.listen(port, HOST, () => {
   const ips = LOCAL_ONLY ? [] : [].concat(...Object.values(require("os").networkInterfaces())).filter(a => a && a.family === "IPv4" && !a.internal && isLan(a.address)).map(a => a.address);
   console.log(`viewer at http://localhost:${port}/viewer/` + (ips.length ? ` -- on the home Wi-Fi: ${ips.map(i => `http://${i}:${port}/viewer/`).join(" ")}` : ""));
 });
