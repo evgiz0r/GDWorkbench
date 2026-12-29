@@ -14,4 +14,7 @@ const spikes = xs => xs.map(x => o(8, x, 15)), end = o(1, 1800, 15 - 300);
   const L = [o(8, 400, 15)]; for (let x = 460; x < 1500; x += 30) L.push(o(1, x, 75)); for (let y = 15; y < 900; y += 30) L.push(o(1, 1500, y));   // the wall over the whole height
   const w = world([...L, o(747, 700, 45, { 54: "1200" }), o(13, 760, 1245), end]), said = [], z = floodOn(GD, w, [], { from: 5, states: 200, grain: 4, secs: 20, onLine: s => said.push(s) });
   assert(said.some(s => /out of the level/.test(s)) || z.done, "it notices: " + said.slice(-2)); assert(z.path.some(s => s.y > 1100), "it takes the teleport"); }
+{ // a must portal stays taken once it is far behind, where the sim has dropped it from its own list (it keeps the near ones past 8)
+  const L = [o(12, 300, 15)]; for (let x = 420; x < 1500; x += 40) L.push(o(10, x, 15)); const w = world([...L, o(8, 1600, 15), end]), z = flood(GD, w, [], { from: 5, states: 100, grain: 4, secs: 20, must: [300] });
+  assert(!GD.run(w, z.events).path.pop().used.some(i => w.items.find(b => b.i === i).o.x === 300), "the sim has dropped it"); assert(z.done, "a must taken long ago: " + z.why); }
 console.log("floodroute: ok");

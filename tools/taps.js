@@ -3,6 +3,7 @@
 // floodroute dies everywhere: no best-of cut, only near-equal states merged. step 1 = a tap may start on any tick; more holds = more ways.
 // FINE=3 merges less (try it when all dies), GOAL='z.mode==="wave"' a condition instead of the goal x, XMAX=x drops ways past x.
 // "THROUGH" writes the route with its taps to out.json; else the furthest way and what killed the rest. GRIEF 149992717, ball part: 26 s.
+if (require.main === module) require("./heavy.js").claim();
 process.env.GDLM_ENDGD="1";const fs=require("fs"),{GD,readGdlvl}=require(process.cwd()+"/tools/io.js");const [id,route,T,goal,step=3,hold=3,secs=100,out]=process.argv.slice(2);
 const L=readGdlvl("local/community/"+id+".gdlvl").level,w=GD.playWorld(GD.makeWorld(L.objects,L.header));
 const ev=JSON.parse(fs.readFileSync(route)).events.filter(e=>e.tick<+T),m=new Map(ev.map(e=>[e.tick,e.type]));const s=GD.startState(w);let h=false;while(s.tick<+T){const e=m.get(s.tick);if(e)h=e==="press";GD.step(w,s,{press:e==="press",held:h,spNow:false});}
