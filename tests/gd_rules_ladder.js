@@ -133,9 +133,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const p = run([o(200, 305, 200), o(747, 300, 45, { 54: "155" })]).path, i = p.findIndex(s => /teleport/.test(s.act || "")); assert(i > 0, "it teleports");
   const d = k => p[k].x - p[k - 1].x; near(d(i + 1), d(i - 1), 1e-3, "still 1x on the tick after the teleport's"); near(d(i + 3), d(i - 1) * 251.16 / 311.58, 0.01, "then 0.5x"); }
 
-{ // a hold that "no auto jump" dropped reads as let go in a ship too: it does not climb (37188385, 2173; GDLM_NAJFLY)
+{ // a hold that "no auto jump" dropped reads as let go in a ship too: it does not climb (37188385, 2173: a hold an orb or a jump had used up; GDLM_NAJFLY)
   const objs = []; for (let x = 225; x < 420; x += 30) objs.push(o(1, x, 15), o(1813, x, 45)); objs.push(o(13, 440, 60));
-  const p = run(objs, [...tap(110), { tick: 170, type: "press" }]).path, i = p.findIndex(s => s.mode === "ship"); assert(i > 0, "it gets to the ship");
+  const p = run(objs, [{ tick: 110, type: "press" }]).path, i = p.findIndex(s => s.mode === "ship"); assert(i > 0, "it gets to the ship");
   assert(p[i + 10].y <= p[i].y, `it does not climb, held or not: ${p[i].y} -> ${p[i + 10].y}`); }
 
 { // controls switched off: a held ship falls from the tick the trigger fires in (113410989, 3137; GDLM_CTLNOW)
@@ -269,7 +269,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     const p = run([o(13, 60, 45), o(747, 270, 45, { 54: String(y) }), o(901, 100, 300, { 51: "5", 28: "0", 29: dy, 10: "1", 30: "0" }), o(1, 330, 150 - 0.7 * dy, { 57: "5" })], tap(180, 400)).path;
     for (let k = 1; k < p.length; k++) if (p[k].x > 300 && p[k].x < 360 && p[k].mode === "ship" && p[k - 1].vy > 0 && p[k].vy > 0 && !p[k].dead) m = Math.max(m, p[k].y - p[k - 1].y - p[k].vy * 0.225); } return m; };
   assert(lift("90") > 1, "a block on its way up lifts it: " + lift("90")); assert(lift("-90") < 0.5, "a sinking one does not: " + lift("-90"));
-  assert(lift("-15") > 0.5, "one that sinks 0.06 still does: " + lift("-15")); assert(lift("-36") < 0.5, "0.15 does not (152554545, 5366: 0.112; GDLM_SINKSNAP): " + lift("-36")); }
+  assert(lift("-15") < 0.5, "0.06 a tick does not either (Strange #3 99230232, 7533: 0.025; GDLM_SINKCUT): " + lift("-15")); assert(lift("-36") < 0.5, "0.15 does not (152554545, 5366: 0.112; GDLM_SINKSNAP): " + lift("-36")); }
 
 { // a block that comes up fast under a player and stops throws him on at its own speed, the right way for both gravities (Nine Circles XII 13703326, 1194 and 1198; GDLM_BLOCKTHROW)
   const thrown = (d, t) => { const objs = d > 0 ? [o(35, 60, 2)] : [o(11, 60, 45), o(1, 15, 165), o(1, 45, 165), o(1, 75, 165)];
@@ -1257,6 +1257,18 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a ship a rising platform throws when it slows down keeps that speed, over its cap of 8 (Power #5 76421638, 9396, 10820; GDLM_LIFTSHIP)
   const objs = [o(13, 60, 45), o(901, 150, 300, { 51: "5", 28: "0", 29: "150", 10: "0.2", 30: "0" })]; for (let x = 15; x < 900; x += 30) objs.push(o(1, x, -15, { 57: "5" }));
   const p = run(objs, []).path, fast = p.filter(s => s.mode === "ship" && s.y > 170 && s.vy > 9), top = Math.max(...p.map(s => s.y)); assert(fast.length > 20 && top > 200, "it flies on: " + fast.length + " ticks over the cap, up to " + top); }
+{ // ... a UFO too, a mini one over its cap of 9.4 (Strange #3 99230232, 9208; GDLM_LIFTUFO)
+  const objs = [o(111, 60, 45), o(101, 75, 45), o(901, 150, 300, { 51: "5", 28: "0", 29: "150", 10: "0.2", 30: "0" })]; for (let x = 15; x < 900; x += 30) objs.push(o(1, x, -15, { 57: "5" }));
+  const p = run(objs, []).path, fast = p.filter((s, i) => i && s.mode === "ufo" && s.mini && s.vy > 10 && s.vy < p[i - 1].vy && p[i - 1].vy - s.vy < 0.2); assert(fast.length > 5, "it slows by its own fall only: " + fast.length); }
+{ // a spider pad that takes a spider whose button is still down (its press long spent) lets that hold turn it once more at its next real landing; with no pad it stays (CHAOTIC 151677971, 22188-22339; GDLM_PADAGAIN)
+  const go = pad => { const objs = [o(1331, 60, 45)]; for (let x = 315; x < 800; x += 30) objs.push(o(1, x, 105)); for (let x = 795; x < 1800; x += 30) objs.push(o(1, x, 165));
+    objs.push(pad ? o(3005, 600, 2) : o(11, 600, 45));   // the pad, or a gravity portal, takes it up from the ground
+    const p = run(objs, [...tap(330), { tick: 400, type: "press" }, { tick: 1300, type: "release" }]).path, i = p.findIndex(s => s.x > 640 && s.x < 700 && s.grav === -1 && s.grounded), j = p.findIndex((s, k) => k > i && s.y > 130 && s.grounded);
+    assert(i > 0 && j > i, "up, then off the ledge: " + i + " " + j); return p.slice(j, j + 4).some(s => s.act === "teleport"); };
+  assert(go(true), "turned once more"); assert(!go(false), "no pad: it stays"); }
+{ // a mini UFO takes 1.25 times a UFO's share of a force block (GRIEF 149992717, 20949-20974; GDLM_FORCEMINI)
+  const go = mini => { const at = f => run([o(111, 60, 45), ...(mini ? [o(101, 75, 45)] : []), o(2069, 330, 45, { 128: "14", 129: "30", 149: f })]).path, a = at("20"), b = at("0"), i = a.findIndex((s, k) => k > 60 && !s.grounded && s.vy !== b[k].vy); return a[i].vy - b[i].vy; };
+  near(go(true) / go(false), 1.25, 0.01, "mini against full size"); }
 { // a mini cube on a slope that grows into a ship past the slope's end is set level with the peak, its speed kept, no throw (Spooky #5 84330334, 10068; GDLM_GROWTIP)
   const w = GD.makeWorld([o(1339, 480, 200, {}, { rot: 90, flipY: true }), end], {}), b = w.items.find(q => q.kind === "slope"); assert(!b.ceil && b.up > 0 && b.rise === 2, "a 2:1 floor slope that rises");
   const s = Object.assign(GD.startState(w), { x: b.x1 - 9.1, y: b.y1 + 1.9, vy: 3.925, mode: "ship", grounded: true, onSlope: true, slopeRise: 2, slopeI: b.i }); GD.step(w, s, { press: false, held: true });
