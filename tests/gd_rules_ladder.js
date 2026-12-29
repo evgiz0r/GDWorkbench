@@ -142,9 +142,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const p = run([o(13, 100, 45), o(2899, 170, 300, { 165: "1" })], tap(80, 2000)).path, i = p.findIndex(s => s.noCtl); assert(i > 0, "the trigger fires");
   assert(p[i - 1].vy > p[i - 2].vy && p[i].vy < p[i - 1].vy, `up until then, down from that tick: ${[p[i - 2].vy, p[i - 1].vy, p[i].vy]}`); }
 
-{ // a held ship that comes in falling faster than its cap is not caught there, it climbs back at its held pull; let go it is caught (40937291, 6921; GDLM_FALLHELD)
-  const at = ev => { const p = run([o(747, 300, 45, { 54: "400" }), o(13, 400, 330, { 128: "1", 129: "3" })], ev).path, i = p.findIndex(s => s.mode === "ship"); assert(i > 0 && p[i - 1].vy < -12.8, "it falls in fast"); return [1, 2, 3].map(k => p[i + k].vy); };
-  const up = at([{ tick: 262, type: "press" }]), off = at([]); assert(up[0] < -6.4 && up[1] > up[0] && up[2] > up[1], "climbing back " + up); assert(off.every(v => v >= -6.4), "caught " + off); }
+{ // a held ship that comes in falling faster than its cap off a yellow orb is not caught there, it climbs back at its held pull; let go it is caught (40937291, 6921: the orb 80 ticks before; GDLM_FALLHELD)
+  const at = ev => { const p = GD.run(GD.makeWorld([o(747, 300, 15, { 54: "600" }), o(36, 330, 590), o(13, 445, 520), o(1, 4000, 1200)], {}), [{ tick: 236, type: "press" }, { tick: 240, type: "release" }, ...ev], { maxTicks: 420 }).path, i = p.findIndex(s => s.mode === "ship"); assert(i > 0 && p[i - 1].vy < -12.8, "it falls in fast"); return [1, 2, 3].map(k => p[i + k].vy); };
+  const up = at([{ tick: 300, type: "press" }]), off = at([]); assert(up[0] < -6.4 && up[1] > up[0] && up[2] > up[1], "climbing back " + up); assert(off.every(v => v >= -6.4), "caught " + off); }
 
 // the fourth lot of 2026-12-25: falling slopes, a pad at a slope's side, a block that lifts, a head block met with its block
 { // falling 45-degree slope at 1x, its speed down -5.77: a cube falling slower is not caught by it yet (32614529; GDLM_SLOPESLOW), a faster one is on the line
@@ -1476,5 +1476,22 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const L = y => { const q = [o(11, 60, 45), o(111, 90, 60), o(101, 90, 60), o(1, 600, y)]; for (let x = 0; x < 900; x += 30) q.push(o(1, x, 345)); return q; };
   const go = (y, t) => { const r = GD.run(GD.makeWorld([...L(y), end], {}), [{ tick: t, type: "press" }, { tick: t + 4, type: "release" }], { maxTicks: 520 }); return r.path[r.path.length - 1]; };
   assert(!go(245, 396).dead, "rising: set on it"); const d = go(251, 424); assert(d.dead && d.why === "block", "sinking: dead"); }
+
+{ // a mini wave diving past the peak of a falling 2:1 slope dies on it whether the slope stands still or belongs to a moved group (Demon #4 27728679, 9135; GDLM_WAVEFALLDYN)
+  const go = moved => { const p = GD.run(GD.makeWorld([o(660, 60, 45), o(101, 90, 45), o(666, 900, 120, moved ? { 57: "5" } : {}, { rot: 90 }), o(901, 15, 900, { 51: "5", 28: "0", 29: "0", 10: "0" }), o(1, 2000, 900)], {}), [{ tick: 560, type: "press" }, { tick: 650, type: "release" }], { maxTicks: 760 }).path; return p[p.length - 1]; };
+  const a = go(false), b = go(true); assert(a.dead && a.why === "slope", "still: dead"); assert(b.dead && b.tick === a.tick, "moved group: dead on the same tick"); }
+
+{ // under an H block a cube that lands, and is moved on by the jump snap, meets the blocks after that one at its new place: its head is pushed off a step and the next roof catches it on the same tick
+  // (Power #1 91791295, 7215-7295: a corridor 30.25 high that rises half a unit a block; GDLM_HEADLATE)
+  const go = H => { const F = [o(200, 90, 15)], L = [o(11, 60, 15)]; for (let x = 0; x < 300; x += 30) L.push(o(1, x + 15, 113));
+    for (let k = 0; k < 14; k++) { const x = 315 + 30 * k, b = 98 + 0.5 * k; F.push(o(1, x, b - 45.25)); L.push(o(1, x, b + 15), o(1, x - 60, b + 75, { 32: "5" }, { scale: 5 })); }
+    if (H) for (let k = 0; k < 5; k++) L.push(o(1859, 330 + 90 * k, 75, { 32: "3" }, { scale: 3 })); const p = GD.run(GD.makeWorld([...F, ...L, o(1, 3000, 900)], {}), [], { maxTicks: 460 }).path;
+    return p.filter((s, i) => i && s.x > 340 && s.x < 640 && s.y - p[i - 1].y > 0.4).length; };
+  assert(go(true) > 0, "up a whole step in one tick"); assert(go(false) === 0, "without the H block it falls up to it"); }
+{ // a ship that comes in faster than its fall limit with the button held is caught at the limit the tick after, unless a jump orb or pad threw it since it last stood (Demon #4 27728679, 5397 and
+  // 13826; 75603568, 15112; an orb: 40937291, 6921; 19862531, 7992; GDLM_CAPTHROW)
+  const go = (L, X, Y, ev) => { const p = GD.run(GD.makeWorld([o(747, 300, 15, { 54: "600" }), ...L, o(13, X, Y), o(1, 4000, 1200)], {}), ev, { maxTicks: 420 }).path, i = p.findIndex(s => s.mode === "ship"); return [p[i].vy, p[i + 1].vy]; };
+  const a = go([], 360, 460, [{ tick: 270, type: "press" }]), b = go([o(36, 330, 590)], 445, 520, [{ tick: 236, type: "press" }, { tick: 240, type: "release" }, { tick: 300, type: "press" }]);
+  assert(a[0] < -6.5, "too fast"); near(a[1], -6.4, 1e-6, "caught"); assert(b[0] < -6.5, "too fast off the orb"); near(b[1], b[0] + 0.108, 1e-6, "climbs back"); }
 
 console.log("ok");
