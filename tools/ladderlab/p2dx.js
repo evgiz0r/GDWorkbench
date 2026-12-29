@@ -1,0 +1,2 @@
+// node tools/ladderlab/p2dx.js <id.route> : player 2's partings
+const G=require("../gdruns.js");const [f]=process.argv.slice(2);const {sim}=G.compare(f);let k="";for(const l of require("fs").readFileSync("local/ladder/logs/"+f+".jsonl","latin1").split("\n")){if(!l.startsWith('{"t":"tick"')||l.indexOf('"p2":[')<0)continue;const r=JSON.parse(l),s=sim.path[r.n-1],q=s&&s.p2;if(!q)continue;const d=r.p2[8]-(q.x??s.x),e=r.p2[9]-90-q.y;const z=Math.abs(d).toFixed(1)+(Math.abs(e)>.1?"y":"");if(z!==k)console.log(r.n,"dx",d.toFixed(2),"dy",e.toFixed(2),q.mode,(q.act||""));k=z}
