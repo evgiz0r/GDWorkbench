@@ -2983,6 +2983,17 @@ behaviour) in lib/physics.js:
 | a ball flipped off a 1:2 slope rolls in the air as off flat ground | 20 flips in the plays, all 0.708; Sonic Wave, 6935 (a turned pad a tick later). 45 degrees not measured | `GDLM_FLIPROLL=0` |
 | NO RULE, luck: when a dash orb ends, the cube's angle depends on the frames GD drew (320.2, 320.1 and 305.7 degrees in three plays of the same inputs), so a portal turned off the grid met before the next landing may work a tick earlier or later | Tidal Wave 86407629, 741 and 796. Play such a route again before looking for a rule | - |
 | the slope's share of a jump also uses the speed he rode at when the speed portal came on the tick before (OLDSPEED) | Abyss 6827: -13.122 | `GDLM_OLDSPEED=0` |
+| the height is a 32-bit number in GD, counted from 90 under the floor (y + 90), rounded at every step | sky highway 150404577: all 29,659 ticks to the digit, with a crash that hangs on it; about 1 step in 1000 still ends one unit of rounding off (83325036, 13519), not understood | `GDLM_F32Y=0` |
+| a foot that comes down exactly on a block's face has landed (upright; upside down not seen) | 13519, 16949 | `GDLM_F32Y=0` |
+| a time warp (1935) marked spawn or touch triggered does not act when it is only passed | Strange #3 99230232, 16: its 0.75x belongs to a death | `GDLM_WARPSPAWN=0` |
+| a cube riding a ceiling slope is not set under a floor slope's flat underside that begins behind him | Inferno #1 91380905, 2816 | `GDLM_UNDERRIDE=0` |
+| a landing right after a slope moved him this tick is asked from where the slope put him (moves under 15; a teleport is not one) | Inferno #1, 5291 | `GDLM_SLOPELAND=0` |
+| a toggle gravity portal (2926) turns only the one of two players that touches it | Force #3 110772842, 11659, ONE sighting | `GDLM_TOGGLEONE=0` |
+| a multi-activate portal that moves with the player counts as still touched, and does not fire again | Force #3, 11660 | `GDLM_USEDMOVED=0` |
+| a player made a ship this tick meets a turned hazard with his own turn at 0 | Bloodlust 42584142, 24995 | `GDLM_FRESHSPIKE=0` |
+| a spider pad met on the tick the button goes down acts first, the press turns him back after it | CHAOTIC 151677971, 22188-22190 | `GDLM_PADHERE=0` |
+| a second spider pad on the same tick asks for the rows round where he stood, not where the first put him | CHAOTIC, 22188 | `GDLM_TWOPADS=0` |
+| a held UFO that climbs over a slope's top leaves with the slope's throw when that is faster than its own speed; one that has just flapped keeps its own | Death #2 43923301, 5359: 5.544; Power #5, 9085: 1.871 against a throw of 0.967 | `GDLM_UFOFASTER=0` |
 
 The search had to follow: how long a line has ridden a slope decides its launch, so `solveSweep` no longer merges two lines that differ only there
 (`GDLM_SLOPEKEY=0` = the old merge). Without it the search never found Hexagon Force's way through the two balls at block 664, which hand-placed presses did.
