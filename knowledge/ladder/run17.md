@@ -370,3 +370,13 @@ Open levels these rules touch: about 40 with a toggle orb and another orb on one
 **GRIEF again** (run17bu): the new way held to 11322, 28 %, then a second spiked slope: rule SPIKY45, the same step as GD.
 **Force #3 again** (run17bv, normal mode): 35 % (8838). Rules FORCERANGE, ORBCELL, the slope's tip for a ball: from 5400 on every tick as in GD, the death too. The fan at x 15495 (see above) has no range: from the cube portal at x 15426 only a cube that rises at 9 to 12 gets over the spike at 15555 in the simulation, a ship made cube has 4 at most. Still open; needs a play that gets there.
 **Rules SPIKY45 (b125), FORCERANGE, ORBCELL, the ball over a tip (b126) checked:** 610 recorded plays, none worse, 44 of 44 main plays as in GD.
+**Force #3's fan is solved:** it was the way in, not the fan. With the force blocks' range right, the ship arrives upside down (gravity portal at x 14834), the cube goes up from the fan and passes the spike at x 15555.
+A place can look shut because the player comes to it the wrong way up: check gravity, size and mode before looking for a missing rule there.
+
+**GRIEF twice more** (run17bw, run17bx, normal mode): both die at 11552, 25.2 %: first a third spiked peak (dead 27.46 over the line: the box 1.5 into the face, for 45 degrees and 1:2 alike),
+then two overlapping pink orbs (rule ORBWALK). The simulation dies on GD's tick in all four plays now.
+**The search lost ways through a funnel:** a dash orb, a slot or a small portal turns thousands of ways into a few states, and the random thinning dropped them. `tools/floodroute.js` now keeps half of
+its states in even shares per kind (mode, size, gravity, dash, ground, 15 units of height). Before calling a spot shut, tap it by hand (Treasure #3's dash orb at x 18172 was open all along).
+**Power #5 76421638:** clears in the simulation (35 % this morning): the older saved route reached further than the search that began before it; on from its end in five steps.
+**Force #3's fan at x 15495** needs the cube coming in upside down (gravity portal, ship portal at 14873).
+`tools/shutplaces.js`: is a level's stop shut in our model whatever the player does (= a rule we lack), or is it the search?

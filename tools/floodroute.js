@@ -20,6 +20,16 @@ if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path");
 require("v8").setFlagsFromString("--expose-gc"); const gc = require("vm").runInNewContext("gc");
 
+// Which states are kept when there are too many: half at random, half in even shares per kind (mode, size, gravity, dash, ground, 15 units of height), so that a few ways through an orb are not lost
+// among thousands that fall past it (Treasure #3 116662608, 2026-12-29: a dash orb no kept state had taken). FLOOD_SHARE=0 = all at random. The front comes shuffled.
+const SHARE = process.env.FLOOD_SHARE !== "0";
+function evenShare(front, K) {
+  const by = new Map(); front.forEach((q, i) => { const s = q.s, k = [s.mode, !!s.mini, s.grav, !!s.dashing, !!s.grounded, Math.floor(s.y / 15), s.p2 ? s.p2.mode : ""].join(); const l = by.get(k); if (l) l.push(i); else by.set(k, [i]); });
+  const keep = new Set(), G = [...by.values()].sort((a, b) => a.length - b.length); let left = K >> 1, n = G.length;
+  for (const l of G) { const m = Math.min(l.length, Math.floor(left / n)); for (let i = 0; i < m; i++) keep.add(l[i]); left -= m; n--; }
+  for (let i = 0; i < front.length && keep.size < K; i++) keep.add(i);
+  return [...keep].map(i => front[i]);
+}
 function flood(GD, w, events, o = {}) {
   const from = o.from, N0 = o.states || 3000, G0 = o.grain || 4, t0 = Date.now(), secs = o.secs || 240, say = o.onLine || (() => {});
   let seed = (o.seed || 1) * 2654435761 >>> 0; const rnd = () => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; };
@@ -64,7 +74,7 @@ function flood(GD, w, events, o = {}) {
         const got = taken(z, q.got || got0), m = must.find((m, i) => z.x > m.x + 40 && !got[i]); if (m) { const k = "goes by the portal " + m.id + " at " + m.x; why.set(k, (why.get(k) || 0) + 1); continue; }
         const n = { s: z, h, c, ev, e0, got }, k = key(n) + (must.length ? "/" + got : ""); if (!nx.has(k)) nx.set(k, n); } }
     if (done) break; if (cut) { slow = true; cap = Math.max(40, Math.min(cap, nx.size) >> 1); say(t + ": a slow level, " + cap + " states from here"); } t += g; front = [...nx.values()];
-    const K = Math.min(N, cap); if (front.length > K) { for (let i = 0; i < K; i++) { const j = i + Math.floor(rnd() * (front.length - i)), z = front[i]; front[i] = front[j]; front[j] = z; } front.length = K; }
+    const K = Math.min(N, cap); if (front.length > K) { for (let i = 0; i < front.length - 1; i++) { const j = i + Math.floor(rnd() * (front.length - i)), z = front[i]; front[i] = front[j]; front[j] = z; } front = SHARE ? evenShare(front, K) : front.slice(0, K); }
     if (front.length && t > best.s.tick) best = { s: GD.cloneState(front[0].s), ev: front[0].ev, e0: front[0].e0 };
     if (t - told >= 400 || t < told - 2000) { told = t; say(`${t}: ${nx.size} ways, x ${last.s.x.toFixed(0)}, ${last.s.mode}, ${((Date.now() - t0) / 1000).toFixed(0)} s`); if (o.onBest) o.onBest(evs(best)); }
   }
@@ -92,7 +102,7 @@ function floodOn(GD, w, events, o = {}) {
     if (q2.done || q2.x > x + 60 && slipped(w, q2.path) === null) z = q2; if (!(q2.x > x + 60)) break; q = q2; }
   return z;
 }
-module.exports = { flood, floodOn, slipped };
+module.exports = { evenShare, flood, floodOn, slipped };
 
 if (require.main === module) {
   const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; }, { GD, readGdlvl } = require("./io.js"), ROOT = path.join(__dirname, "..");

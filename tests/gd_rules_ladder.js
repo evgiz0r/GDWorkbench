@@ -1222,4 +1222,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const wp = all.find(q => q.rule === "GDLM_WAVEPEAK"), up = dy => S.off(GD, { ...wp, state: { ...wp.state, y: wp.state.y + dy }, want: wp.want.map(([t, y]) => [t, y + dy]) });   // 7.61 over it as played
   assert.strictEqual(up(0.45), null, "8.06 over the line: dead"); assert.notStrictEqual(up(0.48), null, "8.09 over it: alive");
   assert(all.length >= 145, "all spots there: " + all.length); }
+{ // over the peak of two 45-degree thorn slopes a falling cube dies once it is 1.5 into the far face and over 1.06 deep (GRIEF 149992717, 11321-11322, 11551-11552; GDLM_SPIKY45)
+  const w = GD.makeWorld([o(363, 285, 115), o(363, 315, 115, {}, { rot: 90 }), end], {});
+  const at = (x, y) => { const s = Object.assign(GD.startState(w), { x, y, vy: -4.014, mode: "cube", grounded: false }); GD.step(w, s, { press: false, held: false }); const u = y - 0.951; return { dead: s.dead, deep: 130 - (u - 15), over: u - (130 - (s.x - 300)) }; };   // u: where the fall takes him, before the peak sets him on top
+  let alive = 0, dead = 99; for (let y = 146; y > 142; y -= 0.02) { const r = at(311.6, y); if (r.over < 27.7 && r.deep > 0) { if (r.dead) dead = Math.min(dead, r.deep); else alive = Math.max(alive, r.deep); } }
+  assert(dead >= 1.06 && dead <= 1.24, "dead from " + dead); assert(alive < dead + 0.05, "alive down to " + alive); }
 console.log("ok");
