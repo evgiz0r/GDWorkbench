@@ -2438,6 +2438,7 @@ behaviour) in lib/physics.js:
 | an orb is touched when the boxes only share an edge | Base After Base 5568 | `GDLM_ORBEDGE=0` |
 | in a dual with "Fix Gravity Bug" off, both players count as falling only past 2g downwards | Hexagon Force 8483 | `GDLM_DUALFALL=0` |
 | landing on a "no auto jump" block (1813) drops the held button; not with a flip on head hit (2866) armed beside it | Fingerdash 7412, Dash 3192 | `GDLM_NAJLAND=0` |
+| ... a press nothing has used yet does jump off such a block, and off the next one too while it stays down. ONE sighting of the second | Galaxy #4 83315343, 9823 and, upside down, 9852 | `GDLM_NAJKEEP=0` = only the first |
 | under an H block (1859) the head stops where the BOX meets the underside (a mini cube 9 under it) | Dash 2627 | `GDLM_HHEAD=0` |
 | an upside-down ship or ball coming down to the point between two ceiling slopes is not lifted onto the rising one early | Hexagon Force 8714 | `GDLM_VTIP=0` |
 | a spawn trigger's group remap (1268 key 442, "old.new..."; 441 = stop remaps from above) | Dash 6206 | `GDLM_REMAP=0` |
