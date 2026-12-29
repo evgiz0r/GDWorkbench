@@ -163,6 +163,9 @@ body #rf{color:#eaf6f4;position:absolute} #rf #rfl{display:none} #rf #rfb{min-he
 <ol class="go"><li><span>Open an AI that can work with code on your computer.</span></li><li><span>Tell it: <code>use github.com/evgiz0r/GDWorkbench, read SETUP.md and set me up</code></span></li><li><span>Describe the level you would never have tried alone.</span></li><li><span>Play it, say what is off, and go again.</span></li></ol>
 <div class="row"><a class="btn main" href="https://github.com/evgiz0r/GDWorkbench">Open it on GitHub</a><a class="btn" data-contact href="#" title="Write to Evgeni">Contact</a></div>
 </details></section>
+<section class="band dusk" id="comment" data-comment-home hidden><details class="sec wrap" data-fold="comment" open><summary><h2>Tell us what you think</h2></summary>
+<div data-comment-box="gdworkbench"></div>
+</details></section>
 <footer><div class="wrap"><p>Made by evgiz0r. A fan project, not affiliated with RobTop Games. Every picture here is drawn by our own renderer.</p></div></footer>
 <script>
 // contact (Evgeni 2026-12-02): the address is put together only on click, never plain text in the page or the repo
@@ -198,6 +201,7 @@ setInterval(()=>{if(!hand&&inView&&!document.hidden)pick(now=(now+1)%tabs.length
 document.addEventListener("click",async e=>{const b=e.target.closest("button[data-id]");if(!b)return;let ok=true;try{await navigator.clipboard.writeText(b.dataset.id)}catch(x){ok=false}b.textContent=ok?"copied":b.dataset.id;setTimeout(()=>b.textContent=b.dataset.id,1400)});
 }
 </script>
+<script src="comment-box.js" defer></script>
 <!-- ⟳ REFRESH for every workbook page (Evgeni 2026-11-27: "add refresh on every workbook ... and last refreshed, and some
      effect when i click refresh"; CLAUDE.md Rules). Paste once into a page; it adds a fixed button top-right. Click: the icon
      spins, the page saves its view (pages keep their own view: tab, scroll, folds), reloads with fresh data, then flashes a
