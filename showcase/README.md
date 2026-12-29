@@ -46,7 +46,7 @@ BoringAuto 153319802; the same IDs as `online_id` in knowledge/release_levels.js
 list ID 2794901, with its own copy button (`gd_list` in the json).
 
 The hero clip (2026-11-30, Evgeni: "update the video to the 3d one"): the first 22 s of GDLM 90 cat and tv's v2 video
-(/mnt/project-files/depth3d/gdlm90_v2_tables_tv.mp4: the tables with the cat, into the TV), `ffmpeg -t 22 -an
+(source video deleted 2026-12-29, the cut is showcase/clips/cat_tv.mp4: the tables with the cat, into the TV), `ffmpeg -t 22 -an
 -vf scale=800:450,fade=out`; the bubble's prompt is in tools/showcase_hero.py.
 
 **2026-12-04 (Evgeni: "update the welcome with that levels as well. lets put hell and tower as in WIP status still, last in
