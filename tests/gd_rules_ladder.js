@@ -1189,9 +1189,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // the solo portal's box is 90 high, as the dual portal's (Athanatos 75455747, 13338: a wave 6.71 over the 86; a mini one 4.28 over it, 6939821, 12649; GDLM_SOLO90)
   for (const id of [286, 287]) { const b = GD.makeWorld([o(id, 300, 100), end], {}).items.find(q => q.o.id === id); assert.deepStrictEqual([b.x1 - b.x0, b.y1 - b.y0], [41, 90], "portal " + id); } }
 { // a spider that walks off its block on the tick of the press is in the air by then: no teleport; pressed a tick sooner it is on the roof (Crimson Planet 45866767, 10264; GDLM_SPEDGE)
-  const L = [o(1331, 60, 45)]; for (let x = 105; x < 1500; x += 30) { L.push(o(1, x, 345)); if (x < 600) L.push(o(1, x, 195)); }   // up on the first roof, which ends at 600; a second one over it
-  const play = ev => GD.run(GD.makeWorld([...L, end], {}), [...tap(150), ...ev], { asGame: true, maxTicks: 900 }).path, T = play([]).findIndex((s, k) => k > 200 && s.mode === "spider" && !s.grounded); assert(T > 300, "it walks off: " + T);
-  const up = t => { const p = play(tap(t)); return p[Math.min(p.length - 1, t + 3)].grav === 1; }; assert(up(T - 1), "a tick sooner: teleported"); assert(!up(T), "on that tick: falls on"); }
+  const L = [o(747, 30, 15, { 54: "120" }), o(1331, 60, 135)]; for (let x = 75; x < 1500; x += 30) { L.push(o(1, x, 345)); if (x < 600) L.push(o(1, x, 90)); }   // the right way up on a floor which ends at 600; a roof over it
+  const play = ev => GD.run(GD.makeWorld([...L, end], {}), ev, { asGame: true, maxTicks: 900 }).path, T = play([]).findIndex((s, k) => k > 200 && s.mode === "spider" && !s.grounded); assert(T > 300, "it walks off: " + T);
+  const up = t => { const p = play(tap(t)); return p[Math.min(p.length - 1, t + 3)].grav === -1; }; assert(up(T - 1), "a tick sooner: teleported"); assert(!up(T), "on that tick: falls on"); }
 { // a count trigger (1611) switches its group off when the item reaches the count, not before (Crimson Planet 45866767: 44 small coins, 42 open the wall; GDLM_COUNTTRIG)
   const go = n => { const L = [o(1611, 15, 525, { 51: "7", 77: "2", 80: "1" }), o(1, 900, 15, { 57: "7" })]; for (let i = 0; i < n; i++) L.push(o(1614, 200 + 100 * i, 15, { 79: "1", 80: "1" })); return run(L); };
   assert(go(1).dead, "one coin: the wall stands"); assert(!go(2).dead, "two: it is gone"); }
@@ -1429,10 +1429,10 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   for (const k in L) L[k]();
 }
 
-{ // in a dual each spider by himself: player 2 walks off his block on the tick of the press and falls, player 1 teleports (Force #3 110772842, 11837; GDLM_SPEDGE2)
-  const L = [o(1331, 60, 45), o(286, 150, 45)]; for (let x = 165; x < 1500; x += 30) { L.push(o(1, x, 345)); if (x < 700) L.push(o(1, x, 195)); }
-  const go = ev => GD.run(GD.makeWorld([...L, end], {}), ev, { asGame: true, maxTicks: 900 }).path, p0 = go([]), i = p0.findIndex((s, k) => k > 400 && s.p2 && !s.p2.grounded); assert(i > 0, "player 2 walks off");
-  const T = p0[i].tick, q = go([{ tick: T, type: "press" }])[i + 1]; assert.equal(q.p2.grav, p0[i].p2.grav, "player 2 only falls"); assert.notEqual(q.grav, p0[i].grav, "player 1 is up"); }
+{ // in a dual each spider by himself: player 2 walks off his floor on the tick of the press and falls, player 1 teleports (Force #3 110772842, 11837, a level with the gravity bug fixed; GDLM_SPEDGE2)
+  const L = [o(1331, 60, 45), o(286, 300, 180)]; for (let x = 75; x < 1500; x += 30) { if (x < 700) L.push(o(1, x, 195)); if (x > 240 && x < 600) L.push(o(1, x, 45)); }
+  const go = ev => GD.run(GD.makeWorld([...L, end], "kA32,1"), [...tap(120), ...ev], { asGame: true, maxTicks: 900 }).path, p0 = go([]), i = p0.findIndex((s, k) => k > 250 && s.p2 && s.p2.grav === 1 && !s.p2.grounded && p0[k - 1].p2 && p0[k - 1].p2.grounded); assert(i > 0, "player 2 walks off");
+  const T = p0[i].tick, q = go([{ tick: T, type: "press" }])[i + 1]; assert.equal(q.p2.grav, 1, "player 2 only falls"); assert.notEqual(q.grav, p0[i].grav, "player 1 is off his roof"); }
 
 { // rotate triggers (2026-12-29)
   const L = {
@@ -1493,5 +1493,34 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const go = (L, X, Y, ev) => { const p = GD.run(GD.makeWorld([o(747, 300, 15, { 54: "600" }), ...L, o(13, X, Y), o(1, 4000, 1200)], {}), ev, { maxTicks: 420 }).path, i = p.findIndex(s => s.mode === "ship"); return [p[i].vy, p[i + 1].vy]; };
   const a = go([], 360, 460, [{ tick: 270, type: "press" }]), b = go([o(36, 330, 590)], 445, 520, [{ tick: 236, type: "press" }, { tick: 240, type: "release" }, { tick: 300, type: "press" }]);
   assert(a[0] < -6.5, "too fast"); near(a[1], -6.4, 1e-6, "caught"); assert(b[0] < -6.5, "too fast off the orb"); near(b[1], b[0] + 0.108, 1e-6, "climbs back"); }
+
+{ // Power #1 91791295, 2026-12-29: spiders, and blocks that ride with the player
+  const G = (L, ev, n = 700) => GD.run(GD.makeWorld([...L, end], {}), ev, { asGame: true, maxTicks: n });
+  const L = {
+  SPIDERCOYOTE() { // an upside-down spider just off a ledge still teleports until it falls faster than 2g (8248, 9 ticks off; GDLM_SPIDERCOYOTE)
+    const L = [o(1331, 60, 45)]; for (let x = 105; x <= 585; x += 30) L.push(o(1, x, 195)); const p = G(L, tap(150)).path, i = p.findIndex((s, k) => k > 200 && !s.grounded); assert(i > 0 && p[i].grav === -1, "off the ledge upside down");
+    const at = k => G(L, [...tap(150), ...tap(p[i].tick + k)]).path[i + k + 2].grav; assert.equal(at(9), 1, "9 ticks off: down"); assert.equal(at(18), -1, "too fast: falls on"); },
+  SPSHRINK() { // a spider a mini portal made smaller the tick before has not walked off its ground: it teleports on the press's tick (8249, player 2; GDLM_SPSHRINK)
+    const L = [o(1331, 60, 45), o(286, 150, 45)]; for (let x = 165; x < 1500; x += 30) L.push(o(1, x, 345)); L.push(o(101, 500, 45));
+    const p = G(L, []).path, i = p.findIndex(s => s.act === "mini portal"); assert(i > 0, "through the portal"); assert.equal(G(L, tap(p[i + 1].tick)).path[i + 1].p2.grav, -p[i].p2.grav, "up on that tick"); },
+  SAWFIRST() { // a saw met on the very tick of the press kills the spider where it stood, as a spike does (7832; GDLM_SAWFIRST)
+    const L = [o(1331, 150, 45), o(1705, 600, 15)]; for (let x = 315; x < 1500; x += 30) L.push(o(1, x, 195)); const n = ev => G(L, ev, 3000).path.length - 1, T = n([]);
+    assert.equal(n(tap(T)), T, "pressed on that tick: dead there"); assert(n(tap(T - 1)) > T + 20, "a tick sooner: away"); },
+  LOCKP1() { // a spike locked to the player's x rides with player 1, also for player 2, who is ahead after a teleport of his own (7817: a roof block; GDLM_LOCKP1)
+    const dual = o(286, 60, 45), Y = G([dual], []).path[250].p2.y, L = [dual, o(2902, 300, Y, { 51: "9" }), o(2064, 420, Y, { 57: "9" }), o(901, 20, 600, { 51: "7", 58: "1", 10: "60", 28: "0", 29: "0" })];
+    const p = G(L, []).path, k = p.findIndex(z => z.p2 && z.p2.x - z.x > 50); assert(k > 0, "player 2 is ahead"); const d = p[k].p2.x - p[k].x;
+    assert.equal(G([...L, o(8, 20 + d, Y, { 57: "7" })], []).why, "player 2: spike", "as far ahead of player 1 as he is: met"); },
+  };
+  for (const k in L) L[k]();
+}
+
+{ // two players and one orb / one portal (2026-12-29)
+  const go = (L, ev) => GD.run(GD.makeWorld([...L, end], {}), ev, { asGame: true, maxTicks: 300 }).path;
+  { // one pink dash orb taken by both players turns each twice: both stay as they were (Power #4 112995381, 11141; GDLM_DASHPAIR)
+    const L = [o(286, 60, 45), o(1751, 310, 52.5)]; for (let x = 105; x <= 900; x += 30) L.push(o(1, x, 120));
+    const s = go(L, [...tap(200), { tick: 230, type: "press" }, { tick: 300, type: "release" }])[231]; assert(s.act === "pink dash orb" && s.p2.act === s.act, "both take it"); assert.deepEqual([s.grav, s.p2.grav], [1, -1], "both as before"); }
+  { // a gravity portal player 1 meets on the very tick the dual starts counts for player 2 too; one met before it does not (Power #1 91791295, 8597; 25449475, 8591; GDLM_P2SAMETICK)
+    const p = go([o(747, 300, 15, { 54: "200" }), o(286, 300, 215), o(10, 300, 215)], []), i = p.findIndex(s => s.p2); assert(i > 0, "in the dual"); assert.equal(p[i + 4].p2.grav, -1, "player 2 stays upside down"); }
+}
 
 console.log("ok");
