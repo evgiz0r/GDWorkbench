@@ -2050,7 +2050,10 @@ outputs after a physics change.
 - **Where Run 17 stands: start here** (2026-12-28, home PC): `knowledge/ladder/run17.md`, line by line -- each stuck level's first parting from GD, the rule for it, then solved and played again. The rules marked unchecked in Run 16's
   notes were checked there (TOGGLEONCE, FORCEUFO, SOLOTURN have tests; TIPNEAR and LOCKSTOP are on by default). New rules: PHYSICS.md's table, last rows. Next: play each new route once, then the deaths with no parting, then gauntlets 61-128.
   - **Newest: knowledge/ladder/run17.md "Hand-off 2026-12-29"** (apokalipszis' partings, the new Death #5 / Artificial level routes, the older routes still dying by id, folder and commands on the PC).
-  - Clear in real GD now: 130 (gauntlets 63 of 225, Top 1s 25 of 44, rated 34 of 57, demon ladder 8 of 16; 2026-12-29).
+  - **The flood** (`tools/floodroute.js`, 2026-12-29): try it FIRST on a level the solver calls stuck. It keeps every way on alive at once instead of one best route: one step costs a clone and 4 sim ticks,
+    so 1500 states run ~200 ticks a second. Sonic Wave: 56.5 -> 81.6 % in 35 s; the solver had thrown the GD-confirmed route away for a gravity portal it passes by. It allows portals passed by (named at the end),
+    so its routes count only once GD has played them. Where a flood dies as well, everywhere, at one object with a fine grain, look at the physics there.
+  - Clear in real GD now: 131 (gauntlets 63 of 225, Top 1s 26 of 44, rated 34 of 57, demon ladder 8 of 16; 2026-12-29).
     On none of the lists, cleared too: 213862, 341613, 75379535, 76000416, 72282, 214523, 17250385; every community level with a GD clear: 163.
     Some levels kill the first attempt on purpose (a compare on the attempt count): `tools/ladderplay.js --second` plays the route as attempt 2.
   - **Next, in order** (2026-12-29, 01:40 UTC; apokalipszis, Death #5 and Inferno #4 cleared): Artificial level (89 %, solve on from tick 13700: the green orb at block 661.7 is the way up, run17.md); Acid #2 (8.1 %, an orb at tick 961), Magic #2; the open Top 1s Athanatos, Crimson Planet, Sonic Wave, GRIEF; Acid #3,

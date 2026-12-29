@@ -1,7 +1,7 @@
 # The Top 1 race: every former number 1 demon still on the servers, oldest first
 
 Written by `node tools/top1table.js --best ... --push ...` (2026-12-28); numbers only. "Then" = 2026-12-03 (DIFFICULTY.md "The Top 1 ladder").
-**Cleared in real GD: 25 of 44.** In the simulation 14 are clear on today's rules, 11 more reach the end but leave a portal out, 19 stop on the way (16 were counted clear then, on the rules of that day).
+**Cleared in real GD: 26 of 44** (Sonic Wave 26681070 on 2026-12-29). In the simulation 14 are clear on today's rules, 11 more reach the end but leave a portal out, 19 stop on the way (16 were counted clear then, on the rules of that day).
 "Simulation" is not GD: a clear counts only in the "real GD" column. SEARCH = five minutes got further, so the way is there and more search or a better one helps;
 STUCK = five minutes found no way past: look at the physics there, or at a window of a tick or two.
 
@@ -28,7 +28,7 @@ STUCK = five minutes found no way past: look at the physics there, or at a windo
 | Bloodbath | 2015 | 6.6 % | **clear** | **yes** |  |  |
 | Sakupen Hell | 2016 | clear | **clear** | **yes** |  |  |
 | Athanatos (old) | 2016 | 10.3 % | 76.3 % | died, best 80 % | SEARCH (76.32 -> 77.61 % in 5 min) | block 616.3: cube, block; real GD died at 80 %, tick 14189: a turned teleport portal met a tick sooner (mended: ROLLHELD); another route died at 56 %, tick 10637, as in the simulation |
-| Sonic Wave (current) | 2016 | clear | 36.3 % | died, best 36 % | SEARCH (24.35 -> 78.87 % in 5 min, before the last rule) | real GD died at 36 %, tick 11085: a mini wave into the upright end of a slope (mended: WAVEWALL); solved again, it died at 36 % again, tick 11083: the same wave into that slope's base (WAVEIN, one play); to be solved again from there |
+| Sonic Wave (current) | 2016 | clear | **clear** | **yes** |  | the flood (tools/floodroute.js) found the way on from 56 %; passes by a gravity portal at x 23913 |
 | Artificial Ascent | 2016 | 9.4 % | 40.4 % | died, best 37 % | SEARCH (25.74 -> 39.95 % in 5 min) | block 713.8: ufo, spike; real GD died at 37 %: a saw kills two ticks after a teleport past it (12198); 16 other teleports across hazards live |
 | Yatagarasu | 2017 | 6.2 % | 6.2 % | died, best 1 % | STUCK (5 min, no way past) | block 125.1: ufo, spike; real GD died at 1 %: a ship under a moving ceiling slope is carried along longer than in the simulation (145) |
 | Erebus | 2017 | 47.9 % | **clear** | **yes** |  |  |
