@@ -1170,6 +1170,11 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const x0 = free[i].x + 15 - 0.5, top = free[i + 4].y + 15 * Math.sqrt(5) + 2 * (free[i + 4].x - x0) + 0.3, p = run([...f, o(1744, x0 + 15, top - 30, {}, { rot: -90 })]).path;
   const line = s => top - 2 * (s.x - x0) - 15 * Math.sqrt(5), k = p.findIndex((s, j) => j >= i && Math.abs(s.y - free[j].y) > 1e-6); assert(k > 0, "the slope is met");
   assert(free[k].y > line(free[k]) && free[k - 1].y <= line(free[k - 1]) + 0.01, "only past the line, tick " + (k - i)); near(p[k].y, line(p[k]), 0.01, "set on it"); }
+{ // what a rotate trigger turns is met where the turn is by then, with no lag of two ticks (Acid #2 127028328, 961; 68048356, 3262; 63521554, 5204; GDLM_ROTNOW)
+  const w = GD.makeWorld([o(1346, 30, 300, { 51: "5", 71: "6", 68: "90", 10: "1", 30: "0" }), o(1, 400, 45, { 57: "6" }), o(8, 500, 45, { 57: "5" }), o(1, 9000, 15)], {}), r = GD.run(w, [], { maxTicks: 200 }).path;
+  const q = w.dyn.find(b => b.o.id === 8), at = t => GD.poseOf(w, r[t], q.o, q.groups, q.rots, new GD.PoseCache(new Map())), i = r.findIndex((s, k) => k < 200 && Math.abs(at(k)[1] - 45) > 1e-6);
+  const f = Math.min(...Object.values(r[i].fired)); assert.strictEqual(i - f, 1, "it has turned one tick after it fired, not three: " + (i - f));
+  near(Math.abs(at(f + 24)[1] - 45), 100 * Math.sin(9 * Math.PI / 180), 0.01, "a tenth of the turn after a tenth of the time"); }
 { // spots of recorded plays cut down to the few objects that matter (tools/spottest.js): each tick is GD's, and is not with the rule's switch at 0
   const S = require("../tools/spottest.js"), all = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "gd_rules_spots.json"), "utf8"));
   for (const q of all) { if (process.env[q.rule] === "0") console.log("(off: " + q.rule + ")"); const at = S.off(GD, q); assert.strictEqual(at, null, `${q.rule}, ${q.play}: not as GD at tick ${at}`); }

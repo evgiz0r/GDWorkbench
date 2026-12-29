@@ -2048,7 +2048,7 @@ too big). Watch data: `local/tmp/glungus7/w8.json` (1705 per tick, 918 at 4470-4
 **Scaled 1705s only since 2026-12-25**: GDLM 120 v10 in GD passes a normal-size 1705 at 47.52, so unscaled it is 32.52 at most (`tests/slope_launch.js`).
 Fitted the same day: **1705 r = 32.7** is now the default (`SAW_R` in lib/physics.js; GDLM_SAWR=off = OpenGD's 32.3;
 probeagree --all 0 lost of 719). Left as switches, off: `GDLM_MOVEROTLAG=1` (a move on a group a rotate turns gets the
-rotate's 2-tick lag: matches the 918 exactly, breaks run 6's group 83 at tick 7003) and `GDLM_DYNFRAME=1` (collide at
+rotate's 2-tick lag: matches the 918 exactly, breaks run 6's group 83 at tick 7003; answered 2026-12-29 the other way round: turns are met with no lag, `GDLM_ROTNOW`) and `GDLM_DYNFRAME=1` (collide at
 the frame-held place: alone it kills at 4485). Open: the rule that tells group 35 from group 83, and the 918's radius
 (GD passed 38.35 from it: under 23.35 with a 15 half-size, the table has 24).
 
@@ -2877,6 +2877,7 @@ behaviour) in lib/physics.js:
 | a falling swing meets a falling ceiling slope on its centre's line (15 / cos under the slope), as ball, cube and robot do | apokalipszis 143490003, 15359-15363 (one sighting, 0.01 off the line). Open: the cube it turns into there has -2 in GD, -1.67 in ours | `GDLM_SWINGDOWN=0` |
 | the MINI wave just past a rising slope's top dies with its back corner over 0.6 deep in it (the big one's limit is 1, `GDLM_WAVEBACK`) | Inferno #4 57066554, 7072 (0.89 deep past a 2:1 peak). ONE sighting; no recorded mini wave lives with over 0.2 | `GDLM_WAVEBACKMINI=0` |
 | a cube that bumps its head on a block (H block armed) remembers that block for the next landing's jump snap, as one it stood on | Magic #2 29416734, 11712 -> 11789 (three plays, x +1 at the landing); Death #3 43537990, 553 | `GDLM_HEADSNAP=0` |
+| what a rotate trigger turns is met where the turn is by then, with no lag against the moves (the 2 ticks of the order lab are where it is DRAWN: GD's log of tick n holds our moves of n - 2 and our turns of n, and a step collides with both of n - 2) | Acid #2 127028328, 961 (watched tick by tick), Force #2 68048356, 3262 and 6659, Power #2 63521554, 5204, Time #2 32614529, 15807. A lag of 1 fits these as well | `GDLM_ROTNOW=0` |
 | after a spider pad sends him off, the pads in its own 100-unit cell are met from where he stood, those in a later cell from where he was put | Artificial level 139168426, 10448-10671 (16 same cell, 1 next cell); 139832800 9642 | `GDLM_SPCELL=0` |
 | a force block turned off the grid is met by its turned square against the cube's own turned box | Artificial level 139168426, 10707 and 10709 (GD's logged angle 29.4; only 28 to 33 fits both) | `GDLM_FORCEOBB=0` |
 | a spider pad sets the cube straight, 180 upside down, 0 upright | about 40 pads in 12 levels, GD's logged angle, 2026-12-29 | `GDLM_SPPADROT=0` |
