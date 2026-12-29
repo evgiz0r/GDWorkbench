@@ -90,6 +90,7 @@ if (require.main === module) {
   http.createServer((req, res) => {
     const ra = String(req.socket.remoteAddress || "").replace(/^::ffff:/, "");
     if (!/^(127\.|::1$)/.test(ra)) { res.writeHead(403); return res.end("this PC only"); }   // the user's save stats: never off the PC
+    const asked = require("./webguard.js").check(req); if (asked.status) { res.writeHead(asked.status); return res.end(asked.why); }   // no other website's page
     try { handle(req, res, ""); } catch (e) { res.writeHead(500); res.end(String(e.message)); }
   }).listen(port, "127.0.0.1", () => console.log(`work board: http://localhost:${port}/  (data: ${DIR})`));
 }
