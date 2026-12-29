@@ -400,3 +400,4 @@ GROWTIP is the rule that was missing there, and it closes Spooky's old open part
 **GRIEF: a dead end 1000 ticks after the mistake.** Every way died at 49 % (19748), an upside-down ball in a passage built for a normal one. The route had flown past a gravity portal at x 26339. A search from before it with `--must 26339` cleared the level in the simulation (played next as run17cl).
 67 of the open levels' stops go by a portal, so `tools/floodladder.js` now searches such a level once more from before that portal, which it must then take (`floodroute.js --from-x X --must X`).
 **Force #3 56.7 %** in the simulation (13878), then out of the level: it goes by the gravity portal at x 20775. **Power #5 67.6 % in GD** (run17ci, 13305).
+**Power #5's death at 67.6 %** (13305): the tall side of a falling slope is a wall for a ship (SHIPSIDE); the cube had that rule already. 623 plays, none worse. A new route clears in the simulation (played next as run17cm).

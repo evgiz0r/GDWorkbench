@@ -921,7 +921,8 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   assert(rises(468) < 334 && rises(1) > 339, `thin ${rises(468)}, full ${rises(1)}`); }
 { // a ship squeezed down between a falling ceiling slope and a falling floor slope keeps its own speed (Fexty 25449475, 3777-3790; GDLM_SHIPTUNNEL)
   const lv = [o(13, 60, 45)]; for (let i = 0; i < 4; i++) lv.push(o(317, 415 + 30 * i, 300 - 60 * i, {}, { rot: -270 }), o(317, 415 + 30 * i, 360 - 60 * i, {}, { rot: -90 }));
-  const on = run(lv, tap(60, 120)).path.filter(s => s.x > 415 && s.x < 490 && s.onSlope).slice(1); assert(on.length > 10, "it goes down the tunnel"); for (const s of on) assert(s.vy > -8, "at the slope's speed: " + s.vy); }
+  const w = GD.makeWorld([...lv, end], {}), s0 = Object.assign(GD.startState(w), { x: 405, y: 350, vy: -4, mode: "ship", grounded: false }), on = []; while (!s0.dead && s0.x < 490) { GD.step(w, s0, { press: false, held: false }); if (s0.onSlope) on.push({ vy: s0.vy }); }
+  assert(!s0.dead && on.length > 40, "it goes down the tunnel"); for (const s of on) assert(s.vy > -8, "at the slope's speed: " + s.vy); }
 { // an orb player 2 takes as the button goes down turns player 1 before either moves (Erebus 31462941, 10865; GDLM_LINKPRESS)
   let n = 0; for (let T = 150; T < 260; T += 4) { const p = run([o(286, 100, 45), o(84, 330, 200)], [...tap(T), ...tap(T + 30)]).path, i = p.findIndex((s, k) => k && s.p2 && p[k - 1].p2 && s.act !== "blue orb" && s.p2.act === "blue orb" && p[k - 1].p2.act !== "blue orb" && s.grav !== p[k - 1].grav && !p[k - 1].grounded);
     if (i > 0 && i === T + 31) { n++; near((p[i].y - p[i - 1].y) / 0.225, p[i].vy, 0.01, "player 1 moves at its turned speed"); } }
@@ -1260,4 +1261,8 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const w = GD.makeWorld([o(1339, 480, 200, {}, { rot: 90, flipY: true }), end], {}), b = w.items.find(q => q.kind === "slope"); assert(!b.ceil && b.up > 0 && b.rise === 2, "a 2:1 floor slope that rises");
   const s = Object.assign(GD.startState(w), { x: b.x1 - 9.1, y: b.y1 + 1.9, vy: 3.925, mode: "ship", grounded: true, onSlope: true, slopeRise: 2, slopeI: b.i }); GD.step(w, s, { press: false, held: true });
   assert(Math.abs(s.y - b.y1 - 15) < 0.01 && s.vy > 3.9 && s.vy < 4.2, "level with the peak at its own speed: " + (s.y - b.y1) + " " + s.vy); }
+{ // the tall side of a falling slope is a wall for a ship: dead as its small box meets it, 35 under the peak (Power #5 76421638, 13305; GDLM_SHIPSIDE)
+  const w = GD.makeWorld([o(1339, 510, 200, {}, { flipX: true }), end], {}), b = w.items.find(q => q.kind === "slope"); assert(!b.ceil && b.up < 0, "a floor slope that falls");
+  const s = Object.assign(GD.startState(w), { x: b.x0 - 9, y: b.y1 - 20, vy: 0, mode: "ship", grounded: false }); while (!s.dead && s.x < b.x0 + 5) GD.step(w, s, { press: false, held: s.vy < 0 });
+  assert(s.dead && s.x + 4.5 > b.x0 && s.x + 4.5 < b.x0 + 1.5, "dead at its side: x " + (s.x - b.x0) + " " + s.why); }
 console.log("ok");
