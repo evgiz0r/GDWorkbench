@@ -1434,4 +1434,34 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const go = ev => GD.run(GD.makeWorld([...L, end], {}), ev, { asGame: true, maxTicks: 900 }).path, p0 = go([]), i = p0.findIndex((s, k) => k > 400 && s.p2 && !s.p2.grounded); assert(i > 0, "player 2 walks off");
   const T = p0[i].tick, q = go([{ tick: T, type: "press" }])[i + 1]; assert.equal(q.p2.grav, p0[i].p2.grav, "player 2 only falls"); assert.notEqual(q.grav, p0[i].grav, "player 1 is up"); }
 
+{ // rotate triggers (2026-12-29)
+  const L = {
+  ROTCUT() { // the turn a newer rotate trigger ends has made its last step the tick before that one starts (Fantasy #4 89465157, 5656; 91446593, 1644-1686; GDLM_ROTCUT)
+    const rt = (x, deg, sec) => o(1346, x, 525, { 51: "7", 71: "8", 68: String(deg), 10: String(sec), 70: "0" });
+    const go = L => GD.makeWorld([...L, o(1, 300, 15, { 57: "7" }), o(1, 200, 15, { 57: "8" }), end], {});
+    const w = go([rt(30, 60, 1), rt(100, 30, 1)]), p = GD.run(w, []).path, b = w.dyn.find(d => d.o.x === 300), turn = s => GD.poseOf(w, s, b.o, b.groups, b.rots, new GD.PoseCache(new Map()))[2];
+    const s = p[p.length - 1], [f1, f2] = w.trig.list.map(t => s.fired[t.k]), q = p.find(z => z.tick === f2 + 40); assert(f2 > f1 + 20, "both fired");
+    near(turn(q), 0.25 * (f2 - 1 - f1) + 0.125 * 40, 1e-6, "the first a tick short"); },
+  TURNEDSLOPE() { // a slope a trigger turns keeps its steepness, only its place goes along (93878047 run17m, 17691-17742; GDLM_TURNEDSLOPE)
+    const L = [o(1346, 15, 525, { 51: "7", 71: "7", 68: "10", 10: "0", 70: "0" }), o(291, 330, 15, { 57: "7" })]; const p = run(L).path, k = p.findIndex(s => s.onSlope); assert(k > 0, "on it");
+    const a = p[k + 4], b = p[k + 9]; near((b.y - a.y) / (b.x - a.x), 0.5, 0.01, "2:1 as built"); near(a.y, 15 + (a.x + 3.54 - 300) / 2, 0.05, "and where it was built"); },
+  };
+  for (const k in L) L[k]();
+}
+
+{ // an upside-down cube flying up past the low end of a falling ceiling slope: let be until it is a unit in, then held, then thrown with that tick's step (Bloodlust 42584142, 37867-37869; GDLM_PASTTIP)
+  const L = [o(11, 60, 45), o(665, 430, 300, {}, { rot: -90 }), o(475, 444.2, 300, {}, { rot: -90 })]; for (let x = 30; x < 380; x += 30) L.push(o(1, x, 255));
+  const p = run(L).path, i = p.findIndex(s => s.x > 370 && s.y + 15 > 284.99); near(p[i].y + 15, 285.976, 0.01, "0.98 in: flies on"); assert(!p[i].grounded, "not held yet");
+  near(p[i + 1].y + 15, 285, 0.001, "held"); near(p[i + 2].y + 15, 285.0486, 0.001, "thrown with the step"); assert(p[i + 2].vy < -2, "thrown"); }
+
+{ // a big wave coming down onto a 45-degree peak just past it dies at once, on the rising side (Mystery #4 56026863, 13970; GDLM_WAVECREST)
+  const X = 421.8, p = run([o(660, 60, 45), o(289, X - 15, 15), o(289, X + 15, 15, {}, { flipX: true })], [{ tick: 80, type: "press" }, { tick: 212, type: "release" }]).path, e = p[p.length - 1];
+  assert(e.dead, "dies"); near(e.x - X, 0.13, 0.05, "on the first tick past the peak"); }
+
+{ // an upside-down ship sliding down a falling ceiling slope, turned into a cube just before its end with speed left: held on it, then thrown as any rider (152895958, 11405-11406; GDLM_RODEDOWN)
+  const L = [o(11, 60, 45), o(13, 75, 60), o(12, 636, 190)]; for (let x = 120; x <= 480; x += 30) L.push(o(1, x, 315));
+  for (let i = 0; i < 4; i++) L.push(o(665, 510 + 30 * i, 285 - 30 * i, {}, { rot: -90 }), o(1, 510 + 30 * i, 315 - 30 * i));
+  const p = run(L, [{ tick: 463, type: "press" }, { tick: 466, type: "release" }]).path, i = p.findIndex(s => s.x > 590 && s.mode === "cube" && s.y <= 165);
+  near(p[i].y, 165, 0.001, "held at the low end"); near(p[i + 1].vy, -7.41, 0.02, "thrown the tick after"); }
+
 console.log("ok");
