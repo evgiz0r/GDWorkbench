@@ -2052,6 +2052,13 @@ outputs after a physics change.
   - Clear in real GD now: 126 (gauntlets 60 of 225, Top 1s 25 of 44, rated 33 of 57, demon ladder 8 of 16; 2026-12-29).
     On none of the lists, cleared too: 213862, 341613, 75379535, 76000416, 72282, 214523, 17250385; every community level with a GD clear: 159.
     Some levels kill the first attempt on purpose (a compare on the attempt count): `tools/ladderplay.js --second` plays the route as attempt 2.
+  - **Next, in order** (hand-off 2026-12-29, 01:00 UTC): apokalipszis (two more partings found, on the PC now); Death #5 (95.5 % in the simulation) and Artificial level (89 %, a block at
+    block 667.9), new routes not played in GD yet; Acid #2 (8.1 %, an orb at tick 961), Inferno #4, Magic #2; the open Top 1s Athanatos, Crimson Planet, Sonic Wave, GRIEF; Acid #3,
+    Power #5, Treasure #3; then gauntlets 61-128. Further off: Buzz Wave 86.3 %, sky highway 70.4 %, Astro 62.4 %, CHAOTIC 61.9 %, TurnOmori 34.4 %, Treasure #2 24.9 %.
+    Many rules rest on one play; mini and upside-down cases are often unmeasured. `GDLM_FOOTMID` and `GDLM_SWINGFREE` are off and open.
+  - **How the work runs**: a Remote Control session on Home plays, writes rules and pushes to `claude/project-thread-gnj0j2`, with the clears and the count above in its own commits (don't
+    edit those lines on main too: it conflicts). The cloud thread merges that branch, reads the diff for level data, runs `node tests/saved_routes.js` beside main (19 of 112 fail on both) and
+    the physics tests, then merges to main. One session plays GD at a time, video work goes first, and it stops when somebody uses the PC.
 - **Where Run 16 stands** (hand-off, 2026-12-28 midday).
   - Clear in real GD then: 79 (gauntlets 40 of 225, Top 1s 24 of 44, rated 11 of 57, demon ladder 4 of 16). The Top 1 race to GRIEF with each level's stop and cause:
     `knowledge/ladder/top1.md`; every round's plays and open spots by tick: `knowledge/ladder/run16.md`, sections 12 to 18.
