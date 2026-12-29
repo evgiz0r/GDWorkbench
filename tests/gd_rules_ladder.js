@@ -1526,5 +1526,16 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a dual that starts while "unlink dual gravity" (options trigger, key 160) is on gives player 2 player 1's gravity; at -1 or without it he is turned (Force #3 110772842, 14003; GDLM_DSTART)
   const p2 = v => { const p = GD.run(GD.makeWorld([o(286, 200, 45), ...(v ? [o(2899, 60, 300, { 160: v })] : []), end], {}), [], { asGame: true, maxTicks: 300 }).path; return p.find(s => s.p2).p2.grav; };
   assert.deepEqual([p2("1"), p2("-1"), p2("")], [1, -1, -1], "player 2's gravity: unlinked, linked, no trigger"); }
+{ // a solo portal in free mode (key 111) leaves no band: a ship flies on up past where its roof would be (Force #3 110772842, 12048; GDLM_SOLOFREE)
+  const hi = k => Math.max(...run([o(13, 40, 45), o(286, 120, 45), o(287, 260, 45, k), o(1, 2000, 3000)], [{ tick: 260, type: "press" }]).path.slice(0, 900).map(q => q.y));
+  near(hi({}), 285, 1, "a solo portal's roof: 300"); assert(hi({ 111: "1" }) > 400, "no roof in free mode: " + hi({ 111: "1" })); }
+{ // a ball falling slower than a falling slope goes down is not caught by it (Cursed #3 69487890, 10927; GDLM_SLOWBALL), and once past the slope's end is set back on the block under it for one tick, stopped but
+  // not standing: a held button does not turn it (10928; GDLM_SLOWLAND)
+  const slopes = n => { const q = []; for (let i = 0; i < n; i++) q.push(o(1338, 315 + 30 * i, 345 - 30 * i, {}, { flipX: true }), o(1, 315 + 30 * i, 315 - 30 * i)); return q; };
+  const go = (up, n, ev) => run([o(47, 60, 45), o(747, 330, 45, { 54: String(270 + up) }), ...slopes(n)], ev).path; let seen = 0;
+  for (let up = 40; up <= 80; up += 2) { const p = go(up, 9), i = p.findIndex((s, k) => k > 1 && s.onSlope && !p[k - 1].onSlope); if (i < 0) continue; seen++; assert(p[i - 1].vy < -5.5, `caught while falling at ${p[i - 1].vy.toFixed(2)}, slower than the slope`); }
+  assert(seen > 10, "a faster ball is caught: " + seen);
+  for (const ev of [[], [{ tick: 250, type: "press" }]]) { const p = go(33, 1, ev), i = p.findIndex((s, k) => s.x > 330 && k > 2 && s.vy === 0 && p[k - 1].vy < -0.2);
+    assert(i > 0, "stopped on the block"); near(p[i].y, 345, 1e-6, "on the block's top"); assert(!p[i].grounded && p[i + 1].grav === 1 && p[i + 1].vy < 0 && p[i + 1].vy > -0.3, "it falls on from rest, unturned"); } }
 
 console.log("ok");
