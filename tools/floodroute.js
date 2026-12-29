@@ -9,6 +9,7 @@
 //   Runs with other pickups (item counts) are never merged: a wall can wait for a count (Crimson Planet 45866767: 42 of 44).
 //   --must 36090,36767: ways that go by the portals at those x without touching one of each kind there are dropped. For a route that slips out of the level and
 //   ends at a dead end thousands of units on (GRIEF 149992717: under the dual portal at 36090, a wall at 39915).
+//   By itself: a route that stops and went by all the last portals before its end is searched again from the first of them, with that one a must (up to --secs more).
 //   A level that is slow to step (thousands of moving objects) or takes over 1.3 GB gets fewer states by itself.
 //   module: flood(GD, w, events, {from, states, grain, secs, seed, onLine}) -> {events, tick, x, done, why}
 "use strict";
@@ -60,7 +61,22 @@ function flood(GD, w, events, o = {}) {
   const out = evs(done || best), r = GD.run(w, out, { asGame: true }), e = r.path[r.path.length - 1];
   return { events: out, tick: (done || best).s.tick, ends: r.path.length - 1, x: (done || best).s.x, done: !!done && !!r.done && !r.dead, why: done ? "" : [...why].sort((a, b) => b[1] - a[1]).slice(0, 5).map(q => q.join(" x")).join(", "), path: r.path, end: e };
 }
-module.exports = { flood };
+// the last portals before a route's end when none of them was touched (two places or more): the x of the first, else null. A route that is out of the level
+function slipped(w, path) {
+  const end = path[path.length - 1], used = new Set(); for (const s of path) for (const i of s.used || []) used.add(i);
+  const at = new Map(); for (const q of w.items) if (["mode", "size", "teleport", "dual", "solo"].includes(q.kind) && q.o.x < end.x - 60) { const x = Math.round(q.o.x), g = at.get(x) || { x, hit: false }; g.hit = g.hit || used.has(q.i); at.set(x, g); }
+  const L = [...at.values()].sort((a, b) => b.x - a.x), n = L.findIndex(g => g.hit), run = n < 0 ? L : L.slice(0, n); return run.length > 1 ? run[run.length - 1].x : null;
+}
+// flood; where the route it ends with has slipped out of the level, again from before the first portal missed, which every way must take then
+function floodOn(GD, w, events, o = {}) {
+  const t0 = Date.now(), secs = o.secs || 240, say = o.onLine || (() => {}); let z = flood(GD, w, events, o), must = [...(o.must || [])], q = z;
+  for (let n = 0; n < 4 && !q.done; n++) { const x = slipped(w, q.path), left = secs * 2 - (Date.now() - t0) / 1000; if (x === null || must.includes(x) || left < 20) break; must.push(x);
+    const from = Math.max(1, q.path.findIndex(s => s.x >= x - 300)); say(`the route goes by every portal from x ${x} on: out of the level; again from tick ${from}, through that one`);
+    const q2 = flood(GD, w, q.events.filter(e => e.tick < from), { ...o, from, must, secs: Math.min(secs, left), onBest: null });
+    if (q2.done || q2.x > x + 60 && slipped(w, q2.path) === null) z = q2; if (!(q2.x > x + 60)) break; q = q2; }
+  return z;
+}
+module.exports = { flood, floodOn, slipped };
 
 if (require.main === module) {
   const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; }, { GD, readGdlvl } = require("./io.js"), ROOT = path.join(__dirname, "..");
@@ -70,7 +86,7 @@ if (require.main === module) {
   const from = val("--from-tick") !== undefined ? +val("--from-tick") : Math.max(1, end0 - +val("--back", 60)), out = val("--out", path.join(ROOT, "local", "tmp", "flood_" + a[0] + ".json"));
   const pct = x => (100 * x / w.endX).toFixed(1) + " %", save = events => fs.writeFileSync(out, JSON.stringify({ n: a[0], events }));
   console.log(`${a[0]}: the route ends at tick ${end0}, ${pct(r0.path[end0].x)} (${r0.done && !r0.dead ? "clears" : r0.why}); on from ${from}`);
-  const z = flood(GD, w, ev, { from, states: +val("--states", 3000), grain: +val("--grain", 4), secs: +val("--secs", 240), seed: +val("--seed", 1), must: String(val("--must", "")).split(",").filter(Boolean).map(Number), onLine: s => console.log(s), onBest: save });
+  const z = floodOn(GD, w, ev, { from, states: +val("--states", 3000), grain: +val("--grain", 4), secs: +val("--secs", 240), seed: +val("--seed", 1), must: String(val("--must", "")).split(",").filter(Boolean).map(Number), onLine: s => console.log(s), onBest: save });
   save(z.events); const sk = GD.skipCheck(w, z.path, z.events);
   console.log(`${z.done ? "CLEARS" : "stops"} at tick ${z.tick} (replayed: ${z.ends}), ${pct(z.x)}${z.done ? "" : ": " + z.why}${sk && !sk.ok ? "; passes by: " + (sk.skipped || sk.why) : ""} -> ${path.relative(ROOT, out)}`);
 }

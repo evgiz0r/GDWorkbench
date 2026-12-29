@@ -1,7 +1,7 @@
 # The Top 1 race: every former number 1 demon still on the servers, oldest first
 
 Written by `node tools/top1table.js --best ... --push ...` (2026-12-28); numbers only. "Then" = 2026-12-03 (DIFFICULTY.md "The Top 1 ladder").
-**Cleared in real GD: 28 of 44** (Sonic Wave 26681070, Athanatos 75455747 and Crimson Planet 45866767 on 2026-12-29). In the simulation 14 are clear on today's rules, 11 more reach the end but leave a portal out, 19 stop on the way (16 were counted clear then, on the rules of that day).
+**Cleared in real GD: 29 of 44** (Sonic Wave 26681070, Athanatos 75455747, Crimson Planet 45866767 and Avernus 89496627 on 2026-12-29). In the simulation 14 are clear on today's rules, 11 more reach the end but leave a portal out, 19 stop on the way (16 were counted clear then, on the rules of that day).
 "Simulation" is not GD: a clear counts only in the "real GD" column. SEARCH = five minutes got further, so the way is there and more search or a better one helps;
 STUCK = five minutes found no way past: look at the physics there, or at a window of a tick or two.
 
@@ -45,7 +45,7 @@ STUCK = five minutes found no way past: look at the physics there, or at a windo
 | Sakupen Circles | 2021 | clear | **clear** | **yes** |  |  |
 | Abyss of Darkness | 2022 | 6.6 % | 39.8 % | died, best 39 % | SEARCH (18.95 -> 39.85 % in 5 min) | block 486: cube, spike; real GD died at 39 %, 400 ticks before the simulation: a turned 1x speed portal taken a tick early (6607) |
 | Acheron | 2022 | 39.7 % | **clear** | **yes** |  |  |
-| Avernus | 2023 | 1.9 % | to the end, leaves a portal out | died, best 2 % |  | real GD died at 2 %: a ship's press on a toggle orb and a blue orb on one spot worked only the first in the simulation. Mended (SHIPTOGGLE, TOGGLEONCE); to be solved again |
+| Avernus | 2023 | 1.9 % | **clear** | **yes** |  | the second play of the night (run17as): the first died at 63.7 %, a ship tilts across a teleport (TPTURN) |
 | Tidal Wave (original) | 2023 | 3.8 % | 62.9 % | died, best 8 % | SEARCH (41.78 -> 62.91 % in 5 min) | block 1721.3: cube, saw; real GD died at 9 %: a flipped ball leaves a ceiling slope thrown down in GD, stays on the flat in the simulation (2849) |
 | Amethyst | 2025 | 1.1 % | 17.2 % | died, best 10 % | STUCK (5 min, no way past) | block 200.2: cube, spike; real GD died at 10 %: speed and size portals set a ball's roll anew and a force block pushes a UFO less (mended: ROLLSPEED, ROLLSIZE, FORCEUFO); to be solved again. The wall at block 200 is a gap missed by 0.02, to look at again after this |
 | Thinking Space II | 2025 | 13.1 % | 17.1 % | died, best 17 % | STUCK (5 min, no way past) | block 133.8: ball, block; real GD died on nearly the same spot; a ball parts at tick 2000, not looked at yet |

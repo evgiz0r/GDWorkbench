@@ -282,3 +282,9 @@ Still open there: 6521 (ufo, 3.25), 8185 (ball, 0.5), 13835-13920 (spider, 0.5 t
 **Thinking Space II 119544028**: its doorway at block 415 is shut by three saws until item 99 reaches 6; each tap after the touch trigger at 12255 counts one (PRESSSPAWN). GRIEF 149992717 has two such counters (4 taps at 22905, 6 at 49095).
 **GRIEF**: the flood's route had slipped out of the level under the dual portal at 36090 and ended at a wall at 39915 that belongs to nothing. `floodroute --must <x,...>` drops ways that go by a portal; `local/ladder/run17/missed.js` lists them.
 541 plays with both rules: the same, none worse; 44 of 44 main plays.
+
+**Honeycrisp 152275089 CLEARED in GD** (run18, attempt 1, tick 12644, no parting from the simulation at all). **Avernus 89496627 CLEARED in GD** (run17as, attempt 1, normal mode, tick 18788). Now 136 different levels on the lists (Top 1s 29 of 44, rated 36 of 57, gauntlets 64 of 225, demon ladder 8 of 16; one or more is on two lists), 170 in all: `node tools/laddertally.js`.
+**Cougar Ambush 145226559 died in GD at 90.8 % (13109)**: a press on a toggle orb (12904, kA40 on) is still there for a spider orb met 9 ticks later; the simulation had spent it. Rule FRESHKEEP, the simulation dies on GD's tick now.
+**SAMMAN 152688999 died in GD at 34.1 % (5714), by no object, as in run15**: an upside-down ball slides down a steep (2:1) ceiling slope onto a thin line, is set on the line's far side and squeezed. Rule LINESQUASH.
+**lost in a dream 146197533: third play that dies on tick 1, by no object.** The cube starts at (0, 975) in the air, 15 over blocks that an area move trigger (3006 at -255, group 194) lifts. OPEN.
+541 plays with FRESHKEEP and LINESQUASH: 494 end as in GD (492), none worse; 44 of 44 main plays.

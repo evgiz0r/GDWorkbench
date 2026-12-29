@@ -1,6 +1,6 @@
 // node tests/floodroute.js : tools/floodroute.js carries a dead route on to the end of a small level, passes a trap where the high way dies later, and says why where nothing passes
 "use strict";
-const assert = require("assert"), { GD } = require("../tools/io.js"), { flood } = require("../tools/floodroute.js");
+const assert = require("assert"), { GD } = require("../tools/io.js"), { flood, floodOn } = require("../tools/floodroute.js");
 const o = (id, x, y, props) => ({ id, x, y, rot: 0, flipX: false, flipY: false, props: props || {} }), world = l => GD.playWorld(GD.makeWorld(l, {}));
 const spikes = xs => xs.map(x => o(8, x, 15)), end = o(1, 1800, 15 - 300);
 { const w = world([...spikes([400, 640, 670, 900, 1130, 1160, 1400]), end]), z = flood(GD, w, [], { from: 5, states: 200, grain: 4, secs: 20 });
@@ -10,4 +10,8 @@ const spikes = xs => xs.map(x => o(8, x, 15)), end = o(1, 1800, 15 - 300);
   const w = world([o(8, 400, 15), ...shelf, ...wall, end]), z = flood(GD, w, [], { from: 5, states: 200, grain: 4, secs: 20 }); assert(z.done, "the low way: " + z.why); }
 { const wall = []; for (let y = 15; y < 900; y += 30) wall.push(o(1, 700, y)); const said = [], w = world([...wall, end]), z = flood(GD, w, [], { from: 5, states: 60, grain: 4, secs: 20, onLine: s => said.push(s) });
   assert(!z.done && /@700/.test(z.why), "a wall stops it, named: " + z.why); assert(said.some(s => /again from/.test(s)), "it went back and tried finer"); }
+{ // a roof over the way leads by a teleport down below and ends at a wall: the search goes back and takes the teleport
+  const L = [o(8, 400, 15)]; for (let x = 460; x < 1500; x += 30) L.push(o(1, x, 75)); for (let y = 15; y < 900; y += 30) L.push(o(1, 1500, y));   // the wall over the whole height
+  const w = world([...L, o(747, 700, 45, { 54: "1200" }), o(13, 760, 1245), end]), said = [], z = floodOn(GD, w, [], { from: 5, states: 200, grain: 4, secs: 20, onLine: s => said.push(s) });
+  assert(said.some(s => /out of the level/.test(s)) || z.done, "it notices: " + said.slice(-2)); assert(z.path.some(s => s.y > 1100), "it takes the teleport"); }
 console.log("floodroute: ok");
