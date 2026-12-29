@@ -443,3 +443,4 @@ b158 (fifth batch, against b155): 657 plays, none worse, same ending 609 (was 60
 **CLEARED in GD, 2026-12-29 (run17cz, attempt 1): Inferno #1 91380905 (14968).** Open there: at 13062 a cube landing on two blocks at once is set 1 unit back (the play before died of it at 98.1 %).
 Magic #4 39853981 died at 26.3 % (5913): a dashing ball is set down on a block switched on just under it (DASHON; the block was last seen higher, reaching into him); with it the simulation follows the play to the same death.
 GD plays wait while any heavy job runs (tools/ladderplay.js heavyBusy): searches back to back hold the whole line. Search in the pause right after a play (local gap.sh).
+**CLEARED in GD, 2026-12-29, attempt 1: Death #2 43923301 (run17cy, 14620) and Halloween #1 75243812 (run17cz, 11394).** Magic #4 39853981 clears in the simulation again (17628) with DASHON.
