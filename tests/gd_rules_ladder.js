@@ -1434,4 +1434,19 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const go = ev => GD.run(GD.makeWorld([...L, end], {}), ev, { asGame: true, maxTicks: 900 }).path, p0 = go([]), i = p0.findIndex((s, k) => k > 400 && s.p2 && !s.p2.grounded); assert(i > 0, "player 2 walks off");
   const T = p0[i].tick, q = go([{ tick: T, type: "press" }])[i + 1]; assert.equal(q.p2.grav, p0[i].p2.grav, "player 2 only falls"); assert.notEqual(q.grav, p0[i].grav, "player 1 is up"); }
 
+{ // rotate triggers (2026-12-29)
+  const L = {
+  ROTCUT() { // the turn a newer rotate trigger ends has made its last step the tick before that one starts (Fantasy #4 89465157, 5656; 91446593, 1644-1686; GDLM_ROTCUT)
+    const rt = (x, deg, sec) => o(1346, x, 525, { 51: "7", 71: "8", 68: String(deg), 10: String(sec), 70: "0" });
+    const go = L => GD.makeWorld([...L, o(1, 300, 15, { 57: "7" }), o(1, 200, 15, { 57: "8" }), end], {});
+    const w = go([rt(30, 60, 1), rt(100, 30, 1)]), p = GD.run(w, []).path, b = w.dyn.find(d => d.o.x === 300), turn = s => GD.poseOf(w, s, b.o, b.groups, b.rots, new GD.PoseCache(new Map()))[2];
+    const s = p[p.length - 1], [f1, f2] = w.trig.list.map(t => s.fired[t.k]), q = p.find(z => z.tick === f2 + 40); assert(f2 > f1 + 20, "both fired");
+    near(turn(q), 0.25 * (f2 - 1 - f1) + 0.125 * 40, 1e-6, "the first a tick short"); },
+  TURNEDSLOPE() { // a slope a trigger turns keeps its steepness, only its place goes along (93878047 run17m, 17691-17742; GDLM_TURNEDSLOPE)
+    const L = [o(1346, 15, 525, { 51: "7", 71: "7", 68: "10", 10: "0", 70: "0" }), o(291, 330, 15, { 57: "7" })]; const p = run(L).path, k = p.findIndex(s => s.onSlope); assert(k > 0, "on it");
+    const a = p[k + 4], b = p[k + 9]; near((b.y - a.y) / (b.x - a.x), 0.5, 0.01, "2:1 as built"); near(a.y, 15 + (a.x + 3.54 - 300) / 2, 0.05, "and where it was built"); },
+  };
+  for (const k in L) L[k]();
+}
+
 console.log("ok");

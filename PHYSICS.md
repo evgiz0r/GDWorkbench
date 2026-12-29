@@ -2458,6 +2458,8 @@ behaviour) in lib/physics.js:
 | A cube that would reach its falling limit (15) in the tick of a ship portal comes in at the ship's cap, held or not, as one already at it | Bloodlust 42584142, 37078: 14.86 | `GDLM_CAPNEAR=0` |
 | A spider that runs into a wall on the very tick of its press dies there, met by its own inner box (8.1 wide) | Mystery #4 56026863, 9096; the block spared in 152430888 was not touched by that box | `GDLM_WALLFIRST=0` |
 | In a dual each spider by himself: one that walks off his block on the tick of the press falls | Force #3 110772842, 11837 | `GDLM_SPEDGE2=0` |
+| The turn that a newer rotate trigger on the same group and centre ends has made its last step the tick BEFORE the newer one starts | Fantasy #4 89465157, 5656: a tile 0.131 lower (0.252 degrees = one tick); 91446593, 1644-1686: exact to 0.001 over 100 ticks | `GDLM_ROTCUT=0` |
+| A slope a rotate trigger turns keeps the steepness it was built with, as a block keeps its upright box; only its place goes along | 93878047 run17m, 17688-17742 and 17860-17929: two 2:1 slopes turned up to 6 degrees | `GDLM_TURNEDSLOPE=0` |
 | under an H block (1859) the head stops where the BOX meets the underside (a mini cube 9 under it) | Dash 2627 | `GDLM_HHEAD=0` |
 | an upside-down ship or ball coming down to the point between two ceiling slopes is not lifted onto the rising one early | Hexagon Force 8714 | `GDLM_VTIP=0` |
 | a spawn trigger's group remap (1268 key 442, "old.new..."; 441 = stop remaps from above) | Dash 6206 | `GDLM_REMAP=0` |
