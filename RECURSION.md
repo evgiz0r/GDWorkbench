@@ -571,7 +571,7 @@ the red outside keeps its dashes, its avatar is the real spot); a dream you leav
 
 ### v24c (2026-12-14): the red player is back
 
-The PC recorded v24b (it cleared; video in project files `recursion/rgb_v24b.mp4`). The player was missing in red from about 2% to 11%. The cause: v24b's revert left `alpha(X_LOCK + 2, G.av(0), 1, 0)` inside a comment. So 1612 hid the real icon, and drawn avatar 0 stayed at alpha 0 until the first leap. v24c puts the alpha back.
+The PC recorded v24b (it cleared; video deleted 2026-12-29). The player was missing in red from about 2% to 11%. The cause: v24b's revert left `alpha(X_LOCK + 2, G.av(0), 1, 0)` inside a comment. So 1612 hid the real icon, and drawn avatar 0 stayed at alpha 0 until the first leap. v24c puts the alpha back.
 
 Lesson: when you revert a line, check that the code next to it was not swallowed by a trailing `//` comment.
 
