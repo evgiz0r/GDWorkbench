@@ -17,4 +17,6 @@ const spikes = xs => xs.map(x => o(8, x, 15)), end = o(1, 1800, 15 - 300);
 { // a must portal stays taken once it is far behind, where the sim has dropped it from its own list (it keeps the near ones past 8)
   const L = [o(12, 300, 15)]; for (let x = 420; x < 1500; x += 40) L.push(o(10, x, 15)); const w = world([...L, o(8, 1600, 15), end]), z = flood(GD, w, [], { from: 5, states: 100, grain: 4, secs: 20, must: [300] });
   assert(!GD.run(w, z.events).path.pop().used.some(i => w.items.find(b => b.i === i).o.x === 300), "the sim has dropped it"); assert(z.done, "a must taken long ago: " + z.why); }
+{ // a search cut off by its time says so, with the ways it still had: no wall
+  const w = world([o(8, 400, 15), ...Array.from({ length: 200 }, (_, i) => o(8, 1000 + 300 * i, 15)), end]), z = flood(GD, w, [], { from: 5, states: 400, grain: 1, secs: 0.05 }); assert(!z.done && z.late > 0 && /^OUT OF TIME/.test(z.why), "out of time: " + z.why); }
 console.log("floodroute: ok");
