@@ -453,3 +453,4 @@ The made-up test of GDLM_NAJFLY used a fresh press, which NAJKEEP lets jump; in 
 Lava #3 28127292: cleared in GD (run17db, attempt 1, tick 16496).
 Galaxy #4 83315343: cleared in GD (run17db, attempt 1). Died: Project Muse 31912642 (877, 5 %: player 2's points), Power #5 76421638 (16191, 99.8 %: a ramp's lower corner), Strange #3 99230232 (15582, 73 %), CHAOTIC 151677971 (24007, 82.6 %: a spider reaches 3000), Mystery #4 56026863 (9096, 51 %: a sinking roof), Force #3 110772842 (11865, 47 %: player 2 walks off an edge as he is pressed).
 12 rules in (PHYSICS.md, tests/gd_rules_ladder.js): full check over 686 plays, none worse, 635 end on GD's tick, 44 of 44 main plays. Strange #3 99230232 again: 16909, 81 %; Bloodlust 42584142 again: 33538, 70 %.
+Strange #3 99230232 and Power #5 76421638: cleared in GD (run17dd, attempt 1 each), after free flight that stays free (FREESTAY) and a ramp's lower corner (RISEJOINT).
