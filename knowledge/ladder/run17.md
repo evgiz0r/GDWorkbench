@@ -255,3 +255,12 @@ GD plays run17aj / ak / am: Crimson Planet 49.3 -> 65.2 % (10160, SHRINKUFO), Ac
 To see what a trigger really does: `node tools/ladderplay.js <id> --replay <f> --route <r> --watch <groups> --every 1` logs place, turn and scale of those objects each tick ("objs" lines in local/ladder/logs/): it settled NODUR in one play.
 541 recorded plays after the four rules of 2026-12-29 (SHRINKUFO, ORBSPUN, NODUR, WAVEFALL): same ending 492, never part 371, none worse; 44 of 44 main plays. (Magic #2's run17al and the am plays are newer than that count.) Magic #2's 21860: a pad met exactly on its edge (0.000) turns the mini wave a tick later in GD; 19104: a wave leaving a D-tiled slope's top is held at 245 a tick, OPEN both.
 The flood (tools/floodroute.js, DIFFICULTY.md): Sonic Wave 56.5 -> 100 % (37 s + 52 s), Athanatos 66.1 -> 100 % (38 s), Crimson Planet to its closing corridor (99 %, a moving wall 1744 at x 24555; is it there in GD? played next); Acid #2 mended to 100 % (365 s). All in the simulation, GD plays run17an-ap queued.
+
+**Sonic Wave 26681070 CLEARED in GD** (run17ao, attempt 1, normal mode, tick 31020; the play never parts from the simulation): 131 on the lists (rated 34 of 57, gauntlets 63 of 225, demon ladder 8 of 16, Top 1s 26 of 44), 164 in all. The route is the flood's; it passes by one gravity portal at x 23913, as every play of it in GD had.
+
+Acid #2 127028328 run17an died at 61.5 % (9477; 16.1 % before). Its three partings explained: DASHLAND (4751), CUBEDROP (8736), HFLIP (8775); the simulation dies on GD's tick now. Left: a stack of moving pink pads, one taken a tick later (9014), 0.05.
+Crimson Planet 45866767 run17ap died at 65.8 % (10244): the route was found in the recorded play's way (asGame), where a spider's press saved it from a spike it met on that very tick: SPIKEFIRST.
+
+541 recorded plays after DASHLAND, CUBEDROP, HFLIP and SPIKEFIRST: same ending 492, never part 372 (one more), none worse; 44 of 44 main plays. The first form of CUBEDROP (thrown off any ceiling slope's end) made 25706351 worse: the throw needs an H block at the end (three thrown with one, five not thrown without).
+
+Athanatos 75455747 run17ao died at 74.9 % (13387; 66 % before): the solo portal was met by player 1 a tick before the simulation's player 2, so the other one went on.
