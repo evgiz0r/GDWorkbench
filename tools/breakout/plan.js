@@ -17,9 +17,9 @@ const J = {};
 const up = (j, h, mode, d, o = {}) => ({ side: "up", in: [[j.b, "jump", { y: j.s + 1 }], [j.b + (o.step || 1.25), "jump", { y: j.s + 2 }]], f: j.s + 1, h, mode, d, ex: j.s + 2 + (o.rise ?? 1), ...o });
 const down = (j, h, mode, d, o = {}) => ({ side: "down", in: [[j.b + 0.1, "fall", { y: j.s - h + 1 }]], f: j.s - h, h, mode, d, ex: j.s - h + 1 + (o.rise ?? 1), ...o });
 function junction(id, b, s, S, X, m, low, U, D) {
-  const j = { id, b, s, S, X, m, low }; if (!low) { U[3] = { rise: 0, ...U[3] }; D[3] = { rise: D[0] - 6, ...D[3] }; } j.ways = [up(j, ...U), down(j, ...D)]; const [u, d] = j.ways; j.e = low ? d.ex : u.ex;
-  u.out = low ? [[X + 0.5, "fall", { y: j.e }]] : [[X + 0.12, "jump", {}], [X + 0.87, "yellow", { y: j.e }]];
-  d.out = low ? [[X + 0.5, "jump", { y: j.e }]] : null; d.lifts = [["bigpad", 1.1, "yellow"], ["bigpad", 1.25, "yellow"], ["pad", 1, "yellow"], ["pad", 0.9, "red"], ["bigpad", 1, "red"], ["bigpad", 1.3, "pink"]].map(([k, a, o]) => [[X + 0.52, k, {}], [X + 0.52 + a, o, { y: j.e }]]);
+  const j = { id, b, s, S, X, m, low }; if (!low) { U[3] = { rise: 0, ...U[3] }; D[3] = { rise: D[0] - 6, ...D[3] }; } j.ways = [up(j, ...U), down(j, ...D)]; const [u, d] = j.ways; j.e = low ? d.ex + 1 : u.ex;   // (one row up from the lower way: its last jump is needed)
+  u.out = low ? [[X + 0.5, "fall", { y: j.e, x0: 62 }]] : [[X + 0.12, "jump", {}], [X + 0.87, "yellow", { y: j.e }]];
+  d.out = low ? [[X + 0.8, "jump", { y: j.e }]] : null; d.lifts = [["bigpad", 1.1, "yellow"], ["bigpad", 1.25, "yellow"], ["pad", 1, "yellow"], ["pad", 0.9, "red"], ["bigpad", 1, "red"], ["bigpad", 1.3, "pink"]].map(([k, a, o]) => [[X + 0.52, k, {}], [X + 0.52 + a, o, { y: j.e }]]);
   J[id] = j; return j.e;
 }
 // what happens between: scripts on the common line; the row of each junction follows from the one before
@@ -50,7 +50,7 @@ function fly(id, v, o = {}) {
   const j = J[id], w = j.ways[v], P = start(j.b, j.s), log = o.log || (() => {}), from = seamOf(P), m0 = P.mark();
   P.ground(w.in, j.S, { base: Y0, tail: 0 }); P.upTo(P.tickOf(j.S));
   const F = { k: id.charCodeAt(0) + id.charCodeAt(1) * 3 + v, b0: j.b, b1: j.m, h: w.h, way: "roof", speed: speedAt(j.b), d: w.d, modes: [w.mode], f: w.f, bS: j.S, bX: j.X, ex: w.ex, clear: w.clear, guards: w.guards };
-  const seam = P.copy(); let e, q; for (let r = 0; r < 6 && !(e && e.best); r++) { e = M.explore(P, F, w.mode, { seed: r + 10 * (o.seed || 0), ease: r < 3 ? 1 : 0.85 }); log(`${id}.${v} ${w.mode} ${e.best ? "ok " + e.best.r.tight + " ms " + e.best.way.moves.join(" ").slice(0, 90) : "none"} [${e.n}] ${JSON.stringify(e.why).slice(0, 200)}`); }
+  const seam = P.copy(); let e, q; const soon = () => { const p = e.best.way.events.find(q => q.type === "press"); return (p.tick - P.tickOf(j.S)) / 240 < 0.62; }; for (let r = 0; r < 7 && !(e && e.best && (soon() || r > 4)); r++) { e = M.explore(P, F, w.mode, { seed: r + 10 * (o.seed || 0), ease: r < 4 ? 1 : 0.85 }); log(`${id}.${v} ${w.mode} ${e.best ? "ok " + e.best.r.tight + " ms " + e.best.way.moves.join(" ").slice(0, 90) : "none"} [${e.n}] ${JSON.stringify(e.why).slice(0, 200)}`); }
   if (!e.best) return null; const { best } = e; P.take(best.way); P.put(...best.objs, ...best.r.guards.map(g => BP.saw(g.x, g.y, g.r)));
   let why = "", ok = false; for (const out of w.out ? [w.out] : w.lifts) { const k = P.mark(); try { P.ground(out, j.m, { base: Y0, tail: 60 }); ok = true; if (!w.out) log(`${id}.${v} lift ${out.map(q => q[1])}`); break; } catch (e) { if (!e.plan) throw e; P.back(k); why = e.message; } }
   if (!ok) { log(`${id}.${v} NO WAY OUT ${why}`); return null; } P.upTo(P.tickOf(j.m)); const way = P.back(m0);
