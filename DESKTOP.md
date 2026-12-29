@@ -3,18 +3,22 @@
 **Name in GD: `Clean Slate`** (his pick, 2026-12-27); the files keep gdlm_126_desktop_chaos.
 
 ## Round 4: more in it (Evgeni 2026-12-29, 16:03 UTC, by voice: "it's still not, I guess, enough meat in the level itself, but it is cooler")
-Drawing only: the same presses, the same solids and hazards (tools/playsame.js on the plan and 12 random runs; only the draw order, key 25, of 4 hidden orbs / pads differs). 65k objects (51k before).
+Drawing only: the same presses, the same solids and hazards (tools/playsame.js on the plan and 12 random runs; only the draw order, key 25, of 4 hidden orbs / pads differs). 64k objects (51k before).
 - **The mouse pointer closes windows and does nothing else** ("it just stays and moves awkwardly behind ... I liked it more when it used to close them"): it goes to the cross of the window he is on, waits,
   clicks as he leaves (every way a window goes starts with a click) and is off to the next; nothing to close = it is not in the picture. Between two windows it dips under the floor, never across him.
   The chat's three named pointers, which also only trailed along, are out; hearts, thumbs and stars float up off the bubbles instead, as on a stream.
 - **What a title says is what its picture shows** ("i want ideally ... the levels in the tickets actually matching what the ticket is saying"): `T.tick(kinds, ...)` takes title and picture together from
-  tools/gdsketch.js `book().level()`: 87 titled levels (`LEVELS`), of kinds err / copy / bin / song / show. The crash's windows show the one thing they complain about (SHIP SANK, 0 STARS).
-- **PAINT (the wave)**: fourteen videos and, in the dark half, live streams pinned along both walls: ZOINK CHALLENGE, TOP 150, IMPOSSIBLE JUMP, NEW TOP 1, HARDEST LEVEL, TRICK JUMP, REQUESTS IN CHAT, JOIN MY YOUTUBE,
+  tools/gdsketch.js `book().level()`: 88 titled levels (`LEVELS`), of kinds err / copy / bin / song / show. The crash's windows show the one thing they complain about (SHIP SANK, 0 STARS).
+- **PAINT (the wave)**: twelve videos and, in the dark half, live streams pinned along both walls: ZOINK CHALLENGE, TOP 150, IMPOSSIBLE JUMP, NEW TOP 1, HARDEST LEVEL, TRICK JUMP, REQUESTS IN CHAT, JOIN MY YOUTUBE,
   MY NEW HARDEST, ROAD TO 1K SUBS, 20 END DEATHS ... Each hangs where its wall leaves it the most room.
-- **MAIL**: seals with icons on one envelope in three, and eighteen letters that can be read (BAD TIMING, AWKWARD JUMP, PLS BUFF, GET VERIFIED FAST); in the wide halls they drift by behind him in the page's own tones.
-- **SCAN**: the lines of green dashes were "matrix text"; the scanner now lists what is wrong with a level (FRAME PERFECT PART, BLIND TRANSITION, HARD FOR NOTHING).
+- **MAIL**: seals with icons on one envelope in three, and eighteen letters that can be read (AWKWARD JUMP, PLS BUFF, GET VERIFIED FAST); in the wide halls they drift by behind him in the page's own tones.
+- **SCAN**: the lines of green dashes were "matrix text"; the scanner now lists what is wrong with a level (BAD TIMING, FRAME PERFECT PART, BLIND TRANSITION, HARD FOR NOTHING).
 - **UFO**: credits roll up behind him (LAYOUT / ME, DECO / ALSO ME, PLAYTESTS / NOBODY), the endings of videos run along both walls (LINK IN DESCRIPTION, PART 2 AT 100 LIKES). The grid of lights is down to one row.
   **The black at the bottom was a fault**: under the shelf the two storeys share only a strip of the floor was drawn, and the lid over the storey below stayed black. The floor now goes as deep as the roof (`LOW` in music()).
+- **Real GD, 2026-12-29 (home PC, commit 9290cb38): cleared on the first attempt**, 59.8 fps away from the pictures (1% low ~40, two other jobs running; a dip to ~30 fps at 79.4 s, as the crash starts, to look at again).
+  Fixed from its 95 pictures, drawing only, not shot again: the UFO's floor is there as he lands (it came 0.8 s late), its walls stay whole while in view, wall words only where the whole word is in the picture (clear of
+  the progress bar), wave cards where most of them shows (`FIT=1` prints how much is cut), envelope piles down to the picture's edge, letters in the halls clear of posts and walls, a cross on the narrow windows too.
+  Left as it is: no red edge on the black over the way up at 53 s (on purpose, round 3), the step between the wheel's first two segments at 71 s (it is a step he jumps).
 - Words came from real YouTube titles of the week (searched 2026-12-29). Player names are only used as jokes about levels (ZOINK CHALLENGE, DOGGIE WOULD DIE HERE), never as a credit or a claim that they played it.
 
 ## Round of 2026-12-27 (his notes, by voice, after playing it)

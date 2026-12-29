@@ -183,6 +183,7 @@ One play of a level FILE in the real game, nothing installed, nothing saved. Rea
 | | 0c140cc1 (PR 994, phone fixes), 2 runs | 60 fps; a floor under the UFO gate at 64 s, the flip about 1 s later; early in the 16:9 view: sand streaks 38.0 s, castle banners 50.8 s, a faint "3" 105.2 s |
 | | d7218a29 (PR 995) | 60 fps; those three no longer come early, no gap where things fade in, nothing flashing by the towers. The old scene now lingers as a faint ghost for part of a second after two gates (castle to 64.8 s, palms at 74.2 s). The side strips a phone adds are not tested |
 | Clean Slate | d0218a27, 1496b4ae, 3c8ff64d | the last has nothing left on the list: climbs clear, keys marked, about 2 blocks of free space, red edge whole |
+| | 9290cb38 (PR 1044), 2026-12-29 | cleared first try, 59.8 fps, 1% low ~40, a dip to ~30 at 79.4 s; its drawing faults are listed and fixed in DESKTOP.md "Round 4" |
 | Christmas | first version and version 4 (f00ae8bc) | end sign full for about 1.8 s; the tree's star dips at 84.0-84.3 s. This level is never committed or uploaded |
 | main levels 16, 19, 20, 21, 22 | routes in knowledge/mains/routes.json | with these all 22 main levels are cleared in the real game (knowledge/mains/gdplays.jsonl) |
 
