@@ -52,7 +52,7 @@ function play(id, files) {
   const L = readGdlvl(f).level, w = GD.playWorld(GD.makeWorld(L.objects, L.header));
   let best = null; const seen = new Set();
   for (const file of files) {
-    let ev; try { ev = eventsOf(JSON.parse(fs.readFileSync(file, "utf8"))); } catch (e) { continue; }
+    let ev; try { const j = JSON.parse(fs.readFileSync(file, "utf8")); ev = eventsOf(j); w.second = j.attempt === 2 || undefined; } catch (e) { continue; }
     const key = JSON.stringify(ev); if (seen.has(key)) continue; seen.add(key);
     const r = GD.run(w, ev), s = r.path[r.path.length - 1], k = r.done && !r.dead ? GD.skipCheck(w, r.path, ev) : null;
     const o = { id, state: r.done && !r.dead ? (k ? "skips" : "clean") : "dies", file: path.relative(LOCAL, file).replace(/\\/g, "/"), tick: r.path.length - 1, x: +GD.progressX(s).toFixed(1), y: +s.y.toFixed(1), mode: s.mode, pct: +(100 * GD.progressX(s) / w.endX).toFixed(1) };
