@@ -305,3 +305,10 @@ For helpers that replay a route by hand: `GD.playWorld(GD.makeWorld(...))`, as f
 **GRIEF 149992717, 66 %**: triple spikes that a trigger at x 35325 slides 180 back stand at 36465-36495 when he comes: jump at 28055-28085, then at 28314-28317 into the teleport (36767), then a mini wave at 4x that wants a grain of 1.
 **lost in a dream 146197533, 74 %**: the search flew over the level's roof as a UFO; on with `--must 15825,16965,17325,17595`.
 541 plays with the five rules: 496 end as in GD (494), none worse; 44 of 44 main plays.
+
+**2026-12-29: SAMMAN 152688999, Ice #4 24302376 and Bonus #4 28270854 CLEARED in GD** (run17ax, run17ay, run17az; attempt 1, normal mode, ticks 12888, 14808, 14524): 143 different levels on the lists (gauntlets 68 of 225, rated 38 of 57), 177 in all. Bonus #4 is the check on the five robot rules.
+**lost in a dream 146197533 clears in the simulation**: pink pad and yellow orb at x 16818-16873, then the timed pink dash orb at 18015 (press 12925, release 13025). GD play queued (`--second`).
+**GRIEF 149992717, 66 -> 74 %**: the flood had flown under the teleport at 39659 and the ship and gravity portals at 39703 (now `--must`); the ball part 40257-41355 fell to `tools/taps.js` in 26 s (taps 29942, 29968, 30027, 30082, 30105, 30176, 30248) where the flood had died everywhere.
+**`tools/taps.js`** is the exact search for a short stretch: only taps that do something, on any tick (step 1), no best-of cut, only near-equal states merged (`FINE=3` merges less).
+**Thinking Space II 119544028, 72 %**: in the dual from 16395 no sequence of 3-tick taps on a 3-tick step gets past 16846 (player 2, the ball, into the spike under a moving platform), whatever the dash before it. Not proof: finer steps and longer holds are untried there. A GD play of the route is queued to see whether GD parts from the simulation in the dual.
+`floodroute` in a dual no longer merges ways that differ in player 2's speed, size, footing or orbs taken.
