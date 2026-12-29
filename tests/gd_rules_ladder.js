@@ -607,12 +607,12 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const p = run([o(13, 60, 45), tp, o(1, 900, 1500)]).path, i = p.findIndex(s => s.y > 900); assert(p[i + 1].y > 900, "no camera: not pressed down");
   const low = p.slice(i).findIndex(s => s.y + 15 <= s.ceilY); assert(low > 0, "it falls back in"); }
 
-{ // a camera mode trigger (2925) with free mode on opens the band a flying mode is in, without it the last portal's band is back (LiniX Land 151872047,
+{ // a camera mode trigger (2925) with free mode on opens the band a flying mode is in; one without it brings no band back (Strange #3 99230232 in GD, 16852, FREESTAY) (LiniX Land 151872047,
   // x 16335; GDLM_CAMMODE)
   const fly = cams => run([o(13, 60, 45), ...cams, o(1, 1500, 1500)], tap(50, 500)).path.filter(s => s.mode === "ship"), top = p => Math.max(...p.map(s => s.y));
   const free = { 111: "1" }, closed = top(fly([])); assert(closed < 300, "the band holds it: " + closed);
   assert(top(fly([o(2925, 200, 300, free)])) > closed + 100, "open: it flies on up");
-  const back = fly([o(2925, 200, 300, free), o(2925, 210, 300)]); near(top(back), closed, 1, "closed again"); }
+  const back = fly([o(2925, 200, 300, free), o(2925, 210, 300)]); assert(top(back) > closed + 100, "stays open: " + top(back)); }
 
 { // the options trigger's key 199 is player 2's button, 165 only player 1's: player 2 is not locked by what player 1 had before the dual portal
   // (Crystal drops 152750722, block 401; GDLM_CTL2)
@@ -1396,5 +1396,42 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   };
   for (const k in L) L[k]();
 }
+
+{ // batch nine (2026-12-29)
+  const L = {
+  FREESTAY() { // a camera mode trigger that turns free flight off gives no band back (Strange #3 99230232, 16852; GDLM_FREESTAY)
+    const p = run([o(1933, 100, 45), o(2925, 200, 600, { 111: "1", 36: "1" }), o(747, 260, 45, { 54: "600" }), o(2925, 400, 600, { 36: "1" })], [{ tick: 330, type: "press" }]).path;
+    const i = p.findIndex(q => q.x > 400), a = p[i - 2], b = p[i + 3]; assert(a.y > 400, "up there: " + a.y); assert(Math.abs(b.y - a.y) < 30, "stays there: " + a.y + " -> " + b.y); },
+  MINIDOWN() { // a mini cube carried down two steep ceiling slopes in one line after a jump, and turned upright by a blue orb there, is thrown off with the speed of its whole ride (Bloodlust 42584142, 33494; GDLM_MINIDOWN)
+    const p = run([o(101, 60, 45), o(747, 160, 45, { 54: "320" }), o(11, 200, 320), o(666, 280, 390, {}, { rot: -90 }), o(666, 310, 330, {}, { rot: -90 }), o(84, 310, 300)], [{ tick: 190, type: "press" }, { tick: 216, type: "release" }, { tick: 218, type: "press" }]).path;
+    const q = p.find(z => z.act === "blue orb"); assert(q, "takes the orb"); near(q.vy, -10.507, 0.01, "the launch of the whole ride"); },
+  ONLINE() { // carried on along the next slope of one line he does not land on it by a rounding's worth (Bloodlust 42584142, 33479; GDLM_ONLINE)
+    for (let k = 0; k < 8; k++) { const X = 1500 + (k % 4) * 0.3, Y = 389.973 + (k >> 2) * 0.123, p = run([o(101, 60, 45), o(747, X - 120, 15, { 54: "320" }), o(11, X - 80, 320), o(666, X, Y, {}, { rot: -90 }), o(666, X + 30, Y - 60, {}, { rot: -90 })], [{ tick: 1086, type: "press" }]).path;
+      assert.equal(p.filter(q => q.act === "jump" && q.x > X - 80 && q.x < X + 50).length, 1, "jumps once"); } },
+  };
+  for (const k in L) L[k]();
+}
+
+{ // batch ten (2026-12-29)
+  const L = {
+  CAPNEAR() { // a cube that would reach its falling limit in the tick of a ship portal comes in at the ship's cap also when held (Bloodlust 42584142, 37078; GDLM_CAPNEAR)
+    let n = 0; for (let Y = 460; Y < 500; Y += 1) { const p = run([o(747, 200, 45, { 54: "600" }), o(13, 280, Y)], [{ tick: 190, type: "press" }]).path, i = p.findIndex(q => q.mode === "ship"); if (i < 0) continue;
+      const c = p[i - 1].vy; if (c < -14.6 && c > -14.784) { n++; near(p[i + 1].vy, -6.4, 0.2, "caught at once, came in at " + c); } } assert(n > 0, "met: " + n); },
+  SHIPFLAT() { // a ship climbing a slope is set on the flat top of the ceiling slope beside it, thrown there, and only carried along by the next slope (Bloodlust 42584142, 30409-30419; GDLM_SHIPFLAT)
+    const X = 300, Y = 130, p = run([o(202, 40, 45), o(13, 60, 45), o(101, 100, 45), o(747, X - 60, 45, { 54: "60" }), o(311, X, Y, {}, { rot: 90, flipY: true }), o(337, X, Y + 45, {}, { rot: 180 }), o(311, X + 30, Y, {}, { rot: 90, flipX: true }), o(311, X + 30, Y + 60, {}, { rot: 90, flipY: true })], [{ tick: 60, type: "press" }]).path;
+    const i = p.findIndex((q, k) => k && q.x > X + 10 && q.x < X + 30 && q.y - p[k - 1].y > 4); assert(i > 0, "set on the flat top"); near(p[i].y, Y + 69, 0.01, "on it"); assert(p[i].vy > p[i - 1].vy + 0.5, "thrown: " + p[i - 1].vy + " -> " + p[i].vy);
+    near(p[i + 5].vy - p[i + 4].vy, p[i + 1].vy - p[i].vy, 0.002, "and its own speed from there"); },
+  WALLFIRST() { // a spider that runs into a wall on the tick of the press dies there (Mystery #4 56026863, 9096; GDLM_WALLFIRST)
+    const objs = [o(1331, 60, 45), o(1, 300, 15), o(1, 300, 45), ...Array.from({ length: 12 }, (_, i) => o(1, 150 + i * 30, 255))]; const w = GD.makeWorld([...objs, end], {});
+    const plain = GD.run(w, [], { asGame: true }).path, T = plain[plain.length - 1].tick; assert(plain[plain.length - 1].dead, "the wall kills");
+    assert(GD.run(w, [{ tick: T, type: "press" }], { asGame: true }).path.slice(-1)[0].tick === T, "too late in that tick"); assert(GD.run(w, [{ tick: T - 1, type: "press" }], { asGame: true }).path.slice(-1)[0].tick > T + 5, "two ticks sooner saves"); },
+  };
+  for (const k in L) L[k]();
+}
+
+{ // in a dual each spider by himself: player 2 walks off his block on the tick of the press and falls, player 1 teleports (Force #3 110772842, 11837; GDLM_SPEDGE2)
+  const L = [o(1331, 60, 45), o(286, 150, 45)]; for (let x = 165; x < 1500; x += 30) { L.push(o(1, x, 345)); if (x < 700) L.push(o(1, x, 195)); }
+  const go = ev => GD.run(GD.makeWorld([...L, end], {}), ev, { asGame: true, maxTicks: 900 }).path, p0 = go([]), i = p0.findIndex((s, k) => k > 400 && s.p2 && !s.p2.grounded); assert(i > 0, "player 2 walks off");
+  const T = p0[i].tick, q = go([{ tick: T, type: "press" }])[i + 1]; assert.equal(q.p2.grav, p0[i].p2.grav, "player 2 only falls"); assert.notEqual(q.grav, p0[i].grav, "player 1 is up"); }
 
 console.log("ok");
