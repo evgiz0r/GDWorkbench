@@ -320,3 +320,12 @@ For helpers that replay a route by hand: `GD.playWorld(GD.makeWorld(...))`, as f
 
 **Thinking Space II, run17bd: died in GD at 19.6 % (4122).** It passed the old spot at 2000. At 3804 a mini wave becomes a ball, and the turned 0.5x portal beside the ball portal is taken a tick later in GD: the upright box of the wave is still 5.1 away from it. The quarter unit gained made the ball meet a spike 300 ticks on. Rule EARLYCELL (the old mode's upright box first, then the new mode's turned one, inside one 100-unit cell); 587 plays: 538 end as in GD, none worse; 44 of 44 main plays.
 OPEN there: a ball that taps on the very ticks it reaches the falling slope's end (1998) is still set on it at 2000 (3.49 up, gone at 2037); the simulation lets him fly off.
+
+**The floodladder's batch (run18), normal mode: Crystal #4 36301959 CLEARED (14428, never parting from the simulation), Doom #3 36966088 CLEARED (15484).** 180 levels in all.
+**Demon #3 27786218 died at 12.2 % (2185)**: a sinking block sets a cube still rising at 4.48 on itself, and the held button jumps again (RISELAND: the cut was 4, a guess; now 5).
+**Magic #1 37269362 died at 42.9 % (8212)**, three partings, one after the other: the same landing at the foot of a slope (7440, RISELAND), a blue pad on a steep slope that goes on lifting the cube (7505, CUBECARRY), a ship taken by a climbing ceiling slope from 0.85 off (7962, SHIPREACH). With them the simulation follows the play to its death; 38427291's clear now never parts either.
+**Thinking Space II, run17be, died at 27.8 % (5961)**: a mini spider beside a climbing ceiling slope was pulled down 16.5 by it in the simulation (TIPREACH). OPEN: 4962, a mini cube landing where two 1:2 slopes overlap is set 2.9 higher by us, back together 5 ticks on.
+**Force #4 15619194 died at 76.6 % (13896)**, OPEN: player 2, an upright cube pushed down along a moving 45-degree ceiling slope from 13881 on, is let go at 13894 with 1.89 extra speed down, 12 from the slope's end, and is dead two ticks later with no object named. The simulation pushes it on to 13896 and lives. One sighting: the route goes round it.
+OPEN, small: Demon #3's death is 3 ticks later in GD than ours (saw 183 at 2831, 265: the box's top 6.9 in it).
+
+**Magic #1 37269362 CLEARED in GD** (run17bf, normal mode, attempt 1, 17832), on the route searched after those rules. 181 in all. Regression with RISELAND (5), CUBECARRY, SHIPREACH and TIPREACH: 593 plays, 541 end as in GD, none worse; 44 of 44 main plays.
