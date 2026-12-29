@@ -23,7 +23,9 @@ more recurring checks", for security, performance "and just some recurring maint
 2. Mend only what is small and safe: a route (`tools/routefix.js`), a missing require, a test that needs a new number, a stale note. One pull request, merged when its tests pass.
 3. Bigger things are told to him in one short message, the most important first: a leaked secret (replace the key first, SECURITY.md rule 1), something by a stranger, a real slowdown, a broken page.
 4. Known and fine: raise its limit in `knowledge/upkeep.json`, or add it to `oldPulls` / `oldRoutes` there, with the reason in the commit, so nobody hears it twice.
-5. Deleting (branches, old files, closing pull requests) needs his yes. No subagents, no other work, at most about half an hour.
+5. Deleting (branches, old files, closing pull requests) needs his yes. Branches: a list in `knowledge/upkeep/` + `tools/branchclean.js`,
+   run on his laptop or PC (a cloud thread gets a 403). Before closing an old pull request, look for work main lacks: on 2026-12-29 two of six had some (the uploaded
+   Rainbow Road's source, prison round 16). The 2026-12-29 list keeps the branches with work main lacks and those under two days old. No subagents, no other work, at most about half an hour.
 
 Cloud sessions start with a partial copy of the repo: run `git fetch --unshallow origin` before `--tests`, or chunkmove, edit_replays, judge and measures fail for nothing. A test that hits the suite's 240 s
 limit (tierfit, prisonlab) is run again by itself before it counts.
