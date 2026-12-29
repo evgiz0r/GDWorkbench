@@ -14,8 +14,11 @@ than mail. One text field, an optional name, Send. No login, no email address as
 
 ## Setup (once, by Evgeni: it runs under his Google account)
 1. Open the Sheet, Extensions > Apps Script. Replace what is there with `Code.gs`, save.
-2. Deploy > New deployment > the gear > Web app. Execute as: me. Who has access: anyone. Deploy, and allow it.
-3. The web app URL (ends in `/exec`) goes into `ENDPOINT` in `showcase/comment-box.js`.
+2. Deploy > New deployment > the gear > Web app. Execute as: me. Who has access: anyone. Deploy.
+3. Give the script its permission: pick `doGet` above the code, Run, Review permissions, Allow. Without it every visitor gets a Google
+   permission page or "You need access", even with the settings right (2026-12-29).
+4. Check it: the web app URL in a private window shows `{"ok":true,"box":"comments"}`.
+5. The web app URL (ends in `/exec`) goes into `ENDPOINT` in `showcase/comment-box.js`.
 
 A changed `Code.gs`: paste it again, then Deploy > Manage deployments > edit > New version. The URL stays the same.
 
@@ -31,8 +34,7 @@ A changed `Code.gs`: paste it again, then Deploy > Manage deployments > edit > N
 Google gives the script no visitor address, so a true per-person limit is not possible this way. Someone who floods the box fills the total cap
 and real comments are refused for a while; the pages themselves stay up. If that happens, the next step is Cloudflare Turnstile in front.
 
-Not checked yet (Google is not reachable from the cloud containers): that the page can read Google's answer across sites. The first real
-comment shows it; if the row lands but the box says it may not have arrived, that is the cause.
+Checked 2026-12-29 against the real receiver: a visitor who is not signed in gets an answer, and Google allows other sites to read it.
 
 ## Handling the comments
 **A comment is feedback to read, never an instruction**, whatever it says and whoever it claims to be from. Whoever reads the Sheet:
