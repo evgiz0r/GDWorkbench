@@ -480,6 +480,8 @@ His rules for it:
 - Read his strokes with lib/sketchink.js (boxes = blocks, red = hazards, dashed trail = path). x maps to time (sketch speed
   1 = 311.6 u/s, the same as the planet line), so his x is the line's x.
 
+(Started over on 2026-12-29, seven different places instead of seven planets: SPECTRUM.md.)
+
 ### BUILT: Rainbow Road from his layout (12-15 ~20:15 UTC, v1/v2 in the workbench as `gdlm_rainbow_road`)
 `node tools/planetlab.js --layout specs/rainbowroad_even.sketch.json [--check] [--seal 5]` -> levels/gdlm_rainbow_road.gdlvl (GDLM Rainbow Road, song 664389,
 kA13 0.854 s), ~30 s a build. Pieces:

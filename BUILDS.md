@@ -368,3 +368,10 @@ full loop clears at 95.85 s, rules 0 FAIL (9 min, estimate 4-9).
   finished cards and the deals chosen from it; the way back tried in the sim and drawn as a picture before anything else was polished.
 - what broke: the roof run was planned last and failed after 6 minutes of good cards, twice (test the last part alone first); a random trigger rolls by its place
   among the objects, so the dealt tower must be read back from the written file; a wave at tier 0.1 searches forever.
+
+## GDLM 137 the new Rainbow Road, 2026-12-29 (cloud)
+- 131 s, nine places, 160 clicks. The play stood in an hour of tries at 1 s a part; a full build with drawing takes 8 s, so every look round was a rebuild and 48 frames beside it (20 s, eight sheets at once).
+- what worked: cutting the level by the song first (it has exactly seven even parts); one colour rule for the whole level (black kills, pale holds), so nine loud places stay readable; one table per place for
+  shape, entrance, underside and edge, so a place is ~20 lines.
+- what broke: everything on the wheel was visible all round it (now only near him); a slide with the wall's roof right over it killed 4 in 10 unsteady hands (`P.halls` over each slide); outer edges of the dark
+  walls showed as stairs when their depth was a number and not the view's own edge.
