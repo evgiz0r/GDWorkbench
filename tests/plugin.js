@@ -46,6 +46,8 @@ try {
   ok(g.status === 0 && fs.existsSync(path.join(at, "tools", "typebuild.js")), "get: clones into the home folder");
   ok(JSON.parse(bench("where").stdout).folder === at, "where: finds it again");
   ok(bench("creator", "Nova").status === 0 && json(path.join(at, "local", "creator.json")).name === "Nova" && bench("creator", "a/b").status === 1, "creator: saved, odd names refused");
+  const shelf = json(path.join(at, "local", "viewer_shelf.json")).levels;
+  ok(shelf.length && shelf.every(f => fs.existsSync(path.join(ROOT, f))), "get: a short viewer list of levels that exist: " + shelf.length);
   put(at, "levels/mine.gdlvl", "my level"); fs.appendFileSync(path.join(at, "notes.jsonl"), "mine\n");
   fs.appendFileSync(path.join(src, "notes.jsonl"), "theirs\n"); put(src, "tools/new.js", "2\n"); git(src, "add", "."); git(src, "commit", "-qm", "two");
   const u = bench("update"), notes = fs.readFileSync(path.join(at, "notes.jsonl"), "utf8");

@@ -64,10 +64,12 @@ build again. Never hand over a level that doesn't clear, and say so if you could
 ## 4. Dress it
 
 ```
-node tools/lookdress.js levels/<name>.gdlvl --spec specs/my_<short_name>.json --look <look>[,<look per part>] --out levels/<name>_dressed.gdlvl
+node tools/lookdress.js levels/<name>.gdlvl --spec specs/my_<short_name>.json --look <look>[,<look for part 2>,...] --out levels/<name>_dressed.gdlvl
+node tools/routesave.js levels/<name>_dressed.gdlvl levels/<name>_dressed.route.json
 ```
 
-LOOKTODO
+The second line plays the dressed level once more and keeps the route for the viewer. It must not say the route dies. Keep the bare level:
+changes are made on that one.
 
 ## 5. Look before you show
 

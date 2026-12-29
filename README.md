@@ -15,6 +15,13 @@ busywork, checks the level can be beaten and hands you a file to import into Geo
 3. Then ask for a level: *"Make me a 60 s level on this song: a dark cave, cube and ship, Hard."* Look at it in the
    viewer, say what's off, and import it into GD when you like it.
 
+**With Claude Code there is a plugin** ([plugin/README.md](plugin/README.md)): two lines in a terminal, then `/gdworkbench:start`.
+
+```
+claude plugin marketplace add evgiz0r/GDWorkbench --sparse .claude-plugin plugin
+claude plugin install gdworkbench@gdworkbench
+```
+
 Geometry Dash levels made from your ideas with Claude's help, checked for being beatable by a
 small physics simulation, replayed in a browser viewer with their clicks, and imported into
 the real game to play.

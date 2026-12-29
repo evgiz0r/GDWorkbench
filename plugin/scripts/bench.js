@@ -9,6 +9,7 @@
 "use strict";
 const fs = require("fs"), os = require("os"), path = require("path"), cp = require("child_process");
 const REPO = process.env.GDWB_REPO || "https://github.com/evgiz0r/GDWorkbench.git";
+const SHELF = ["levels/gdlm_123_turning_tower.gdlvl", "levels/gdlm_rainbow_road.gdlvl", "levels/gdlm_90_cat_and_tv.gdlvl"];
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args.splice(i, 2)[1] : null; };
 const data = opt("--data"), dir = opt("--dir"), cmd = args.shift();
 const memo = data && !data.includes("${") ? path.join(data, "bench.json") : null;
@@ -36,11 +37,15 @@ if (cp.spawnSync("git", ["--version"], { windowsHide: true }).status !== 0) fail
 if (cmd === "where") { const f = find(); if (!f) fail("not on this computer yet"); remember(f); console.log(JSON.stringify(info(f), null, 1)); }
 else if (cmd === "get") {
   let f = dir ? path.resolve(dir.replace(/^~(?=$|[\\/])/, os.homedir())) : find() || HOME_DIR;
-  if (!isBench(f)) {
+  const had = isBench(f);
+  if (!had) {
     if (fs.existsSync(f) && fs.readdirSync(f).length) fail(`${f} exists and is not a GDWorkbench clone; pick another place with --dir <folder>`);
     // blob:none = the whole history (caches are keyed by commit) without the old versions of every file
     if (git(["clone", "--filter=blob:none", REPO, f], undefined, true).status !== 0) fail("the clone did not finish");
   }
+  // a short list in the viewer: three published levels and the person's own (tools/index_levels.js onShelf); all of ours are 170 MB of page
+  const shelf = path.join(f, "local", "viewer_shelf.json");
+  if (!had && !fs.existsSync(shelf)) { fs.mkdirSync(path.dirname(shelf), { recursive: true }); fs.writeFileSync(shelf, JSON.stringify({ levels: SHELF }, null, 1) + "\n"); }
   remember(f); console.log(JSON.stringify(info(f), null, 1));
 } else if (cmd === "update") {
   const f = need(), was = line(["rev-parse", "--short", "HEAD"], f), b = line(["branch", "--show-current"], f);

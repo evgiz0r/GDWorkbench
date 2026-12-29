@@ -1,0 +1,39 @@
+# The Claude Code plugin
+
+Evgeni, 2026-12-29: "Why don't we use it as a plugin?" A plugin lets somebody else's Claude Code use this workbench without knowing
+the repo: two install commands, then `/gdworkbench:start`.
+
+**State: first version (0.1.0), waiting for Evgeni to look at it.** Not announced, not submitted to any directory. Merging it to main is what makes the install commands
+in `plugin/README.md` work for everybody.
+
+## How it is built
+
+- `.claude-plugin/marketplace.json`: the repo is its own marketplace, with one plugin.
+- `plugin/`: the plugin. Five skills (`start`, `new-level`, `change-level`, `check-level`, `play-in-gd`) and `scripts/bench.js`.
+- **The tools are not in the plugin.** The first skill clones this repo to the person's home folder and every skill runs the tools there. Reasons:
+  the tools need the git history (caches are keyed by commit), the person's levels must survive a plugin update or uninstall (Claude Code replaces the
+  plugin's folder on update and deletes its data folder on uninstall), and they can update tools without waiting for a plugin release.
+- `bench.js where | get | update | creator <name> | songs [words]`: finds, clones and updates that clone. `update` keeps their levels and changes.
+- **Their levels are signed by them**: `bench.js creator Nova` writes `local/creator.json`, and `tools/signature.js` reads it. Without that file everything
+  still says evgiz0r, so nothing changes on Evgeni's computers. Before this, `install.js` wrote "Made by evgiz0r" into any level.
+- The skills tell Claude not to read CLAUDE.md whole: it is long, and mostly one owner's rules.
+
+## Rules when you change it
+
+- A tool a skill names must keep working for a stranger: no GD, no `local/`, no project files. `node tests/plugin.js` checks the tools exist, the
+  manifests agree, and that `bench.js` works on a small repo.
+- `claude plugin validate plugin --profile directory --strict` must pass.
+- Raise `version` in `plugin/.claude-plugin/plugin.json` with every change people should get: Claude Code keeps them on their version until it changes.
+- Install with `--sparse .claude-plugin plugin`: 5 MB in 2 s. The shorter one-line form `/plugin install gdworkbench --marketplace evgiz0r/GDWorkbench` works too but
+  clones the whole repo as the marketplace (500 MB on disk) beside the bench, and Claude Code gives up on a clone after 120 s.
+- Format as of 2026-12-29: https://code.claude.com/docs/en/plugins-reference and https://code.claude.com/docs/en/plugin-marketplaces
+
+## Measured as a new person (fresh clone, cloud container, 4 cores, no Geometry Dash, 2026-12-29)
+
+MEASURED
+
+## Open
+
+- A one-line install without the big download needs the plugin in a small repo of its own. Evgeni's call.
+- Anthropic's public directory: a submission from his account at the developer portal. His call. The plugin has no hooks or servers, which keeps review simple.
+- Not tried on Windows or macOS yet, or with a real game installed.

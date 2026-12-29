@@ -510,6 +510,8 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 - **PREFERENCES.md** -- Evgeni's interaction preferences in one short list (pages, messages, effects, experiments). Read it
   before building or changing a page or writing to him; add each new preference there in the same commit; `node tests/page_prefs.js` checks the mechanical ones (folds, dialogs) with a ratchet for older pages.
 - **WORKBOOKS.md** -- the claude.ai workbook pages: every bug found in the app, the limits, how to test.
+- **PLUGIN.md -- GDWorkbench as a Claude Code plugin** (Evgeni 2026-12-29: "Why don't we use it as a plugin?"): `plugin/` (five skills + `scripts/bench.js`, which clones and updates the repo
+  on somebody else's computer), `.claude-plugin/marketplace.json`; a tool its skills name must work for a stranger; their name on their levels = `local/creator.json`; test `node tests/plugin.js`.
 - **Setup on any computer** (SETUP.md: the steps an AI agent follows): `tools/setup.js` (find GD, load the main levels
   with routes, raw solves and coin routes, unshallow a shallow clone, check), **`tools/rebuild_local.js`** (every local-only
   item, whether this computer has it, one command each, `--quick`; test `node tests/rebuild_local.js`), **`tools/toolcheck.js`** (every outside program -- git, ffmpeg, Python + numpy / Pillow / Demucs, a browser, Playwright, Geode + the probe mod, PowerShell, an API key -- required or optional, what it unlocks, how to get it; setup.js prints it as `tool:` lines; SETUP.md "What to install"; test `node tests/toolcheck.js`; a tool needing a new program adds a row), `tools/gdpaths.js` (where GD's game, levels and save are; every tool reads GD's files through it -- never hardcode

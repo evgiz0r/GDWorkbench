@@ -33,7 +33,7 @@ want it elsewhere ($ARGUMENTS, if they named one). Their levels will be kept in 
 node "${CLAUDE_PLUGIN_ROOT}/scripts/bench.js" get --data "${CLAUDE_PLUGIN_DATA}" [--dir "<folder>"]
 ```
 
-Then `node tools/setup.js` in the bench (about a minute). It looks for Geometry Dash. **Without the game it ends with NOT READY,
+Then `node tools/setup.js` in the bench (a few seconds; longer with the game, whose main levels it loads). It looks for Geometry Dash. **Without the game it ends with NOT READY,
 and that is fine**: building, checking and watching levels all work without it. Only the game's main levels, its own
 artwork, its songs and importing need it. If the person has the game somewhere unusual, SETUP.md in the bench says how to point at it.
 Optional programs it lists as `warn` can wait until something needs them.
@@ -54,8 +54,11 @@ Start the viewer in the background and leave it running:
 node tools/serve.js 8765 --no-update
 ```
 
-Give them http://localhost:8765/viewer/ and suggest one of the finished levels there (Canvas Run or Cube Run are short). It
-replays the level with its clicks; space plays and pauses, and P lets them play it themselves.
+Give them http://localhost:8765/viewer/ and suggest one of the finished levels there: a turning tower, a rainbow road, a cat in a kitchen. It
+replays the level with its clicks; space plays and pauses, and P lets them play it themselves. Without the game installed there is
+no music in the viewer, unless `node tools/songs.js <song id>` can fetch the song.
+
+The list shows these three and the person's own levels. For all of the repo's levels (slow, over 100) delete `local/viewer_shelf.json`.
 
 ## 4. Their own first level
 
