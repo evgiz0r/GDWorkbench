@@ -27,9 +27,9 @@ function regions(plan) {
   for (const [id, j] of Object.entries(J)) {
     const xs = xAt(j.b), xd = xAt(j.b + DOOR), xo = xAt(j.X + 0.3), xm = xAt(j.m);
     j.ways.forEach((w, v) => out.push({ id, v, x0: xd - 45, x1: xo + 30, y0: row(w.f), y1: row(w.f + w.h) }));
-    open(id + "in", xs - 20, xd - 45, 60, 60); open(id + "out", xo + 30, xm + 10, 60, 90);
+    open(id + "in", xs - 20, xd - 45, 60, 60); if (j.low) open(id + "out", xo + 30, xm + 10, 60, 90); else { const [a, b] = near(all, xo + 30, xo + 160); out.push({ id: id + "out", v: -1, x0: xo + 30, x1: xo + 160, y0: row(j.ways[1].f), y1: snap(b + 90, true) }); void a; open(id + "out", xo + 160, xm + 10, 60, 90); }
   }
-  out.push({ id: "V", v: -1, x0: xAt(V.gate) - 75, x1: xAt(V.end) + 35, y0: row(V.f), y1: row(V.f + V.h) }); open("Vout", xAt(V.end) + 35, xAt(V.m) + 10); open("Vin", xAt(V.b0 - 0.9), xAt(V.gate) - 75);
+  out.push({ id: "V", v: -1, x0: xAt(V.gate) - 75, x1: xAt(V.end) + 35, y0: row(V.f), y1: row(V.f + V.h) }); open("Vout", xAt(V.end) + 35, xAt(J.J4.b) - 19); open("Vin", xAt(V.b0 - 0.9), xAt(V.gate) - 75);
   return { list: out, xAt, all };
 }
 
@@ -40,14 +40,22 @@ function level(plan, o = {}) {
   PL.start(4, PL.S0).objs.filter(q => q.id === 3801).forEach(solid);
   for (const L of plan.legs) for (const w of L.ways) for (const q of w.way.objs) solid(q);
   const P = { xAt, put: () => {} }; PL.ducts(P, V.open).forEach(solid);
+  // a ledge that goes on past the pad at its end: who holds on through the gate before it comes down on something
+  for (const j of Object.values(J)) if (!j.low) { const k = plan.legs.find(l => J[l.id] === j).ways[1].way.kicks.slice(-1)[0]; for (const e of [30, 60, 90]) solid(O(1, k.x + e, k.y - 15)); }
   // the live wire along the floors and roofs: hidden saws wherever nobody's way runs near (art.js draws it)
   const cells = new Map(); for (let v = 0; v < 4; v++) { const p = pathOf(plan, SPLITS.map(id => v % PL.waysOf(id))); for (let i = 0; i < p.length; i += 5) { const q = p[i], k = Math.floor(q.x / 60) + "," + Math.floor(q.y / 60); (cells.get(k) || cells.set(k, []).get(k)).push(q); } }
   const free = (x, y, r) => { const a = Math.floor(x / 60), b = Math.floor(y / 60); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const q of cells.get((a + i) + "," + (b + j)) || []) if (Math.hypot(q.x - x, q.y - y) < r + 25) return false; return true; };
-  const SAW = 14; for (const r of list) { if (r.id === "V") continue; for (let x = r.x0 + 9; x < r.x1; x += 18) for (const [y, side] of [[r.y0 + 6, 1], [r.y1 - 6, -1]]) if (free(x, y, SAW) && !out.wires?.has(1) && !list.some(q => q !== r && x > q.x0 && x < q.x1 && y - side * 22 > q.y0 && y - side * 22 < q.y1)) { put(BP.saw(x, y, SAW)); spots.push({ x, y, side, id: r.id, v: r.v }); } }
+  const last = plan.legs[plan.legs.length - 1].ways[0].way.pads.slice(-1)[0]; for (let x = last.x1 - 20; x < last.x1 + 290; x += 30) solid(O(1, x, last.y - 15));   // the train goes on under him
+  { const c9 = list.filter(r => r.id === "C9"), lo = Math.min(...c9.map(r => r.y0)); const hi = Math.max(...c9.map(r => r.y1)); c9.forEach(r => { r.y0 = lo; r.y1 = hi; }); }
+  const SAW = 14; for (const r of list) { if (r.id === "V") continue; for (let x = r.x0 + 9; x < r.x1; x += 18) for (const [y, side] of [[r.y0 + 6, 1], [r.y1 - 6, -1]]) if (free(x, y, SAW) && !(r.id === "C9" && x > last.x0 - 70) && !out.wires?.has(1) && !list.some(q => q !== r && x > q.x0 && x < q.x1 && y - side * 22 > q.y0 && y - side * 22 < q.y1)) { put(BP.saw(x, y, SAW)); spots.push({ x, y, side, id: r.id, v: r.v }); } }
+  // the concrete is concrete: blocks line every cut, so nobody who misses drops through the drawing into nowhere
+  { const xs = [...new Set(list.flatMap(r => [r.x0, r.x1]))].sort((a, b) => a - b), openAt = x => { const l = list.filter(r => r.x0 < x && r.x1 > x).map(r => [r.y0, r.y1]).sort((a, b) => a[0] - b[0]), o = []; for (const q of l) { const k = o[o.length - 1]; if (k && q[0] <= k[1] + 1) k[1] = Math.max(k[1], q[1]); else o.push(q.slice()); } return o; }, near = (x, y) => !free(x, y, 6), line = (x, y) => { if (!near(x, y)) { const q = O(1, +x.toFixed(2), +y.toFixed(2)); q.lining = true; solid(q); } };
+    let was = []; for (let i = 0; i + 1 < xs.length; i++) { const a = xs[i], b = xs[i + 1]; if (b - a < 1) continue; const o = openAt((a + b) / 2), inn = (l, y) => l.some(q => y > q[0] && y < q[1]); for (const [p, q] of o) for (let x = a + 15; x < b + 14; x += 30) { const u = Math.max(a + 15, Math.min(x, b - 15)); if (b - a >= 30) { line(u, p - 15); line(u, q + 15); } }
+      for (const [l, m, x] of [[o, was, a - 15], [was, o, a + 15]]) for (const [p, q] of l) for (let y = p + 15; y < q; y += 30) if (!inn(m, y - 14) && !inn(m, y + 14)) line(x, y); was = o; } }
   // doors: a wall of bars from the floor of the way up, a fixed lintel over it. The right one goes up
   for (const [id, j] of Object.entries(J)) { const k = SPLITS.indexOf(id), x = Math.round(xAt(j.b + DOOR)), mine = id[0] === "D";
     j.ways.forEach((w, v) => { const y0 = row(w.f), y1 = row(w.f + w.h), H = Math.min(5, w.h - 2), g = G.door(k, v), bars = []; for (let y = y0 + 15; y < y0 + H * 30; y += 30) bars.push(inG(O(1, x, y), g)); put(...bars); for (let y = y0 + H * 30 + 15; y < y1 + 1; y += 30) solid(O(1, x, y));
-      const t = mine ? j.b + DOOR - SOON : j.b + DOOR - LEAD / PERIOD - 0.55, dur = mine ? 0.3 : 0.42; doors.push({ id, k, v, g, x, y0, y1, H, mine, b: t, dur });
+      const t = mine ? j.b + DOOR - SOON : j.b + DOOR - LEAD / PERIOD - 1.35, dur = mine ? 0.3 : 0.42; doors.push({ id, k, v, g, x, y0, y1, H, mine, b: t, dur });
       put(...way(k, v, move(xAt(t), y1 + 200, g, 0, H * 30 - 4, dur, { 30: 2, 85: 2 }))); }); }
   // the vents: a shutter in every window; those of the flight that is right go up one after the other, as the friend comes to them
   const kv = SPLITS.indexOf("V"), shutters = [];

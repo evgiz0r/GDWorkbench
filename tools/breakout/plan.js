@@ -76,7 +76,7 @@ function vent(v, o = {}) {
   P.gate("ship", V.gate, { y: mid, tall: 5, floor: 60 }); const n0 = P.objs.length; P.put(...walls);
   const way = [[V.gate + 0.3, P.state().y]]; V.at.forEach((b, i) => { way.push([b, row(V.f + V.c[R[i]])]); const h = V.hang[i]; if (h) { const a = V.c[R[i]], c = V.c[R[i + 1]], lim = h[1] ? V.h - h[2] - 1.9 : h[2] + 1.9, y = (a + c) / 2; way.push([h[0], row(V.f + (h[1] ? Math.min(y, lim) : Math.max(y, lim)))]); } }); way.push([V.end, row(J.J4.s + 2)]);
   P.fly("ship", V.end, { way, tol: 14, amp: 90, gap: 0.5, cost: 0.12, endV: 3, quiet: 0, beam: 1500 });
-  P.objs.splice(n0, walls.length); P.put(); P.gate("cube", V.end + 0.1, { y: row(J.J4.s + 3), tall: 3 }); P.ground([[P.beatNow() + 0.02, "fall", { y: J.J4.s, x0: 80 }]], V.m, { base: Y0, tail: 60 }); P.upTo(P.tickOf(V.m)); const w = P.back(m0);
+  P.objs.splice(n0, walls.length); P.put(); P.gate("cube", V.end + 0.1, { y: row(J.J4.s + 3), tall: 3 }); P.ground([[P.beatNow() + 0.02, "fall", { y: J.J4.s, x0: 80 }], [144, "jump", { y: J.J4.s, spikes: 1 }]], V.m, { base: Y0, tail: 60 }); P.upTo(P.tickOf(V.m)); const w = P.back(m0);
   return { id: "V", v, mode: "ship", from, to: seamTo(w), way: w, route: R };
 }
 const seamTo = w => [w.end.s.tick, +w.end.s.x.toFixed(3), +w.end.s.y.toFixed(3), w.end.s.grounded, w.end.s.mode, w.end.s.grav];
@@ -86,7 +86,7 @@ const C = {
   C1: [35.5, J.J1.e, 45.1, J.J2.s, [[36.5, "jump", {}], [37.25, "yellow", { y: J.J1.e + 1 }], [40, "jump", { y: J.J1.e + 1 }], [42, "jump", { y: J.J2.s }]]],
   C2: [68.5, J.J2.e, 73.1, J.J3.s, [[70, "jump", { y: J.J3.s }]]],
   C4: [168.5, J.J4.e, 174.1, J.J5.s, [[170, "2x"], [172, "jump", { y: J.J5.s, spikes: 1 }]]],
-  C5: [193.5, J.J5.e, 223.6, J.D1.s, (r => [[195, "1x"], [197.5, "jump", { y: r + 1 }], [199.5, "jump", { y: r + 2 }], [201.5, "fall", { y: r }], [204, "jump", { y: r, spikes: 1 }], [207, "jump", { y: r + 1 }], [210, "jump", { y: r + 1, spikes: 1 }], [213, "jump", { y: r + 2 }], [215, "jump"], [215.75, "yellow", { y: r + 2 }], [218.5, "fall", { y: r }], [220, "jump", { y: r, spikes: 1 }]])(J.J5.e)],
+  C5: [193.5, J.J5.e, 223.6, J.D1.s, (r => [[195, "1x"], [197.5, "jump", { y: r + 1 }], [199.5, "jump", { y: r + 2 }], [201.5, "fall", { y: r }], [204, "jump", { y: r, spikes: 1 }], [207, "jump", { y: r + 1 }], [210, "jump", { y: r + 1, spikes: 1 }], [213, "jump", { y: r + 2 }], [215, "jump"], [215.75, "yellow", { y: r + 2 }], [218.5, "fall", { y: r }], [220, "jump", { y: r, spikes: 1 }], [222, "jump", { y: r }]])(J.J5.e)],
   C6: [239.5, J.D1.e, 240.6, J.D2.s, []], C7: [256, J.D2.e, 257.1, J.D3.s, []], C8: [273, J.D3.e, 274.1, J.D4.s, []],
   C9: [290.5, J.D4.e, 326, J.D4.e + 2, (r => [[292, "jump", { y: r + 1 }], [294, "2x"], [296, "jump", { y: r + 1, spikes: 1 }], [298, "jump"], [298.75, "dash", { hold: 1.5, y: r + 2 }], [302.5, "jump", { y: r + 3 }], [304, "jump"], [304.75, "blue", { y: r + 8 }], [306.5, "jump", { y: r + 8 }], [308, "jump", { y: r + 7 }], [310, "jump"], [310.75, "blue", { y: r + 2 }], [313, "pad"], [314.5, "pink", { y: r + 4 }], [317, "fall", { y: r + 2 }]])(J.D4.e)],
 };
