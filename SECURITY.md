@@ -28,3 +28,4 @@ there, open an issue that only says you found something, and we'll find a privat
 7. **Nothing updates itself from the internet on other people's computers** without them asking for it.
 
 Checks: `node tests/secscan.js` (secrets, risky workflows), `node tests/webguard.js` (the servers, the viewer's escaping), `node tools/secscan.js --history` (every commit, now and then).
+By themselves: the free daily scan and the weekly round, UPKEEP.md. Not on every push (Evgeni 2026-12-29).

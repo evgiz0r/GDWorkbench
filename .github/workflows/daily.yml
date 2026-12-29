@@ -1,0 +1,23 @@
+# Once a day, free, no Claude: is a secret or a risky workflow in the repo or in the newest commits (UPKEEP.md). Not on pushes: there are too many of them.
+# It only reads. A failed run is mailed by GitHub, and the weekly round (tools/upkeep.js) sees it too.
+name: daily scan
+on:
+  schedule:
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 400
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tools/secscan.js --history
+      - run: node tests/webguard.js
