@@ -4,6 +4,7 @@
 // had", "we have ability to do unique stuff, so let's just not repeat even like twice in a row").
 //   const S = book();                         one book per level: what it has given out it does not give again (it throws when it runs dry)
 //   S.scene(b, x0, y0, x1, y1, z, zo, g, o)   the unused idea that fits the box best, drawn into it; o.sky / o.tone: colours, else a palette of its own
+//   S.level({kinds, aspect, fits})            an unused level with its title: {title, draw(b, x0, y0, x1, y1, z, zo, g)}; the title says what the picture shows
 //   S.word(list, fits)                        the first unused string of `list` for which fits(string) is true, else null
 //   glyph(b, kind, x, y, r, z, zo, g, o)      one thing, r = half its size; o.c its colour, o.mono + o.opacity: one quiet colour, for a background
 // b = the brush: { rect(x0, y0, x1, y1, col, z, zo, g, q), bar(xa, ya, xb, yb, w, col, ...), disk(x, y, w, h, col, ...), poly([[x, y] ...], col, ...) }
