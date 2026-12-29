@@ -359,3 +359,31 @@ Open levels these rules touch: about 40 with a toggle orb and another orb on one
 
 **Spooky #5 84330334 and Mystery #1 39113837 CLEARED in GD** (run17bq, normal mode, attempt 1, 25784 and 23332). 185 in all, gauntlets 75 of 225. OPEN, small, all heal: Spooky 6257 (a ball put on the moving stairs four ticks earlier in GD, 149.9 against 144.8) and 10068 (a ship 12.2 lower in the simulation until 11494); Mystery 678 to 3040 (a cube on moving steps, up to 0.9).
 **GRIEF 149992717's last ball part: one tick.** The ball's flip at x 49883 only works on 34354, and the search kept one way of every 1.5 units and 0.67 of speed, so a press that works on one tick was merged with its neighbours and lost. At grain 1 `tools/floodroute.js` now keeps ways a quarter unit and an eighth of speed apart (`GDLM_FLOODFINE=0` = as before) and tries that early: from the same state it passes the spot in 70 s (tick 34629), before it was stuck there after 240 s (34368). The route now clears in the simulation (39748).
+
+**Forest #2 86517581 CLEARED in GD** (run17br, normal mode, attempt 1, 23052). 186 in all, gauntlets 76 of 225. Its ending, where platforms carry the cube, goes as in the simulation. OPEN, small: 12274 (a ball stood on something 1 lower), 13783 (a cube let go 1.5 faster).
+**GRIEF 149992717 died in GD at 28 % (11042)** (run17bs, no parting before): the cube walks into a spiked slope (363). Rule SPIKEWALK, the same step as GD.
+**Force #3 110772842: 25 % in GD (6600)** (run17bt), so FREEY and AREAEDIT hold (it flies through the let-down roof and the ball portal at x 4935). Rule POSTROBOT, the same step as GD. OPEN: 5294, a ball lifted 9.3 on to a moving floor 9 ticks early, heals. OPEN ahead: at x 15540 no way in the simulation past a small spike 12 from the only landing, under a force block (2069; its size is right to 0.001 in four recorded cube plays).
+**Treasure #3 116662608's 32 % was ours:** event triggers (rule EVENTS). A search that gains nothing at all is worth a look at what closes the way.
+
+**Rules EVENTS, SPIKEWALK, POSTROBOT checked** (b124): 608 recorded plays, none worse, 44 of 44 main plays as in GD. Open levels whose event triggers hear more than the button, to search again: 104679338 106517747 108372523 109432148 109780665 110044659 110473393 110610038 110774310 110774330 112482571 113352688 115688378 116177905 116270632 116284799 116285414 116285912 116285948 116662608 116791791 117912123 119544028 119731730 126094460 126539075 126765939 127401310 127997391 130891319 131048791 131860273 132751236 133175713 133405788 138615726 139508889 141052363 141525782 147921736 148904112 149290595 149992717 150796567 150941693 151374505 151423673 152133917 152602754 152785177 152804326 152843973 152848796 83256789 99230232 .
+
+**GRIEF again** (run17bu): the new way held to 11322, 28 %, then a second spiked slope: rule SPIKY45, the same step as GD.
+**Force #3 again** (run17bv, normal mode): 35 % (8838). Rules FORCERANGE, ORBCELL, the slope's tip for a ball: from 5400 on every tick as in GD, the death too. The fan at x 15495 (see above) has no range: from the cube portal at x 15426 only a cube that rises at 9 to 12 gets over the spike at 15555 in the simulation, a ship made cube has 4 at most. Still open; needs a play that gets there.
+**Rules SPIKY45 (b125), FORCERANGE, ORBCELL, the ball over a tip (b126) checked:** 610 recorded plays, none worse, 44 of 44 main plays as in GD.
+**Force #3's fan is solved:** it was the way in, not the fan. With the force blocks' range right, the ship arrives upside down (gravity portal at x 14834), the cube goes up from the fan and passes the spike at x 15555.
+A place can look shut because the player comes to it the wrong way up: check gravity, size and mode before looking for a missing rule there.
+
+**GRIEF twice more** (run17bw, run17bx, normal mode): both die at 11552, 25.2 %: first a third spiked peak (dead 27.46 over the line: the box 1.5 into the face, for 45 degrees and 1:2 alike),
+then two overlapping pink orbs (rule ORBWALK). The simulation dies on GD's tick in all four plays now.
+**The search lost ways through a funnel:** a dash orb, a slot or a small portal turns thousands of ways into a few states, and the random thinning dropped them. `tools/floodroute.js` now keeps half of
+its states in even shares per kind (mode, size, gravity, dash, ground, 15 units of height). Before calling a spot shut, tap it by hand (Treasure #3's dash orb at x 18172 was open all along).
+**Power #5 76421638:** clears in the simulation (35 % this morning): the older saved route reached further than the search that began before it; on from its end in five steps.
+**Force #3's fan at x 15495** needs the cube coming in upside down (gravity portal, ship portal at 14873).
+`tools/shutplaces.js`: is a level's stop shut in our model whatever the player does (= a rule we lack), or is it the search?
+
+**GRIEF, plays five to nine** (run17by to run17ce, normal mode): 26.7, 31.4, 31.3, 31.4, 32 %. Every death was a rule we lacked, and the simulation now ends on GD's tick (one off at most) in all of them:
+a mini wave along a 2:1 thorn slope (SPIKYMINI), a wave turning ship on a block or in a thorn slope (WAVESHIP, SHIPTHORN), a wave past a slope's tip under a block (WAVETIP), an upside-down ship set on a thorn slope's end (THORNTIP).
+**Power #5 76421638, two plays:** 21.3 % (run17bz), then 25.7 % (run17cb, 5919), where a spinning wheel's thorn meets the ball only at the ball's own turn: our turn was 40 degrees out. Rules OVERTAKEN, PUSHFAST, MINIUP, MINIJUMPFOOT,
+then PUSHROLL, BALLFRONT, FLIPEND and the wider ROLLHELD: now 1 to 4 degrees out, dead on GD's tick. A turned thorn is met with the ball's turned box, so a wrong roll is a wrong death: `tools/gdruns.js` compares only the place, look at the turn too.
+**Search over the 206 open levels finished** (`local/ladder/flood.log`). Furthest: Magic #4 93.8 %, Monday October 26th 91.6, Buzz Wave 89.2, CHAOTIC 88.5, Death #2 88.1, Project Muse 87.4, Lava #3 86.4, Mystery #4 84.3, Cursed #3 80.2 (in the simulation).
+A test layout for a rule can pass because another rule covers the same spot (PADLIFT, since LIFTJUMP): switch the rule off and see the test fail before trusting it.
