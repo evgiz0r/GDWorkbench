@@ -506,3 +506,14 @@ Astro `astro_c`; Magic #4 `magic4_c`.
 - **Cursed #3 69487890, 10926** (looked at, no rule yet): a ball, just grown from mini, taps off a ceiling slope that ends at x 20010, at x 20008. In GD it then flies free for one tick (y 914.04, vy -4.278), is set on 915.000 the next tick and falls on. The simulation catches it on the floor slope 1743 (#58767,
   x 19980-20010) at x 20010.41, past that slope's end, with vy -10.667, and it stays there. The tick of the flip agrees (GD's rows show every ball tap's flip one row early: 1150 of the 1155 or so taps where both flip at the press). To find: why the ball is taken by a slope it has already passed. No single switch with SLOPE, TAP, BALL, ROLL, CSL, TIP
   or RIDE in its name, among those tried before the time was up, puts it right (`tools/ladderlab/swoff.js` tries them; it did not get through all 137).
+
+## 2026-12-30 (branch claude/project-thread-jqx0p7)
+
+- **Force #3 110772842 died in GD at 49.4 % (12201, run17dq, force_i.json as it was)**, before the dual at 14003: `GDLM_DSTART` is still undecided. It left the simulation at 12048: the solo portal that ends the dual before (x 19650) is
+  in free mode (key 111), and the simulation gave the spider a band with a roof at 1170 all the same. Rule SOLOFREE; the simulation then ends on GD's tick. The old route from there on (force_h, force_i) rode that roof: not usable past 12048.
+- **Cursed #3 69487890, 10926 explained** (no search needed for it): the falling slope does not catch a ball that falls slower than it goes down (SLOWBALL, the cube's SLOPESLOW), and on the next tick the block under the slope stops the
+  ball without holding it (SLOWLAND, one spot). Both plays (run17cx, run17da) now end on GD's tick, 10968. A new route is next.
+- Check b178 against b177: 708 plays, none worse, same ending 664 (was 662), never part 466, 44 of 44 mains.
+- **Magic #4 39853981, why every way died at 5913**: two platforms (467, group 340) go along with the player and sink 90 from x 6615, on to small saws; the route rides the LOWER one. The way must be on top of the upper one (y about 198 at x 6625):
+  search with `--gate 6625:6700:170:270` from tick 5000.
+- `tools/ladderlab/watch.js <play> <tick a> <tick b> [fields]`: every write to the player's fields in those steps with the line of lib/physics.js that made it. Found both causes above in one run each: use it first on a parting.
