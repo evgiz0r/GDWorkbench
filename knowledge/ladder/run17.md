@@ -495,3 +495,14 @@ Astro `astro_c`; Magic #4 `magic4_c`.
   touch triggers on moving groups 151163186 151677971 65044525 44062068 40638411 43908596 106517747 91446593 49941534 131860273.
 - Levels with "unlink dual gravity" (new, GDLM_UNLINK): 110772842 139882519 151163186 152702190.
 - **The options trigger's key 160 "unlink dual gravity"** (GDLM_UNLINK, replaces BOTHFLIP; GDLM_DSTART, unchecked in GD): Force #3's wall at 58 % is passed with no press. Check b177: 708 plays, none worse, 44/44.
+
+**Where the work stopped (2026-12-29, 22:46 UTC); no search, play or waiting list is left running on Home.**
+- **Force #3 110772842**: the search from the hands-off way over the wall (`keep/force_h.json`, which clears the wall and dies at 14443, 59.5 %) was stopped by hand after about 11 minutes, not at a wall: 4682 ways were alive at tick 17400, x 29171, 71.1 %
+  (grain 2, 3000 states, cut to 1557 from tick 16688 on because the level is slow there: 260 s for the last 400 ticks). Its best route so far is `keep/force_i.json` (copy `force_i_best.json`): it lives to tick 19230, x 31742, 77.3 %, and dies there by leaving the level
+  upwards ("sky"), so it may have gone past a portal: search on from well before that, not from its end. To go on, from the work tree:
+  `GDLM_HEAVY_PRIORITY=high node tools/floodroute.js c110772842 --route local/ladder/run17/keep/force_i.json --from-tick 17000 --grain 2 --states 1500 --secs 1800 --out local/ladder/run17/keep/force_j.json`
+- **No GD play is queued.** The first one to make: Force #3 with `force_i.json` as it is (route name run17dq, list play151; copy it to `fl/c110772842.json`). It need not clear: past tick 14009 with player 2 the same way up as player 1 proves `GDLM_DSTART`; dead there in GD
+  refutes it.
+- **Cursed #3 69487890, 10926** (looked at, no rule yet): a ball, just grown from mini, taps off a ceiling slope that ends at x 20010, at x 20008. In GD it then flies free for one tick (y 914.04, vy -4.278), is set on 915.000 the next tick and falls on. The simulation catches it on the floor slope 1743 (#58767,
+  x 19980-20010) at x 20010.41, past that slope's end, with vy -10.667, and it stays there. The tick of the flip agrees (GD's rows show every ball tap's flip one row early: 1150 of the 1155 or so taps where both flip at the press). To find: why the ball is taken by a slope it has already passed. No single switch with SLOPE, TAP, BALL, ROLL, CSL, TIP
+  or RIDE in its name, among those tried before the time was up, puts it right (`tools/ladderlab/swoff.js` tries them; it did not get through all 137).
