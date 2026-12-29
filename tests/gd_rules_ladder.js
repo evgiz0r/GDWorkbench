@@ -1256,4 +1256,8 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a ship a rising platform throws when it slows down keeps that speed, over its cap of 8 (Power #5 76421638, 9396, 10820; GDLM_LIFTSHIP)
   const objs = [o(13, 60, 45), o(901, 150, 300, { 51: "5", 28: "0", 29: "150", 10: "0.2", 30: "0" })]; for (let x = 15; x < 900; x += 30) objs.push(o(1, x, -15, { 57: "5" }));
   const p = run(objs, []).path, fast = p.filter(s => s.mode === "ship" && s.y > 170 && s.vy > 9), top = Math.max(...p.map(s => s.y)); assert(fast.length > 20 && top > 200, "it flies on: " + fast.length + " ticks over the cap, up to " + top); }
+{ // a mini cube on a slope that grows into a ship past the slope's end is set level with the peak, its speed kept, no throw (Spooky #5 84330334, 10068; GDLM_GROWTIP)
+  const w = GD.makeWorld([o(1339, 480, 200, {}, { rot: 90, flipY: true }), end], {}), b = w.items.find(q => q.kind === "slope"); assert(!b.ceil && b.up > 0 && b.rise === 2, "a 2:1 floor slope that rises");
+  const s = Object.assign(GD.startState(w), { x: b.x1 - 9.1, y: b.y1 + 1.9, vy: 3.925, mode: "ship", grounded: true, onSlope: true, slopeRise: 2, slopeI: b.i }); GD.step(w, s, { press: false, held: true });
+  assert(Math.abs(s.y - b.y1 - 15) < 0.01 && s.vy > 3.9 && s.vy < 4.2, "level with the peak at its own speed: " + (s.y - b.y1) + " " + s.vy); }
 console.log("ok");

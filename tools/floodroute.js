@@ -1,4 +1,4 @@
-// node tools/floodroute.js <c<id> | n> --route f.json [--from-tick T | --back 60] [--states 3000] [--grain 4] [--secs 240] [--seed 1] [--out f.json]
+// node tools/floodroute.js <c<id> | n> --route f.json [--from-tick T | --from-x X | --back 60] [--states 3000] [--grain 4] [--secs 240] [--seed 1] [--out f.json]
 //   Carries a route on by a flood: from the route's state at tick T EVERY way on is stepped, a button change at most each --grain ticks,
 //   near twins merged and --states of them kept (a random pick, so no idea of "best" can lose the way). A dead end: back 150, 300, 600,
 //   1200 ticks with a finer grain and more states. A portal passed by is no reason to stop (the pushed route is played in GD, which
@@ -109,7 +109,7 @@ if (require.main === module) {
   if (!/^c?\d+$/.test(a[0] || "") || !val("--route")) { console.error("usage: node tools/floodroute.js <c<id> | n> --route f.json [...] (see the top of the file)"); process.exit(2); }
   const L = a[0][0] === "c" ? readGdlvl(path.join(ROOT, "local", "community", a[0].slice(1) + ".gdlvl")).level : require("./difficulty_solve.js").level(+a[0]);
   const w = GD.playWorld(GD.makeWorld(L.objects, L.header)), ev = JSON.parse(fs.readFileSync(val("--route"), "utf8")).events, r0 = GD.run(w, ev, { asGame: true }), end0 = r0.path.length - 1;
-  const from = val("--from-tick") !== undefined ? +val("--from-tick") : Math.max(1, end0 - +val("--back", 60)), out = val("--out", path.join(ROOT, "local", "tmp", "flood_" + a[0] + ".json"));
+  const from = val("--from-tick") !== undefined ? +val("--from-tick") : val("--from-x") !== undefined ? Math.max(1, r0.path.findIndex(s => s.x >= +val("--from-x"))) : Math.max(1, end0 - +val("--back", 60)), out = val("--out", path.join(ROOT, "local", "tmp", "flood_" + a[0] + ".json"));
   const pct = x => (100 * x / w.endX).toFixed(1) + " %", save = events => fs.writeFileSync(out, JSON.stringify({ n: a[0], events }));
   console.log(`${a[0]}: the route ends at tick ${end0}, ${pct(r0.path[end0].x)} (${r0.done && !r0.dead ? "clears" : r0.why}); on from ${from}`);
   const z = floodOn(GD, w, ev, { from, states: +val("--states", 3000), grain: +val("--grain", 4), secs: +val("--secs", 240), seed: +val("--seed", 1), must: String(val("--must", "")).split(",").filter(Boolean).map(Number), itemMax: Object.fromEntries(String(val("--item-max", "")).split(",").filter(Boolean).map(q => { const m = /^(\d+):(\d+)(?:@(\d+))?$/.exec(q); return [m[1], [+m[2], m[3] ? +m[3] : Infinity]]; })), onLine: s => console.log(s), onBest: save });
