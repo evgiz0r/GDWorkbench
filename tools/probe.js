@@ -22,6 +22,7 @@
 //        node tools/probe.js diff <file|index> [--level <level | official:N>]  replay THIS attempt's own presses in our
 //            sim (attempts from the level start only) and show where game and sim part: x first, then y / vy, and every
 //            jump start game-minus-sim split by held (button down before it) vs fresh press
+//        node tools/probe.js clean [--days 2]   -> deletes the mod's raw screenshots (shots/*.rgba) older than that; every play does it by itself
 // Default folder: %LOCALAPPDATA%/GeometryDash/geode/mods/gdlm.probe/attempts (GD's save folder on Windows).
 "use strict";
 const fs = require("fs");
@@ -127,6 +128,21 @@ function gdRunning() {
   return /GeometryDash\.exe/i.test(r.stdout || "");
 }
 
+// THE GAME PICTURES CLEAN THEMSELVES UP: the probe mod writes each shot raw (attempts/shots/*.rgba, 3-12 MB); the tools that
+// asked for it turn it into a PNG right after the play, and nothing deleted the raw ones: 27.6 GB on 2026-12-29. Every play now
+// drops the raw shots older than SHOT_DAYS. Only *.rgba in that folder: the attempt logs (*.jsonl) are kept. -> {n, bytes}
+const SHOT_DAYS = 2;
+function cleanShots(dir, days = SHOT_DAYS) {
+  const at = path.join(dir || defaultDir(), "shots"), old = Date.now() - days * 864e5, out = { n: 0, bytes: 0 };
+  let names = []; try { names = fs.readdirSync(at); } catch { return out; }
+  for (const f of names) {
+    if (!f.endsWith(".rgba")) continue;
+    try { const st = fs.statSync(path.join(at, f)); if (!st.isFile() || st.mtimeMs >= old) continue; fs.unlinkSync(path.join(at, f)); out.n++; out.bytes += st.size; } catch {}
+  }
+  if (out.n) console.log(`${out.n} raw shots older than ${days} days deleted (${(out.bytes / 1e9).toFixed(1)} GB)`);
+  return out;
+}
+
 function play(args, dir) {
   const opt = (k, d) => { const i = args.indexOf(k); if (i < 0) return d; const v = args[i + 1]; args.splice(i, 2); return v; };
   const attempts = Number(opt("--attempts", 1)), offset = Number(opt("--offset", 0));
@@ -199,6 +215,7 @@ function play(args, dir) {
   // 2026-11-25 after a death, so --launch plays the batch as a chain of single-entry launches
   const modDir = path.dirname(dir);
   fs.mkdirSync(modDir, { recursive: true });
+  cleanShots(dir);
   const made = new Date().toISOString();
   const resFile = path.join(modDir, "play.results.jsonl");
   try { fs.unlinkSync(resFile); } catch {}
@@ -502,6 +519,8 @@ function main() {
     if (r.end) console.log(JSON.stringify(r.end));
   } else if (cmd === "play") {
     play(a.slice(1), dir);
+  } else if (cmd === "clean") {
+    if (!cleanShots(dir, Number(opt("--days", SHOT_DAYS))).n) console.log("no old raw shots");
   } else if (cmd === "diff") {
     const lv = opt("--level", null);
     const f = pick(a[1]);
@@ -524,4 +543,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { read, files, defaultDir, recordEntry, whatOf };
+module.exports = { read, files, defaultDir, recordEntry, whatOf, cleanShots };

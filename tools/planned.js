@@ -64,7 +64,7 @@ function writeAuto(levelFile, note) {
 // the tower" -- the level had no saved route, so the viewer ran it as a ghost: a straight line at the last portal's height
 // that ignores teleports and blocks, drawn through the tower's ceilings with the camera on it; TowerOfSkill had the same).
 // A level whose planned inputs clear it (one run) gets them as its route: {ok, events, kind: "human", fromPlan: true}; an
-// auto level gets no press; null when there is no plan or it dies. tools/index_levels.js and tools/levelpage.js use it.
+// auto level gets no press; null when there is no plan or it dies. tools/index_levels.js uses it.
 function plannedRoute(name, levelFile, level, GD) {
   const ev = plannedEvents(name, levelFile);
   if (!Array.isArray(ev)) return null;

@@ -267,6 +267,8 @@ For the trigger coverage labs (LABS.md "Trigger coverage", `tools/triglab.js`, `
 At the first frame end (PlayLayer::postUpdate) with n past a `shots` tick it draws the running scene into a
 CCRenderTexture, reads it back (newCCImage, flipped top-first), halves it and writes raw RGBA on a thread to
 `attempts/shots/<attempt>_<n>.rgba`, with a `shot` line {n, lt, file, w, h}; fxvs.js turns them into PNGs with ffmpeg.
+The raw files are 3-12 MB each (27.6 GB had piled up by 2026-12-29), so every play deletes the ones older than 2 days
+(`probe.js clean [--days N]` by hand; the .jsonl logs stay; `node tests/probe_clean.js`). Keep a picture you need as a PNG.
 Open: whether GD's ShaderLayer effects show in a render-texture capture, and node vs m_position for moved objects (both
 logged; fxvs.js uses the node).
 

@@ -88,10 +88,8 @@ is GDLM 93 Highscore, `shoot.js levels/gdlm_93_highscore_auto.gdlvl --at 29.00,.
 ## How a level is actually made (2026-12-04)
 
 Evgeni: the layout pages "say a lot about how these things are actually made not just prompts", near the top. A band right
-under the header: his intro in his own words ("Yep, that's me." kept), then two looping 5 s clips -- `img/editor_house.webp`
-(the HouseAdventure layout page, tools/videolayout.js) and `img/editor_snow.webp` (the Snow Games editor, tools/snoweditor.js,
-his newest layout from its db `lpwork`). Public-safe: the house page's video is GD art on the PC, so the clip's top view is
-our own shapes render. Rebuild: `node tools/editorclips.js [--snow <lpwork doc.json>]` (~3 min in the cloud).
+under the header: his intro in his own words ("Yep, that's me." kept). Its two
+editor clips and the pages they showed are gone (the page shows the workbench since 2026-12-27).
 
 **2026-12-16 (Evgeni: "update the welcome page with the new rainbow ... and all the other solves"):** Rainbow Road (154040748,
 built from his sketch, `levels/gdlm_rainbow_road.gdlvl`) first in `REL`; picture and clip are our shapes render

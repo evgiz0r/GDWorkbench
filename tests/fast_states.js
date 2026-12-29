@@ -19,7 +19,7 @@ const STATE = /Object\.assign\(\{\},\s*(s|st|s0|state|n\.s|path\[[^\]]*\]|p\[[^\
 // a state through JSON is slow too (sync.js pressWindows, 2026-12-23: 19 s -> 11 s on GDLM 110 without it)
 const JSONED = /JSON\.parse\(JSON\.stringify\(\s*(s|st|s0|state|n\.s|path\[[^\]]*\]|base\[[^\]]*\])\s*\)\)/;
 const SPREAD = /[=(:]\s*\{ \.\.\.(s|st|s0|state|n\.s|sn\.s|q\.s|path\[[^\]]*\]) \}/;
-const SPREAD_OK = ["layoutplayer.js", "paintfit.js"];   // the page's own snapshots (a deep copy, one a tick at most); shapes, not states
+const SPREAD_OK = ["paintfit.js"];   // shapes, not states
 for (const dir of ["lib", "tools"]) for (const f of fs.readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith(".js"))) {
   fs.readFileSync(path.join(ROOT, dir, f), "utf8").split(/\r?\n/).forEach((l, i) => {
     if (STATE.test(l.replace(/\/\/.*$/, ""))) ok(false, `${dir}/${f}:${i + 1} copies a state with Object.assign({}, ...): use GD.cloneState(s)`);

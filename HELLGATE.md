@@ -221,7 +221,7 @@ published to `link:hellgate90` (newest first, older versions kept, his marks in 
 Open PRs waiting on his "merge N": 590 (pure brief), 591 (static robot portals), 597 (v3-v5 levels, includes 590 + 591).
 Rebuild plan: after the generator thread lands fixes, merge main into the branch, then
 `GDLM_HEAVY_PRIORITY=high node tools/typebuild.js briefs/110_hellgate_90.types.json --run --jobs 4` (wait in-turn), then
-`tools/joinparts.js`, `tools/judge.js`, and `node tools/layoutpage.js <layouts.json> --key hellgate90` -> republish (check his page
+`tools/joinparts.js`, `tools/judge.js`, and `tools/wip.js put` (the workbench viewer; check his
 activity first). Leave the thread open until he says the layout is good.
 
 ### v13: hell deco round (2026-12-14, thread "Improve Hellgate generation and hell deco")

@@ -26,9 +26,9 @@ function codeKey() {
   const WIDE = new Set(["make.js", "io.js", "designthemes.js", "layoutcheck.js", "layoutsections.js", "landskip.js", "blockers.js"]);
   for (const f of [...seen]) if (path.dirname(f) === __dirname && /\.js$/.test(f) && !WIDE.has(path.basename(f))) for (const p of reqs(f)) seen.add(p);
   // the job lock, its clock, saved routes and pages: used by those files' command lines, not by the generator
-  for (const f of ["heavy.js", "heavywatch.js", "jobtime.js", "solutions.js", "planned.js", "genstages.js", "layoutpage.js"]) seen.delete(path.join(__dirname, f));
+  for (const f of ["heavy.js", "heavywatch.js", "jobtime.js", "solutions.js", "planned.js"]) seen.delete(path.join(__dirname, f));
   // lib/: the files those load, and what they load in lib/ in turn. Not the whole folder: the viewer's own files (scene, camera,
-  // vfx, layoutplayer ...) change several times a day and none of them can change a piece (2026-12-23)
+  // vfx ...) change several times a day and none of them can change a piece (2026-12-23)
   const libs = [...seen]; while (libs.length) { const f = libs.pop(); if (!fs.existsSync(f) || !/\.js$/.test(f)) continue;
     for (const p of reqs(f)) if (path.dirname(p) === path.join(ROOT, "lib") && !seen.has(p)) { seen.add(p); libs.push(p); } }
   // the data the section list reads (tools/layoutsections.js: his board's drafts, added and removed sections)

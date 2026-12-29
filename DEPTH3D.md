@@ -514,15 +514,6 @@ Every fix is in the builders (tools/tvscene.js, ballroom.js, depth3d.js, depthpr
   stops at GD's ground floor (cam y 0) when a camera offset would take it lower (`camFloor` in viewer/index.html; knowledge/camera_gd.md).
 - The GD name stays "HouseAdventure GDWB": the server refuses a rename of a shared level (PUBLISH.md), so Share updates ID 153374442.
 
-### The HouseAdventure layout page
-
-`node tools/videolayout.js` (default: GDLM 90) -> local/videolayout/house/: THE layout player on the level's gameplay only (1.3k of 82k objects;
-the deco and look-only triggers stripped, and the stripped level must play the saved route to the same tick), with the level's video
-(`tools/video.js --route --no-trail --fps 30 --size 960x540`: no trail / path line, Evgeni 2026-12-04 "can we not show the path on top video"; ~16 s render per 2 s in the cloud) on top that follows ▶ play, scrubs and clicks.
-💾 keep / marks / unkept edits as in the Snow Games editor. Page `link:houselayout`. Any level: `--video`, `--key`, `--title`.
-Open (Evgeni 2026-12-04: "its not updated as we change? its 6 min rerender every time?"): the video is a recording, so edits
-don't show in it; a whole re-render is ~6 min, a changed 2 s ~15 s. Next idea offered: draw the top view live in the page.
-
 ## Round 23 (Evgeni 2026-12-04, on round 22 and the layout page)
 
 - "as the cat moves on the plates, they all fall on where it goes": depthprops `knockT` -- every table setting on the cat's run
@@ -653,14 +644,13 @@ widest free gap is aimed at. The robot bot now jumps a 3-high wall from 2.5 bloc
 - **Sliding.** Evgeni: "we can slide the blocks". The Move tool drags one grid piece by whole squares; Shift drags the whole
   touching structure.
 
-### 4e: the run in 2D, in THE layout player (2026-12-03)
+### 4e: the run in 2D (2026-12-03)
 
 Evgeni on the 3D sketch: "this ball goes through walls. i dont see the gamemode. can we use the main layout viewer now". A first
-try generated fresh sections ("thats a different layout no?"), so `tools/snowlevel.js` now converts the sketch's OWN layout
-(its obstacles + grid cells, read headless, or a JSON from its Copy button) into `specs/snow_games.json`: ball hike (banks =
+try generated fresh sections ("thats a different layout no?"), so the sketch's OWN layout
+(its obstacles + grid cells) became `specs/snow_games.json`: ball hike (banks =
 floor / ceiling), robot stunt, wave slalom (gates, chutes), bank carve (cube), classic ball (the cells as they are), u x 1.2 =
-columns. `node tools/make.js specs/snow_games.json` solves it: 45 s, 39 presses, clears. Page: `node tools/layoutpage.js
-levels/snow_games.gdlvl --key snowgames` (`link:snowlayout`).
+columns. `node tools/make.js specs/snow_games.json` solves it: 45 s, 39 presses, clears.
 
 ### The Snow Games editor: one page, the layout editor with the 3D view on top (2026-12-03)
 
@@ -671,18 +661,12 @@ levels/snow_games.gdlvl --key snowgames` (`link:snowlayout`).
 **Spike walls cover every spike** (2026-12-04, "i keep dying to air" in the ship): runs are drawn along a spine through each column's
 mean, and a column whose members spread across the run gets a cross wall from its first to its last spike plus a post at each end
 (`hazRuns` -> `segs`, `posts`). Before, a spammed cluster's outer spikes (hidden, hitbox kept) were up to a cell off any drawing: 54 of
-377. tests/snoweditor.js fails on any hidden spike more than 8 units off a wall or post.
+377. tests/snow3d.js fails on any hidden spike more than 8 units off a wall or post.
 
 Evgeni 2026-12-03: "these all layouts everywhere communicating on changes is impossible and the viewer sux always switches levels
 and if i click on edit by mistake its just a mess and jumps ... we open a new view for the 3d sketch, with a proper layout editor
-together with the 3d view on top of it". Page `link:snoweditor`, built by `node tools/snoweditor.js [--level <gdlvl | kept.json>]`
-(panel `tools/snoweditor_page.html`, 3D `lib/snow3d.js`, test `node tests/snoweditor.js`).
-- ONE level, no picker, nothing switches it. It opens the newest doc of its db `layouts` (his 💾 keep), else the bundled
-  `levels/snow_games_sketch.kept.json` (his kept edit mx83kwcl, with the presses the page's 🧭 found up to the robot portal at
-  column 105; past it the path plays on as a ghost). 💾 keep always writes a NEW doc. An edit not kept comes back on reload
-  (the player's work in progress, one fixed work id "snow").
-- The editor is THE layout player (LAYOUTPLAYER.md); the 3D view listens to its `draw` / `edit` / `check` events and redraws:
-  the camera follows the player while it is in the editor's view, else the part he is looking at, so an edit shows at once.
+together with the 3d view on top of it". That page was deleted 2026-12-14 and its code 2026-12-29 (git history: tools/snoweditor.js);
+the 3D view lives on in `lib/snow3d.js` (test `node tests/snow3d.js`), which tools/snowgd.js builds in GD. How the view works:
 - The 3D view: ball / wave sections are seen from above (the editor's height = across the run, floor and roof rows = snow banks,
   the hiker on skis points along the movement: +-0.05 s window, up to 1440 deg/s, 2026-12-04); a ball after a cube and every other
   mode are side-on (height is height; roof spikes hang). Path green, dashed orange past an unsolved spot, red X where it dies.
@@ -700,9 +684,6 @@ together with the 3d view on top of it". Page `link:snoweditor`, built by `node 
   camera makes the lane FILL the frame: the banks run edge to edge on a gentle downhill (tilt 0.36 rad), the lane 62% of the
   height, the lane's middle through the screen centre (lower, 0.68, for the perspective) with the hiker left of it, the run drawn as far as the frame shows (his sketch, 2026-12-04: "no gaps between
   gameplay and map"; an earlier fit that framed the whole lane with snow around it left the play small). 🖥 game screen shows the 3D view as a 16:9 screen (▶ play, Esc back); previews for him are taken that way.
-- A republish of this page reloads it: hold it while he is active (lpwork / layouts written in the last 10 min) and ask first. The
-  work id is ONE fixed "snow" whatever the build bundles (a build-specific id once opened his 3-hour-old work over his newest
-  layout, 2026-12-04), and 💾 keep saves silently (no comment to Claude).
 - Open: no deco / colours from the real level yet (a plain snow look); a section's view is chosen by mode, not by his say.
 - Round 3 (Evgeni 2026-12-03): fences grey, low and sparse (posts every 3 blocks, one mid wire: "really close to those red flags in
   color. greyish for the fence would be better"); the hiker 1.45x ("the players is a bit bigger, while the barriers are a bit smaller");
@@ -832,7 +813,7 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
 - Trees (Evgeni 2026-12-04: "some trees behined the people, with some veriaty"): S3.trees / treeParts, a loose row TREE_DY past the
   far bank's fence behind the crowd: fir, snowy fir, round, autumn, birch, sizes 1.8-2.6, TREE_DY 78 behind the crowd (his "more on the back, and bigger"), still (no wind); 124 trees, 1434 objects,
   the level at 39.6k objects (GD's 40k line: little room left for more deco).
-- Nothing white on the snow (Evgeni 2026-12-04: "some people have white stuff which are hidden in the snow"): sign boards cream in a dark frame (signFr), the white hat yellow, white petals blue, birch bark cream; tests/snoweditor.js fails on any crowd / flora / tree colour within 10% of the snow's lightness unless it sits on another body.
+- Nothing white on the snow (Evgeni 2026-12-04: "some people have white stuff which are hidden in the snow"): sign boards cream in a dark frame (signFr), the white hat yellow, white petals blue, birch bark cream; tests/snow3d.js fails on any crowd / flora / tree colour within 10% of the snow's lightness unless it sits on another body.
 
 ## Night ski: GDLM 121 Night Slalom (2026-12-22)
 
