@@ -2439,6 +2439,18 @@ behaviour) in lib/physics.js:
 | in a dual with "Fix Gravity Bug" off, both players count as falling only past 2g downwards | Hexagon Force 8483 | `GDLM_DUALFALL=0` |
 | landing on a "no auto jump" block (1813) drops the held button; not with a flip on head hit (2866) armed beside it | Fingerdash 7412, Dash 3192 | `GDLM_NAJLAND=0` |
 | ... a press nothing has used yet does jump off such a block, and off the next one too while it stays down. ONE sighting of the second | Galaxy #4 83315343, 9823 and, upside down, 9852 | `GDLM_NAJKEEP=0` = only the first |
+| In dual each player has his own x: a jump snap moves only the one that lands, GD never brings the two together; both move before either meets a speed portal; triggers go by player 1's x | Power #1 91791295, 7171 on (109 apart), 9787477, 13018 / 13021, Monday 151297066, 8321, Bloodlust 42584142, 19201 | `GDLM_DUALOWNX=0` |
+| Player 2 starts with every teleport portal unused, as every gravity portal | Power #1 91791295, 7128 | `GDLM_P2FRESHTP=0` |
+| Points, counters and sequences belong to the level: what player 2 picks up counts | Project Muse 31912642, 877, two plays | `GDLM_DUALITEMS=0` |
+| A wave takes an orb turned off the grid only where it meets its turned box | GRIEF 149992717, 21246 | `GDLM_WAVEORBOBB=0` |
+| A UFO's flap off a moving block does not take the block's move | Demon #4 27728679, 6170 | `GDLM_FLAPCARRY=0` |
+| A cube that comes from below against a slope's flat underside dies, it is not pushed up onto the slope | Discord #1 89521875, 20157 | `GDLM_PUSHUNDER=0` |
+| A roof that sinks faster than a cube falls (H block) stays on his head, his speed past 1 kept | Mystery #4 56026863, 7459-7473; Portal #3 93878047 | `GDLM_HEADPRESSON=0` |
+| In a gap just his own height the floor's block, not the roof's, is what the next jump snap goes by | Mystery #4 56026863, 7957 -> 8049 | `GDLM_GAPSNAP=0` |
+| A stop trigger on a spawn trigger's group also ends the wait it is in: a spawn loop goes no further round (GUESS from the level's design: no way through its end otherwise) | Project Muse 31912642, 16209 | `GDLM_STOPWAIT=0` |
+| An upright spider goes 3000 up at most, also with a block further up | CHAOTIC 151677971, 23712; BIZARRO 152602754, 8029 | `GDLM_SPIDERFAR3=0` |
+| A player who only reaches the corner where a ramp starts on a ceiling slope's flat top is on the ramp's line | Power #5 76421638, 16099 | `GDLM_RISEJOINT=0` |
+| A time warp slows what gravity does, not the 0.8 a swing keeps when it turns round | Strange #3 99230232, 14593 | `GDLM_WARPSWING=0` |
 | under an H block (1859) the head stops where the BOX meets the underside (a mini cube 9 under it) | Dash 2627 | `GDLM_HHEAD=0` |
 | an upside-down ship or ball coming down to the point between two ceiling slopes is not lifted onto the rising one early | Hexagon Force 8714 | `GDLM_VTIP=0` |
 | a spawn trigger's group remap (1268 key 442, "old.new..."; 441 = stop remaps from above) | Dash 6206 | `GDLM_REMAP=0` |
