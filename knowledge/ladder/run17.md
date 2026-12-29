@@ -380,3 +380,10 @@ its states in even shares per kind (mode, size, gravity, dash, ground, 15 units 
 **Power #5 76421638:** clears in the simulation (35 % this morning): the older saved route reached further than the search that began before it; on from its end in five steps.
 **Force #3's fan at x 15495** needs the cube coming in upside down (gravity portal, ship portal at 14873).
 `tools/shutplaces.js`: is a level's stop shut in our model whatever the player does (= a rule we lack), or is it the search?
+
+**GRIEF, plays five to nine** (run17by to run17ce, normal mode): 26.7, 31.4, 31.3, 31.4, 32 %. Every death was a rule we lacked, and the simulation now ends on GD's tick (one off at most) in all of them:
+a mini wave along a 2:1 thorn slope (SPIKYMINI), a wave turning ship on a block or in a thorn slope (WAVESHIP, SHIPTHORN), a wave past a slope's tip under a block (WAVETIP), an upside-down ship set on a thorn slope's end (THORNTIP).
+**Power #5 76421638, two plays:** 21.3 % (run17bz), then 25.7 % (run17cb, 5919), where a spinning wheel's thorn meets the ball only at the ball's own turn: our turn was 40 degrees out. Rules OVERTAKEN, PUSHFAST, MINIUP, MINIJUMPFOOT,
+then PUSHROLL, BALLFRONT, FLIPEND and the wider ROLLHELD: now 1 to 4 degrees out, dead on GD's tick. A turned thorn is met with the ball's turned box, so a wrong roll is a wrong death: `tools/gdruns.js` compares only the place, look at the turn too.
+**Search over the 206 open levels finished** (`local/ladder/flood.log`). Furthest: Magic #4 93.8 %, Monday October 26th 91.6, Buzz Wave 89.2, CHAOTIC 88.5, Death #2 88.1, Project Muse 87.4, Lava #3 86.4, Mystery #4 84.3, Cursed #3 80.2 (in the simulation).
+A test layout for a rule can pass because another rule covers the same spot (PADLIFT, since LIFTJUMP): switch the rule off and see the test fail before trusting it.

@@ -166,10 +166,10 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const dies = (b, t) => run([o(1, 300, 90), ...(b ? [o(1859, 300, 90)] : [])], tap(t)).path.some(s => s.dead);
   assert(dies(false, 176), "without it the block's front kills"); assert(!dies(true, 176), "with it the cube goes on"); assert(dies(true, 170), "too deep in: not stopped"); }
 
-{ // a rising cube is lifted by a block that comes up under it faster than it flies (75191065, 1540; GDLM_CUBERISE)
+{ // a rising cube is lifted by a block that comes up under it faster than it flies (GDLM_CUBERISE) and stands on it, speed 0 (Power #5 76421638, 4574-4640; GDLM_OVERTAKEN); one it is faster than leaves it its speed (75191065, 1540: 0.004 a tick, in the recorded plays)
   const objs = [o(35, 60, 2), o(901, 342, 300, { 51: "5", 28: "0", 29: "90", 10: "0.15", 30: "0" })]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 75, { 57: "5" }));
   const p = run(objs, tap(262)).path; assert(!p.some(s => s.dead), "the block does not kill it");
-  assert(p.some((s, i) => i > 264 && i < 330 && p[i - 1].vy > 1 && s.vy > 1 && s.y - p[i - 1].y > s.vy * 0.225 + 1), "it is put on the block's top on its way up"); }
+  assert(p.some((s, i) => i > 264 && i < 330 && p[i - 1].vy > 1 && s.vy === 0 && s.grounded && s.y - p[i - 1].y > p[i - 1].vy * 0.225 + 0.3), "it is put on the block's top on its way up"); }
 
 { // a pad taken while riding down a slope starts from where gravity alone left the cube on that tick, not from the slope's step (28794068, 1774; GDLM_PADSLOPE)
   const objs = [o(747, 40, 45, { 54: "160" }), o(35, 450, 107), ...[0, 1, 2, 3].map(i => o(1339, 330 + 60 * i, 165 - 30 * i, {}, { flipX: true }))]; for (let x = 15; x < 300; x += 30) objs.push(o(1, x, 165));
@@ -536,9 +536,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   for (let i = 1; i < 21; i++) near(at[i] - at[0], 34.662 * i, 1.01, "lap " + i); }
 
 { // a cube near the top of its jump that a block lifts from under its feet stands on it: a held button jumps again (152554545, 1375; GDLM_LIFTJUMP)
-  let again = 0; for (let x = 330; x < 420; x += 6) {
-    const objs = [o(35, 60, 2), o(901, x, 300, { 51: "5", 28: "0", 29: "120", 10: "0.15", 30: "0" })]; for (let q = 105; q < 1200; q += 30) objs.push(o(1, q, 75, { 57: "5" }));
-    const go = len => { const p = run(objs, tap(262, len)).path; return p.findIndex((s, i) => i > 270 && p[i - 1].vy > 0.5 && p[i - 1].vy < 4 && Math.abs(s.vy - 11.18) < 0.01); };
+  let again = 0; for (let x = 270; x < 420; x += 6) {   // (2 a tick: slower than a jump, 2.5; off one as fast as Power #5's, 2.62, no jump gets away: 76421638, 4572-4636)
+    const objs = [o(35, 60, 2), o(901, x, 300, { 51: "5", 28: "0", 29: "120", 10: "0.25", 30: "0" })]; for (let q = 105; q < 1200; q += 30) objs.push(o(1, q, 75, { 57: "5" }));
+    const go = len => { const p = run(objs, tap(262, len)).path; return p.findIndex((s, i) => i > 270 && p[i - 1].vy < 4 && p[i - 2].vy > 0.5 && p[i - 2].vy < 5 && Math.abs(s.vy - 11.18) < 0.01); };
     if (go(200) > 0) { again++; assert(go(4) < 0, "not with the button up"); } }
   assert(again > 0, "it jumps off the block that lifts it"); }
 
@@ -659,10 +659,10 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const lifted = (t, foot) => run([o(111, 60, 45), o(1338, 480, foot + 15)], tap(t)).path.some((s, i, p) => i && s.y - p[i - 1].y > 2);
   assert(lifted(284, 54.8), "11.4 under: lifted (Geometrical Dominator, 14916)"); assert(!lifted(284, 60), "16.6 under: it dies in GD (snow, 8165; GDLM_UFOCUT)"); assert(!lifted(258, 60), "24 under: not caught"); }
 
-{ // a block a trigger lifts onto a jumping cube's feet does not put it on its top on the tick a pad there throws it (Demon #3 27786218, 1793; GDLM_PADLIFT)
-  const objs = [o(35, 60, 2), o(901, 342, 300, { 51: "5", 28: "0", 29: "90", 10: "0.15", 30: "0" }), o(35, 396, 89, { 57: "5" })]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 75, { 57: "5" }));
+{ // a block a trigger lifts onto a jumping cube's feet does not put it on its top on the tick a pad there throws it (Demon #3 27786218, 1793; GDLM_PADLIFT; GDLM_LIFTJUMP and GDLM_OVERTAKEN cover it too, so no switch fails this test: it guards the behaviour only. The play itself, tools/gdruns.js, parts by 9.87 with PADLIFT and LIFTJUMP both off)
+  const objs = [o(35, 60, 2), o(901, 342, 300, { 51: "5", 28: "0", 29: "90", 10: "0.15", 30: "0" }), o(35, 368, 88, { 57: "5" })]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 75, { 57: "5" }));
   const p = run(objs, tap(262)).path, i = p.findIndex((s, k) => k > 264 && s.vy > 15.5); assert(i > 0 && p[i - 1].vy > 5, "the pad throws it on its way up");
-  near(p[i].y - p[i - 1].y, 1.45, 0.02, "its own step, not the block's 2.5"); }
+  near(p[i].y - p[i - 1].y, (p[i - 1].vy - 0.216) * 0.225, 0.02, "its own step, not the block's 2.5"); }
 
 { // an upside-down cube dies on the ground however slowly it touches it (149027, 8121: vy -2.54, 0.04 deep; GDLM_FLIP_SOFT)
   const dead = []; for (let x = 238; x < 247; x += 0.5) { const p = run([o(35, 60, 2), o(11, x, 45)]), e = p.path[p.path.length - 1]; if (p.dead && /ground, upside down/.test(p.why)) dead.push(e.vy); }
@@ -1234,4 +1234,12 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   assert(at(11.74), "dead at 11.74"); assert(!at(12.44), "alive at 12.44");
   const v = GD.makeWorld([o(141, 230, 15), o(141, 205, 15), end], {}), s = Object.assign(GD.startState(v), { x: 217, y: 49, vy: -8, mode: "cube", grounded: false }), r = v.items.filter(q => q.kind === "orb");
   GD.step(v, s, { press: false, held: false }); GD.step(v, s, { press: true, held: true }); assert(/pink/.test(s.act), "an orb taken"); const u = r.find(q => s.used.includes(q.i)); assert(u && u.x0 > 205, "the right one, first in the list"); }
+{ // a wave that turns ship with its new box in a block is set on that block the same tick (GRIEF 149992717, 13566; GDLM_WAVESHIP)
+  const w = GD.makeWorld([o(1, 315, 15), o(1, 345, 15), o(13, 345, 60), end], {}), s = Object.assign(GD.startState(w), { x: 326, y: 38, vy: -5.193, mode: "wave", grounded: false });
+  for (let k = 0; k < 4 && s.mode === "wave"; k++) GD.step(w, s, { press: false, held: false });
+  assert.strictEqual(s.mode, "ship"); assert(Math.abs(s.y - 45) < 0.01, "on the block at once: " + s.y); }
+{ // ... and dies that tick with the box in a thorn slope's solid half on its feet's side, not on its head's side nor in the slope's empty half (GRIEF, 13566 dead, 1119 alive; GDLM_SHIPTHORN)
+  const dead = (grav, x) => { const w = GD.makeWorld([o(1718, x, 60, {}, { rot: 90 }), o(13, 345, 100), end], {}), s = Object.assign(GD.startState(w), { x: 326, y: 98, vy: 0.01, grav, mode: "wave", grounded: false });
+    for (let k = 0; k < 4 && s.mode === "wave"; k++) GD.step(w, s, { press: false, held: false }); assert.strictEqual(s.mode, "ship"); return s.dead; };
+  assert(dead(1, 325), "in the solid half"); assert(!dead(1, 315), "in the empty half"); assert(!dead(-1, 325), "on the head's side"); }
 console.log("ok");
