@@ -9,7 +9,7 @@ const NODE = "require module exports process console Buffer __dirname __filename
 const BROWSER = "window document self navigator localStorage sessionStorage requestAnimationFrame cancelAnimationFrame Image HTMLCanvasElement CanvasRenderingContext2D OffscreenCanvas Path2D AudioContext alert confirm prompt location history DOMMatrix ResizeObserver IntersectionObserver MutationObserver KeyboardEvent MouseEvent PointerEvent Event CustomEvent WebSocket Worker getComputedStyle innerWidth innerHeight devicePixelRatio addEventListener matchMedia CSS Node Element HTMLElement FileReader Audio indexedDB createImageBitmap ImageData";
 const PAGE = {
   "tests/draw_page.js": "DRAW", "tests/end_screen.js": "L P t playing endTime endStats", "tests/lab_play.js": "L playing t labGo loadWip",
-  "tests/layoutplayer.js": "LAB_LP", "tests/note_typing.js": "L t playing setPlay draw askNote marking DRAWM MK levelMarks", "tests/snoweditor.js": "LP",
+  "tests/note_typing.js": "L t playing setPlay draw askNote marking DRAWM MK levelMarks",
   "tests/stage_borrow.js": "ALL pick STG stageOpen", "tests/viewer_draw.js": "DRAW L sx sy playing t MAPCAM PLAY sk grid changed songInfo",
   "tests/viewer_fit.js": "L t playing setPlay VIEW", "tests/workbench_page.js": "audio cv draw lay st",
   "tools/dull.js": "L", "tools/fresheyes.js": "PR GD", "tools/fxtab_page.js": "BlockFX", "tools/mainmoments.js": "GD_LEVELS_LOCAL",

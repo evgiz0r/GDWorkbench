@@ -170,7 +170,7 @@ Tests: `node tests/work.js` (gate -> waiting -> review -> waitApproval; card put
 
 Evgeni: "its always streched below screen. hard to control where it is on the map ( its down ). i dont know where the "show
 path" or something is instead of playing". The viewer page is now exactly the window and never scrolls (`body.vfit`; not in
-shots or the layout lab's page, which keep the old flow). Top to bottom: the top bar, the **timeline** (the strip and the
+shots, which keep the old flow). Top to bottom: the top bar, the **timeline** (the strip and the
 slider, right under the bar), the level as big as fits (16:9 on a wide screen, about square at most on a phone;
 `vfitLayout()` measures what is left and re-fits when a bar comes or goes), the button band, the motion lane. The strip is a
 small map of the level too: a faint line of the route's height, a green box for what the view shows now, a triangle on the
@@ -187,7 +187,7 @@ it. Notices float at the bottom so they never resize the level. Test: `node test
 Evgeni on GDLM 102 tower regen in the phone viewer: "this camera bug again in the tower" (TowerOfSkill had it too). Two causes:
 - **No route in the viewer's list.** towerlab (and other builders) write a `.planned.json`, not a solve; tools/index_levels.js used a
   plan only for auto levels, and the page does not solve a 3000+ object level, so it ran a ghost: a straight line at the last
-  portal's height that ignores teleports and blocks, drawn through the tower's ceilings. Now index_levels (and levelpage.js) give
+  portal's height that ignores teleports and blocks, drawn through the tower's ceilings. Now index_levels gives
   every level its build's planned presses as the route when they clear it (tools/planned.js `plannedRoute`, one run).
 - **The camera eased frame to frame** from wherever the last drawn frame was, so after a seek or a door it sat floors below the
   player and climbed for seconds, and it never took the level's camera offsets (1916: the tower's door pulses and zoom
@@ -284,5 +284,5 @@ faded or switched group in both looks); what was missing was seeing *that* somet
 
 Never in shots, videos or level maps (SHOOT / MAPCAM). Costs ~1 ms a frame on Hellgate's ending. Code: `drawMotion`, `drawLane`
 in viewer/index.html; `GD.VFX.events / groupOffset / members / motionAt / describe` in lib/vfx.js. Test: `node tests/motion.js`.
-The level-in-progress pages (LEVELPAGE.md) and the phone page get it with the viewer. Open: GD's random / counter / touch
+Open: GD's random / counter / touch
 triggers are not modelled (lib/vfx.js header), so what they move doesn't show; move-to-target and follow neither.

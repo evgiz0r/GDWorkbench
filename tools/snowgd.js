@@ -7,7 +7,7 @@
 //   hitbox untouched), each wall block as a red-white crash board with a lit top (ball: a snow block with a fence), the
 //   player as the editor's skier (standing body locked to the player, skis turning with the route, the jacket blue / yellow
 //   by gravity), the camera tilted a few degrees (the run goes gently downhill), and the end signature.
-//   --events: the route the level is checked with ({events} or [..]; the editor's own presses, tools/snowcut.js).
+//   --events: the route the level is checked with ({events} or [..]).
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path");

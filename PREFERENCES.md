@@ -14,8 +14,8 @@ CLAUDE.md "Rules" has the longer story for some of these. This file is the short
 
 ## Pages (workbooks, catalogues, boards, viewers)
 
-- **Never break his work on a page: no refresh while he works, nothing he made is ever lost.** (2026-12-03, after a republish reloaded the Snow Games layout page mid-edit: "you deleted my layout :(", "from now on and forever in all sessions we never refresh a working on layout forever and ever we will somehow avoid breaking the user working with the ui".) Before republishing a page he may be working in, check its db / comments for activity in the last 30 min and wait (or publish to a new page) if there is any. Every edit autosaves as he makes it (device + db) and comes back BY ITSELF after any reload, as it was; kept edits are listed on load (layout pages: `tools/layoutpage_page.html` "KEPT EDITS COME BACK"; edits in progress: the layout player, LAYOUTPLAYER.md "Work in progress", checked by `tests/layoutplayer.js`).
-- **Gameplay on a screen shows the whole of it, floor to roof.** (2026-12-03: "zoom out to fit the whole thingy", "when we have gameplay on a screen we always want the whole thingy on our screen".) Any page, card, picture or video that shows gameplay frames its full height; the layout player zooms out by itself (LAYOUTPLAYER.md, `tests/layoutplayer.js`).
+- **Never break his work on a page: no refresh while he works, nothing he made is ever lost.** (2026-12-03, after a republish reloaded the Snow Games layout page mid-edit: "you deleted my layout :(", "from now on and forever in all sessions we never refresh a working on layout forever and ever we will somehow avoid breaking the user working with the ui".) Before republishing a page he may be working in, check its db / comments for activity in the last 30 min and wait (or publish to a new page) if there is any. Every edit autosaves as he makes it (device + db) and comes back BY ITSELF after any reload, as it was; kept edits are listed on load.
+- **Gameplay on a screen shows the whole of it, floor to roof.** (2026-12-03: "zoom out to fit the whole thingy", "when we have gameplay on a screen we always want the whole thingy on our screen".) Any page, card, picture or video that shows gameplay frames its full height.
 - **Everything folds.** [checked: `tests/page_prefs.js` folds] Every top-level section has a clickable header, and the
   page remembers each fold per viewer. Long explanations start folded, and cards in a long list start folded to one line.
   (2026-11-26 "need to UI of a top level section to be always collapsible"; 2026-11-28 "the effects are not collapible,
@@ -54,9 +54,9 @@ CLAUDE.md "Rules" has the longer story for some of these. This file is the short
 - **A place to comment on every page,** and **markers (📍 / ✎) wherever a spot can be pointed at.** (2026-11-28)
 - **No UI in viewer videos or pictures** (for now): renders, shots and recordings show only the level. (2026-11-28)
 - **When we talk about a task, suggest a workbook page for it, or an addition to an existing one.** (2026-11-28)
-- **A level being built has its own page, and he's told when a part is ready to look at** (2026-11-28 "in the process i dont
+- **He's told when a part is ready to look at** (2026-11-28 "in the process i dont
   play enough. or view ... 'your layout is ready to view', or 'here is a view per section' while they are progressing"):
-  LEVELPAGE.md. Send the section's link (`<page>#s3`) the moment it lands.
+  put it in the workbench viewer (`wip.js put`) and send the link at that second the moment it lands.
 - **Show a level in the viewer, a bit zoomed out,** so he can ✎ mark it. Don't send links while he is already working in
   the viewer. (2026-11-25)
 - **A layout to look at or edit goes out as one of our layout tools, never a picture** (2026-12-01, after spotmap SVGs of
@@ -66,10 +66,10 @@ CLAUDE.md "Rules" has the longer story for some of these. This file is the short
   🎲 generator / board -- not spotmap / levelmap images. A picture only beside the link, when it says more.
 
 - **An answered note shows "✓ done" with a remove button** (2026-12-03: "did you get to the comments? they are stuck there. if its seen just put it below as done where i can remove it"): Claude writes `reply` + `replyAt` on the note's doc; the page shows "✓ done" on the card's line and the answer under the note with 🗑 remove (deletes note + answer), and looks again every 30 s. Example: tools/decobook_page.html `isDone` / `clearNote`.
-- **One layout player for every layout, never a new UI** (2026-12-03: "we have layouts everywhere and we invent some new ui
+- **One viewer for every layout, never a new UI** (2026-12-03: "we have layouts everywhere and we invent some new ui
   all the time. i want something like the viewer but not that heavy and akward for layout playing ( build when reuiqred,
-  playback , path , marks ) each thread invents on its own"): `lib/layoutplayer.js` in a page, or `tools/layoutpage.js` as a
-  page. Missing a feature -> add it to the player. LAYOUTPLAYER.md. [checked: `tests/layoutplayer.js`]
+  playback , path , marks ) each thread invents on its own"): the workbench viewer.
+  Missing a feature -> add it there. WORKBENCH.md.
 - **The level stays in view while browsing a list** (2026-12-03: "as i go scroll down the video stays up"): a page that pairs the viewer with a long list puts the list in its own scrolling panel (a right column on a wide screen, a sheet under the level on a phone), never under the level in the page's scroll. Example: tools/decobook_page.html `#db2`.
 
 ## Messages

@@ -464,8 +464,7 @@ there is a timing for every ball/spider".
 
 Evgeni 2026-12-04: "whats the quality of the current layouts? and how much the difficulty matches per request? how many
 reverse/orbs". 48 short levels, 3 sections of 72 columns (~7 s) each, 8 per tier, modes in rotation (entrance / hanging left
-out), made as typebuild makes them; full tables in knowledge/layoutstats/2026-12-04.md, page `link:layoutstats`, two sample runs
-per tier in THE layout player `link:layoutstats_samples`. Rerun: `node tools/layoutstats.js --runs 8 --shard 0/2` and `1/2`
+out), made as typebuild makes them; full tables in knowledge/layoutstats/2026-12-04.md. Rerun: `node tools/layoutstats.js --runs 8 --shard 0/2` and `1/2`
 (~20 min in the cloud, two lanes).
 
 - **The tier asked barely sets the difficulty.** Rank correlation tier vs measured cost a second 0.47 (144 sections). Median cost
@@ -878,7 +877,7 @@ Open: three hard / insane spiders where no sweep fits near the end; balls still 
 - **The ship was flown the same from Easy to Insane (g276).** Its climbs and dives get shorter with the tier now. On the beat, 8 parts a
   tier (tools/flybench.js): Hard 1.04 -> 1.43 presses a second, Insane 1.17 -> 1.56, Normal 1.17 -> 1.18; the ships of newer popular
   levels take 1.56. The flight still covers 4.9 rows at Hard (6.8 before, real ships 4.5); a steeper setting halved the climbs.
-- **How many clicks a part needs: one table by mode, tools/partpace.js,** read by typebuild, genfirst and genstages (three copies before).
+- **How many clicks a part needs: one table by mode, tools/partpace.js,** read by typebuild and genfirst (three copies before).
   Every ship at Hard and Insane was called too calm whatever it did, because a ship's press is a hold and a release.
 - **tools/genfirst.js asks as a build asks** (orbs, blockers, quick flips, the measured tier, the speed: `layoutstats.genOpts`), so its
   tables are not comparable with the ones above. Asked bare, cubes and robots had looked four times too easy; on the build's own path

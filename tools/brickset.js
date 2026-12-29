@@ -2,7 +2,7 @@
 //   local/bricks_main.js (window.GD_BRICKS_MAIN). Never committed, never on the public site (the user, 2026-11-25: main-level
 //   bricks OK on his private claude.ai pages). Built from local/lego/pieces.json (or the private catalogue's pieces.json):
 //   each piece's hitbox boxes become objects again (a box -> the object whose hitbox it is), its route and presses kept.
-//   tools/web.js and tools/draw_web.js copy it when it exists; the board uses it after viewer/bricks.js.
+//   tools/web.js copies it when it exists; the board uses it after viewer/bricks.js.
 // node tools/brickset.js [--check]   -- the whiteboard's brick set: every verified, non-empty lego piece of OUR levels
 // (knowledge/lego.json, src "ours") with its gameplay objects, route and presses, as viewer/bricks.js (window.GD_BRICKS).
 // Only our own levels: RobTop's bricks never go into the repo or onto the phone page (LEGO.md "Where the catalogue lives").

@@ -12,7 +12,7 @@ SKETCH.md's.
 Page: `viewer/draw.html` (PC: http://localhost:8765/viewer/draw.html, or ⚙ view -> ✏ whiteboard in the viewer; phone: the
 private Artifact, link in `local/phone/draw_url.txt`). Code: `lib/sketch.js` (sketch -> level, node and browser),
 `viewer/draw_worker.js` (the solver off the page's thread), `viewer/draw_songs.js` (beat grids known everywhere),
-`tools/sketch.js` (a saved sketch -> .gdlvl + report, `--wip` as a layout stage), `tools/draw_web.js` (the phone build).
+`tools/sketch.js` (a saved sketch -> .gdlvl + report, `--wip` as a layout stage).
 Tests: `node tests/sketch.js` (the converter), `node tests/draw_page.js [--shots dir]` (the page headless, phone and PC),
 `node tests/viewer_draw.js [--shots dir]` (✏ draw inside the viewer).
 
@@ -208,8 +208,8 @@ somehow the result will match my thought". The ✨ **draw** pen (first pen, the 
 - The old pens stay for exact work (ground, blocks, hazards, deco, I jump here, note), and the one-tap bar for objects.
 **Main-level bricks, private only** (the user OK'd them on his private claude.ai pages, 2026-11-25): `node tools/brickset.js
 --main [pieces.json]` turns the catalogue's official pieces (their hitbox boxes) back into objects -> `local/bricks_main.js`
-(1820 bricks; 126 of 133 cube bricks that start on the ground replay clean on their own). tools/web.js and tools/draw_web.js
-put it on the phone viewer and the whiteboard Artifact (both private); serve.js builds it on first ask on the PC. Never in
+(1820 bricks; 126 of 133 cube bricks that start on the ground replay clean on their own). tools/web.js
+puts it on the phone viewer (private); serve.js builds it on first ask on the PC. Never in
 git, never on the public site (tools/pages.js does not copy it). `node tests/intent.js --main` runs with it.
 Open: shapes rarely match a brick (a pillar, steps: built as drawn); bricks are only 1x speed; the corridor is plain (no
 spikes or gates yet: LEGO.md wrappers); presses from bricks are not synced to the song.
@@ -224,7 +224,6 @@ mode (the same viewer/draw.html, embedded): the ✨ pen, pens, one-tap palette, 
 export. Its one sketch (smwvbb62d, newer there) was copied into the phone viewer's `sketches` collection, and the phone
 viewer now declares `downloads` too so the board's .gdlvl / .json export works there. Not lost but not carried: songs
 added on the phone to the whiteboard page live in that page's browser storage (add them again in the viewer).
-`tools/draw_web.js` still builds the page for local use; nobody republishes the old Artifact.
 
 ## A rough sketch is a brief, not a blueprint (Evgeni, 2026-11-27)
 "ill draw there somewhat a layout of our test theme ... you will align to be more symetricall, and connected and layered

@@ -613,8 +613,8 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 ## Then
 
 - [ ] Put the level in the viewer: `node tools/wip.js put <level> --session <name> --note "..."`. It replays the level to the end in the viewer's own code and refuses one that dies (exit 2; Evgeni 2026-12-23): fix it, never tell him it is up.
-- [ ] A layout (a section, combo, generated piece or edit) shown to him goes out in THE layout player: `lib/layoutplayer.js` in a page, or `node tools/layoutpage.js <level>` (Evgeni 2026-12-03: "we invent some new ui all the time"; LAYOUTPLAYER.md). Not caught by a tool yet: a new page that draws a layout of its own.
-- [ ] A republish / refresh never wipes his work on a page: layout edits come back (layout player, db `lpwork`), nothing regenerates on load, only his ↺ discard drops an edit (Evgeni 2026-12-03, for every session: "we never refresh a working on layout forever and ever we will somehow avoid breaking the user working with the ui"). Checked for the player and the layout lab by `node tests/layoutplayer.js`; not caught by a tool yet: other pages' own state.
+- [ ] A layout (a section, combo, generated piece or edit) shown to him goes out in THE workbench viewer, `tools/wip.js put` (Evgeni 2026-12-03: "we invent some new ui all the time"; WORKBENCH.md). Not caught by a tool yet: a new page that draws a layout of its own.
+- [ ] A republish / refresh never wipes his work on a page: edits come back, nothing regenerates on load (Evgeni 2026-12-03, for every session: "we never refresh a working on layout forever and ever we will somehow avoid breaking the user working with the ui"). Not caught by a tool yet.
 - [ ] Read the user's marks (`node tools/marks.js`), and after their playtest copy their words into
   `knowledge/critiques.md`. A new lesson goes into the right doc and onto this list.
 - [ ] **Not mostly cube, and some of it upside down** (Evgeni 2026-11-26 on Hellgate v6: "why is variety so biased to cube?
