@@ -8,7 +8,7 @@ const PHYSICS = require("../lib/physics.js"); require("../lib/runcache.js").inst
 PHYSICS.windowPool = (w, events, opts, ticks) => require("./winpar.js").pool(w, events, opts, ticks);
 const GD = Object.assign({}, require("../lib/gd.js"), require("../lib/objects.js"), PHYSICS);
 
-function unpack(b64) { return zlib.gunzipSync(Buffer.from(GD.b64urlToBytes(b64))).toString("utf8"); }
+function unpack(b64) { return zlib.gunzipSync(Buffer.from(GD.b64urlToBytes(b64)), { maxOutputLength: 1 << 29 }).toString("utf8"); }
 function pack(text) {
   // GD writes a gzip header with mtime 0 ("H4sIAAAAAAAA..."); node's gzip does the same
   return GD.bytesToB64url(zlib.gzipSync(Buffer.from(text, "utf8")));
