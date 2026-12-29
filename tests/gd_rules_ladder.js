@@ -1449,4 +1449,19 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   for (const k in L) L[k]();
 }
 
+{ // an upside-down cube flying up past the low end of a falling ceiling slope: let be until it is a unit in, then held, then thrown with that tick's step (Bloodlust 42584142, 37867-37869; GDLM_PASTTIP)
+  const L = [o(11, 60, 45), o(665, 430, 300, {}, { rot: -90 }), o(475, 444.2, 300, {}, { rot: -90 })]; for (let x = 30; x < 380; x += 30) L.push(o(1, x, 255));
+  const p = run(L).path, i = p.findIndex(s => s.x > 370 && s.y + 15 > 284.99); near(p[i].y + 15, 285.976, 0.01, "0.98 in: flies on"); assert(!p[i].grounded, "not held yet");
+  near(p[i + 1].y + 15, 285, 0.001, "held"); near(p[i + 2].y + 15, 285.0486, 0.001, "thrown with the step"); assert(p[i + 2].vy < -2, "thrown"); }
+
+{ // a big wave coming down onto a 45-degree peak just past it dies at once, on the rising side (Mystery #4 56026863, 13970; GDLM_WAVECREST)
+  const X = 421.8, p = run([o(660, 60, 45), o(289, X - 15, 15), o(289, X + 15, 15, {}, { flipX: true })], [{ tick: 80, type: "press" }, { tick: 212, type: "release" }]).path, e = p[p.length - 1];
+  assert(e.dead, "dies"); near(e.x - X, 0.13, 0.05, "on the first tick past the peak"); }
+
+{ // an upside-down ship sliding down a falling ceiling slope, turned into a cube just before its end with speed left: held on it, then thrown as any rider (152895958, 11405-11406; GDLM_RODEDOWN)
+  const L = [o(11, 60, 45), o(13, 75, 60), o(12, 636, 190)]; for (let x = 120; x <= 480; x += 30) L.push(o(1, x, 315));
+  for (let i = 0; i < 4; i++) L.push(o(665, 510 + 30 * i, 285 - 30 * i, {}, { rot: -90 }), o(1, 510 + 30 * i, 315 - 30 * i));
+  const p = run(L, [{ tick: 463, type: "press" }, { tick: 466, type: "release" }]).path, i = p.findIndex(s => s.x > 590 && s.mode === "cube" && s.y <= 165);
+  near(p[i].y, 165, 0.001, "held at the low end"); near(p[i + 1].vy, -7.41, 0.02, "thrown the tick after"); }
+
 console.log("ok");
