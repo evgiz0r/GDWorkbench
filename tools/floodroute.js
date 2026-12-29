@@ -50,7 +50,7 @@ function flood(GD, w, events, o = {}) {
       for (const c of [false, true]) { const z = c ? s : GD.cloneState(s); if (!z.dead && !z.done) GD.step(w, z, { press: g === 1 && q.c && h, held: h, spNow: c && !h && !(g === 1 && q.c) });
         if (z.done && !z.dead) { done = done || { s: z, ev, e0 }; break; }
         if (z.dead) { const k = z.why + (z.killer ? "@" + Math.round(z.killer.x) + "," + Math.round(z.killer.y) : ""); why.set(k, (why.get(k) || 0) + 1); continue; }
-        const m = must.find(m => z.x > m.x + 40 && !(z.used || []).some(i => m.ids.has(i))); if (m) { const k = "goes by the portal " + m.id + " at " + m.x; why.set(k, (why.get(k) || 0) + 1); continue; }
+        const m = must.find(m => z.x > m.x + 40 && !(z.used || []).some(i => m.ids.has(i)) && !(z.p2 && z.p2.used || []).some(i => m.ids.has(i))); if (m) { const k = "goes by the portal " + m.id + " at " + m.x; why.set(k, (why.get(k) || 0) + 1); continue; }
         const n = { s: z, h, c, ev, e0 }, k = key(n); if (!nx.has(k)) nx.set(k, n); } }
     if (done) break; if (cut) { slow = true; cap = Math.max(40, Math.min(cap, nx.size) >> 1); say(t + ": a slow level, " + cap + " states from here"); } t += g; front = [...nx.values()];
     const K = Math.min(N, cap); if (front.length > K) { for (let i = 0; i < K; i++) { const j = i + Math.floor(rnd() * (front.length - i)), z = front[i]; front[i] = front[j]; front[j] = z; } front.length = K; }
