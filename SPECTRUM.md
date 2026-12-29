@@ -43,5 +43,8 @@ or what is long gone hangs over the picture. tools/airhaz.js looks where the run
 
 ## Where it stands
 - 2026-12-29: in the viewer (session rainbow-spectrum). Clears in the sim, no click can be left out, every change gives half a second, an unsteady hand flies every flown part. About 140 frames looked at.
-- **Not played in real GD yet** (needs his go): look at the wheels (GD turns a rotate two ticks after it fires: `lag` in look.js), the pouring colours, the frame rate at 59 s and 108 s. Not installed, not uploaded.
+- **Real GD, first play 2026-12-29 (home PC): cleared first try**, 131.8 s, path as the sim. Median 58 fps, but the orange part ran at 31-45: GD turned a whole wheel of 4000+ objects at once. Round 2 the same evening: each wheel
+  is small bins turned only while in view (look.js `turning`, 900-1350 turned at once; `node tools/turnload.js`), plus the drawing flaws its 57 pictures showed. Not installed, not uploaded.
+- Lessons of that play: a pouring sheet must lie over everything of the old place (B4 over the wheels); a slanted front needs its full block to start past the slant; a ledge that crosses onto a wheel stays straight as a whole;
+  a black wall that ends tapers to a point; a bent band is drawn from edge point to edge point, never as turned rectangles; a flash over a gate is one piece (two see-through pieces show their seam); nothing pale hangs in points.
 - Known: the ship's clicks at 60-61 s are short; the flip at 68.7 s forgives 40 ms, not 100.
