@@ -31,10 +31,13 @@ require("v8").setFlagsFromString("--expose-gc"); const gc = require("vm").runInN
 // among thousands that fall past it (Treasure #3 116662608, 2026-12-29: a dash orb no kept state had taken). FLOOD_SHARE=0 = all at random. The front comes shuffled.
 // The kinds also tell how long the button has been left alone (under 8 ticks, 16, 32, 64, more), and of two merged ways the one with fewer changes stays: tick by tick nearly every
 // way taps all the time, and the long hold that gets over a gap was lost among them (Treasure #3, 2026-12-29: "all dead" at 15408, a robot's 16-tick jump goes on). FLOOD_CALM=0 = as before
+// In a dual, player 2's gravity, ground and height count as well: where player 1 rolls along a floor and only player 2 has something to pass, all ways were one kind (Astro 139882519, 2026-12-30:
+// "all dead" at 11441, two taps go on). FLOOD_P2KIND=0 = his mode alone
+const P2KIND = process.env.FLOOD_P2KIND !== "0";
 const SHARE = process.env.FLOOD_SHARE !== "0", CALM = process.env.FLOOD_CALM !== "0";
 const calm = q => !CALM ? 0 : q.ev ? Math.min(4, Math.floor(Math.log2(Math.max(1, (q.s.tick - q.ev.t) / 4)))) : 4;
 function evenShare(front, K) {
-  const by = new Map(); front.forEach((q, i) => { const s = q.s, k = [s.mode, !!s.mini, s.grav, !!s.dashing, !!s.grounded, Math.floor(s.y / 15), s.p2 ? s.p2.mode : "", calm(q)].join(); const l = by.get(k); if (l) l.push(i); else by.set(k, [i]); });
+  const by = new Map(); front.forEach((q, i) => { const s = q.s, k = [s.mode, !!s.mini, s.grav, !!s.dashing, !!s.grounded, Math.floor(s.y / 15), s.p2 ? (P2KIND ? [s.p2.mode, s.p2.grav, !!s.p2.grounded, Math.floor(s.p2.y / 15)].join() : s.p2.mode) : "", calm(q)].join(); const l = by.get(k); if (l) l.push(i); else by.set(k, [i]); });
   const keep = new Set(), G = [...by.values()].sort((a, b) => a.length - b.length); let left = K >> 1, n = G.length;
   for (const l of G) { const m = Math.min(l.length, Math.floor(left / n)); for (let i = 0; i < m; i++) keep.add(l[i]); left -= m; n--; }
   for (let i = 0; i < front.length && keep.size < K; i++) keep.add(i);
