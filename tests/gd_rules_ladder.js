@@ -1205,6 +1205,10 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // across a teleport a ship turns towards the way it came, nearly straight up: 3.75 % of it, as on any tick (Avernus 89496627, 11908 on; GDLM_TPTURN)
   const p = run([o(13, 150, 45), o(747, 420, 45, { 54: "150" })]).path, i = p.findIndex((s, k) => k && s.y - p[k - 1].y > 100), a = p[i - 1], b = p[i]; assert(i > 0, "teleported");
   near(b.rot, a.rot + (-Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI - a.rot) * 0.0375, 0.01, "the turn on that tick"); }
+{ // a touch trigger (1595) that a stop trigger stopped switches nothing any more (Project Muse 31912642, its hold notes; GDLM_TOUCHSTOP)
+  const w = GD.makeWorld([o(1595, 60, 400, { 51: "5", 57: "8", 81: "1" }), o(1616, 200, 400, { 51: "8" }), o(1, 1500, 15, { 57: "5" }), end], {}), s = GD.startState(w), isOff = () => !!(s.off && s.off["5"]);
+  const tap = () => { GD.step(w, s, { press: true, held: true }); const r = isOff(); GD.step(w, s, { press: false, held: false }); return [r, isOff()]; }, to = x => { while (s.x < x) GD.step(w, s, { press: false, held: false }); };
+  to(100); assert.deepStrictEqual(tap(), [true, false], "held: off, let go: on"); to(260); assert.deepStrictEqual(tap(), [false, false], "stopped: nothing"); }
 { // a touch trigger (1595) in hold mode whose group holds a pickup counts one per tap, a count trigger then opens the wall (Thinking Space II 119544028: six taps; GDLM_PRESSSPAWN)
   const L = [o(1595, 60, 400, { 51: "5", 81: "1" }), o(1817, 60, -45, { 57: "5", 62: "1", 77: "1", 80: "9", 87: "1", 449: "1" }), o(1611, 75, 400, { 51: "7", 77: "3", 80: "9" }), o(1, 1500, 15, { 57: "7" })];
   const go = n => run(L, Array.from({ length: n }, (_, i) => tap(100 + 120 * i, 20)).flat()); assert(go(2).dead, "two taps: the wall stands"); assert(!go(3).dead, "three: it is gone"); }
@@ -1511,8 +1515,15 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const b = w.dyn.find(q => q.o.id === 1), at = () => GD.poseOf(w, s, b.o, b.groups, b.rots, new GD.PoseCache(new Map()))[1]; let y1; for (let k = 0; k < 90 && s.x < 160; k++) { GD.step(w, s, { press: false, held: false }); if (s.x < 130) y1 = at(); }
   assert(s.y < 385, "he falls on: " + s.y); near(at(), y1, 0.3, "the block stays"); }
 { // a ball in a moving floor slope and the block of its group under it is set on the slope, not killed (Astro 139882519, 10838; GDLM_RAMPSAVES)
-  const w = GD.makeWorld([o(901, 5000, 300, { 51: "5", 28: "30", 29: "0", 10: "1", 30: "0" }), o(1, 315, 315, { 57: "5" }), o(1743, 316.5, 323, { 57: "5" }, { flipX: true }), end], {}), s = Object.assign(GD.startState(w), { x: 315, y: 333.9, vy: -9.6, mode: "ball", grounded: false });
-  GD.step(w, s, { press: false, held: false }); assert(!s.dead, "alive"); assert(s.onSlope && s.y > 344, "on the slope: " + s.y); }
+  // also with its middle 5 under the block's top (GDLM_RAMPDEEP); it stops there and the tick after is thrown off with the smallest launch (GDLM_RAMPPOP)
+  const w = GD.makeWorld([o(901, 5000, 300, { 51: "5", 28: "30", 29: "0", 10: "1", 30: "0" }), o(1, 315, 315, { 57: "5" }), o(1743, 316.5, 323, { 57: "5" }, { flipX: true }), end], {});
+  for (const [y, vy] of [[333.9, -9.6], [328.3, -15]]) { const s = Object.assign(GD.startState(w), { x: 315, y, vy, mode: "ball", grounded: false }), go = () => GD.step(w, s, { press: false, held: false });
+    go(); assert(!s.dead, "alive"); assert(s.onSlope && s.y > 344, "on the slope: " + s.y); assert.strictEqual(s.vy, 0, "stopped: " + s.vy); go(); assert(!s.grounded, "off it"); near(s.vy, 7.405 * 0.4 * 0.75, 0.01, "the smallest launch of a ball"); }
+  // what is locked to its height is left behind by the whole tick of the set-up (GDLM_RAMPLOCK)
+  const w2 = GD.makeWorld([o(901, 5000, 300, { 51: "5", 28: "30", 29: "0", 10: "1", 30: "0" }), o(901, 300, 600, { 51: "9", 28: "0", 29: "0", 30: "0", 10: "10", 59: "1" }), o(1, 315, 315, { 57: "5" }), o(1743, 316.5, 323, { 57: "5" }, { flipX: true }), o(35, 900, 200, { 57: "9" }), end], {});
+  const lk = w2.trig.lock[0].k, s = Object.assign(GD.startState(w2), { x: 315, y: 328.3, vy: -15, mode: "ball", grounded: false, lockAt: { [lk]: [315, 328.3] }, fired: { [lk]: 0 } });   // the lock is on already
+  const pad = w2.dyn.find(d => d.o.id === 35), at = () => GD.poseOf(w2, s, pad.o, pad.groups, pad.rots, new GD.PoseCache(new Map()))[1];
+  near(at(), 200, 0.01, "the pad"); GD.step(w2, s, { press: false, held: false }); assert(s.onSlope && s.y > 344, "caught: " + s.y); near(at(), 200, 0.01, "the pad stays"); }
 { // a ship a blue pad throws off a roof on the move is set under it, the pad's speed kept (Force #3 110772842, 19485; GDLM_ROOFPUSH)
   const w = GD.makeWorld([o(901, 60, 300, { 51: "5", 28: "0", 29: "-6", 10: "5", 30: "0" }), o(1, 315, 315, { 57: "5" }), o(67, 315, 297, { 57: "5" }, { flipY: true }), end], {}), s = Object.assign(GD.startState(w), { x: 58, y: 200, grounded: false });
   for (let k = 0; k < 40; k++) GD.step(w, s, { press: false, held: false }); const b = w.dyn.find(q => q.o.id === 1), roof = () => GD.poseOf(w, s, b.o, b.groups, b.rots, new GD.PoseCache(new Map()))[1] - 15;
@@ -1724,4 +1735,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     for (let k = 0; k < 40; k++) { s.y = 200; s.vy = 0; GD.step(w, s, { press: false, held: false }); } const f = GD.poseOf(w, s, w.dyn[0].o, w.dyn[0].groups, w.dyn[0].rots, new GD.PoseCache(new Map()))[1] + 15; Object.assign(s, { x: 376, y: f + 6, vy: 4, grounded: false }); if (s.prev) s.prev = undefined; let up = 0;
     for (let k = 0; k < 4 && !s.dead; k++) { const y = s.y; GD.step(w, s, { press: false, held: false }); up = Math.max(up, s.y - y); } return up; };
   assert(go(60) > 1.5, "rising: pushed, " + go(60)); assert(go(-60) < 1.2, "sinking: left alone, " + go(-60)); }
+{ // an upside-down ball that comes against a floor slope from the side, its middle still under the slope's flat underside, is held under it also when its head is more than 10 in it (Astro 139882519, 11691; GDLM_HEADDEEP)
+  const w = GD.makeWorld([o(1338, 400, 200), end], {}), go = deep => { const s = Object.assign(GD.startState(w), { x: 371, y: 170 + deep, mode: "ball", grav: -1, grounded: false, vy: 0.5 }); for (let k = 0; k < 6; k++) { GD.step(w, s, { press: false, held: false }); if (s.grounded) return s.y; } return null; };
+  for (const d of [6, 10.7]) near(go(d) || 0, 170, 1e-6, d + " deep: set under it"); }
 console.log("ok");
