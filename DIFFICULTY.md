@@ -2064,7 +2064,7 @@ outputs after a physics change.
     `knowledge/ladder/run17.md` "Hand-off 2026-12-29 evening"):
     (updated 2026-12-30, evening; run17.md: the lines "Artificial Ascent 27122654 CLEARED", "Project Muse 31912642 CLEARED", "Treasure #3 116662608 CLEARED" and "Astro run17ejw")
     7. Astro 139882519 (GD 70.7 %, 12168, run17ejw, dead on the simulation's tick and spike), a dual: the room matches GD near him, but every way ends at x 16233. Five catch heights tried, all of player 2's ways with each; no way on found (searches with `GDLM_ANYTURN=1`). Left for now.
-    8. Thinking Space II 119544028, Top 1 (51.4 %, 10498): its dual from 12397 has no way past 16846: search again now that duals changed. Then Portal #2 62995779 (54.7 %),
+    8. Thinking Space II 119544028, Top 1 (70.6 %, 12481, run17fc): in its dual from 12380; both players take the one green orb late, see run17.md "How Thinking Space II's dual". Then Portal #2 62995779 (54.7 %),
        and the Top 1s played once long ago: Abyss of Darkness 38.7 %, Tartarus 32.7 %.
     9. The longer flood over 159 levels (22 done, 12 of them clear), then gauntlets 61-128.
   - **Open physics questions**: which of two moved blocks GD meets first (Power #4 112995381, 10686: its route was made with that pair swapped by hand); a mini UFO off a ceiling slope is 13.42 lower in GD (Power #1 91791295, 7042);
