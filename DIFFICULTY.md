@@ -2047,6 +2047,8 @@ outputs after a physics change.
   The PC was in use from about 22:05, so eight solves gave no result yet: Power #4, Acid #3,
   Haunted #2, Inferno #5, Inferno #3, Portal #4, Portal #5, Treasure #5. An empty id list ran `demonladder` on all levels and overwrote the PC's saved routes of
   24 gauntlets (23 still clear in the simulation, Lava #3 stops at 75.6 % as before): restore those GD had cleared from their GD recordings. Both scripts refuse an empty list now.
+- **Evgeni's page "Hardest levels we solved"** (`link:hardest`, a Claude Doc, 2026-12-30): 12 hardest clears, where we are stuck, the strategy. Keep it short (he asked for no full list). When a number 1 demon clears
+  or a level in its stuck table moves, change that row there (Claude Docs `update`): GD tries come from `local/ladder/plays.jsonl` on Home.
 - **Where Run 17 stands: start here** (2026-12-28, home PC): `knowledge/ladder/run17.md`, line by line -- each stuck level's first parting from GD, the rule for it, then solved and played again. The rules marked unchecked in Run 16's
   notes were checked there (TOGGLEONCE, FORCEUFO, SOLOTURN have tests; TIPNEAR and LOCKSTOP are on by default). New rules: PHYSICS.md's table, last rows. Next: play each new route once, then the deaths with no parting, then gauntlets 61-128.
   - **Newest: knowledge/ladder/run17.md "Hand-off 2026-12-29 evening"** (at the end of the file: open levels, partings by tick, searches left, files and commands on the PC).
