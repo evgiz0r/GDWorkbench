@@ -2055,16 +2055,15 @@ outputs after a physics change.
   - **The flood** (`tools/floodroute.js`, 2026-12-29): try it FIRST on a level the solver calls stuck. It keeps every way on alive at once instead of one best route: one step costs a clone and 4 sim ticks,
     so 1500 states run ~200 ticks a second. Sonic Wave: 56.5 -> 81.6 % in 35 s; the solver had thrown the GD-confirmed route away for a gravity portal it passes by. It allows portals passed by (named at the end),
     so its routes count only once GD has played them. Where a flood dies as well, everywhere, at one object with a fine grain, look at the physics there.
-  - Clear in real GD now: 179 different levels on the lists (gauntlets 94 of 225, Top 1s 32 of 47, rated 44 of 57, demon ladder 10 of 16; 213 in all; 2026-12-30; `node tools/laddertally.js` counts them).
+  - Clear in real GD now: 180 different levels on the lists (gauntlets 95 of 225, Top 1s 32 of 47, rated 44 of 57, demon ladder 10 of 16; 214 in all; 2026-12-30; `node tools/laddertally.js` counts them).
     On none of the lists, cleared too: 213862, 341613, 75379535, 76000416, 72282, 214523, 17250385; every community level with a GD clear: 163.
     Some levels kill the first attempt on purpose (a compare on the attempt count): `tools/ladderplay.js --second` plays the route as attempt 2.
   - **Next, in order** (hand-off, 2026-12-29 evening; % = the furthest real GD play, by x; `node tools/ladderopen.js` prints this list from the PC's logs; the places and files on the PC, how a check and a play are run:
     `knowledge/ladder/run17.md` "Hand-off 2026-12-29 evening"):
-    (updated 2026-12-30, evening; run17.md: the lines "Artificial Ascent 27122654 CLEARED", "Project Muse 31912642 run17en" and "Astro run17ejw")
+    (updated 2026-12-30, evening; run17.md: the lines "Artificial Ascent 27122654 CLEARED", "Project Muse 31912642 run17en", "Project Muse 31912642, the life bar", "Treasure #3 116662608 CLEARED" and "Astro run17ejw")
     4. Project Muse 31912642 (GD 54.9 %, 9097, run17en): a rhythm game on two lanes, two players, two buttons; a missed note switches on spikes that ride with the player. He missed a hold note at x 9471-9547: its trigger
        was met with player 1's button already down (`GDLM_PRESSSEEN`, one play), so the press must come between x 9471 and 9511 (tick 9052 on) and hold past x 9547. The old route (`keep/muse_clear.json`) cleared to the end before that rule;
-       search from 8990 on it (`keep/muse_q.json`), joined to its own ending, then a play. The later held note at x 11237 (`GDLM_TOUCHSTOP`) has not been seen in GD yet.
-    6. Treasure #3 116662608 (GD 10.1 %, an old route): the long route `tre_x` broke at 18841 under newer rules (the spider's press down must come by 18768, 2 ticks earlier); with that moved (`tre_zx`) it goes to 20933, a ball that must land on the small roofs from x 38870. Search from 20560 with `--must 39675` (`tre_aa`), then a play.
+       `keep/muse_q.json` goes to 10338 and dies there of too many misses: item 1 is his life (+200 a hit, 1200 at most, -1000 a miss). Next: `node tools/floodroute.js c31912642 --route keep/muse_q.json --from-tick 8990 --grain 1 --item-best 1` with nothing beside it (slow to step there; it had reached ~9579), then a play. The later held note at x 11237 (`GDLM_TOUCHSTOP`) has not been seen in GD yet.
     7. Astro 139882519 (GD 70.7 %, 12168, run17ejw, dead on the simulation's tick and spike), a dual: the room matches GD near him, but every way ends at x 16233. Five catch heights tried, all of player 2's ways with each; no way on found (searches with `GDLM_ANYTURN=1`). Left for now.
     8. Thinking Space II 119544028, Top 1 (51.4 %, 10498): its dual from 12397 has no way past 16846: search again now that duals changed. Then Portal #2 62995779 (54.7 %),
        and the Top 1s played once long ago: Abyss of Darkness 38.7 %, Tartarus 32.7 %.

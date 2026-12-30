@@ -1765,4 +1765,40 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   assert(R[0].on && Math.abs(R[0].y - line(R[0].x)) < 1e-6, "falling slower than the slope: held by its line at once, a little before its high end too"); assert(R[8].vy < -5 && !R[8].on, "jumps off it");
   assert(R.slice(8).every(q => q.vy === R[8].vy), "goes on with the jump's speed, not set under the block at the low end");
   const S = go([o(1338, 385, 115), o(1338, 415, 115, {}, X)], { x: 384, y: 137, vy: -1, mode: "ship", grav: -1 }, 8, 99); assert(S[0].y < 137, "the peak's far slope does not lift it"); near(S[4].y, 100 + (S[4].x - 370) + 15 * Math.SQRT2, 0.6, "on the near one's line"); }
+{ // a portal turned all the way round by a rotate trigger is met by the player's turned box, also when it stands upright again (Treasure #3 116662608, 4017-4021; GDLM_FULLTURN)
+  const rot = o(1346, 30, 300, { "51": "7", "69": "1", "10": "0.05" }), run = turned => { const P = o(203, 400, 75, { "57": "7" }), w = GD.makeWorld(turned ? [rot, P, end] : [P, end], {}), s = Object.assign(GD.startState(w), { x: 200, y: 114, vy: 0, mode: "ball", grav: 1, grounded: false }); w.trig && w.trig.list.length; let was = s.sp; for (let k = 0; k < 200 && !s.dead; k++) { s.y = 114; s.vy = 0; s.rot = 45; if (turned && s.fired) for (const t of w.trig.list) s.fired[t.k] = 0; GD.step(w, s, { press: false, held: false }); if (s.sp !== was) return s.x; } return null; };
+  const a = run(false), b = run(true); assert(a !== null && b !== null, "both take the portal"); assert(b - a > 4, "the turned one later: " + a + " " + b); }
+{ // a state block (3640) spawns group 51 as he comes to touch it, its edge counting, and group 71 as he leaves (Treasure #3 116662608, 6126-6160; GDLM_STATEBLOCK)
+  const mv = (g, dy) => o(901, 0, 900, { "10": "0", "28": "0", "29": String(dy), "51": "7", "57": g, "62": "1", "87": "1" });
+  const w = GD.makeWorld([o(1, 100, 75, { "57": "7" }), o(1, 130, 75, { "57": "7" }), o(1, 160, 75, { "57": "7" }), o(1, 190, 75, { "57": "7" }), o(3640, 130, 75, { "11": "1", "51": "8", "71": "9", "87": "1" }), mv("8", -6), mv("9", 6), end], {}), s = Object.assign(GD.startState(w), { x: 85, y: 105, vy: 0, grounded: true }), r = [];
+  while (s.x < 185 && !s.dead) { GD.step(w, s, { press: false, held: false }); r.push([s.x, s.y]); }
+  const at = x => r.find(q => q[0] > x)[1]; near(at(95), 105, 0.01, "not in it yet"); near(at(120), 99, 0.3, "his box is level with its top: the block sinks"); near(at(175), 105, 0.3, "back up once he has left"); }
+{ // the spider's search goes past a hazard block (3610) to the block behind it, not back to a roof only his back is under (Treasure #3 116662608, 19684; GDLM_SPIDERDMG)
+  const w = GD.makeWorld([o(1, 85, 165), o(1, 100, 405), o(3610, 100, 375), end], {}), s = Object.assign(GD.startState(w), { x: 106, y: 13.5, vy: 0, mode: "spider", grav: 1, grounded: true });
+  GD.step(w, s, { press: true, held: true }); near(s.y, 390 - 13.5, 0.6, "under the block at 390, into the hazard"); }
+{ // Treasure #3's two pointed roofs (116662608 in GD, 20757-20824), a mini ball at 4x: set level with a peak he comes 3.25 under and thrown off (GDLM_BALLTIPMINI); onto a roof from before its
+  // tip, not under it (GDLM_ONROOF); turned over on it he starts from rest and is thrown off the end by the whole ride (GDLM_BALLTURN)
+  const sl = (x, y, rot) => o(1744, x, y, {}, { rot }), w = GD.makeWorld([sl(410, 345.17, 0), sl(455, 330.17, 90), sl(395, 300.17, 270), sl(560, 375.17, 0), sl(605, 360.17, 90), sl(545, 330.17, 270),
+    o(11, 588.5, 419.65, { "128": "0.57", "129": "0.57" }), end], {});
+  const go = (x, y, vy, n) => { const s = Object.assign(GD.startState(w), { x, y, vy, mode: "ball", mini: true, sp: 4, grounded: false, floorY: -1e5, ceilY: 1e9 }), r = []; while (r.length < n && !s.dead) { GD.step(w, s, { press: false, held: false }); r.push([s.y, s.vy]); } return r; };
+  const a = go(433.25, 371.51, -12.242, 6); near(a[1][0], 369.17, 0.03, "level with the peak"); near(a[2][1], 2.218, 0.01, "thrown off it");
+  const b = go(519.59, 369.33, -2.039, 32); near(b[2][0], 368.62, 0.03, "on the roof, not under it"); near(b[22][1], 0, 0.14, "turned over: from rest"); near(b[29][1], 5.6, 0.2, "thrown by the whole ride"); }
+{ // an upside-down mini UFO coming down over the rising side of a peak is taken by that side's line, not lifted to the peak by the far side; then thrown off (Treasure #3 116662608, 21244-21248; GDLM_FARPEAKUFO)
+  const sl = (x, y, rot) => o(1744, x, y, {}, { rot }), w = GD.makeWorld([sl(480, 345.17, 0), sl(525, 330.17, 90), end], {});
+  const s = Object.assign(GD.startState(w), { x: 496.49, y: 374.36, vy: -14.468, mode: "ufo", mini: true, grav: -1, sp: 4, grounded: false, floorY: -1e5, ceilY: 1e9 }), r = [];
+  for (let k = 0; k < 7; k++) { GD.step(w, s, { press: false, held: false }); r.push([s.y, s.vy]); }
+  near(r[2][0], 368.11, 0.05, "still over the line"); near(r[3][0], 368.28, 0.05, "on the line, not at the peak"); near(Math.max(...r.map(q => q[1])), 2.3, 0.15, "thrown off the peak"); }
+{ // an upside-down mini UFO: held at a peak its flap goes at top speed, 2.11 down (GDLM_UFOPEAKFLAP); slid down a steep ceiling slope it is thrown on at more than its top speed and keeps it
+  // (GDLM_UFODOWNOVER): Treasure #3 116662608, 21251-21252 and 21798-21805
+  const sl = (x, y, rot) => o(1744, x, y, {}, { rot }), w = GD.makeWorld([sl(480, 345.17, 0), sl(525, 330.17, 90), end], {}), S = (w, p) => Object.assign(GD.startState(w), { mode: "ufo", mini: true, grav: -1, sp: 4, grounded: false, floorY: -1e5, ceilY: 1e9 }, p);
+  let s = S(w, { x: 513.28, y: 371.6, vy: -13.051, act: "x" }); const r = []; for (let k = 0; k < 5; k++) { GD.step(w, s, { press: r.length > 0 && r[r.length - 1] === 369.17, held: r.length > 1 }); r.push(+s.y.toFixed(2)); }
+  const i = r.indexOf(369.17); assert(i >= 0, "held at the peak: " + r); near(r[i + 1], 367.06, 0.06, "flap at top speed");
+  const v = GD.makeWorld([sl(385, 430.17, 270), sl(415, 370.17, 270), sl(445, 310.17, 270), end], {}); s = S(v, { x: 385, y: 420, vy: 0 }); let low = 0, after = 0;
+  for (let k = 0; k < 60 && s.x < 490 && !s.dead; k++) { GD.step(v, s, { press: false, held: false }); if (low < -14 && !after) after = s.vy; low = Math.min(low, s.vy); }
+  near(low, -14.567, 0.05, "thrown on"); near(after, -14.415, 0.05, "and keeps it"); }
+{ // the same UFO flapping on its way down that slope: it stays on it with its own speed, and is thrown on at the end all the same (Treasure #3 116662608, 21799-21803; GDLM_UDUFOFLAP)
+  const sl = (x, y, rot) => o(1744, x, y, {}, { rot }), w = GD.makeWorld([sl(385, 430.17, 270), sl(415, 370.17, 270), sl(445, 310.17, 270), end], {});
+  const s = Object.assign(GD.startState(w), { mode: "ufo", mini: true, grav: -1, sp: 4, grounded: false, floorY: -1e5, ceilY: 1e9, x: 400, y: 395, vy: 0 }), r = [];
+  for (let k = 0; k < 26 && !s.dead; k++) { GD.step(w, s, { press: k === 10, held: k >= 10 }); r.push([s.y, s.vy]); }
+  near(r[10][1], -6.648, 0.01, "the flap's speed kept"); near(r[12][0], 317.65, 0.05, "still on the slope"); near(Math.min(...r.map(q => q[1])), -13.96, 0.05, "thrown on at the end (23 ticks of 24)"); }
 console.log("ok");
