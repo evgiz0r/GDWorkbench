@@ -1810,4 +1810,23 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const h = "kA4,0,kA10,1", l = require("../lib/gd.js").parseLevel(h + ";1,13,2,60,3,45;1,286,2,150,3,45;1,1595,2,60,3,400,36,1,51,5,81,1;1,1,2,1500,3,615,57,5;1,1,2,3000,3,15;"), w = GD.playWorld(GD.makeWorld(l.objects, h));
   const p = GD.run(w, [{ tick: 200, type: "press", p2: true }, { tick: 230, type: "release", p2: true }], { asGame: true }).path, off = t => !!(p[t].off && p[t].off["5"]);
   assert(p[199].p2, "two players"); assert.deepStrictEqual([off(198), off(215), off(240)], [false, true, false], "off only while held"); }
+{ // a mini UFO coming down on a steep falling floor slope slides down it with the line's speed, not held to a UFO's top speed, and on down the line past its low end to the block (Thinking Space II 119544028, 10829-10841; GDLM_UFOSLIDE, GDLM_DNMINI)
+  const w = GD.makeWorld([o(1339, 13695.5, 334.09, {}, { rot: -270 }), o(1, 13730, 282.02), o(1, 15000, 615)], {});
+  const s = Object.assign(GD.startState(w), { mode: "ufo", mini: true, grav: 1, sp: 3, grounded: false, floorY: 180, ceilY: 480, x: 13699.05859375, y: 337.2117919921875, vy: -1.95 }), r = [];
+  for (let k = 0; k < 14 && !s.dead; k++) { GD.step(w, s, { press: false, held: false }); r.push(s.y); }
+  near(r[1], 339.29, 0.06, "on the line a tick on"); near(r[7], 315.89, 0.06, "still on it at the slope's end"); near(r[9], 308.1, 0.4, "and past it"); near(r[13], 306.02, 0.01, "on the block");
+  const v = GD.makeWorld([o(1339, 13695.5, 334.09, {}, { rot: -270 }), o(1, 15000, 615)], {}), q = Object.assign(GD.startState(v), { mode: "ufo", mini: true, grav: 1, sp: 3, grounded: false, floorY: 180, ceilY: 480, x: 13699.05859375, y: 337.2117919921875, vy: -1.95 }); let low = 0;
+  for (let k = 0; k < 18; k++) { GD.step(v, q, { press: false, held: false }); if (k > 11) low = Math.min(low, q.vy); } near(low, -15.6, 0.01, "thrown at 0.9 of the slope's speed once level with its end"); }
+{ // a rising UFO is put up on a line that rises itself from 6 plus the line's own rise of the tick under its top, on one that hardly moves from 6 (Thinking Space II 119544028, 10985: 6.11 deep, 0.147 a tick; GDLM_RISEREACH)
+  const lift = (rise, deep) => {
+    const w = GD.playWorld(GD.makeWorld([o(901, 60, 300, { 51: "5", 28: "0", 29: String(rise), 10: "1", 30: "0" }), o(468, 300, 100, { 57: "5" }), o(1, 3000, 615)], {}));
+    const s = Object.assign(GD.startState(w), { mode: "ufo", mini: false, grav: 1, sp: 1, grounded: false, floorY: 0, ceilY: 600, x: 50, y: 400, vy: 0 });
+    for (let k = 0; k < 40; k++) GD.step(w, s, {});
+    const top = 100.75 + rise * 32 / 240; s.x = 284 - 15; s.vy = 7.097; s.prev = undefined; s.y = top - deep + 15 - 1.6; GD.step(w, s, {}); return Math.abs(s.y - top - 15) < 0.01; };
+  assert.deepStrictEqual([lift(35, 6.08), lift(35, 6.4), lift(2, 6.08), lift(2, 5.5)], [true, false, false, true], "6.1 deep: only when the line itself rises that much"); }
+{ // an upside-down mini ball rolls down a ceiling slope past a block hidden over the low point where the next slope climbs away; it is not set on that block's underside (Thinking Space II 119544028, 12403-12419, player 2; GDLM_VALLEYHIDE)
+  const w = GD.makeWorld([o(673, 425.5, 675.76, {}, { rot: -90 }), o(673, 455.5, 645.76, {}, { rot: -90 }), o(673, 485.5, 645.76, {}, { rot: 180 }), o(1202, 471.5, 649.51), o(1, 3000, 615)], {});
+  const s = Object.assign(GD.startState(w), { mode: "ball", mini: true, grav: -1, sp: 3, grounded: true, floorY: 450, ceilY: 720, x: 420, y: 668.5, vy: 0 }), r = [];
+  for (let k = 0; k < 22 && !s.dead; k++) { GD.step(w, s, { press: k === 18, held: k >= 18 }); r.push(s.y); }
+  near(r[13], 641.23, 0.03, "on the slope"); near(r[14], 639.28, 0.03, "past the block, still on the slope's line"); near(r[15], 637.33, 0.03, "and on"); }
 console.log("ok");
