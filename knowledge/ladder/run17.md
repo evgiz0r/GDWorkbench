@@ -568,3 +568,9 @@ Later the same day, 31 open plays run through today's sim (`node tools/ladderlab
 - **Force #3 played again (run17dw, `force_z.json`): 17041, 69 %**: a UFO pushed up a slope took a turned 4x portal a tick early in the sim (`GDLM_UFOMOVED`); with it exact to the death. b190: 726 plays, none worse, 44 of 44. Its tilt after the spider pad (16740) is off by up to 4 degrees: OPEN.
 - GRIEF must take the teleport at x 36767 (`--must 36767`); past it the level goes on at y 600-1200, and a route that flies by is out of the level at 67 %.
 - Clubslide: `club_d.json` reaches x 24031, where the level takes the controls away and turns the gameplay; the simulation knows no end there. Needs a GD play.
+- **Clubslide in real GD (run17dw, `club_d.json`): 84.7 %, tick 12946.** Cause: a hovering robot under a 2:1 ceiling slope with an H block (`GDLM_ROBOTDROP`).
+- **Force #3 (run17dx, `force_2b.json`): 17222, 70 %.** Causes, all UFO on moving slopes: `GDLM_PADCEIL`, `UFOBEHIND`, `ENDRISE`, `UFOONTO`, `DNUFO`. The play is exact to its death now. No small tests for these five: they need the moving slopes (tools/spottest.js freezes them); the recorded play in the big check covers them.
+- **GRIEF in real GD (run17dx, `grief_l.json`, both buttons): 65.9 %, tick 28343 (was 54.2 %).** Cause: whose button counts after the dual (`GDLM_BTNSOLO`).
+- A ship lifted by a block at rest (`GDLM_RISEREST`): none in 725 plays, but only Sakupen Egg has the case at all (`tools/ladderlab/restlift.js`).
+- Check b192: 729 plays, none worse, 44 of 44. (b191 had one worse, 151247337.part15: `GDLM_ENDRISE` held a swing at a slope at rest; now only where the slope rises.) `GDLM_BTNSOLO` has no small test either; GRIEF's play covers it.
+- Searches on these rules: GRIEF 96.5 % (`grief_o.json`, 38203; a mini ship at half speed, search with `--grain 1`), Force #3 82.7 % (`force_3a.json`, 19412).
