@@ -422,6 +422,10 @@ list; the full Hellgate ends with 11,621 of them (nearly all deco), so one run o
   differ: 259 levels, 2.09M ticks, identical in 3.4 min. It found a mistake in the first `locksOf` (a lock's last tick) that a hash
   could only have called "differs".
 
+**Three layers (2026-12-30, Project Muse 31912642).** A level whose triggers fire without a pause (19,510 by tick 6050) filled the 256 of the top layer every few ticks and rebuilt the
+whole record each time: 77 % of a step. Now: the last 64, up to 2048 in a middle layer, the rest under them. 0.78 -> 0.35 ms a step there. `GDLM_FIRED3=0` = two layers. Checked: every state and the
+whole record (keys in their order, and as JSON) the same with it on and off on four levels' routes; the other three never fire enough to use it (208-228).
+
 ### Fights and levels the exact search loses (2026-12-24, tests/storyfight.js and tests/prisonv4.js never finished)
 
 - `GD.solveAny` on a level with listeners (presses and hits that switch things: a fight) goes to the coarse search at once. A boss with
