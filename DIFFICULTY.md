@@ -2061,7 +2061,7 @@ outputs after a physics change.
   - **Next, in order** (hand-off, 2026-12-29 evening; % = the furthest real GD play, by x; `node tools/ladderopen.js` prints this list from the PC's logs; the places and files on the PC, how a check and a play are run:
     `knowledge/ladder/run17.md` "Hand-off 2026-12-29 evening"):
     (updated 2026-12-30; run17.md "2026-12-30, night")
-    1. Force #3 110772842 (GD ~91 %, 21475, run17eb, a full route: a mini swing on slopes; five rules since, the play is followed to its death): a new route from 20900.
+    1. Force #3 110772842 (GD 98 %, 22211, run17ec, a full route: a spike of a set piece that chases by the camera's height; the camera rules since, the play is followed to within 2 ticks of its death): a new route from 21900, 5 or more away from the chaser.
     4. Project Muse 31912642 (GD 37.1 %, 6147, run17dz; 5.3 % before): a rhythm game on two lanes, two players, two buttons; a missed note switches on spikes that ride with the player (`GDLM_WAITLAST`). A new route from about 6050.
     5. GRIEF 149992717, Top 1 (GD 88.6 %, 33943, run17eb, a full route: a hidden spike armed by the sixth press after x 49095, `GDLM_TOUCHP2`): a new route from 33700.
     6. Treasure #3 116662608 (10.1 %, an old route): the simulation is at 82.7 % (22350); search on with `--must 39675`, then a play.
