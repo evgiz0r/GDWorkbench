@@ -1829,4 +1829,22 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const s = Object.assign(GD.startState(w), { mode: "ball", mini: true, grav: -1, sp: 3, grounded: true, floorY: 450, ceilY: 720, x: 420, y: 668.5, vy: 0 }), r = [];
   for (let k = 0; k < 22 && !s.dead; k++) { GD.step(w, s, { press: k === 18, held: k >= 18 }); r.push(s.y); }
   near(r[13], 641.23, 0.03, "on the slope"); near(r[14], 639.28, 0.03, "past the block, still on the slope's line"); near(r[15], 637.33, 0.03, "and on"); }
+{ // a spider on the ground meets a cube portal on the very tick the button goes down: he is a cube first, still on the ground, and jumps at once instead of teleporting past it (Portal #2 62995779, 12266-12268; GDLM_MODEHERE, GDLM_CUBESTANDS)
+  const w = GD.playWorld(GD.makeWorld([o(12, 300, 75), ...[240, 270, 300, 330].flatMap(x => [o(1, x, 15), o(1, x, 255)]), end], {}));
+  const start = () => Object.assign(GD.startState(w), { mode: "spider", grav: 1, grounded: true, x: 262, y: 43.5, vy: 0 });
+  let s = start(), t = 0; while (s.mode === "spider" && t < 60) { GD.step(w, s, { press: false, held: false }); t++; } assert(t > 3 && t < 60 && s.grounded, "a cube on the ground: " + t);
+  s = start(); for (let k = 0; k < t - 1; k++) GD.step(w, s, { press: false, held: false });
+  GD.step(w, s, { press: false, held: false, spNow: true }); assert.strictEqual(s.mode, "cube", "the portal first");
+  GD.step(w, s, { press: true, held: true }); near(s.vy, 10.964, 0.01, "and the press jumps at once (1x)"); near(s.y, 45 + 2.467, 0.03, "from the ground"); }
+{ // a mini cube that lands on the very tick a portal turns it into a ball, its button down, turns over on the next (Abyss of Darkness 49896559, 13178-13179; GDLM_BALLSTANDS)
+  const w = GD.playWorld(GD.makeWorld([o(47, 300, 75), ...[270, 300, 330].map(x => o(1, x, 15)), end], {}));
+  const s = Object.assign(GD.startState(w), { mode: "cube", mini: true, grav: 1, grounded: false, x: 262, y: 70, vy: -15, held: true }); let was = null, t = 0;
+  while (s.mode === "cube" && t++ < 20) { was = s.y; GD.step(w, s, { press: false, held: true }); }
+  assert(was > 39.5 && s.y === 39, "lands as the portal takes it: " + was + " " + s.y); GD.step(w, s, { press: false, held: true }); near(s.vy, 2.683, 0.01, "turned over at once"); assert.strictEqual(s.grav, -1); }
+{ // an upside-down mini UFO sliding down a ceiling slope has a turned size portal only where its own flight takes it into the portal's plain box too, a tick later than where the slope puts it (Tartarus 59075347, 6779-6783; GDLM_UFOOWNBOX)
+  const w = GD.playWorld(GD.makeWorld([o(666, 9855, 390, {}, { rot: -90 }), o(99, 9857, 337, { 128: "0.65", 129: "0.65" }, { rot: 14 }), o(1, 12000, 615)], {}));
+  const s = Object.assign(GD.startState(w), { mode: "ufo", mini: true, grav: -1, sp: 3, grounded: false, floorY: 180, ceilY: 480, x: 9846.81, y: 386.25, vy: -2, held: true }), r = [];
+  for (let k = 0; k < 9; k++) { GD.step(w, s, { press: k === 0, held: true }); r.push([s.x, s.y, s.mini, s.vy]); }
+  assert.deepStrictEqual([r[2][2], r[3][2]], [true, false], "grown a tick later"); near(r[3][1], 370.65, 0.02, "still where the slope puts the mini one"); near(r[4][1], 353.34, 0.02, "then under the line full size");
+  near(r[7][3], -5.676, 0.002, "off the end at its own speed, faster than the throw (GDLM_UFOOFFMAX)"); near(r[7][1], 344.26, 0.03, "moved by it"); }
 console.log("ok");

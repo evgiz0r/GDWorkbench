@@ -40,6 +40,9 @@ require("v8").setFlagsFromString("--expose-gc"); const gc = require("vm").runInN
 // In a dual, player 2's gravity, ground and height count as well: where player 1 rolls along a floor and only player 2 has something to pass, all ways were one kind (Astro 139882519, 2026-12-30:
 // "all dead" at 11441, two taps go on). FLOOD_P2KIND=0 = his mode alone
 const P2KIND = process.env.FLOOD_P2KIND !== "0";
+// ... and tick by tick his height and speed are told apart as finely as player 1's: rounded to 2 units, his orb taken 1 to 36 ticks earlier was one and the same way, 12 ways were left of all, and "all dead"
+// at 15867 whatever the states (Abyss of Darkness 49896559, 2026-12-30: orb early, a ledge, a teleport to the ceiling's pad go on). FLOOD_P2FINE=0 = as before
+const P2FINE = process.env.FLOOD_P2FINE !== "0";
 const SHARE = process.env.FLOOD_SHARE !== "0", CALM = process.env.FLOOD_CALM !== "0";
 const calm = q => !CALM ? 0 : q.ev ? Math.min(4, Math.floor(Math.log2(Math.max(1, (q.s.tick - q.ev.t) / 4)))) : 4;
 function evenShare(front, K) {
@@ -58,6 +61,8 @@ function outBy(w, s) {
     for (let c = Math.floor((q.x0 - 300) / C); c <= Math.floor((q.x1 + 300) / C); c++) { const a = S.get(c); if (!a) S.set(c, [q.y0, q.y1]); else { if (q.y0 < a[0]) a[0] = q.y0; if (q.y1 > a[1]) a[1] = q.y1; } } }
   const z = worldXY ? worldXY(s) : s, X = z.x === undefined ? z[0] : z.x, Y = z.y === undefined ? z[1] : z.y, a = S.get(Math.floor(X / C)); return a ? Math.max(0, a[0] - Y, Y - a[1]) : 0;   // (turned gameplay: the world's place)
 }
+// two ways with the same key are one way to the search: only one goes on
+function wayKey(q, { read = new Map(), hi = null, g = 1, fine = true, two = false } = {}) { const s = q.s, u = s.used || []; return [s.it ? Object.keys(s.it).filter(k => read.has(k) && k !== hi).map(k => Math.min(s.it[k], read.get(k) + 1)).join() : 0, Math.round(s.x / 2), Math.round(s.y / (g === 1 && fine ? 0.25 : 1.5)), Math.round(s.vy * (g === 1 && fine ? 8 : 1.5)), s.grav, s.sp, s.mode, s.mini ? 1 : 0, q.h ? 1 : 0, q.c ? 1 : 0, two ? (q.h2 ? 2 : 0) + (q.c2 ? 1 : 0) : 0, s.grounded ? 1 : 0, u.length, u[u.length - 1], u[u.length - 2], s.p2 ? [Math.round(s.p2.y / (g === 1 && fine && P2FINE ? 0.25 : 2)), s.p2.grav, s.p2.mode, Math.round(s.p2.vy * (g === 1 && fine && P2FINE ? 8 : 1.5)), s.p2.mini ? 1 : 0, s.p2.grounded ? 1 : 0, (s.p2.used || []).length].join() : ""].join(); };
 function flood(GD, w, events, o = {}) {
   const from = o.from, N0 = o.states || 3000, G0 = o.grain || 4, t0 = Date.now(), secs = o.secs || 240, say = o.onLine || (() => {});
   let seed = (o.seed || 1) * 2654435761 >>> 0; const rnd = () => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; };
@@ -76,7 +81,7 @@ function flood(GD, w, events, o = {}) {
   const FINE = process.env.GDLM_FLOODFINE !== "0"; let g = o.grain || 4;
   const itMax = Object.entries(o.itemMax || {}), itMin = o.itemMin || [], avoid = o.avoid || [], inside = o.inside || 0;
   const hi = o.itemBest === undefined ? null : String(o.itemBest), hiOf = q => hi === null ? 0 : (q.s.it || {})[hi] || 0;
-  const key = q => { const s = q.s, u = s.used || []; return [s.it ? Object.keys(s.it).filter(k => read.has(k) && k !== hi).map(k => Math.min(s.it[k], read.get(k) + 1)).join() : 0, Math.round(s.x / 2), Math.round(s.y / (g === 1 && FINE ? 0.25 : 1.5)), Math.round(s.vy * (g === 1 && FINE ? 8 : 1.5)), s.grav, s.sp, s.mode, s.mini ? 1 : 0, q.h ? 1 : 0, q.c ? 1 : 0, two ? (q.h2 ? 2 : 0) + (q.c2 ? 1 : 0) : 0, s.grounded ? 1 : 0, u.length, u[u.length - 1], u[u.length - 2], s.p2 ? [Math.round(s.p2.y / 2), s.p2.grav, s.p2.mode, Math.round(s.p2.vy * 1.5), s.p2.mini ? 1 : 0, s.p2.grounded ? 1 : 0, (s.p2.used || []).length].join() : ""].join(); };
+  const key = q => wayKey(q, { read, hi, g, fine: FINE, two });
   // a node: the state, the button, does the button change on the next tick (c), the changes so far (a chain)
   let front = PICKS.map(([c, c2]) => ({ s: GD.cloneState(s0), h: h0, c, h2: h20, c2, ev: null, e0: ev0 })), snaps = [], t = from, best = front[0], lvl = 0, dead = 0, done = null, why = new Map(), told = t;
   const HARD = [[150, 1, 1], ...(FINE ? [[110, 99, 2.5]] : []), [300, 2, 1.5], [600, 2, 2], [1200, 2, 2.5], [300, 4, 2.5]];
@@ -161,7 +166,7 @@ function floodOn(GD, w, events, o = {}) {
     if (q2.done || q2.x > x + 60 && slipped(w, q2.path) === null) z = q2; if (!(q2.x > x + 60)) break; q = q2; }
   return z;
 }
-module.exports = { outBy, evenShare, flood, floodOn, slipped };
+module.exports = { outBy, evenShare, flood, floodOn, slipped, wayKey };
 
 if (require.main === module) {
   const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; }, { GD, readGdlvl } = require("./io.js"), ROOT = path.join(__dirname, "..");
