@@ -1801,4 +1801,13 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const s = Object.assign(GD.startState(w), { mode: "ufo", mini: true, grav: -1, sp: 4, grounded: false, floorY: -1e5, ceilY: 1e9, x: 400, y: 395, vy: 0 }), r = [];
   for (let k = 0; k < 26 && !s.dead; k++) { GD.step(w, s, { press: k === 10, held: k >= 10 }); r.push([s.y, s.vy]); }
   near(r[10][1], -6.648, 0.01, "the flap's speed kept"); near(r[12][0], 317.65, 0.05, "still on the slope"); near(Math.min(...r.map(q => q[1])), -13.96, 0.05, "thrown on at the end (23 ticks of 24)"); }
+{ // a full-size upside-down UFO still held from its flap meets a 45-degree ceiling slope: held at -2 on it, and thrown on though its own speed takes it past the end (our own GDLM 99 ThumperJumper, 6605-6632; GDLM_UDUFOFLAP, GDLM_UDUFOOFF)
+  const w = GD.makeWorld([o(1338, 8595, 165, {}, { flipY: true }), o(1, 12000, 615)], {});
+  const s = Object.assign(GD.startState(w), { mode: "ufo", mini: false, grav: -1, sp: 1, grounded: false, floorY: 0, ceilY: 300, x: 8574.935546875, y: 161.5111, vy: -1.496, held: true }), r = [];
+  for (let k = 0; k < 28 && !s.dead; k++) { GD.step(w, s, { press: false, held: true }); r.push([s.y, s.vy]); }
+  near(r[10][1], -2, 0.001, "held at 2 on the slope"); near(Math.min(...r.map(q => q[1])), -4.628, 0.002, "thrown on past the end"); near(r[22][0], 134.877, 0.01, "moved by its own speed on that tick"); }
+{ // with two players on screen a press of player 2's is counted once: a touch trigger in hold mode switches its group off while he holds, on again after (Project Muse 31912642, its hold notes; GDLM_TOUCHONCE)
+  const h = "kA4,0,kA10,1", l = require("../lib/gd.js").parseLevel(h + ";1,13,2,60,3,45;1,286,2,150,3,45;1,1595,2,60,3,400,36,1,51,5,81,1;1,1,2,1500,3,615,57,5;1,1,2,3000,3,15;"), w = GD.playWorld(GD.makeWorld(l.objects, h));
+  const p = GD.run(w, [{ tick: 200, type: "press", p2: true }, { tick: 230, type: "release", p2: true }], { asGame: true }).path, off = t => !!(p[t].off && p[t].off["5"]);
+  assert(p[199].p2, "two players"); assert.deepStrictEqual([off(198), off(215), off(240)], [false, true, false], "off only while held"); }
 console.log("ok");
