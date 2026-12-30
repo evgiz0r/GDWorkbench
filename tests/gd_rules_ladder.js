@@ -1493,6 +1493,39 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const at = (X, sx) => { const L = [o(660, 40, 45), o(101, 40, 45), o(1744, sx, 15), o(1334, X, 53)]; for (let x = sx - 45; x <= sx + 45; x += 30) L.push(o(1755, x, 15)); const p = run(L).path, i = p.findIndex(s => s.sp === 4); assert(i > 0, "taken"); return p[i].y + 3; };
   near(at(305, 270), 25.27, 0.05, "next column: as soon as his box is 25 up"); near(at(295, 260), 28.32, 0.05, "the slope's own column: from where he was before the lift"); }
 
+{ // a pad with key 117 turns the one who takes it back, from the tick after; a second one on again (Astro 139882519, 10606 and 10635; GDLM_PADREVERSE)
+  const X = k => { const p = run([o(140, 200, 2, k)]).path, i = p.findIndex(s => /pad/.test(s.act || "")); assert(i > 0, "taken"); return [p[i].x - p[i - 1].x, p[i + 1].x - p[i].x, p[i + 20].x - p[i + 19].x]; };
+  for (const d of X({})) near(d, 1.2983, 0.001, "a plain pad: on"); const [a, b, c] = X({ 117: "1" }); near(a, 1.2983, 0.001, "its own tick: still on"); near(b, -1.2983, 0.001, "then back"); near(c, -1.2983, 0.001, "and on so"); }
+
+{ // a gravity trigger from before the dual is player 1's alone; one with key 200 player 2's (Astro 139882519, 10032: 0.106 and 0.129 a tick; GDLM_GRAV2)
+  const fall = (...pre) => { const p = run([...pre, o(47, 60, 45), o(286, 200, 45)], [...tap(230), ...tap(330)]).path; const g = f => { const n = {}; for (let i = 180; i < p.length - 1 && i < 700; i++) { const a = f(p[i - 1]), b = f(p[i]); if (a && b && !a.grounded && !b.grounded && a.grav === b.grav) { const d = Math.abs(b.vy - a.vy).toFixed(3); n[d] = (n[d] || 0) + 1; } } return +Object.entries(n).sort((x, y) => y[1] - x[1])[0][0]; }; return [g(s => s), g(s => s.p2)]; };
+  assert.deepEqual([fall(), fall(o(2066, 30, 300, { 148: "0.5" })), fall(o(2066, 230, 300, { 148: "0.5", 200: "1" })), fall(o(2066, 230, 300, { 148: "0.5", 138: "1" }))], [[0.129, 0.129], [0.065, 0.129], [0.129, 0.065], [0.065, 0.129]]); }
+
+{ // a wave made a ball or a UFO with the new box in the block it goes up to is under it on the portal's own tick (GRIEF 149992717, 29869; 14116476; 89496627; GDLM_WAVEBALL)
+  for (const [id, m] of [[47, "ball"], [111, "ufo"], [13, "ship"]]) { const roof = []; for (let x = 165; x < 700; x += 30) roof.push(o(1, x, 165));
+    let n = 0; for (let X = 180; X < 230; X += 3) { const p = run([o(660, 40, 45), ...roof, o(id, X, 130)], [{ tick: 20, type: "press" }]).path, i = p.findIndex((s, k) => k && s.mode === m && p[k - 1].mode === "wave"); if (i < 0 || p[i - 1].y + 15 <= 146 || p[i - 1].y > 143) continue; n++; near(p[i].y, 135, 0.01, m + " under the block"); near(p[i].vy, 0, 1e-6, m + " stopped"); }
+    assert(n > 0, m + " tried"); } }
+
+{ // a stop trigger that pauses (580 = 1) holds a lock to the player's y (Astro 139882519, 10833; GDLM_LOCKPAUSE)
+  const w = GD.makeWorld([o(901, 60, 300, { 51: "5", 28: "0", 29: "0", 10: "10", 30: "0", 59: "1", 57: "7" }), o(1616, 120, 300, { 51: "7", 580: "1" }), o(1, 900, 15, { 57: "5" }), end], {}), s = Object.assign(GD.startState(w), { x: 50, y: 400, vy: 0, grounded: false });
+  const b = w.dyn.find(q => q.o.id === 1), at = () => GD.poseOf(w, s, b.o, b.groups, b.rots, new GD.PoseCache(new Map()))[1]; let y1; for (let k = 0; k < 90 && s.x < 160; k++) { GD.step(w, s, { press: false, held: false }); if (s.x < 130) y1 = at(); }
+  assert(s.y < 385, "he falls on: " + s.y); near(at(), y1, 0.3, "the block stays"); }
+{ // a ball in a moving floor slope and the block of its group under it is set on the slope, not killed (Astro 139882519, 10838; GDLM_RAMPSAVES)
+  const w = GD.makeWorld([o(901, 5000, 300, { 51: "5", 28: "30", 29: "0", 10: "1", 30: "0" }), o(1, 315, 315, { 57: "5" }), o(1743, 316.5, 323, { 57: "5" }, { flipX: true }), end], {}), s = Object.assign(GD.startState(w), { x: 315, y: 333.9, vy: -9.6, mode: "ball", grounded: false });
+  GD.step(w, s, { press: false, held: false }); assert(!s.dead, "alive"); assert(s.onSlope && s.y > 344, "on the slope: " + s.y); }
+{ // a ship a blue pad throws off a roof on the move is set under it, the pad's speed kept (Force #3 110772842, 19485; GDLM_ROOFPUSH)
+  const w = GD.makeWorld([o(901, 60, 300, { 51: "5", 28: "0", 29: "-6", 10: "5", 30: "0" }), o(1, 315, 315, { 57: "5" }), o(67, 315, 297, { 57: "5" }, { flipY: true }), end], {}), s = Object.assign(GD.startState(w), { x: 58, y: 200, grounded: false });
+  for (let k = 0; k < 40; k++) GD.step(w, s, { press: false, held: false }); const b = w.dyn.find(q => q.o.id === 1), roof = () => GD.poseOf(w, s, b.o, b.groups, b.rots, new GD.PoseCache(new Map()))[1] - 15;
+  Object.assign(s, { x: 314, y: roof() - 9, vy: 1, grav: -1, mode: "ship", mini: true, grounded: false, prev: undefined }); GD.step(w, s, { press: false, held: false }); assert(s.grav === 1 && s.vy < -2, "thrown: " + s.vy); near(s.y, roof() - 9, 0.05, "under the roof"); }
+{ // a mini wave meets a turned orb with its own box of 6 x 6, turned as it flies, an upright one with 10 x 10 (Force #3, 20056; GDLM_WAVEMINIORB)
+  const b = GD.makeWorld([o(1751, 300, 100, {}, { rot: 45 }), end], {}).items.find(q => q.kind === "orb"), u = GD.makeWorld([o(1751, 300, 100), end], {}).items.find(q => q.kind === "orb"), s = { mode: "wave", mini: true, vy: -9.6 }, d = g => (18 + g) * Math.SQRT2;
+  assert(!GD.orbTouch(308 - d(3.9), 92, 0, s, b), "3.9 off: not taken"); assert(GD.orbTouch(308 - d(3.6), 92, 0, s, b), "3.6 off: taken"); assert(GD.orbTouch(300 - 22.8, 100, 0, s, u), "upright, 4.8 off: taken"); }
+
+{ // an orb that follows the player's height is met where it was before the tick's step (Force #3, 20056; GDLM_ORBLAG): a wave dives beside it, the button goes down on each tick in turn, and the first one that takes it is later than for an orb level with him
+  const w = GD.makeWorld([o(1814, 60, 300, { 51: "5", 57: "7", 90: "400", 10: "50" }), o(1751, 400, 200, { 57: "5" }, { rot: 45 }), end], {});
+  const first = () => { for (let T = 1; T < 60; T++) { const s = Object.assign(GD.startState(w), { x: 330, y: 500, vy: -5.193, mode: "wave", mini: true, grounded: false }); s.fired = { [w.trig.list.find(t => t.kind === "pfollow").k]: 0 }; for (let k = 0; k <= T; k++) GD.step(w, s, { press: k === T, held: k === T }); if (/dash/.test(s.act || "")) return s.x; } return null; };
+  const x = first(); assert(x > 373.5, "a tick later: " + x); }
+
 { // a strip that starts just inside the 100-unit line still waits for the player's middle to cross it (Astro 139882519, 10800; GDLM_SECNEAR)
   const e = run([o(3610, 355, 15, { 128: "10", 129: "0.2" })]).path.pop(); assert(e.dead && e.x >= 200 && e.x < 201.3, "dies as he passes 200, not at 190: " + e.x); }
 
