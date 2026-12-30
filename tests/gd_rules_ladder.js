@@ -1454,6 +1454,12 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const p = run(L).path, i = p.findIndex(s => s.x > 370 && s.y + 15 > 284.99); near(p[i].y + 15, 285.976, 0.01, "0.98 in: flies on"); assert(!p[i].grounded, "not held yet");
   near(p[i + 1].y + 15, 285, 0.001, "held"); near(p[i + 2].y + 15, 285.0486, 0.001, "thrown with the step"); assert(p[i + 2].vy < -2, "thrown"); }
 
+{ // an area trigger's turn swings linked objects around their area parent, the whole piece as one (Astro 139882519, 4965-5220; GDLM_AREASWING)
+  const area = o(3007, 80, 30, { 11: "1", 51: "7", 222: "450", 225: "9", 262: "1", 263: "1", 264: "1", 270: "-90", 276: "1", 538: "-1" });
+  const w = GD.makeWorld([o(11, 60, 45), area, o(217, 855, 324, { 57: "7", 108: "5" }), o(3802, 900, 360, { 57: "7", 108: "5", 279: "1" }), end], {}), p = GD.run(w, [], { maxTicks: 60 }).path, s = p[p.length - 1];
+  const b = w.dyn.find(d => d.o.id === 217), [x, y, turn] = GD.poseOf(w, s, b.o, b.groups, b.rots, new GD.PoseCache(new Map()));
+  near(turn, -90, 0.001, "a quarter turn, all of it 900 away"); near(x, 936, 0.001, "swung around the parent"); near(y, 315, 0.001, "swung around the parent"); }
+
 { // a big wave coming down onto a 45-degree peak just past it dies at once, on the rising side (Mystery #4 56026863, 13970; GDLM_WAVECREST)
   const X = 421.8, p = run([o(660, 60, 45), o(289, X - 15, 15), o(289, X + 15, 15, {}, { flipX: true })], [{ tick: 80, type: "press" }, { tick: 212, type: "release" }]).path, e = p[p.length - 1];
   assert(e.dead, "dies"); near(e.x - X, 0.13, 0.05, "on the first tick past the peak"); }
