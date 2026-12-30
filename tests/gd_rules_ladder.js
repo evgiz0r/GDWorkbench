@@ -1709,5 +1709,19 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const p2 = [{ tick: 200, type: "press", p2: true }, { tick: 204, type: "release", p2: true }], go = ev => GD.run(w, ev).path, p = go([{ tick: 120, type: "press" }, ...p2]), i = p.findIndex((s, k) => k > 150 && !s.p2);
   assert(i > 0 && p[i - 1].grav === 1 && p[i].grav === -1, "player 1 goes on from player 2's place"); assert(p[i + 20].vy > 6.3, "flies on as let go: " + p[i + 20].vy);
   const q = go([{ tick: 120, type: "press" }, ...p2, { tick: i + 5, type: "release" }, { tick: i + 6, type: "press" }]); assert(q[i + 20].vy < 5.5, "his next press counts: " + q[i + 20].vy); }
-
+{ // a group is scaled tick by tick about where its centre is in that tick, its first step a tick after the trigger fires (Astro 139882519, 11700; GDLM_SCALESTEP, GDLM_SCALELAG)
+  const w = GD.makeWorld([o(2067, 30, 300, { 51: "5", 71: "6", 150: "2", 151: "2", 10: "1", 30: "0" }), o(901, 30, 330, { 51: "6", 28: "100", 29: "0", 10: "1", 30: "0" }), o(1, 400, 45, { 57: "6" }), o(8, 700, 45, { 57: "5" }), o(1, 9000, 15)], {}), r = GD.run(w, [], { maxTicks: 400 }).path;
+  const q = w.dyn.find(b => b.o.id === 8), at = t => GD.poseOf(w, r[t], q.o, q.groups, q.rots, new GD.PoseCache(new Map())), i = r.findIndex((s, k) => k < 390 && at(k)[3] !== 1), f = Math.min(...Object.values(r[i].fired));
+  assert.strictEqual(i - f, 2, "grown two ticks after it fired: " + (i - f)); const C = w.dyn.find(b => b.o.id === 1), dx = GD.poseOf(w, r[380], C.o, C.groups, C.rots, new GD.PoseCache(new Map()))[0] - 400; near(at(380)[3], 2, 1e-9, "twice as big");
+  near(at(380)[0], 1000 - 2 * dx * (Math.log(2) - 0.5), 1, "not 1000 - " + dx + ", the centre of now"); }
+{ // a button let go in the tick the controls come back on still counts as down, one let go a tick before does not (Astro 139882519, 11665; GDLM_CTLLATE)
+  const objs = [o(47, 50, 45), o(2899, 100, 300, { 165: "1" }), o(2899, 200, 300, { 165: "-1" }), end]; for (let x = 15; x < 900; x += 30) objs.push(o(1, x, 165));
+  const w = GD.makeWorld(objs, {}), go = up => GD.run(w, [{ tick: 90, type: "press" }, { tick: up, type: "release" }], { maxTicks: 260 }).path, on = go(400).findIndex((s, i) => i > 100 && !s.noCtl), turned = up => go(up).some((s, i) => i >= on && s.grav === -1);
+  assert(turned(400), "held through: turns over"); const last = [3, 2, 1, 0, -1].map(d => on - d).find(turned); assert.strictEqual(on - last, 1, "let go in the very tick: " + (on - last));
+  const w2 = GD.makeWorld([o(1933, 50, 200), ...objs.slice(1)], {}), sw = up => { const s = Object.assign(GD.startState(w2), { x: 80, y: 100, mode: "swing", grounded: false, vy: 0 }); for (let k = 0; k < 130 && !s.dead; k++) { const was = s.noCtl; GD.step(w2, s, { press: k === 30, held: k >= 30 && k < up }); if (was && !s.noCtl) return [k, s.grav]; } }, k0 = sw(400)[0]; assert.strictEqual(sw(k0)[1], 1, "a swing in the air does not turn over so"); }
+{ // a block a trigger moves pushes a flyer that already falls away from it only as it comes at him (GRIEF 149992717, 34661; GDLM_PUSHTO)
+  const go = dy => { const w = GD.makeWorld([o(901, 30, 600, { 51: "5", 28: "0", 29: String(dy), 10: "10", 30: "0" }), o(1, 400, 105, { 57: "5" }), end], {}), s = Object.assign(GD.startState(w), { x: 10, y: 200, mode: "ufo", mini: true, grav: -1, grounded: false, vy: 0 });
+    for (let k = 0; k < 40; k++) { s.y = 200; s.vy = 0; GD.step(w, s, { press: false, held: false }); } const f = GD.poseOf(w, s, w.dyn[0].o, w.dyn[0].groups, w.dyn[0].rots, new GD.PoseCache(new Map()))[1] + 15; Object.assign(s, { x: 376, y: f + 6, vy: 4, grounded: false }); if (s.prev) s.prev = undefined; let up = 0;
+    for (let k = 0; k < 4 && !s.dead; k++) { const y = s.y; GD.step(w, s, { press: false, held: false }); up = Math.max(up, s.y - y); } return up; };
+  assert(go(60) > 1.5, "rising: pushed, " + go(60)); assert(go(-60) < 1.2, "sinking: left alone, " + go(-60)); }
 console.log("ok");

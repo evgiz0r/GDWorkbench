@@ -19,6 +19,10 @@
 //   --inside 500 (0 = off): ways over that far above or below everything the level has there (blocks, spikes, orbs, portals within 300 ahead and behind) are dropped. For a route that slips out and goes
 //   on where nothing kills: CHAOTIC 151677971 rolled along the bare ground 2000 under the level from 73 % on, Force #3 110772842 fell through the sky from 54 % on (2026-12-30). The end says so by itself.
 //   By itself: a route that stops and went by all the last portals before its end is searched again from the first of them, with that one a must (up to --secs more).
+//   --join old.json: hook back onto an older route: a way that comes near the old one's place at the same tick (half a unit, same mode, size, gravity, button) tries the old presses from there, and is
+//   taken when they carry it 300 ticks or more past every way so far. For a route whose middle alone went wrong (GRIEF 149992717, 2026-12-30: a slab at 34661, a good ending from 34760 to
+//   39740). The file is a route, or {events, path: {tick: [x, y, vy, mode, grav, mini, sp]}} when the old route no longer runs in today's simulation (--join-path f.json writes that and stops:
+//   run it with the new rule's switch at 0).
 //   A level that is slow to step (thousands of moving objects) or takes over 1.3 GB gets fewer states by itself.
 //   module: flood(GD, w, events, {from, states, grain, secs, seed, onLine}) -> {events, tick, x, done, why}
 "use strict";
@@ -109,8 +113,25 @@ function flood(GD, w, events, o = {}) {
     else if (slow && cap < N && Date.now() - t1 < 800) { cap = Math.ceil(cap * 1.05); if (cap >= N) { slow = false; cap = Infinity; } }   // quick again: more states again, else one slow spot starves the rest (Force #3, 2026-12-29: 47 left)
     t += g; front = [...nx.values()];
     const K = Math.min(N, cap); if (front.length > K) { for (let i = 0; i < front.length - 1; i++) { const j = i + Math.floor(rnd() * (front.length - i)), z = front[i]; front[i] = front[j]; front[j] = z; } front = SHARE ? evenShare(front, K) : front.slice(0, K); }
+    if (o.join && t % 5 === 0 && front.length) { const j = tryJoin(front, t); if (j && j.done) { done = j; break; } if (j) { best = j; t = j.back.t; front = [j.back.q, { ...j.back.q, s: GD.cloneState(j.back.q.s), c: true }]; snaps.push({ t, front: front.map(q => ({ ...q, s: GD.cloneState(q.s) })) }); lvl = 0; continue; } }
     if (front.length && t > best.s.tick) best = { s: GD.cloneState(front[0].s), ev: front[0].ev, e0: front[0].e0 };
     if (t - told >= 400 || t < told - 2000) { told = t; say(`${t}: ${nx.size} ways, x ${last.s.x.toFixed(0)}, ${last.s.mode}, ${((Date.now() - t0) / 1000).toFixed(0)} s`); if (o.onBest) o.onBest(evs(best)); }
+  }
+  // the nearest ways to the old route at tick t, each with the old presses from here on (see --join at the top)
+  function tryJoin(front, t) {
+    const J = o.join, R = J.path[t]; if (!R) return null;
+    if (!J.on) { J.on = new Map(J.events.filter(e => !e.p2).map(e => [e.tick, e.type])); J.on2 = new Map(J.events.filter(e => e.p2).map(e => [e.tick, e.type])); if (!J.on2.size) J.on2 = J.on; }
+    const held = m => { let k = false; for (const [u, v] of m) if (u < t) k = v === "press"; return k; }, H = held(J.on), H2 = held(J.on2), near = [];
+    for (const q of front) { const s = q.s; if (q.c || q.c2 || q.h !== H || two && q.h2 !== H2 || s.mode !== R[3] || s.grav !== R[4] || !!s.mini !== !!R[5] || s.sp !== R[6] || Math.abs(s.x - R[0]) > 1.5) continue;
+      const d = Math.abs(s.y - R[1]) + Math.abs(s.vy - R[2]); if (d < 0.5) near.push([d, q]); }
+    near.sort((a, b) => a[0] - b[0]); let top = null;
+    for (const [d, q] of near.slice(0, 3)) { const s = GD.cloneState(q.s), keep = []; let ev = q.ev, h = q.h, h2 = q.h2;
+      while (!s.dead && !s.done && s.tick < w.endX) { if (s.tick % 50 === 0) { keep.push({ t: s.tick, q: { s: GD.cloneState(s), h, c: false, h2, c2: false, ev, e0: q.e0, got: q.got } }); if (keep.length > 6) keep.shift(); }
+        const u = s.tick, e = J.on.get(u), e2 = two ? J.on2.get(u) : undefined; if (e && (e === "press") !== h) { h = e === "press"; ev = { t: u, h, p: ev, n: ev ? ev.n + 1 : 1 }; } if (e2 && (e2 === "press") !== h2) { h2 = e2 === "press"; ev = { t: u, h: h2, p2: true, p: ev, n: ev ? ev.n + 1 : 1 }; }
+        GD.step(w, s, { press: e === "press", held: h, spNow: !e && J.on.get(u + 1) === "press", ...press2(h2, e2 === "press", !e2 && J.on2.get(u + 1) === "press") }); }
+      if (!top || s.tick > top.s.tick) top = { s, ev, e0: q.e0, done: s.done && !s.dead, back: keep[Math.max(0, keep.length - 4)], d }; }
+    if (!top || !top.done && top.s.tick < Math.max(t, best.s.tick) + 300) return null;
+    say(`${t}: back on the old route (${top.d.toFixed(2)} off), it goes on to ${top.s.tick}${top.done ? ", the end" : ", from " + top.back.t + " again"}`); return top;
   }
   function evs(q) { const L = []; for (let c = q.ev; c; c = c.p) L.push(c.p2 ? { tick: c.t, type: c.h ? "press" : "release", p2: true } : { tick: c.t, type: c.h ? "press" : "release" }); return q.e0.concat(L.reverse()); }
   const out = evs(done || best), r = GD.run(w, out, { asGame: true }), e = r.path[r.path.length - 1];
@@ -143,10 +164,12 @@ if (require.main === module) {
   if (!/^c?\d+$/.test(a[0] || "") || !val("--route")) { console.error("usage: node tools/floodroute.js <c<id> | n> --route f.json [...] (see the top of the file)"); process.exit(2); }
   const L = a[0][0] === "c" ? readGdlvl(path.join(ROOT, "local", "community", a[0].slice(1) + ".gdlvl")).level : require("./difficulty_solve.js").level(+a[0]);
   const w = GD.playWorld(GD.makeWorld(L.objects, L.header)), ev = JSON.parse(fs.readFileSync(val("--route"), "utf8")).events, r0 = GD.run(w, ev, { asGame: true }), end0 = r0.path.length - 1;
+  if (val("--join-path")) { const P = {}; r0.path.forEach((s, t) => { P[t] = [s.x, s.y, s.vy, s.mode, s.grav, !!s.mini, s.sp]; }); fs.writeFileSync(val("--join-path"), JSON.stringify({ events: ev, path: P })); console.log("path of " + end0 + " ticks -> " + val("--join-path")); process.exit(0); }
+  let join = val("--join") ? JSON.parse(fs.readFileSync(val("--join"), "utf8")) : null; if (join && !join.path) join.path = GD.run(w, join.events, { asGame: true }).path.map(s => [s.x, s.y, s.vy, s.mode, s.grav, !!s.mini, s.sp]);
   const from = val("--from-tick") !== undefined ? +val("--from-tick") : val("--from-x") !== undefined ? Math.max(1, r0.path.findIndex(s => s.x >= +val("--from-x"))) : Math.max(1, end0 - +val("--back", 60)), out = val("--out", path.join(ROOT, "local", "tmp", "flood_" + a[0] + ".json"));
   const pct = x => (100 * x / w.endX).toFixed(1) + " %", save = events => fs.writeFileSync(out, JSON.stringify({ n: a[0], events }));
   console.log(`${a[0]}: the route ends at tick ${end0}, ${pct(r0.path[end0].x)} (${r0.done && !r0.dead ? "clears" : r0.why}); on from ${from}`);
-  const z = floodOn(GD, w, ev, { from, states: +val("--states", 3000), grain: +val("--grain", 4), secs: +val("--secs", 240), seed: +val("--seed", 1), inside: +val("--inside", 0), gates: String(val("--gate", "")).split(",").filter(Boolean).map(q => { const [x0, x1, y0, y1] = q.split(":").map(Number); return { x0, x1, y0, y1 }; }), must: String(val("--must", "")).split(",").filter(Boolean).map(Number), avoid: String(val("--avoid", "")).split(",").filter(Boolean).map(q => q.split(":").map(Number)), itemMin: String(val("--item-min", "")).split(",").filter(Boolean).map(q => { const m = /^(\d+):(\d+)@(\d+)$/.exec(q); return { item: +m[1], n: +m[2], x: +m[3] }; }), itemMax: Object.fromEntries(String(val("--item-max", "")).split(",").filter(Boolean).map(q => { const m = /^(\d+):(\d+)(?:@(\d+))?$/.exec(q); return [m[1], [+m[2], m[3] ? +m[3] : Infinity]]; })), onLine: s => console.log(s), onBest: save });
+  const z = floodOn(GD, w, ev, { from, join, states: +val("--states", 3000), grain: +val("--grain", 4), secs: +val("--secs", 240), seed: +val("--seed", 1), inside: +val("--inside", 0), gates: String(val("--gate", "")).split(",").filter(Boolean).map(q => { const [x0, x1, y0, y1] = q.split(":").map(Number); return { x0, x1, y0, y1 }; }), must: String(val("--must", "")).split(",").filter(Boolean).map(Number), avoid: String(val("--avoid", "")).split(",").filter(Boolean).map(q => q.split(":").map(Number)), itemMin: String(val("--item-min", "")).split(",").filter(Boolean).map(q => { const m = /^(\d+):(\d+)@(\d+)$/.exec(q); return { item: +m[1], n: +m[2], x: +m[3] }; }), itemMax: Object.fromEntries(String(val("--item-max", "")).split(",").filter(Boolean).map(q => { const m = /^(\d+):(\d+)(?:@(\d+))?$/.exec(q); return [m[1], [+m[2], m[3] ? +m[3] : Infinity]]; })), onLine: s => console.log(s), onBest: save });
   const out1 = z.path.findIndex((s, i) => outBy(w, s) > 500 && outBy(w, z.path[Math.min(i + 100, z.path.length - 1)]) > 500); if (out1 > 0) console.log(`!! OUT OF THE LEVEL at tick ${out1}, x ${z.path[out1].x.toFixed(0)}, ${pct(z.path[out1].x)}: what comes after is worth little (--inside 500)`);
   save(z.events); const sk = GD.skipCheck(w, z.path, z.events);
   console.log(`${z.done ? "CLEARS" : "stops"} at tick ${z.tick} (replayed: ${z.ends}), ${pct(z.x)}${z.done ? "" : ": " + z.why}${sk && !sk.ok ? "; passes by: " + (sk.skipped || sk.why) : ""} -> ${path.relative(ROOT, out)}`);
