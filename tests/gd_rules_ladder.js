@@ -1578,6 +1578,14 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     for (let q = 0; q < 60 && !s.dead; q++) { GD.step(w, s, { press: false, held: false }); if (k < 0 && s.y < 200) k = 0; else if (k >= 0) k++; if (k >= 0 && s.sp === 0) return k; } return "never"; };
   assert.strictEqual(go(true), 1, "met a tick after he comes out"); assert.strictEqual(go(false), 0, "met as he comes out"); }
 
+{ // a ball's roll after it turns over goes by the strength a gravity trigger has set by then; a change later leaves it (Force #3 110772842, 15853; GDLM_ROLLGRAV)
+  const turn = (g, g2) => { const p = run([o(47, 60, 15), o(2066, 100, 300, { 148: String(g) }), ...(g2 ? [o(2066, 345, 300, { 148: String(g2) })] : [])], tap(255)).path, i = p.findIndex((s, k) => k > 250 && s.grav === -1); assert(i > 0 && !p[i + 12].grounded, "turned over, in the air"); return Math.abs(p[i + 12].rot - p[i + 11].rot); };
+  const one = turn(1); near(turn(0.6), one * 0.6, 1e-3, "at 0.6"); near(turn(0.6, 1), one * 0.6, 1e-3, "back at 1 in the air: the roll stays"); }
+
+{ // in a dual a cube portal's free mode (key 111) leaves no band, without it the band is there (Astro 139882519, 11835; GDLM_DUALCUBEFREE)
+  const go = free => { const w = GD.makeWorld([o(1, 0, 15), o(286, 200, 300), o(47, 230, 300), ...[180, 255, 330].map(y => o(12, 300, y, free ? { 111: "1" } : {})), end], {}), s = Object.assign(GD.startState(w), { x: 150, y: 300, vy: 0, grounded: false }); for (let k = 0; k < 160 && !s.dead && s.x < 330; k++) GD.step(w, s, { press: false, held: false }); return [!!s.p2, s.mode, s.ceilY === Infinity].join(); };
+  assert.strictEqual(go(true), "true,cube,true"); assert.strictEqual(go(false), "true,cube,false"); }
+
 { // a strip that starts just inside the 100-unit line still waits for the player's middle to cross it (Astro 139882519, 10800; GDLM_SECNEAR)
   const e = run([o(3610, 355, 15, { 128: "10", 129: "0.2" })]).path.pop(); assert(e.dead && e.x >= 200 && e.x < 201.3, "dies as he passes 200, not at 190: " + e.x); }
 
