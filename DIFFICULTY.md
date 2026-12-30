@@ -2059,12 +2059,12 @@ outputs after a physics change.
   - **Next, in order** (hand-off, 2026-12-29 evening; % = the furthest real GD play, by x; `node tools/ladderopen.js` prints this list from the PC's logs; the places and files on the PC, how a check and a play are run:
     `knowledge/ladder/run17.md` "Hand-off 2026-12-29 evening"):
     (updated 2026-12-30; run17.md "2026-12-30, night")
-    1. Force #3 110772842 (GD 69 %, inside the level; `force_z.json` 98.8 % in the simulation): from x 37695 the level flies by itself, not yet compared with GD.
+    1. Force #3 110772842 (GD 70 %, 17222, UFO on moving slopes; that play is followed exactly to its death since `GDLM_PADCEIL` ... `GDLM_DNUFO`): a new route from about 17060, `--must 29460,30735`; from x 37695 the level flies by itself, not yet compared with GD.
     4. Project Muse 31912642 (5.3 %, an old route): two players, two buttons (`GDLM_OWN2`); the simulation is at 34.6 %; search on, then a play to test the buttons.
-    5. GRIEF 149992717, Top 1 (52.0 %, 21293, a moved spike; followed exactly up to there): needs a route past 22325 (55 %) in the simulation; a long flood.
+    5. GRIEF 149992717, Top 1 (65.9 %, 28343, whose button counts after its dual, `GDLM_BTNSOLO`): the simulation is at 96.5 % (`grief_o.json`, both buttons, `--must 36767`); search on with `--grain 1`, then a play.
     6. Treasure #3 116662608 (10.1 %, an old route): the simulation is at 82.7 % (22350); search on with `--must 39675`, then a play.
-    7. Astro 139882519 (34.0 %; simulation 64.6 %), a dual: died at 5219 on a spike of a linked row that swings around its area parent (`GDLM_AREASWING`); needs a new route from about 4850.
-    8. Thinking Space II 119544028, Top 1 (51.4 %, 10498): its dual from 12397 has no way past 16846: search again now that duals changed. Then Portal #2 62995779 (54.7 %), Clubslide 104679338 (53.1 %, a turned-gameplay escape),
+    7. Astro 139882519 (34.0 %; simulation 64.6 %), a dual: died at 5219 on a spike of a linked row that swings around its area parent (`GDLM_AREASWING`); the simulation has a route past it to 38.2 % (`astro_e.json`, 6076); search on from about 5950.
+    8. Thinking Space II 119544028, Top 1 (51.4 %, 10498): its dual from 12397 has no way past 16846: search again now that duals changed. Then Portal #2 62995779 (54.7 %), Clubslide 104679338 (84.7 %, 12946, a robot under an H block's slope, `GDLM_ROBOTDROP`; new route from about 12800; at x 24031 the controls go off, only GD can say if that is the end),
        and the Top 1s played once long ago: Abyss of Darkness 38.7 %, Artificial Ascent 36.6 %, Tartarus 32.7 %.
     9. The longer flood over 159 levels (22 done, 12 of them clear), then gauntlets 61-128.
   - **Open physics questions**: which of two moved blocks GD meets first (Power #4 112995381, 10686: its route was made with that pair swapped by hand); a mini UFO off a ceiling slope is 13.42 lower in GD (Power #1 91791295, 7042);
