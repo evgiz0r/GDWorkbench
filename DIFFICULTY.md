@@ -2053,18 +2053,18 @@ outputs after a physics change.
   - **The flood** (`tools/floodroute.js`, 2026-12-29): try it FIRST on a level the solver calls stuck. It keeps every way on alive at once instead of one best route: one step costs a clone and 4 sim ticks,
     so 1500 states run ~200 ticks a second. Sonic Wave: 56.5 -> 81.6 % in 35 s; the solver had thrown the GD-confirmed route away for a gravity portal it passes by. It allows portals passed by (named at the end),
     so its routes count only once GD has played them. Where a flood dies as well, everywhere, at one object with a fine grain, look at the physics there.
-  - Clear in real GD now: 174 different levels on the lists (gauntlets 93 of 225, Top 1s 30 of 47, rated 43 of 57, demon ladder 9 of 16; 208 in all; 2026-12-30; `node tools/laddertally.js` counts them).
+  - Clear in real GD now: 175 different levels on the lists (gauntlets 93 of 225, Top 1s 30 of 47, rated 43 of 57, demon ladder 10 of 16; 209 in all; 2026-12-30; `node tools/laddertally.js` counts them).
     On none of the lists, cleared too: 213862, 341613, 75379535, 76000416, 72282, 214523, 17250385; every community level with a GD clear: 163.
     Some levels kill the first attempt on purpose (a compare on the attempt count): `tools/ladderplay.js --second` plays the route as attempt 2.
   - **Next, in order** (hand-off, 2026-12-29 evening; % = the furthest real GD play, by x; `node tools/ladderopen.js` prints this list from the PC's logs; the places and files on the PC, how a check and a play are run:
     `knowledge/ladder/run17.md` "Hand-off 2026-12-29 evening"):
     (updated 2026-12-30; run17.md "2026-12-30, night")
-    1. Force #3 110772842 (GD 61.9 %, but out of the level from 54 %): `GDLM_DSTART` confirmed. Through the mini portal at x 21390 the simulation is inside the level to 72 %; it must take the gravity portal at x 29460 (`--inside`).
+    1. Force #3 110772842 (GD 69 %, inside the level; `force_z.json` 98.8 % in the simulation): from x 37695 the level flies by itself, not yet compared with GD.
     4. Project Muse 31912642 (5.3 %, an old route): two players, two buttons (`GDLM_OWN2`); the simulation is at 34.6 %; search on, then a play to test the buttons.
     5. GRIEF 149992717, Top 1 (52.0 %, 21293, a moved spike; followed exactly up to there): needs a route past 22325 (55 %) in the simulation; a long flood.
     6. Treasure #3 116662608 (10.1 %, an old route): the simulation is at 82.7 % (22350); search on with `--must 39675`, then a play.
     7. Astro 139882519 (34.0 %; simulation 64.6 %), a dual: died at 5219 on a spike of a linked row that swings around its area parent (`GDLM_AREASWING`); needs a new route from about 4850.
-    8. Thinking Space II 119544028, Top 1 (51.4 %, 10498): its dual from 12397 has no way past 16846: search again now that duals changed. Then Sakupen Egg 58002670 (62.5 %), Portal #2 62995779 (54.7 %), Clubslide 104679338 (53.1 %, a turned-gameplay escape),
+    8. Thinking Space II 119544028, Top 1 (51.4 %, 10498): its dual from 12397 has no way past 16846: search again now that duals changed. Then Portal #2 62995779 (54.7 %), Clubslide 104679338 (53.1 %, a turned-gameplay escape),
        and the Top 1s played once long ago: Abyss of Darkness 38.7 %, Artificial Ascent 36.6 %, Tartarus 32.7 %.
     9. The longer flood over 159 levels (22 done, 12 of them clear), then gauntlets 61-128.
   - **Open physics questions**: which of two moved blocks GD meets first (Power #4 112995381, 10686: its route was made with that pair swapped by hand); a mini UFO off a ceiling slope is 13.42 lower in GD (Power #1 91791295, 7042);

@@ -265,11 +265,12 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   assert(vy(to({ rot: 90 })) > 5, "a target turned 90: up"); assert(vy(to({ rot: -90 })) < -5, "a target turned -90: down"); }
 
 { // a rising ship is put up on a block's top just over its feet not when the block sinks 0.2 a tick or more (Fire #5 27448202, 2940; GDLM_RISEUP)
-  const lift = dy => { let m = 0; for (let y = 60; y < 160; y += 2) {
-    const p = run([o(13, 60, 45), o(747, 270, 45, { 54: String(y) }), o(901, 100, 300, { 51: "5", 28: "0", 29: dy, 10: "1", 30: "0" }), o(1, 330, 150 - 0.7 * dy, { 57: "5" })], tap(180, 400)).path;
+  const lift = (dy, dur = "1", up = 0.7) => { let m = 0; for (let y = 60; y < 160; y += 2) {
+    const p = run([o(13, 60, 45), o(747, 270, 45, { 54: String(y) }), o(901, 100, 300, { 51: "5", 28: "0", 29: dy, 10: dur, 30: "0" }), o(1, 330, 150 - up * dy, { 57: "5" })], tap(180, 400)).path;
     for (let k = 1; k < p.length; k++) if (p[k].x > 300 && p[k].x < 360 && p[k].mode === "ship" && p[k - 1].vy > 0 && p[k].vy > 0 && !p[k].dead) m = Math.max(m, p[k].y - p[k - 1].y - p[k].vy * 0.225); } return m; };
   assert(lift("90") > 1, "a block on its way up lifts it: " + lift("90")); assert(lift("-90") < 0.5, "a sinking one does not: " + lift("-90"));
-  assert(lift("-15") < 0.5, "0.06 a tick does not either (Strange #3 99230232, 7533: 0.025; GDLM_SINKCUT): " + lift("-15")); assert(lift("-36") < 0.5, "0.15 does not (152554545, 5366: 0.112; GDLM_SINKSNAP): " + lift("-36")); }
+  assert(lift("-15") < 0.5, "0.06 a tick does not either (Strange #3 99230232, 7533: 0.025; GDLM_SINKCUT): " + lift("-15")); assert(lift("-36") < 0.5, "0.15 does not (152554545, 5366: 0.112; GDLM_SINKSNAP): " + lift("-36"));
+  assert(lift("90", "0.05", 1) < 0.5, "nor one that has come to rest (Sakupen Egg 58002670, 8374; GDLM_RISEREST): " + lift("90", "0.05", 1)); }
 
 { // a block that comes up fast under a player and stops throws him on at its own speed, the right way for both gravities (Nine Circles XII 13703326, 1194 and 1198; GDLM_BLOCKTHROW)
   const thrown = (d, t) => { const objs = d > 0 ? [o(35, 60, 2)] : [o(11, 60, 45), o(1, 15, 165), o(1, 45, 165), o(1, 75, 165)];
@@ -1047,11 +1048,17 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   assert.strictEqual(read("1,140,2,100,3,50,131,270,132,-90").objects[0].rot, 270); assert.strictEqual(read("1,8,2,100,3,50,6,90").objects[0].rot, 90); assert.strictEqual(read("1,8,2,100,3,50").objects[0].rot, 0);
   assert.strictEqual(P.serializeLevel(read("1,140,2,100,3,50,131,270,132,-90")), "h;1,140,2,100,3,50,131,270,132,-90;", "written back as it was");
   const L = read("1,140,2,100,3,50,131,270,132,-90"); L.objects[0].rot = 0; assert.strictEqual(P.parseLevel(P.serializeLevel(L)).objects[0].rot, 0, "turned back by a tool: stays so"); }
-{ // a two-player level (header kA10): player 2 starts with player 1's gravity and speed and has a button of his own (sky highway 150404577, 529; GDLM_TWOPLAYER)
-  const P = require("../lib/gd.js"), L = h => { const l = P.parseLevel(h + ";1,13,2,45,3,45;1,286,2,200,3,45;1,1,2,3000,3,15;"); return GD.playWorld(GD.makeWorld(l.objects, h)); };
+{ // a two-player level (header kA10): player 2 has a button of his own, and starts turned against player 1 as in any dual (GRIEF 149992717, 22344; GDLM_TWOSTART), alike only while an options trigger has unlinked them (sky highway 150404577, 529; GDLM_TWOPLAYER)
+  const P = require("../lib/gd.js"), L = h => { const l = P.parseLevel(h + ";1,2899,2,40,3,300,160,1;1,13,2,45,3,45;1,286,2,200,3,45;1,1,2,3000,3,15;"); return GD.playWorld(GD.makeWorld(l.objects, h)); };
   const at = (h, alone) => { const w = L(h); w.alone2 = alone; const r = GD.run(w, [{ tick: 200, type: "press" }, { tick: 260, type: "release" }]), i = r.path.findIndex(s => s.p2); assert(i > 0 && i < 200, "dual starts before the press"); return r.path[235]; };
+  const plain = P.parseLevel("kA4,0,kA10,1;1,13,2,45,3,45;1,286,2,200,3,45;1,1,2,3000,3,15;").objects, turn = GD.run(GD.playWorld(GD.makeWorld(plain, "kA4,0,kA10,1")), []).path.find(s => s.p2);
+  assert.deepEqual([turn.grav, turn.p2.grav], [1, -1], "a plain dual portal turns player 2");
+  { // a button held from before the dual counts for player 2 from its next press only (GRIEF, 22344-22428; GDLM_BTNLATE)
+    const p = GD.run(GD.playWorld(GD.makeWorld(P.parseLevel("kA4,0,kA10,1;1,660,2,45,3,45;1,286,2,200,3,105;1,1,2,3000,3,15;").objects, "kA4,0,kA10,1")), [{ tick: 125, type: "press" }, { tick: 190, type: "release" }, { tick: 200, type: "press" }]).path, i = p.findIndex(s => s.p2);
+    assert(i > 126 && i < 180, "the dual starts while the button is down: " + i); assert(p[i + 5].vy > 0 && p[i + 5].p2.vy > 0, "player 1 held: up; player 2, turned, as let go: up too");
+    assert(p[204].vy * p[204].p2.vy < 0, "both pressed after it: each its own way"); }
   const one = at("kA4,0,kA10,0"), two = at("kA4,0,kA10,1"), alone = at("kA4,0,kA10,1", true);
-  assert.strictEqual(one.p2.grav, -1); assert.strictEqual(two.p2.grav, 1); assert(Math.abs(two.p2.y - two.y) < 1e-6, "both buttons: both alike"); assert(alone.y > alone.p2.y, "player 1's button lifts only him"); }
+  assert.strictEqual(one.p2.grav, 1); assert.strictEqual(two.p2.grav, 1); assert(Math.abs(two.p2.y - two.y) < 1e-6, "both buttons: both alike"); assert(alone.y > alone.p2.y, "player 1's button lifts only him"); }
 { // an upright spider in free mode (key 111) with nothing above it goes 3000 up (BIZARRO 152602754, 8029: 1183.5 -> 4170; GDLM_SPIDERFAR)
   const p = run([o(1331, 150, 45, { 111: "1" })], tap(200)).path, i = p.findIndex((s, k) => k && s.y - p[k - 1].y > 1000);
   assert(i > 0, "it teleports up"); near(p[i].y - p[i - 1].y, 3000 - 13.5, 1.5, "3000 less half of it"); }
@@ -1568,7 +1575,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 
 { // a two-player level and a route with presses of player 2's own (p2: true): each button moves its own player (Project Muse 31912642; GDLM_OWN2), and only there
   const go = (h, ev) => { const l = require("../lib/gd.js").parseLevel(h + ";1,111,2,60,3,45;1,286,2,150,3,45;1,1,2,3000,3,15;"); return GD.run(GD.playWorld(GD.makeWorld(l.objects, h)), ev).path; }, tap = (t, p2) => [{ tick: t, type: "press", p2 }, { tick: t + 4, type: "release", p2 }];
-  const up = (h, ev) => { const s = go(h, ev)[206]; assert(s.p2, "a dual"); return [s.vy > 1, s.p2.vy > 1]; };
+  const up = (h, ev) => { const s = go(h, ev)[206]; assert(s.p2, "a dual"); return [s.vy > 1, Math.abs(s.p2.vy) > 1 && s.p2.vy * s.p2.grav > 0]; };
   assert.deepEqual([up("kA4,0,kA10,1", tap(200, true)), up("kA4,0,kA10,1", [...tap(200), ...tap(100, true)]), up("kA4,0,kA10,1", tap(200))], [[false, true], [true, false], [true, true]], "player 2's tap, player 1's, a one-button route"); }
 
 console.log("ok");
