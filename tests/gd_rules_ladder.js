@@ -1573,6 +1573,11 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const w = GD.makeWorld([o(13, 100, 435), o(1913, 110, 700, { 371: "1.6", 10: "3" }), o(901, 60, 700, { 51: "5", 28: "0", 29: "0", 10: "30", 142: "1" }), o(1, 3000, 15, { 57: "5" }), end], {}), s = Object.assign(GD.startState(w), { x: 80, y: 435, vy: 0, grounded: false }); let k = 0;
   while (s.floorY === 0 || s.mode !== "ship") { GD.step(w, s, { press: false, held: false }); if (++k > 200) break; } for (k = 0; k < 130; k++) GD.step(w, s, { press: false, held: k % 40 < 20 }); near(s.cyv, 433.199, 0.01, "its middle, 420, less the zoom's own offset"); }
 
+{ // portals at a 2902 teleport's exit that stand before it in the level string wait a tick, those after it do not (GRIEF 149992717, 33944; GDLM_TP2WAIT)
+  const go = first => { const P = [o(200, 325, 75, {}), o(200, 325, 105, {})], T = [o(2902, 332, 900, { 51: "6" }), o(2064, 332, 85, { 57: "6" })], w = GD.makeWorld([o(1, 0, 15), ...(first ? [...P, ...T] : [...T, ...P]), end], {}), s = Object.assign(GD.startState(w), { x: 300, y: 900, vy: 0, grounded: false }); let k = -1;
+    for (let q = 0; q < 60 && !s.dead; q++) { GD.step(w, s, { press: false, held: false }); if (k < 0 && s.y < 200) k = 0; else if (k >= 0) k++; if (k >= 0 && s.sp === 0) return k; } return "never"; };
+  assert.strictEqual(go(true), 1, "met a tick after he comes out"); assert.strictEqual(go(false), 0, "met as he comes out"); }
+
 { // a strip that starts just inside the 100-unit line still waits for the player's middle to cross it (Astro 139882519, 10800; GDLM_SECNEAR)
   const e = run([o(3610, 355, 15, { 128: "10", 129: "0.2" })]).path.pop(); assert(e.dead && e.x >= 200 && e.x < 201.3, "dies as he passes 200, not at 190: " + e.x); }
 
