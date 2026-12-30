@@ -1724,4 +1724,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     for (let k = 0; k < 40; k++) { s.y = 200; s.vy = 0; GD.step(w, s, { press: false, held: false }); } const f = GD.poseOf(w, s, w.dyn[0].o, w.dyn[0].groups, w.dyn[0].rots, new GD.PoseCache(new Map()))[1] + 15; Object.assign(s, { x: 376, y: f + 6, vy: 4, grounded: false }); if (s.prev) s.prev = undefined; let up = 0;
     for (let k = 0; k < 4 && !s.dead; k++) { const y = s.y; GD.step(w, s, { press: false, held: false }); up = Math.max(up, s.y - y); } return up; };
   assert(go(60) > 1.5, "rising: pushed, " + go(60)); assert(go(-60) < 1.2, "sinking: left alone, " + go(-60)); }
+{ // an upside-down ball that comes against a floor slope from the side, its middle still under the slope's flat underside, is held under it also when its head is more than 10 in it (Astro 139882519, 11691; GDLM_HEADDEEP)
+  const w = GD.makeWorld([o(1338, 400, 200), end], {}), go = deep => { const s = Object.assign(GD.startState(w), { x: 371, y: 170 + deep, mode: "ball", grav: -1, grounded: false, vy: 0.5 }); for (let k = 0; k < 6; k++) { GD.step(w, s, { press: false, held: false }); if (s.grounded) return s.y; } return null; };
+  for (const d of [6, 10.7]) near(go(d) || 0, 170, 1e-6, d + " deep: set under it"); }
 console.log("ok");
