@@ -1578,4 +1578,10 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const up = (h, ev) => { const s = go(h, ev)[206]; assert(s.p2, "a dual"); return [s.vy > 1, Math.abs(s.p2.vy) > 1 && s.p2.vy * s.p2.grav > 0]; };
   assert.deepEqual([up("kA4,0,kA10,1", tap(200, true)), up("kA4,0,kA10,1", [...tap(200), ...tap(100, true)]), up("kA4,0,kA10,1", tap(200))], [[false, true], [true, false], [true, true]], "player 2's tap, player 1's, a one-button route"); }
 
+{ // two buttons: a dual ends with player 1 taking player 2's place, and player 2's button with it: up, though his own is still down, till his next press (GRIEF 149992717, 28340-28342; GDLM_BTNSOLO)
+  const h = "kA4,0,kA10,1", l = require("../lib/gd.js").parseLevel(h + ";1,13,2,60,3,45;1,286,2,150,3,45;1,287,2,330,3,195;1,1,2,3000,3,15;"), w = GD.playWorld(GD.makeWorld(l.objects, h));
+  const p2 = [{ tick: 200, type: "press", p2: true }, { tick: 204, type: "release", p2: true }], go = ev => GD.run(w, ev).path, p = go([{ tick: 120, type: "press" }, ...p2]), i = p.findIndex((s, k) => k > 150 && !s.p2);
+  assert(i > 0 && p[i - 1].grav === 1 && p[i].grav === -1, "player 1 goes on from player 2's place"); assert(p[i + 20].vy > 6.3, "flies on as let go: " + p[i + 20].vy);
+  const q = go([{ tick: 120, type: "press" }, ...p2, { tick: i + 5, type: "release" }, { tick: i + 6, type: "press" }]); assert(q[i + 20].vy < 5.5, "his next press counts: " + q[i + 20].vy); }
+
 console.log("ok");
