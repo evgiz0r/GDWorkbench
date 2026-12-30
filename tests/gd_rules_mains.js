@@ -135,9 +135,10 @@ const near = (a, b, e, m) => assert(Math.abs(a - b) <= e, `${m}: ${a}, wanted ${
     flown++; assert(!p.some(s => s.dashing), "held on: nothing happens");
     if (go([{ tick: t, type: "press" }, { tick: i, type: "release" }, { tick: i + 2, type: "press" }]).some(s => s.dashing)) fresh++; }
   assert(flown > 3 && fresh === flown, "pressed inside it: it dashes"); }
-{ // a block an AREA move (3006) raised does not lift a rising flyer onto its top, one a move trigger raised does (500 Cigarettes 137706235, tick 6404)
+{ // a block an AREA move (3006) raised does not lift a rising flyer onto its top, one a move trigger is raising does (500 Cigarettes 137706235, tick 6404);
+  // the move trigger's is still on its way up there: one come to rest lifts no ship (GDLM_RISEREST, tests/gd_rules_ladder.js)
   const lifted = by => { const objs = [o(13, 150, 45)]; for (let x = 600; x < 900; x += 30) objs.push(o(40, x, 105, { 57: "5" }));
-    objs.push(by === "move" ? o(901, 60, 300, { 51: "5", 28: "0", 29: "60", 10: "0" }) : o(3006, 60, 300, { 51: "5", 222: "5000", 223: "0", 241: "1", 237: "0", 239: "60", 538: "-1", 276: "1" }), end);
+    objs.push(by === "move" ? o(901, 60, 300, { 51: "5", 28: "0", 29: "120", 10: "5", 30: "0" }) : o(3006, 60, 300, { 51: "5", 222: "5000", 223: "0", 241: "1", 237: "0", 239: "60", 538: "-1", 276: "1" }), end);
     let n = 0; for (let t = 300; t < 350; t += 2) { const p = run(objs, [{ tick: t, type: "press" }]).path;
       if (p.some((s, k) => k && s.mode === "ship" && s.x > 560 && s.x < 900 && s.vy > 0.5 && s.y - p[k - 1].y > s.vy * 0.225 + 0.5)) n++; } return n; };
   assert(lifted("move") > 0, "a moved one lifts it"); assert.equal(lifted("area"), 0, "an area-moved one does not"); }
