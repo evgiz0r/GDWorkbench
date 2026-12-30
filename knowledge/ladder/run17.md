@@ -647,3 +647,35 @@ Later the same day, 31 open plays run through today's sim (`node tools/ladderlab
 - **Tartarus 59075347, run17fh (`tar_a.json`, the flood's old route, never played before): 35.1 % (6911)**, was 32.7 %. An upside-down UFO on a slope and a tilted size portal: `GDLM_UFOOWNBOX`, `GDLM_UFOOFFMAX`; the simulation then dies on GD's tick.
 - **The flood threw ways away in every two-player part (mended 2026-12-30, `FLOOD_P2FINE`):** tick by tick, player 1's height and speed were compared to 0.25 and 1/8, player 2's to 2 units and 2/3. Where player 1's buttons do nothing (a spider in the air), all of player 2's orb timings were one way: 12 ways left, "all dead" at Abyss 15867 with any number of states. A small search by hand through the dual found the way (orb early, the ledge at 264, the teleport to the ceiling's pad, over the sinking saw); `ft2.js` followed it through the flood and showed the tick it was dropped. The same death counts with 3000 and 7500 states are the sign of this kind of fault. "All dead" verdicts in duals from before this (Astro, Thinking Space II, others in this file) have to be tried again.
 - The rule for the fresh ball does not hold on a floor that rises under the cube (76421638, 4641: GD has him off the ground there); b217 showed it, `GDLM_BALLSTANDS` leaves it out.
+
+## Hand-off 2026-12-31
+
+No search and no GD play is left running on Home, and nothing is queued. 182 on the lists are clear (216 in all). Last check over all plays: b218 (779 plays, none worse, 44 of 44 mains). Main has everything up to 8700a5a0.
+Where a number below is a real GD play it says GD; "sim" = only in the simulation.
+
+**Do first: the flood was mended on 2026-12-30 (`FLOOD_P2FINE`), so every "all dead" in a two-player part from before has to be tried again.**
+
+**Open levels, in order** (routes: `local/ladder/run17/keep/`):
+1. **Abyss of Darkness 49896559**: GD 44 % (13202, run17fg), the simulation dies on GD's tick with `GDLM_BALLSTANDS`. `aby_g.json` lives in the sim to 23201, x 27901, 76 % (the search was stopped by hand, 1952 ways alive, no wall). It has not been played since 44 %.
+   Two ways on, the first is better value: play `aby_g.json` as it is (route name run17fi, play 218), or search on: `--route aby_g.json --from-tick 23000`.
+2. **Tartarus 59075347**: GD 35.1 % (6911, run17fh), the simulation dies on GD's tick with `GDLM_UFOOWNBOX` and `GDLM_UFOOFFMAX`. `tar_b.json` lives in the sim to 10475, x 15485, about 54 % (old flood, stopped by hand). On: `--from-tick 10300 --out tar_c.json`. A dual follows (its old search died there on player 2).
+3. **Thinking Space II 119544028**: GD 71.1 % (12541, run17fd), simulation the same. In its dual from 12380 no way on was found, but only with the old flood and with small scans by hand; NOT tried with the mended one: `--route tsp_g.json --from-tick 11900 --out tsp_h.json`.
+4. **Astro 139882519**: GD 70.7 % (12168, run17ejw), simulation the same; also a dual, also only the old flood: `--route astro_y.json --from-tick 11900 --out astro_z.json` (its earlier searches ran with `GDLM_ANYTURN=1`).
+5. **Stopped in a two-player part by the old flood** (`local/ladder/flood/c<id>.json` and `.log`; sim % at the stop): Haunted #2 110398067 (48.2), 83313115 (39.8), Water #3 81764520 (33.4), Plasma Pulse Finale 38655495 (14.4, GD 14.4), 133405788 (11.8), Firework 75206202 (11.5, GD 6.1).
+   (Of the 11 such logs, Power #1, Power #4, Bloodlust and Halloween #1 are cleared since, and Astro is no. 4 above.) The free-mode duals listed under "Searches left" in the hand-off of 2026-12-29 belong here as well.
+6. **The rest, played once and open**: `node tools/ladderopen.js` (26 levels, furthest first). Play a half-way route once before searching long: Tartarus's flood route had lain unplayed and gave a parting at once.
+7. The longer flood over 159 levels (`tools/floodladder.js`, 22 done), then gauntlets 61-128.
+
+**Commands** (work tree `~/gdlm-om045w`, branch `claude/project-thread-jqx0p7`; K = `local/ladder/run17/keep`):
+- search: `GDLM_HEAVY_PRIORITY=high nice node tools/floodroute.js c<id> --route $K/<in>.json --from-tick N --grain 1 --states 3000 --secs 1500 --inside 500 --out $K/<out>.json` (it writes its best route every 400 ticks, so it can be stopped). It runs from pinned code, so `lib/` may be edited meanwhile.
+- play: `sh local/ladder/run17/prof/pl.sh <id> "<name>" <route file in keep, no .json> <play number> <route name>`, then `echo <id>.<route name> >> local/ladder/run16/ladder_ids.txt`. Next free: play 218, run17fi. It waits for GD closed, PC idle for 3 minutes and no heavy job. It ends its own flood searches on that id first.
+- where a play parts: `node tools/ladderlab/lastpart.js <id>.<route>`; tick by tick `node local/ladder/run17/prof/vs.js <id>.<route> <from> <to>`; player 2 `prof/p2vs.js`.
+- check: `sh local/ladder/run17/reg.sh b219 b218 2` (10-20 min; at most one search beside it, 16 GB). It reads the live `lib/`: do not edit `lib/` while it runs. Any "WORSE" line: find the rule with its switch at 0.
+- a clear: `sh local/ladder/run17/rec.sh <id>.<route>`, then `node tools/laddertally.js` and the count in DIFFICULTY.md.
+- push: merge `origin/main`; `gd_rules_ladder`, `gd_rules_mains`, `fast_states`, `floodroute`, `no_claude_links` in `tests/`; **`node tests/saved_routes.js` before every push**, once on main's and once on your `lib/` in a scratch tree (the same 13 of 114 fail on both; compare sorted, the order differs; run in the work tree itself, with the PC's `local/` linked, it lists 16: cube timings, Hellgate full and Sunny Streets as well, the same 16 with the five rules of 2026-12-30 switched off, so compare like with like);
+  then commit and `git push origin HEAD:<branch>`. `tools/ladderlab/push.sh "<message>" "<line>"` does the tally line, commit and push to the branch checked out, but its pattern still says "Top 1s .. of 44" where DIFFICULTY.md now says 47, so it stops at its assert until that is changed; it runs no tests.
+- helper scripts (this run's scratch, not in git): `local/ladder/run17/prof/` -- `end.js` (where a route ends), `tr.js`, `pieces.js`, `near.js` (moved objects at a tick), `orbs.js`, `cut.js` (a spot as a small world, every switch turned off in turn), `ab5.js` (a small full search from one state), `ft2.js` (follow a known way through the flood). Some have a level's id written in.
+- Never `git worktree prune` (it acts on every session's trees); remove a scratch tree by name.
+
+**Open in the physics**: Fire #1 2859 and Lava #2 13039 (a tilted speed portal, maybe `GDLM_FULLTURN`); two ships on one blue orb (33142, 0.47 off); GRIEF's last ticks; Force #3's last stretch; a scaled room 0.3-0.6 off; Treasure #3 21250; Project Muse 12091; ThumperJumper 9817 on; Thinking Space II 4962;
+Portal #2 4659 (a turning platform, 0.36, heals); a spider turned into a cube by a portal on the BARE ground starts its jump 1.5 low in ours (unmeasured); older ones in the hand-off of 2026-12-29. Resting on ONE play each: `GDLM_MODEHERE`, `GDLM_UFOOWNBOX`, `GDLM_UFOOFFMAX`, the instant press after `GDLM_CUBESTANDS` and `GDLM_BALLSTANDS`.
