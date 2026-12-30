@@ -2059,11 +2059,11 @@ outputs after a physics change.
   - **Next, in order** (hand-off, 2026-12-29 evening; % = the furthest real GD play, by x; `node tools/ladderopen.js` prints this list from the PC's logs; the places and files on the PC, how a check and a play are run:
     `knowledge/ladder/run17.md` "Hand-off 2026-12-29 evening"):
     (updated 2026-12-30; run17.md "2026-12-30, night")
-    1. Force #3 110772842 (GD ~76 %, 18459, run17dz: the end of an unfinished route, the simulation with it to there): search on from 18000, `--must 31200`; from x 37695 the level flies by itself, not yet compared with GD.
+    1. Force #3 110772842 (GD ~83 %, 20076, run17ea, a full route: a dash orb pressed a tick too soon; three rules since): press it 2 ticks later (`force_6_s.json`) and search on from 20080.
     4. Project Muse 31912642 (GD 37.1 %, 6147, run17dz; 5.3 % before): a rhythm game on two lanes, two players, two buttons; a missed note switches on spikes that ride with the player (`GDLM_WAITLAST`). A new route from about 6050.
-    5. GRIEF 149992717, Top 1 (GD 66.2 %, 28476, run17dz, the first route that clears in the simulation): through the teleport as a cube, then two partings, both rules now (`GDLM_TPREDIRECT`, `GDLM_WAVEPUSH`), the play is followed exactly to its death. A new route from 28230, `--must 36767 --inside 500`.
+    5. GRIEF 149992717, Top 1 (GD 72.3 %, 29927, run17ea, a full route; `GDLM_WAVEBALL` since): the mended full route (`grief_u.json`) is next in GD.
     6. Treasure #3 116662608 (10.1 %, an old route): the simulation is at 82.7 % (22350); search on with `--must 39675`, then a play.
-    7. Astro 139882519 (64.4 %, 10800), a dual: fell under the teleport at x 14795; search from 10450 with `--must 14795`.
+    7. Astro 139882519 (66.7 %, 11298, run17ea), a dual: past the old wall at x 14795 (it was a wrong player 2, run17.md). The play is followed exactly to its death: search on from about 10700.
     8. Thinking Space II 119544028, Top 1 (51.4 %, 10498): its dual from 12397 has no way past 16846: search again now that duals changed. Then Portal #2 62995779 (54.7 %),
        and the Top 1s played once long ago: Abyss of Darkness 38.7 %, Artificial Ascent 36.6 %, Tartarus 32.7 %.
     9. The longer flood over 159 levels (22 done, 12 of them clear), then gauntlets 61-128.
