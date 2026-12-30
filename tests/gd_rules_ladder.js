@@ -1550,6 +1550,29 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const w = GD.makeWorld([o(1338, 315, 315), o(1338, 345, 345), o(1338, 375, 375), o(475, 389.2, 375, {}, { rot: -90 }), end], {}), s = Object.assign(GD.startState(w), { x: 312, y: 335, vy: -8, mode: "swing", mini: true, grounded: false }); let rode = 0, off = 0;
   for (let k = 0; k < 120 && !s.dead && s.x < 400; k++) { GD.step(w, s, { press: false, held: false }); const d = s.y - (s.x); if (s.vy === 0 && Math.abs(d - 9 * Math.SQRT2) < 0.06) rode++; if (!off && rode && s.vy > 0) off = s.vy; } assert(rode > 30, "rides: " + rode); assert(off > 4, "thrown: " + off); }
 
+{ // in free flight the view's centre goes 1 / (4 x easing) of the way to 2 / zoom short of the player a tick, and a lock to the camera's height (142) moves a group by its rise (Force #3 110772842, 20000-22211; GDLM_FREECAM, GDLM_CAMLOCKY)
+  const w = GD.makeWorld([o(13, 60, 300, { 111: "1", 112: "1", 113: "15" }), o(901, 90, 300, { 51: "5", 28: "0", 29: "0", 10: "10", 30: "0", 142: "1", 144: "0.5" }), o(1, 2000, 15, { 57: "5" }), end], {}), s = Object.assign(GD.startState(w), { x: 40, y: 300, vy: 0, grounded: false });
+  const b = w.dyn.find(q => q.o.id === 1), at = () => GD.poseOf(w, s, b.o, b.groups, b.rots, new GD.PoseCache(new Map()))[1]; let n = 0, c0 = null, rise = 0;
+  for (let k = 0; k < 300 && !s.dead; k++) { const c = s.cyv; GD.step(w, s, { press: false, held: k > 60 && k % 40 < 24 }); if (s.freeMode && s.x > 100) { if (c0 === null) { c0 = [c, at()]; } const d = s.y - c; near(s.cyv - c, (Math.abs(d) > 2 ? d - 2 * Math.sign(d) : 0) / 60, 1e-6, "a tick"); n++; rise = Math.max(rise, Math.abs(s.cyv - c0[0])); near(at() - c0[1], (s.cyv - c0[0]) / 2, 0.6, "half the camera's way"); } }
+  assert(n > 100 && rise > 8, "flew " + n + ", moved " + rise); }
+{ // a swing meets a turned portal with its own turned box (Force #3, 21274-21275; GDLM_SWINGLEAN)
+  const go = () => { const w = GD.makeWorld([o(99, 300, 300, { 129: "2.89" }, { rot: 45, sy: 2.89 }), end], {}), s = Object.assign(GD.startState(w), { x: 226, y: 276, vy: -2.6, mode: "swing", mini: true, sp: 3, rot: 25, mode0: "swing", grounded: false }); s.floorY = 0; s.ceilY = Infinity; let t = 0; while (s.mini && t < 80 && !s.dead) { GD.step(w, s, { press: false, held: false }); t++; } return [t, s.x, s.y, s.rot]; };
+  assert.strictEqual(go()[0], 5, "upright it is 4"); }
+
+{ // a static camera (1914) holds the view at its target, so a lock to the camera's height (142) stays; and the view of a player on foot goes through a teleport with him (150599400, 9225-9353; GDLM_STATICMID, GDLM_CAMTP)
+  const go = still => { const w = GD.makeWorld([...(still ? [o(1914, 10, 300, { 71: "7", 10: "0" }), o(1, 500, 435, { 57: "7" })] : []), o(747, 100, 300, { 54: "600" }), o(901, 200, 300, { 51: "5", 28: "0", 29: "0", 10: "30", 142: "1" }), o(1, 2000, 15, { 57: "5" }), end], {}), s = Object.assign(GD.startState(w), { x: 40, y: 320, vy: 0, grounded: false }), b = w.dyn.find(q => q.o.x === 2000), v = [];
+    for (let k = 0; k < 160 && !s.dead; k++) { const y = s.y; GD.step(w, s, { press: false, held: false }); if (s.y - y > 200) v.push(s.y - s.cyv); } v.push(GD.poseOf(w, s, b.o, b.groups, b.rots, new GD.PoseCache(new Map()))[1], s.cyv); return v; };
+  const a = go(true), b = go(false); near(a[2], 435, 1e-6, "the still view"); near(a[1], 15, 1e-6, "its block"); near(b[0], 70, 1e-6, "70 under him at once"); }
+
+{ // a block locked to the camera's x (141) stops when a static camera holds the view, though the player runs on (146197533, 14270-14540; GDLM_CAMLOCKX)
+  const w = GD.makeWorld([o(901, 660, 300, { 51: "5", 28: "0", 29: "0", 10: "30", 141: "1" }), o(1914, 900, 300, { 71: "7", 10: "0" }), o(1, 1100, 435, { 57: "7" }), o(1, 1500, 615, { 57: "5" }), end], {}), s = Object.assign(GD.startState(w), { x: 640 }), b = w.dyn.find(q => q.o.x === 1500);
+  const at = () => GD.poseOf(w, s, b.o, b.groups, b.rots, new GD.PoseCache(new Map()))[0]; while (s.x < 880) GD.step(w, s, { press: false, held: false }); const p0 = at(); near(p0 - 1500, s.x - 660, 3, "it goes with the player first");
+  while (s.x < 920) GD.step(w, s, { press: false, held: false }); const p1 = at(); while (s.x < 1300) GD.step(w, s, { press: false, held: false }); near(at(), p1, 0.01, "the view stands, so does it"); }
+
+{ // the glide to a flying band's middle is one glide while a zoom moves the view's own offset (146197533, 12600; GDLM_BANDMID): there after 120 ticks
+  const w = GD.makeWorld([o(13, 100, 435), o(1913, 110, 700, { 371: "1.6", 10: "3" }), o(901, 60, 700, { 51: "5", 28: "0", 29: "0", 10: "30", 142: "1" }), o(1, 3000, 15, { 57: "5" }), end], {}), s = Object.assign(GD.startState(w), { x: 80, y: 435, vy: 0, grounded: false }); let k = 0;
+  while (s.floorY === 0 || s.mode !== "ship") { GD.step(w, s, { press: false, held: false }); if (++k > 200) break; } for (k = 0; k < 130; k++) GD.step(w, s, { press: false, held: k % 40 < 20 }); near(s.cyv, 433.199, 0.01, "its middle, 420, less the zoom's own offset"); }
+
 { // a strip that starts just inside the 100-unit line still waits for the player's middle to cross it (Astro 139882519, 10800; GDLM_SECNEAR)
   const e = run([o(3610, 355, 15, { 128: "10", 129: "0.2" })]).path.pop(); assert(e.dead && e.x >= 200 && e.x < 201.3, "dies as he passes 200, not at 190: " + e.x); }
 
