@@ -558,3 +558,6 @@ Later the same day, 31 open plays run through today's sim (`node tools/ladderlab
 - `GDLM_DSTART` (Force #3, unchecked until now) is what sky highway shows: its options trigger with key 160 stands before its dual.
 - b184: 718 plays, none worse, 44 of 44.
 - **Force #3 at 92.4 %**: the controls are OFF from x 37690 (the level flies by itself), and there the sim dies on a spike at (37935, 639): so it is the sim that is wrong. Being played (run17du).
+- **Force #3 played (run17du): died at 13210, 50.8 %**, on a mini spider under a sloped ceiling: `GDLM_MINISPIDER`; with it the sim is with GD through the whole spider part and dies on its tick. b185: 719 plays, none worse, 44 of 44. New route `force_v.json`, 81 %, open.
+- Force #3 from x 37695 to 37980: an options trigger (key 165) takes the controls away on purpose; the sim brushes the spike at (37935, 639) by less than a unit. Needs GD's own path there.
+- **Sakupen Egg played (run17du): 6701, 46.2 %**: the thorn edge mirrored, under a ceiling (same switch). Its route must take the speed portal at x 16830 (`--must 16830`): slower, every way dies at x 19500-19800.
