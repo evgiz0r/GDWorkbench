@@ -8,7 +8,8 @@ trap 'git worktree remove --force "$D/a"; git worktree remove --force "$D/b"; rm
 (cd "$D/b"; git merge -q --no-edit "origin/$1") || { echo "FAILED: merge conflict"; exit 1; }
 git log --oneline "origin/main..origin/$1"; (cd "$D/b"; git diff --stat origin/main | cat)
 set +e
-for s in a b; do (cd "$D/$s"; node tests/saved_routes.js 2>&1 | sort > "$D/$s.txt") & done
+# (one after the other: both at once ran out of memory on 15 GB, 2026-12-30, and "a part ended early" looks like a difference)
+(for s in a b; do cd "$D/$s"; node tests/saved_routes.js 2>&1 | sort > "$D/$s.txt"; done) &
 (cd "$D/b"; for t in gd_rules_ladder gd_rules_mains flip_head spider_slope spider_from slope_launch wave_ride fly_tip band_retake ceil_head turned_orb fix_radius area_lab fast_states; do
   node tests/$t.js > "$D/$t.txt" 2>&1 && echo "ok     $t" || { echo "FAILED $t"; tail -5 "$D/$t.txt" | cut -c1-300; }; done) &
 wait
