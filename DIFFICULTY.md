@@ -2059,9 +2059,9 @@ outputs after a physics change.
   - **Next, in order** (hand-off, 2026-12-29 evening; % = the furthest real GD play, by x; `node tools/ladderopen.js` prints this list from the PC's logs; the places and files on the PC, how a check and a play are run:
     `knowledge/ladder/run17.md` "Hand-off 2026-12-29 evening"):
     (updated 2026-12-30; run17.md "2026-12-30, night")
-    1. Force #3 110772842 (GD 70 %, 17222, UFO on moving slopes; that play is followed exactly to its death since `GDLM_PADCEIL` ... `GDLM_DNUFO`): a new route from about 17060, `--must 29460,30735`; from x 37695 the level flies by itself, not yet compared with GD.
-    4. Project Muse 31912642 (5.3 %, an old route): two players, two buttons (`GDLM_OWN2`); the simulation is at 34.6 %; search on, then a play to test the buttons.
-    5. GRIEF 149992717, Top 1 (65.9 %, 28343, whose button counts after its dual, `GDLM_BTNSOLO`): again at 65.9 % (28345): killed by no object two ticks after the teleport at x 36767, 685 over his flying band; he must be a cube there: take the cube portal at x 36090, not only the dual one beside it (`--gate 36072:36108:90:180`).
+    1. Force #3 110772842 (GD ~76 %, 18459, run17dz: the end of an unfinished route, the simulation with it to there): search on from 18000, `--must 31200`; from x 37695 the level flies by itself, not yet compared with GD.
+    4. Project Muse 31912642 (GD 37.1 %, 6147, run17dz; 5.3 % before): a rhythm game on two lanes, two players, two buttons; a missed note switches on spikes that ride with the player (`GDLM_WAITLAST`). A new route from about 6050.
+    5. GRIEF 149992717, Top 1 (GD 66.2 %, 28476, run17dz, the first route that clears in the simulation): through the teleport as a cube, then two partings, both rules now (`GDLM_TPREDIRECT`, `GDLM_WAVEPUSH`), the play is followed exactly to its death. A new route from 28230, `--must 36767 --inside 500`.
     6. Treasure #3 116662608 (10.1 %, an old route): the simulation is at 82.7 % (22350); search on with `--must 39675`, then a play.
     7. Astro 139882519 (64.4 %, 10800), a dual: fell under the teleport at x 14795; search from 10450 with `--must 14795`.
     8. Thinking Space II 119544028, Top 1 (51.4 %, 10498): its dual from 12397 has no way past 16846: search again now that duals changed. Then Portal #2 62995779 (54.7 %),

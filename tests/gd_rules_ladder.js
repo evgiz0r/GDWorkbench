@@ -1478,6 +1478,21 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     return GD.poseOf(w, s, b.o, b.groups, b.rots, new GD.PoseCache(new Map()))[1]; };
   near(at("0.8") - at(""), 209.5 / 0.8 - 209.5, 0.01, "the edge is further back, zoomed out"); }
 
+{ // a check whose wait ends on the tick a pickup is touched sees it, also when the next tick gives it back (Project Muse 31912642, 6147; GDLM_WAITLAST)
+  const seen = d => { const p = run([o(1268, 10, 300, { 51: "9" }), o(1268, 30, 300, { 51: "9", 63: String(d / 240) }), o(1811, 0, 900, { 51: "7", 56: "1", 57: "9", 62: "1", 77: "0", 80: "1", 87: "1", 88: "2" }), o(1049, -20, 900, { 51: "7" }),
+    o(1817, 330, 15, { 11: "1", 77: "-1", 80: "1" }), o(1817, 331.2982567, 15, { 11: "1", 77: "1", 80: "1" }), o(1, 700, 900, { 57: "7" })]).path, i = p.findIndex(s => s.it && s.it[1] === -1), s = p[p.length - 1];
+    assert(i > 0 && p[i + 1].it[1] === 0, "gone for one tick only"); return { i, start: p.findIndex(q => q.x >= 30), on: !!s.off && s.off[7] === false }; };
+  const hit = []; for (let d = 190; d < 230; d++) { const q = seen(d); if (q.on) hit.push([d, q.i - q.start]); }
+  assert.equal(hit.length, 1, "one wait ends on that tick: " + JSON.stringify(hit)); assert.equal(hit[0][0], hit[0][1] - 1, "the wait that ends on the very tick, not a tick later: " + hit[0]); }
+
+{ // a teleport portal with "redirect force" (347) turns the speed to where its exit points: right, so nothing is left up or down (GRIEF 149992717, 28333; GDLM_TPREDIRECT)
+  const out = k => { const p = run([o(747, 260, 60, { 54: "300", ...k })], tap(180)).path, i = p.findIndex(s => /teleport/.test(s.act || "")); assert(i > 0, "taken"); return p[i].vy; };
+  assert(Math.abs(out({})) > 1, "without the key the speed is kept: " + out({})); near(out({ 347: "1" }), 0, 1e-6, "with it none is left"); }
+
+{ // a mini wave a floor slope lifts into a speed portal of the next 100-unit column has the speed at once (GRIEF 149992717, 28450; GDLM_WAVEPUSH)
+  const at = (X, sx) => { const L = [o(660, 40, 45), o(101, 40, 45), o(1744, sx, 15), o(1334, X, 53)]; for (let x = sx - 45; x <= sx + 45; x += 30) L.push(o(1755, x, 15)); const p = run(L).path, i = p.findIndex(s => s.sp === 4); assert(i > 0, "taken"); return p[i].y + 3; };
+  near(at(305, 270), 25.27, 0.05, "next column: as soon as his box is 25 up"); near(at(295, 260), 28.32, 0.05, "the slope's own column: from where he was before the lift"); }
+
 { // a strip that starts just inside the 100-unit line still waits for the player's middle to cross it (Astro 139882519, 10800; GDLM_SECNEAR)
   const e = run([o(3610, 355, 15, { 128: "10", 129: "0.2" })]).path.pop(); assert(e.dead && e.x >= 200 && e.x < 201.3, "dies as he passes 200, not at 190: " + e.x); }
 
