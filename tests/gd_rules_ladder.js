@@ -605,7 +605,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   // after him; keep it moving 152388952, block 17, a spider falls back into it; GDLM_TPBAND)
   const tp = o(747, 400, 45, { 54: "1000" }), up = p => { const i = p.findIndex(s => s.y > 900); assert(i > 0, "lifted"); return p[i + 1].y; };
   assert(up(run([o(13, 60, 45), tp, o(8, 400, 1200, { 57: "9" }), o(1914, 386, 300, { 71: "9", 101: "2", 10: "0" }), o(1, 900, 1500)]).path) > 900, "the ship stays up");
-  const p = run([o(13, 60, 45), tp, o(1, 900, 1500)]).path, i = p.findIndex(s => s.y > 900); assert(p[i + 1].y > 900, "no camera: not pressed down");
+  const p = run([o(13, 60, 45), o(747, 400, 45, { 54: "480" }), o(1, 900, 1500)]).path, i = p.findIndex(s => s.y > 450); assert(p[i + 1].y > 450, "no camera: not pressed down");
   const low = p.slice(i).findIndex(s => s.y + 15 <= s.ceilY); assert(low > 0, "it falls back in"); }
 
 { // a camera mode trigger (2925) with free mode on opens the band a flying mode is in; one without it brings no band back (Strange #3 99230232 in GD, 16852, FREESTAY) (LiniX Land 151872047,
@@ -1466,6 +1466,24 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const w = GD.makeWorld([o(11, 60, 45), area, o(217, 855, 324, { 57: "7", 108: "5" }), o(3802, 900, 360, { 57: "7", 108: "5", 279: "1" }), end], {}), p = GD.run(w, [], { maxTicks: 60 }).path, s = p[p.length - 1];
   const b = w.dyn.find(d => d.o.id === 217), [x, y, turn] = GD.poseOf(w, s, b.o, b.groups, b.rots, new GD.PoseCache(new Map()));
   near(turn, -90, 0.001, "a quarter turn, all of it 900 away"); near(x, 936, 0.001, "swung around the parent"); near(y, 315, 0.001, "swung around the parent"); }
+
+{ // ... also when only the parent is in the turn's group (Force #3 110772842, 17359; GDLM_AREAPIECE)
+  const area = o(3007, 80, 30, { 11: "1", 51: "7", 222: "450", 225: "9", 262: "1", 263: "1", 264: "1", 270: "-90", 276: "1", 538: "-1" });
+  const w = GD.makeWorld([o(11, 60, 45), area, o(217, 855, 324, { 108: "5" }), o(3802, 900, 360, { 57: "7", 108: "5", 279: "1" }), end], {}), p = GD.run(w, [], { maxTicks: 60 }).path, s = p[p.length - 1];
+  const b = w.dyn.find(d => d.o.id === 217); assert(b, "it can move"); const [x, y] = GD.poseOf(w, s, b.o, b.groups, b.rots, new GD.PoseCache(new Map())); near(x, 936, 0.001, "swung with its parent"); near(y, 315, 0.001, "swung with its parent"); }
+
+{ // the screen's edge an area trigger goes by is 209.5 / zoom behind the player (Force #3 110772842, camera logged at 0.9 and 0.8; GDLM_EDGEZOOM)
+  const at = z => { const area = o(3006, 15, 405, { 51: "7", 222: "300", 241: "1", 237: "0", 239: "300", 262: "1", 263: "1", 264: "1", 276: "1", 283: "1", 538: "-5" });
+    const w = GD.makeWorld([area, ...(z ? [o(1913, 30, 300, { 371: z, 10: "0" })] : []), o(1, 700, 900, { 57: "7" }), end], {}), p = GD.run(w, []).path, s = p.find(q => q.x > 700), b = w.dyn.find(d => d.o.x === 700);
+    return GD.poseOf(w, s, b.o, b.groups, b.rots, new GD.PoseCache(new Map()))[1]; };
+  near(at("0.8") - at(""), 209.5 / 0.8 - 209.5, 0.01, "the edge is further back, zoomed out"); }
+
+{ // a strip that starts just inside the 100-unit line still waits for the player's middle to cross it (Astro 139882519, 10800; GDLM_SECNEAR)
+  const e = run([o(3610, 355, 15, { 128: "10", 129: "0.2" })]).path.pop(); assert(e.dead && e.x >= 200 && e.x < 201.3, "dies as he passes 200, not at 190: " + e.x); }
+
+{ // a ship or wave far over its flying band for a second tick dies; a little over it lives (GRIEF 149992717, 28345; Artificial Ascent 27122654, 12198; GDLM_FAROUT)
+  const fly = (gate, up) => { const p = run([o(gate, 60, 45), o(747, 400, 45, { 54: String(up) }), o(1, 900, 1500)]).path, i = p.findIndex(s => s.y > 440); assert(i > 0, "lifted"); return p.slice(i, i + 3).findIndex(s => s.dead); };
+  for (const gate of [13, 660]) { assert.equal(fly(gate, 1000), 1, "far over: the tick after"); assert.equal(fly(gate, 480), -1, "a little over: lives"); } }
 
 { // a big wave coming down onto a 45-degree peak just past it dies at once, on the rising side (Mystery #4 56026863, 13970; GDLM_WAVECREST)
   const X = 421.8, p = run([o(660, 60, 45), o(289, X - 15, 15), o(289, X + 15, 15, {}, { flipX: true })], [{ tick: 80, type: "press" }, { tick: 212, type: "release" }]).path, e = p[p.length - 1];
