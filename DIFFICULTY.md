@@ -2061,11 +2061,11 @@ outputs after a physics change.
   - **Next, in order** (hand-off, 2026-12-29 evening; % = the furthest real GD play, by x; `node tools/ladderopen.js` prints this list from the PC's logs; the places and files on the PC, how a check and a play are run:
     `knowledge/ladder/run17.md` "Hand-off 2026-12-29 evening"):
     (updated 2026-12-30; run17.md "2026-12-30, night")
-    1. Force #3 110772842 (GD ~83 %, 20076, run17ea, a full route: a dash orb pressed a tick too soon; three rules since): press it 2 ticks later (`force_6_s.json`) and search on from 20080.
+    1. Force #3 110772842 (GD ~91 %, 21475, run17eb, a full route: a mini swing on slopes; five rules since, the play is followed to its death): a new route from 20900.
     4. Project Muse 31912642 (GD 37.1 %, 6147, run17dz; 5.3 % before): a rhythm game on two lanes, two players, two buttons; a missed note switches on spikes that ride with the player (`GDLM_WAITLAST`). A new route from about 6050.
-    5. GRIEF 149992717, Top 1 (GD 72.3 %, 29927, run17ea, a full route; `GDLM_WAVEBALL` since): the mended full route (`grief_u.json`) is next in GD.
+    5. GRIEF 149992717, Top 1 (GD 88.6 %, 33943, run17eb, a full route: a hidden spike armed by the sixth press after x 49095, `GDLM_TOUCHP2`): a new route from 33700.
     6. Treasure #3 116662608 (10.1 %, an old route): the simulation is at 82.7 % (22350); search on with `--must 39675`, then a play.
-    7. Astro 139882519 (66.7 %, 11298, run17ea), a dual: past the old wall at x 14795 (it was a wrong player 2, run17.md). The play is followed exactly to its death: search on from about 10700.
+    7. Astro 139882519 (67.3 %, 11441, run17eb), a dual: the platform it rode stays above in GD (`GDLM_LOCKTP`). The play is followed to its death: search from about 10700.
     8. Thinking Space II 119544028, Top 1 (51.4 %, 10498): its dual from 12397 has no way past 16846: search again now that duals changed. Then Portal #2 62995779 (54.7 %),
        and the Top 1s played once long ago: Abyss of Darkness 38.7 %, Artificial Ascent 36.6 %, Tartarus 32.7 %.
     9. The longer flood over 159 levels (22 done, 12 of them clear), then gauntlets 61-128.

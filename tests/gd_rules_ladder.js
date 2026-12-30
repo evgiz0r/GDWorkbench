@@ -1526,6 +1526,30 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const first = () => { for (let T = 1; T < 60; T++) { const s = Object.assign(GD.startState(w), { x: 330, y: 500, vy: -5.193, mode: "wave", mini: true, grounded: false }); s.fired = { [w.trig.list.find(t => t.kind === "pfollow").k]: 0 }; for (let k = 0; k <= T; k++) GD.step(w, s, { press: k === T, held: k === T }); if (/dash/.test(s.act || "")) return s.x; } return null; };
   const x = first(); assert(x > 373.5, "a tick later: " + x); }
 
+{ // a touch trigger counts player 2's own button too, unless 198 names one player (GRIEF 149992717, 33830: the sixth press of either arms a hidden spike; GDLM_TOUCHP2)
+  const its = (only, ev) => { const L = "kA4,0,kA10,1", w = GD.playWorld(GD.makeWorld(require("../lib/gd.js").parseLevel(L + ";1,1595,2,60,3,300,36,1,51,7,82,1" + (only ? ",198," + only : "") + ";1,1817,2,60,3,400,36,1,57,7,62,1,87,1,77,1,80,2,449,1;1,1,2,3000,3,15;").objects, L));
+    const p = GD.run(w, ev, { asGame: true }).path, s = p[Math.min(400, p.length - 1)]; return (s.it && s.it[2]) || 0; }, tap = (t, p2) => [{ tick: t, type: "press", p2 }, { tick: t + 10, type: "release", p2 }], ev = [...tap(150), ...tap(250, true), ...tap(300, true)].map(e => e.p2 ? e : { tick: e.tick, type: e.type });
+  assert.strictEqual(its(0, ev), 3, "both players' presses"); assert.strictEqual(its(1, ev), 1, "player 1's only"); assert.strictEqual(its(2, ev), 2, "player 2's only"); }
+
+{ // a teleport portal (747) is no step of the player's: a block locked to his height stays (Astro 139882519, 10780; GDLM_LOCKTP)
+  const w = GD.makeWorld([o(901, 60, 300, { 51: "5", 28: "0", 29: "0", 10: "10", 30: "0", 59: "1" }), o(747, 150, 320, { 54: "-200" }), o(1, 900, 15, { 57: "5" }), end], {}), s = Object.assign(GD.startState(w), { x: 50, y: 450, vy: 0, grounded: false });
+  const b = w.dyn.find(q => q.o.id === 1), at = () => GD.poseOf(w, s, b.o, b.groups, b.rots, new GD.PoseCache(new Map()))[1]; let y0 = 450, b0 = 15, jump = null;
+  for (let k = 0; k < 160 && jump === null; k++) { y0 = s.y; b0 = at(); GD.step(w, s, { press: false, held: false }); if (/teleport/.test(s.act || "")) jump = [s.y - y0, at() - b0]; }
+  assert(jump && jump[0] < -100, "he jumps: " + jump); assert(Math.abs(jump[1]) < 5, "the block does not: " + jump[1]); }
+{ // a wave with a D block slides under a falling ceiling slope half / cos(angle) under its line, vy 0 (Force #3 110772842, 20966; GDLM_WAVECEILROUND)
+  const w = GD.makeWorld([o(1339, 315, 330, {}, { rot: -90 }), o(1755, 315, 330, {}, { sx: 8, sy: 8 }), end], {}), b = w.items.find(q => q.kind === "slope"); assert(b.ceil && b.down > 0 && b.rise > 1.9, "falls 2:1");
+  const s = Object.assign(GD.startState(w), { x: b.x0 + 5, y: b.y1 - 17, vy: 5, mode: "wave", mini: true, grounded: false }); for (let k = 0; k < 4; k++) GD.step(w, s, { press: false, held: true });
+  assert(!s.dead, "alive"); near(b.y1 - (s.x - b.x0) * 2 - s.y, 3 * Math.sqrt(5), 0.05, "under the line"); assert.strictEqual(s.vy, 0); }
+{ // a mini swing falling under one is pushed down 9 / cos under the line, then thrown off its low end by the launch's rule (Force #3, 20988-20991; GDLM_SWINGDOWNMINI, GDLM_SWINGDOWNOFF)
+  const w = GD.makeWorld([o(1339, 315, 330, {}, { rot: -90 }), end], {}), b = w.items.find(q => q.kind === "slope"), s = Object.assign(GD.startState(w), { x: b.x1 - 12, y: b.y0 + 2, vy: -2, mode: "swing", mini: true, sp: 3, grounded: false });
+  GD.step(w, s, { press: false, held: false }); near(b.y1 - (s.x - b.x0) * 2 - s.y, 9 * Math.sqrt(5), 0.05, "under the line"); let v = 0; for (let k = 0; k < 6; k++) { GD.step(w, s, { press: false, held: false }); v = Math.min(v, s.vy); } assert(v < -4.7, "thrown: " + v); }
+{ // a force block gives a mini swing 0.616 of its push a tick and does not cut it to its limit (Force #3, 20994-21016; GDLM_FORCESWING)
+  const go = f => { const w = GD.makeWorld([o(2069, 200, 600, { 149: f, 128: "9", 129: "30" }, { sx: 9, sy: 30, flipY: true }), end], {}), s = Object.assign(GD.startState(w), { x: 180, y: 600, vy: -5, mode: "swing", mini: true, grounded: false }), v = []; for (let k = 0; k < 20; k++) { GD.step(w, s, { press: false, held: false }); v.push(s.vy); } return v; };
+  const v = go("2"), u = go("0"); near((v[4] - v[3]) - (u[4] - u[3]), -0.277, 0.0015, "a tick"); assert(v[19] < -10, "past its limit: " + v[19]); }
+{ // an upright swing falls to half / cos(angle) over a rising floor slope and rides it at vy 0, past a thin line at its end, and is thrown off the top (Force #3, 21017-21053; GDLM_SWINGFOOT)
+  const w = GD.makeWorld([o(1338, 315, 315), o(1338, 345, 345), o(1338, 375, 375), o(475, 389.2, 375, {}, { rot: -90 }), end], {}), s = Object.assign(GD.startState(w), { x: 312, y: 335, vy: -8, mode: "swing", mini: true, grounded: false }); let rode = 0, off = 0;
+  for (let k = 0; k < 120 && !s.dead && s.x < 400; k++) { GD.step(w, s, { press: false, held: false }); const d = s.y - (s.x); if (s.vy === 0 && Math.abs(d - 9 * Math.SQRT2) < 0.06) rode++; if (!off && rode && s.vy > 0) off = s.vy; } assert(rode > 30, "rides: " + rode); assert(off > 4, "thrown: " + off); }
+
 { // a strip that starts just inside the 100-unit line still waits for the player's middle to cross it (Astro 139882519, 10800; GDLM_SECNEAR)
   const e = run([o(3610, 355, 15, { 128: "10", 129: "0.2" })]).path.pop(); assert(e.dead && e.x >= 200 && e.x < 201.3, "dies as he passes 200, not at 190: " + e.x); }
 
