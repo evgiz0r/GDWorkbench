@@ -2063,7 +2063,7 @@ outputs after a physics change.
     (updated 2026-12-30; run17.md "2026-12-30, night")
     1. Force #3 110772842 (GD 98 %, 22211, run17ec, a full route: a spike of a set piece that chases by the camera's height; the camera rules since, the play is followed to within 2 ticks of its death): a new route from 21900, 5 or more away from the chaser.
     4. Project Muse 31912642 (GD 37.1 %, 6147, run17dz; 5.3 % before): a rhythm game on two lanes, two players, two buttons; a missed note switches on spikes that ride with the player (`GDLM_WAITLAST`). A new route from about 6050.
-    5. GRIEF 149992717, Top 1 (GD 88.6 %, 33943, run17eb, a full route: a hidden spike armed by the sixth press after x 49095, `GDLM_TOUCHP2`): a new route from 33700.
+    5. GRIEF 149992717, Top 1 (GD 89.3 %, 34361, run17ed, a full route: portals at a teleport's exit are met a tick later, `GDLM_TP2WAIT`): a new ending from 34800 on `grief_z0.json`.
     6. Treasure #3 116662608 (10.1 %, an old route): the simulation is at 82.7 % (22350); search on with `--must 39675`, then a play.
     7. Astro 139882519 (67.3 %, 11441, run17eb), a dual: the platform it rode stays above in GD (`GDLM_LOCKTP`). The play is followed to its death: search from about 10700.
     8. Thinking Space II 119544028, Top 1 (51.4 %, 10498): its dual from 12397 has no way past 16846: search again now that duals changed. Then Portal #2 62995779 (54.7 %),
