@@ -1,8 +1,9 @@
-// node tools/ladderplay.js <id ...> | --new [--replay local/ladder/run14/replay.jsonl] [--route run14] [--idle 180] [--watch <group,...> --every 15] [--dry]   (PC only)
+// node tools/ladderplay.js <id ...> | --new [--replay local/ladder/run14/replay.jsonl] [--route run14] [--idle 180] [--watch <group,...> --every 15 [--shots <tick,...>]] [--dry]   (PC only)
 //   Saved community clears played once each in the real game by the probe mod, one launch at a time (tools/probe.js play file:, so
 //   nothing is added to My Levels, GD does not save). Before each launch it waits until nobody has touched the PC for --idle s (its
 //   own launch does not count), GD is closed, no other probe play runs and no heavy job holds a slot.
 //   --watch: the mod also logs where the objects of those groups are, every N ticks ("objs" lines in the attempt; what does a moved board do in GD?).
+//   --shots (with --watch): GD's own picture at those ticks, raw in the mod's shots folder (what the log has no number for: player 2's turn).
 //   --new: every clean clear in the replay file whose level was never played; the four lists' levels first.
 //   Before them the plays asked for in local/ladder/asked_plays.txt (a line "<id> <route name>", taken out once played): a level
 //   played again to settle a question, inside a running batch (tools/ladderbatch.sh).
@@ -48,7 +49,7 @@ function record(id, logf, events) {   // the attempt as gdruns rows + how it com
     if (want) fs.writeFileSync(ASKED, asked().filter(a => +a[0] !== id).map(a => a.join(" ") + "\n").join(""));
     const row = rows.get(id), src = JSON.parse(fs.readFileSync(path.join(ROOT, "local", row.file), "utf8")), ev = [];
     for (const e of src.events) if (typeof e === "number") ev.push({ tick: e, type: "press" }, { tick: e + 1, type: "release" }); else ev.push(e.p2 ? { tick: e.tick, type: e.type, p2: true } : { tick: e.tick, type: e.type });
-    const ef = path.join(LAD, "files", `${id}.events.json`), lf = path.join(LAD, "files", `c${id}.gdlvl`); fs.writeFileSync(ef, JSON.stringify({ ok: true, both: !ev.some(e => e.p2) && /(^|,)kA10,1(,|;|$)/.test(require("./io.js").readGdlvl(path.join(ROOT, "local", "community", id + ".gdlvl")).level.header) || undefined, events: ev, runs: SECOND ? [{ events: [], ticks: 2400 }, { events: ev, ticks: ev[ev.length - 1].tick + 2400 }] : undefined, watch: arg("--watch", null) ? { groups: arg("--watch").split(",").map(Number), every: +arg("--every", 15) } : undefined }));
+    const ef = path.join(LAD, "files", `${id}.events.json`), lf = path.join(LAD, "files", `c${id}.gdlvl`); fs.writeFileSync(ef, JSON.stringify({ ok: true, both: !ev.some(e => e.p2) && /(^|,)kA10,1(,|;|$)/.test(require("./io.js").readGdlvl(path.join(ROOT, "local", "community", id + ".gdlvl")).level.header) || undefined, events: ev, runs: SECOND ? [{ events: [], ticks: 2400 }, { events: ev, ticks: ev[ev.length - 1].tick + 2400 }] : undefined, watch: arg("--watch", null) ? { groups: arg("--watch").split(",").map(Number), every: +arg("--every", 15), shots: arg("--shots", null) ? arg("--shots").split(",").map(Number) : undefined } : undefined }));
     const rec = zlib.gunzipSync(Buffer.from(fs.readFileSync(path.join(ROOT, "local", "community", id + ".gdlvl"), "latin1").trim().replace(/-/g, "+").replace(/_/g, "/"), "base64")).toString("utf8");
     const ren = rec.replace(/<k>k2<\/k><s>[^<]*<\/s>/, `<k>k2</k><s>GDLM c${id}</s>`); if (!ren.includes(`GDLM c${id}<`)) { say(`${id}: no name in its record, left out`); continue; }
     fs.writeFileSync(lf, zlib.gzipSync(Buffer.from(ren, "utf8")).toString("base64").replace(/\+/g, "-").replace(/\//g, "_"));
