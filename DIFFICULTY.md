@@ -2053,24 +2053,25 @@ outputs after a physics change.
   - **The flood** (`tools/floodroute.js`, 2026-12-29): try it FIRST on a level the solver calls stuck. It keeps every way on alive at once instead of one best route: one step costs a clone and 4 sim ticks,
     so 1500 states run ~200 ticks a second. Sonic Wave: 56.5 -> 81.6 % in 35 s; the solver had thrown the GD-confirmed route away for a gravity portal it passes by. It allows portals passed by (named at the end),
     so its routes count only once GD has played them. Where a flood dies as well, everywhere, at one object with a fine grain, look at the physics there.
-  - Clear in real GD now: 171 different levels on the lists (gauntlets 91 of 225, Top 1s 30 of 44, rated 42 of 57, demon ladder 9 of 16; 205 in all; 2026-12-29; `node tools/laddertally.js` counts them).
+  - Clear in real GD now: 172 different levels on the lists (gauntlets 91 of 225, Top 1s 30 of 47, rated 43 of 57, demon ladder 9 of 16; 206 in all; 2026-12-30; `node tools/laddertally.js` counts them).
     On none of the lists, cleared too: 213862, 341613, 75379535, 76000416, 72282, 214523, 17250385; every community level with a GD clear: 163.
     Some levels kill the first attempt on purpose (a compare on the attempt count): `tools/ladderplay.js --second` plays the route as attempt 2.
   - **Next, in order** (hand-off, 2026-12-29 evening; % = the furthest real GD play, by x; `node tools/ladderopen.js` prints this list from the PC's logs; the places and files on the PC, how a check and a play are run:
     `knowledge/ladder/run17.md` "Hand-off 2026-12-29 evening"):
-    1. Force #3 110772842 (47.8 %, 11865): the wall at 58 % was the options trigger's "unlink dual gravity" (`GDLM_UNLINK`, `GDLM_DSTART`); search on from there, one GD play decides `GDLM_DSTART`.
-    2. GRIEF 149992717, Top 1 (52.0 %, 21293, a moved spike; followed exactly up to there): needs a route past 22325 (55 %) in the simulation; a long flood.
-    3. CHAOTIC 151677971 (77.6 %, 24007, a spider reaches y 3000): routes end at 26527 (87 %); a long flood.
-    4. Treasure #3 116662608 (10.1 %, an old route): the simulation is at 82.7 % (22350); search on with `--must 39675`, then a play.
-    5. Project Muse 31912642 (5.3 %, 877, an old route): the search ran out of time at 99 % on one way, a longer one is needed; a diagonal beam takes 3000 points at a touch.
-    6. Cursed #3 69487890 (53.0 %, 10968): the play leaves the simulation at 10926; cause open. Physics first, no search.
-    7. Magic #4 39853981 (26.3 %, 5913): every way dies there; look at the physics. Astro 139882519 (34.0 %; simulation 64.6 %), a dual, search again with the new dual rules.
+    (updated 2026-12-30; run17.md "2026-12-30, night")
+    1. Force #3 110772842 (GD 61.9 %, but out of the level from 54 %): `GDLM_DSTART` confirmed. Through the mini portal at x 21390 the simulation is inside the level to 72 %; it must take the gravity portal at x 29460 (`--inside`).
+    2. Magic #4 39853981 (69.7 %, 13546, was 26 %): a ramp's top corner, `GDLM_CRESTLINE`; new route from about 13400.
+    3. Cursed #3 69487890 (53.1 %, 11142): `GDLM_THROWNONCE`, `GDLM_BALLSLOWREACH`; the new route clears in the simulation.
+    4. Project Muse 31912642 (5.3 %, an old route): two players, two buttons (`GDLM_OWN2`); the simulation is at 34.6 %; search on, then a play to test the buttons.
+    5. GRIEF 149992717, Top 1 (52.0 %, 21293, a moved spike; followed exactly up to there): needs a route past 22325 (55 %) in the simulation; a long flood.
+    6. Treasure #3 116662608 (10.1 %, an old route): the simulation is at 82.7 % (22350); search on with `--must 39675`, then a play.
+    7. Astro 139882519 (34.0 %; simulation 64.6 %), a dual: a turning spike at 5219, a play that watches group 72.
     8. Thinking Space II 119544028, Top 1 (51.4 %, 10498): its dual from 12397 has no way past 16846: search again now that duals changed. Then Sakupen Egg 58002670 (62.5 %), Portal #2 62995779 (54.7 %), Clubslide 104679338 (53.1 %, a turned-gameplay escape),
        and the Top 1s played once long ago: Abyss of Darkness 38.7 %, Artificial Ascent 36.6 %, Tartarus 32.7 %.
     9. The longer flood over 159 levels (22 done, 12 of them clear), then gauntlets 61-128.
   - **Open physics questions**: which of two moved blocks GD meets first (Power #4 112995381, 10686: its route was made with that pair swapped by hand); a mini UFO off a ceiling slope is 13.42 lower in GD (Power #1 91791295, 7042);
-    Cursed #3, 10926. Many rules rest on ONE play (PHYSICS.md's table says which); `GDLM_SWINGDOWN` first if a swing goes wrong. `GDLM_FOOTMID` and `GDLM_SWINGFREE` are off and open.
-  - **How the work runs**: a Remote Control session on Home plays, writes rules and pushes to `claude/project-thread-f26sxf` (since 2026-12-29), with the clears and the count above in its own commits (don't
+    Cursed #3, 10926 (GD turns the ball on its landing tick, just grown by a portal; ours a tick later). Many rules rest on ONE play (PHYSICS.md's table says which); `GDLM_SWINGDOWN` first if a swing goes wrong. `GDLM_FOOTMID` and `GDLM_SWINGFREE` are off and open.
+  - **How the work runs**: a Remote Control session on Home plays, writes rules and pushes to `claude/project-thread-jqx0p7` (since 2026-12-29), with the clears and the count above in its own commits (don't
     edit those lines on main too: it conflicts). The cloud thread merges that branch, reads the diff for level data, runs `node tests/saved_routes.js` beside main (19 of 112 fail on both) and
     the physics tests, then merges to main. One session plays GD at a time, video work goes first, and it stops when somebody uses the PC.
 - **Where Run 16 stands** (hand-off, 2026-12-28 midday).
