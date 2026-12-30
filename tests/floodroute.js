@@ -27,4 +27,8 @@ const spikes = xs => xs.map(x => o(8, x, 15)), end = o(1, 1800, 15 - 300);
 { // --avoid: no way through the box, though nothing stands there for the simulation
   const box = [580, 620, 0, 40], w = world([end]), z = flood(GD, w, [], { from: 5, states: 200, grain: 4, secs: 20, avoid: [box] }), inBox = r => r.path.some(s => s.x > box[0] && s.x < box[1] && s.y < box[3]);
   assert(inBox(GD.run(w, [])), "idle, he runs through it"); assert(z.done && !inBox(GD.run(w, z.events)), "round the box: " + z.why); }
+{ // tick by tick, ways that differ only in player 2's height or speed are different ways (Abyss of Darkness 49896559, 15725-15737; FLOOD_P2FINE=0: one way)
+  const { wayKey } = require("../tools/floodroute.js"), s = GD.startState(world([end])), q = (y, vy) => ({ s: { ...s, used: [], p2: { y, vy, grav: 1, mode: "spider", used: [] } }, h: false });
+  const same = (a, b, g) => wayKey(a, { g }) === wayKey(b, { g });
+  assert(!same(q(270.0, 5), q(270.8, 5), 1), "his height"); assert(!same(q(270, 4.915), q(270, 5.173), 1), "his speed"); assert(same(q(270.0, 5), q(270.8, 5), 4), "coarse steps: still one"); }
 console.log("floodroute: ok");

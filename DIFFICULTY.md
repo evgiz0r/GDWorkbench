@@ -2055,17 +2055,18 @@ outputs after a physics change.
   - **The flood** (`tools/floodroute.js`, 2026-12-29): try it FIRST on a level the solver calls stuck. It keeps every way on alive at once instead of one best route: one step costs a clone and 4 sim ticks,
     so 1500 states run ~200 ticks a second. Sonic Wave: 56.5 -> 81.6 % in 35 s; the solver had thrown the GD-confirmed route away for a gravity portal it passes by. It allows portals passed by (named at the end),
     so its routes count only once GD has played them. Where a flood dies as well, everywhere, at one object with a fine grain, look at the physics there.
+    "All dead" in a two-player part from before 2026-12-30 evening counts for nothing: the flood merged player 2's ways (`FLOOD_P2FINE`, run17.md). The same death counts with more states = ways are merged away, not too few states.
   - **A rhythm level with a button for each player** (`tools/rhythmroute.js c<id> --route <r> --from-tick N --out <r2>`, 2026-12-30): taps and holds of both players every 8 ticks, 60 states, most life (`--item`) first. Project Muse: 7400 ticks
     to the end in 10 min, where the flood stood still at a dual's 3460 steps a second. Test: `node tests/rhythmroute.js`.
-  - Clear in real GD now: 181 different levels on the lists (gauntlets 95 of 225, Top 1s 32 of 47, rated 45 of 57, demon ladder 10 of 16; 215 in all; 2026-12-30; `node tools/laddertally.js` counts them).
+  - Clear in real GD now: 182 different levels on the lists (gauntlets 96 of 225, Top 1s 32 of 47, rated 45 of 57, demon ladder 10 of 16; 216 in all; 2026-12-30; `node tools/laddertally.js` counts them).
     On none of the lists, cleared too: 213862, 341613, 75379535, 76000416, 72282, 214523, 17250385; every community level with a GD clear: 163.
     Some levels kill the first attempt on purpose (a compare on the attempt count): `tools/ladderplay.js --second` plays the route as attempt 2.
   - **Next, in order** (hand-off, 2026-12-29 evening; % = the furthest real GD play, by x; `node tools/ladderopen.js` prints this list from the PC's logs; the places and files on the PC, how a check and a play are run:
     `knowledge/ladder/run17.md` "Hand-off 2026-12-29 evening"):
     (updated 2026-12-30, evening; run17.md: the lines "Artificial Ascent 27122654 CLEARED", "Project Muse 31912642 CLEARED", "Treasure #3 116662608 CLEARED" and "Astro run17ejw")
     7. Astro 139882519 (GD 70.7 %, 12168, run17ejw, dead on the simulation's tick and spike), a dual: the room matches GD near him, but every way ends at x 16233. Five catch heights tried, all of player 2's ways with each; no way on found (searches with `GDLM_ANYTURN=1`). Left for now.
-    8. Thinking Space II 119544028, Top 1 (70.6 %, 12481, run17fc): in its dual from 12380; both players take the one green orb late, see run17.md "How Thinking Space II's dual". Then Portal #2 62995779 (54.7 %),
-       and the Top 1s played once long ago: Abyss of Darkness 38.7 %, Tartarus 32.7 %.
+    8. Thinking Space II 119544028, Top 1 (71.1 %, 12541, run17fd): in its dual from 12380, the simulation agrees with GD; player 1 has no way on from any entry found, OPEN, see run17.md "How Thinking Space II's dual". (Portal #2 62995779 is cleared.) Then the Top 1s Abyss of Darkness 49896559 (44 %, 13202, run17fg) and Tartarus 59075347 (35.1 %, 6911, run17fh):
+       the simulation dies on GD's tick in both, so search on from there (aby_e.json, tar_b.json).
     9. The longer flood over 159 levels (22 done, 12 of them clear), then gauntlets 61-128.
   - **Open physics questions**: which of two moved blocks GD meets first (Power #4 112995381, 10686: its route was made with that pair swapped by hand); a mini UFO off a ceiling slope is 13.42 lower in GD (Power #1 91791295, 7042);
     Cursed #3, 10926 (GD turns the ball on its landing tick, just grown by a portal; ours a tick later). Many rules rest on ONE play (PHYSICS.md's table says which); `GDLM_SWINGDOWN` first if a swing goes wrong. `GDLM_FOOTMID` and `GDLM_SWINGFREE` are off and open.
