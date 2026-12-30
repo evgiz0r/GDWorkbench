@@ -265,11 +265,12 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   assert(vy(to({ rot: 90 })) > 5, "a target turned 90: up"); assert(vy(to({ rot: -90 })) < -5, "a target turned -90: down"); }
 
 { // a rising ship is put up on a block's top just over its feet not when the block sinks 0.2 a tick or more (Fire #5 27448202, 2940; GDLM_RISEUP)
-  const lift = dy => { let m = 0; for (let y = 60; y < 160; y += 2) {
-    const p = run([o(13, 60, 45), o(747, 270, 45, { 54: String(y) }), o(901, 100, 300, { 51: "5", 28: "0", 29: dy, 10: "1", 30: "0" }), o(1, 330, 150 - 0.7 * dy, { 57: "5" })], tap(180, 400)).path;
+  const lift = (dy, dur = "1", up = 0.7) => { let m = 0; for (let y = 60; y < 160; y += 2) {
+    const p = run([o(13, 60, 45), o(747, 270, 45, { 54: String(y) }), o(901, 100, 300, { 51: "5", 28: "0", 29: dy, 10: dur, 30: "0" }), o(1, 330, 150 - up * dy, { 57: "5" })], tap(180, 400)).path;
     for (let k = 1; k < p.length; k++) if (p[k].x > 300 && p[k].x < 360 && p[k].mode === "ship" && p[k - 1].vy > 0 && p[k].vy > 0 && !p[k].dead) m = Math.max(m, p[k].y - p[k - 1].y - p[k].vy * 0.225); } return m; };
   assert(lift("90") > 1, "a block on its way up lifts it: " + lift("90")); assert(lift("-90") < 0.5, "a sinking one does not: " + lift("-90"));
-  assert(lift("-15") < 0.5, "0.06 a tick does not either (Strange #3 99230232, 7533: 0.025; GDLM_SINKCUT): " + lift("-15")); assert(lift("-36") < 0.5, "0.15 does not (152554545, 5366: 0.112; GDLM_SINKSNAP): " + lift("-36")); }
+  assert(lift("-15") < 0.5, "0.06 a tick does not either (Strange #3 99230232, 7533: 0.025; GDLM_SINKCUT): " + lift("-15")); assert(lift("-36") < 0.5, "0.15 does not (152554545, 5366: 0.112; GDLM_SINKSNAP): " + lift("-36"));
+  assert(lift("90", "0.05", 1) < 0.5, "nor one that has come to rest (Sakupen Egg 58002670, 8374; GDLM_RISEREST): " + lift("90", "0.05", 1)); }
 
 { // a block that comes up fast under a player and stops throws him on at its own speed, the right way for both gravities (Nine Circles XII 13703326, 1194 and 1198; GDLM_BLOCKTHROW)
   const thrown = (d, t) => { const objs = d > 0 ? [o(35, 60, 2)] : [o(11, 60, 45), o(1, 15, 165), o(1, 45, 165), o(1, 75, 165)];
