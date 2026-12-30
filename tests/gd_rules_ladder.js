@@ -1679,6 +1679,13 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a solo portal in free mode (key 111) leaves no band: a ship flies on up past where its roof would be (Force #3 110772842, 12048; GDLM_SOLOFREE)
   const hi = k => Math.max(...run([o(13, 40, 45), o(286, 120, 45), o(287, 260, 45, k), o(1, 2000, 3000)], [{ tick: 260, type: "press" }]).path.slice(0, 900).map(q => q.y));
   near(hi({}), 285, 1, "a solo portal's roof: 300"); assert(hi({ 111: "1" }) > 400, "no roof in free mode: " + hi({ 111: "1" })); }
+{ // a green orb's throw is rounded as it is given: a mini ship at 2x is at -6.496 a tick later, not -6.497 (Artificial Ascent 27122654, 29578; GDLM_ORBROUND)
+  const p = run([o(202, 60, 45), o(101, 90, 45), o(13, 120, 45), o(747, 200, 45, { 54: "300" }), o(1022, 300, 300)], [{ tick: 180, type: "press" }]).path, i = p.findIndex(s => /green/.test(s.act || ""));
+  assert(i > 0 && p[i].mode === "ship" && p[i].mini, "a mini ship takes it"); near(p[i].vy, -6.496, 1e-4, "thrown at 6.395, a tick's pull later"); }
+{ // split into two on a block: player 2 leaves it that very tick, the first step still towards the block, then up; on the level's own ground a tick later from rest (12 splits in GD, Artificial Ascent 27122654, 8489; GDLM_DUALDROP)
+  const go = (y, more) => { const objs = [...more, o(286, 300, y + 30)]; if (y > 15) { objs.push(o(747, 60, 15, { 54: String(y - 15) })); for (let x = 75; x < 1200; x += 30) objs.push(o(1, x, y - 30)); } const p = run(objs, []).path, i = p.findIndex(s => s.p2); assert(i > 5 && p[i - 1].grounded, "split while standing"); return [p[i].p2, p[i + 1].p2]; };
+  const [a, b] = go(135, []); near(a.y, 134.952, 2e-3, "first step into the block"); near(a.vy, 0.215, 2e-3, "already falling up"); near(b.y, 135.048, 2e-3, "then away");
+  const [c, d] = go(15, []); near(c.y, 15, 1e-6, "on the ground: at rest"); near(d.y, 15.048, 2e-3, "a tick later"); }
 { // a ball falling slower than a falling slope goes down is not caught by it (Cursed #3 69487890, 10927; GDLM_SLOWBALL), and once past the slope's end is set back on the block under it for one tick, stopped but
   // not standing: a held button does not turn it (10928; GDLM_SLOWLAND)
   const slopes = n => { const q = []; for (let i = 0; i < n; i++) q.push(o(1338, 315 + 30 * i, 345 - 30 * i, {}, { flipX: true }), o(1, 315 + 30 * i, 315 - 30 * i)); return q; };
@@ -1738,4 +1745,24 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // an upside-down ball that comes against a floor slope from the side, its middle still under the slope's flat underside, is held under it also when its head is more than 10 in it (Astro 139882519, 11691; GDLM_HEADDEEP)
   const w = GD.makeWorld([o(1338, 400, 200), end], {}), go = deep => { const s = Object.assign(GD.startState(w), { x: 371, y: 170 + deep, mode: "ball", grav: -1, grounded: false, vy: 0.5 }); for (let k = 0; k < 6; k++) { GD.step(w, s, { press: false, held: false }); if (s.grounded) return s.y; } return null; };
   for (const d of [6, 10.7]) near(go(d) || 0, 170, 1e-6, d + " deep: set under it"); }
+{ // five meetings with slopes, and a hold note missed (GDLM_DNFLAT, VSTAND, ROBOTHEAD, MINIJOINT, PRESSSEEN)
+  const X = { flipX: true }, Y = { flipY: true }, XY = { flipX: true, flipY: true }, go = (objs, st, n) => { const w = GD.makeWorld([...objs, end], {}), s = Object.assign(GD.startState(w), { grounded: false, vy: 0 }, st), r = [];
+    for (let k = 0; k < n && !s.dead; k++) { GD.step(w, s, { press: false, held: false }); r.push({ x: s.x, y: s.y, on: s.grounded, dead: s.dead }); } return r; };
+  // a cube down a 45-degree slope that goes on 1:2: on the flatter line as soon as it is the higher (Crystal #5 36792656, 20656)
+  let p = go([o(1338, 385, 115, {}, X), o(1339, 430, 85, {}, X)], { x: 372, y: 155, vy: -8, mode: "cube" }, 50)[33]; near(p.y, 100 - (p.x - 400) / 2 + 15 * Math.hypot(1, 0.5), 0.02, "on the 1:2 line");
+  // an upside-down cube stands level with the lowest point of a ceiling, then falls free past the slope that climbs from it (Artificial Ascent 27122654, 31657; Crystal #5, 20456)
+  const v = go([o(1338, 415, 215, {}, XY)], { x: 380, y: 180, vy: 3, mode: "cube", grav: -1 }, 32); near(v.find(q => q.on).y, 185, 1e-6, "stands under the point"); near(v[14].y, 185, 1e-6, "till his middle is past"); assert(v.slice(16).every(q => !q.on), "then falls free");
+  // an upside-down robot flying off head-first into a wedge's point dies (Artificial Ascent, 32989)
+  assert(go([o(1338, 415, 215), o(1338, 415, 185, {}, Y)], { x: 376, y: 203, vy: -2, mode: "robot", grav: -1 }, 12).pop().dead, "the wedge kills the robot");
+  // a mini cube rides from one climbing ceiling slope to the next in its line, floor slopes above them or not (Artificial Ascent, 31701)
+  for (const f of [[], [o(1339, 430, 245), o(1339, 490, 275)]]) assert(go([o(1339, 430, 215, {}, XY), o(1339, 490, 245, {}, XY), o(1339, 550, 275, {}, XY), ...f], { x: 402, y: 180, vy: 4, mode: "cube", mini: true, grav: -1 }, 108).slice(20).every(q => q.on), "on over the joints");
+  // a hold-mode touch trigger met with the button already down lets the release go by; one that saw the press acts on both (Project Muse 31912642, 9052 and 9095)
+  const off = down => { const w = GD.makeWorld([o(1595, 100, 400, { 51: "5", 81: "1" }), o(1, 1500, 15, { 57: "5" }), end], {}), s = GD.startState(w), r = []; for (let k = 0; k < 300; k++) { GD.step(w, s, { press: k === down, held: k >= down && k < 200 }); if (k === 198 || k === 210) r.push(!!(s.off && s.off["5"])); } return r; };
+  assert.deepEqual([off(20), off(150)], [[false, false], [true, false]], "pressed before it, after it"); }
+{ // an upside-down robot on a falling ceiling slope, and an upside-down ship at a peak (Artificial Ascent 27122654, 32994-33009 and 33099; GDLM_ROBOTSLOW, ROBOTCARRYON, FARPEAK)
+  const X = { flipX: true }, Y = { flipY: true }, go = (objs, st, n, at) => { const w = GD.makeWorld([...objs, end], {}), s = Object.assign(GD.startState(w), { grounded: false, vy: 0 }, st), r = []; for (let k = 0; k < n && !s.dead; k++) { GD.step(w, s, { press: k === at, held: k >= at }); r.push({ x: s.x, y: s.y, vy: s.vy, on: s.grounded }); } return r; };
+  const R = go([o(1338, 415, 215, {}, Y), o(1, 445, 215)], { x: 391, y: 216.5, vy: -1, mode: "robot", grav: -1, sp: 3 }, 22, 8), line = x => 230 - (x - 400) - 15 * Math.SQRT2;
+  assert(R[0].on && Math.abs(R[0].y - line(R[0].x)) < 1e-6, "falling slower than the slope: held by its line at once, a little before its high end too"); assert(R[8].vy < -5 && !R[8].on, "jumps off it");
+  assert(R.slice(8).every(q => q.vy === R[8].vy), "goes on with the jump's speed, not set under the block at the low end");
+  const S = go([o(1338, 385, 115), o(1338, 415, 115, {}, X)], { x: 384, y: 137, vy: -1, mode: "ship", grav: -1 }, 8, 99); assert(S[0].y < 137, "the peak's far slope does not lift it"); near(S[4].y, 100 + (S[4].x - 370) + 15 * Math.SQRT2, 0.6, "on the near one's line"); }
 console.log("ok");
