@@ -2060,10 +2060,11 @@ outputs after a physics change.
     Some levels kill the first attempt on purpose (a compare on the attempt count): `tools/ladderplay.js --second` plays the route as attempt 2.
   - **Next, in order** (hand-off, 2026-12-29 evening; % = the furthest real GD play, by x; `node tools/ladderopen.js` prints this list from the PC's logs; the places and files on the PC, how a check and a play are run:
     `knowledge/ladder/run17.md` "Hand-off 2026-12-29 evening"):
-    (updated 2026-12-30; run17.md "2026-12-30, night")
-    4. Project Muse 31912642 (GD 37.1 %, 6147, run17dz; 5.3 % before): a rhythm game on two lanes, two players, two buttons; a missed note switches on spikes that ride with the player (`GDLM_WAITLAST`). A new route from about 6050.
-    6. Treasure #3 116662608 (10.1 %, an old route): the simulation is at 82.7 % (22350); search on with `--must 39675`, then a play.
-    7. Astro 139882519 (69.0 %, 11807, run17ee), a dual: the play is followed to its death (`GDLM_SCALESTEP`, `GDLM_CTLLATE`). In the simulation every way ends at 12168, x 16233, in the room that grows round the player (`astro_p.json`; searches with `GDLM_ANYTURN=1`): find how it is meant to be passed.
+    (updated 2026-12-30, evening; run17.md: the lines "Astro run17ejw" and "Project Muse 31912642 is a rhythm game")
+    4. Project Muse 31912642 (GD 37.1 %, 6147, run17dz): a rhythm game on two lanes, two players, two buttons; a missed note switches on spikes that ride with the player. The note at x 11237 has to be HELD, now possible (`GDLM_TOUCHSTOP`, not yet seen in GD: its next play is the test).
+       The simulation is past tick 11690 and searching (`keep/muse_m.json`); another held note is at x 12227-12327. Then a play.
+    6. Treasure #3 116662608 (GD 10.1 %, an old route): the long route `tre_x` broke at 18841 under newer rules (the spider's press down must come by 18768, 2 ticks earlier); with that moved (`tre_zx`) it goes to 20933, a ball that must land on the small roofs from x 38870. Search from 20560 with `--must 39675` (`tre_aa`), then a play.
+    7. Astro 139882519 (GD 70.7 %, 12168, run17ejw, dead on the simulation's tick and spike), a dual: the room matches GD near him, but every way ends at x 16233. Five catch heights tried, all of player 2's ways with each; no way on found (searches with `GDLM_ANYTURN=1`). Left for now.
     8. Thinking Space II 119544028, Top 1 (51.4 %, 10498): its dual from 12397 has no way past 16846: search again now that duals changed. Then Portal #2 62995779 (54.7 %),
        and the Top 1s played once long ago: Abyss of Darkness 38.7 %, Artificial Ascent 36.6 %, Tartarus 32.7 %.
     9. The longer flood over 159 levels (22 done, 12 of them clear), then gauntlets 61-128.
