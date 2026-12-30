@@ -183,7 +183,9 @@ function play(args, dir) {
       if (n.moved) console.log(`  ${n.moved} spider teleport presses sent a tick later (GD teleports at once)`);
       return out;
     };
-    const presses = spiderLate(R.events.filter((e) => e.type === "press" || e.type === "release"), R.run.path).map((e) => [e.tick, e.type === "press" ? 1 : 0, 0]);
+    // presses of player 2's own (p2: true, a two-player level) go beside player 1's
+    const btn = R.events.filter((e) => e.type === "press" || e.type === "release");
+    const presses = spiderLate(btn.filter((e) => !e.p2), R.run.path).map((e) => [e.tick, e.type === "press" ? 1 : 0, 0]).concat(btn.filter((e) => e.p2).map((e) => [e.tick, e.type === "press" ? 1 : 0, 1])).sort((x, y) => x[0] - y[0]);
     const e = off ? { level: OFF[off[1] - 1], official: Number(off[1]), attempts, offset, presses, ticks: R.run.path.length } : { level: R.name, attempts, offset, presses, ticks: R.run.path.length };
     if (/^file:/.test(what)) {
       try { const r = recordEntry(what.slice(5)); if (r.name !== R.name) throw new Error(`the record's name '${r.name}' is not '${R.name}'`); e.record = r.record; }

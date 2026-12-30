@@ -1,0 +1,4 @@
+// node tools/ladderlab/tpland.js <i> <K> : every recorded teleport that puts a cube / robot on the ground the same tick with the button down: GD's speed on the ticks after (does he jump at once?)
+const G=require("../gdruns.js"),fs=require("fs");const [i,K]=process.argv.slice(2).map(Number);
+const ids=fs.readFileSync("local/ladder/run16/ladder_ids.txt","utf8").split(/\s+/).filter(Boolean).filter((_,k)=>k%K===i);const seen=new Set();
+for(const P of ids){let r;try{r=G.load(P)}catch(e){continue}if(!r)continue;const R=r.rows;for(let t=3;t<R.length-5;t++){const a=R[t],b=R[t-1];if(!/cube|robot/.test(a.mode)||a.vy!==0||!a.held||Math.abs(a.y-b.y)<20)continue;const k=P.split(".")[0]+":"+Math.round(a.x/3)+a.mode;if(seen.has(k))continue;seen.add(k);console.log(P,t,a.mode,a.mini?"mini":"","g"+a.grav,"vy before",b.vy,"held before",!!b.held,"y",b.y.toFixed(1),"->",a.y.toFixed(1),"|",[1,2,3,4].map(q=>(+R[t+q].vy).toFixed(2)).join(" "))}}

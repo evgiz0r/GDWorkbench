@@ -1,0 +1,7 @@
+// node tools/ladderlab/landflip.js [mode ball] : over all recorded plays, presses on the tick a falling ball lands: does GD turn it on that tick or the next? (GD rows only, no simulating)
+const fs=require("fs"),zlib=require("zlib"),path=require("path"),M=process.argv[2]||"ball";const ids=fs.readFileSync("local/ladder/run16/ladder_ids.txt","utf8").split(/\s+/).filter(Boolean),seen=new Set(),now=[],next=[],t0=Date.now();
+const dirs=["local/ladder/gdruns"];for(const id of ids){if(seen.has(id))continue;seen.add(id);const f=path.join(dirs[0],id+".tsv.gz");if(!fs.existsSync(f))continue;if(Date.now()-t0>80000){console.log("stopped after",seen.size);break}
+const tx=zlib.gunzipSync(fs.readFileSync(f)).toString();if(!tx.includes("\t"+M+"\t"))continue;const L=tx.split("\n"),head=JSON.parse(L[0].slice(2)),R=new Map();for(const l of L)if(l[0]!=="#"&&l){const a=l.split("\t");R.set(+a[0],{y:+a[2],vy:+a[3],m:a[4],g:+a[5]})}
+for(const e of head.events||[]){if(e.type!=="press"||e.p2)continue;for(const t of [e.tick]){const a=R.get(t-1),b=R.get(t),c=R.get(t+1);if(!a||!b||!c||a.m!==M||b.m!==M||c.m!==M)continue;const fall=a.vy*a.g< -0.3;if(!fall)continue;
+if(b.g!==a.g)now.push([id,t,a.vy,b.vy,c.vy,(b.y-a.y).toFixed(2)].join(" "));else if(Math.abs(b.vy)<0.01&&c.g!==b.g)next.push([id,t,a.vy,b.vy,c.vy,(b.y-a.y).toFixed(2)].join(" "))}}}
+console.log("turned on the landing tick:",now.length);console.log(now.slice(0,14).join("\n"));console.log("turned the tick after:",next.length);console.log(next.slice(0,14).join("\n"));

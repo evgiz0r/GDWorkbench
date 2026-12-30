@@ -517,3 +517,28 @@ Astro `astro_c`; Magic #4 `magic4_c`.
 - **Magic #4 39853981, why every way died at 5913**: two platforms (467, group 340) go along with the player and sink 90 from x 6615, on to small saws; the route rides the LOWER one. The way must be on top of the upper one (y about 198 at x 6625):
   search with `--gate 6625:6700:170:270` from tick 5000.
 - `tools/ladderlab/watch.js <play> <tick a> <tick b> [fields]`: every write to the player's fields in those steps with the line of lib/physics.js that made it. Found both causes above in one run each: use it first on a parting.
+
+Later the same day, 31 open plays run through today's sim (`node tools/ladderlab/lastpart.js <id.route> ...`: does it end on GD's tick, else the last parting):
+
+- The sim goes with GD to the death, so these need a ROUTE: 59075347, 152388952, 152750722, 62995779, 149992717, 151677971, 149517742, 38655495, 27690100, 152702190, 151247337, 119550490, 91446593, 116662608, 151163186, 151919974, 143563955, 52374843, 31912642, 86407629, 119544028.
+- Explained by a new rule, each on ONE play: Abyss of Darkness 49896559 (`GDLM_ROBOTTP`, now ends on GD's tick 11564), Astro 139882519 (`GDLM_SHIPLEAVE`, now with GD to 5219), Clubslide 104679338 (`GDLM_BANDSLIDEZ`, `GDLM_SLIDEPRESS`, now with GD to 7701).
+- Astro's death at 5219: a spike (217, group 72, built at 7815, 924) that GD has near (7822.8, 927.8) and the sim at (7815, 936). Two area turn triggers (3007) at x 5535 move it. Wanted: a play that watches that spike.
+- Still parting: Firework 75206202 (dual ball at 1749, one gravity tick after a tap), Rever Au Fond 108855943 (UFO at 3372, a second press on a slope tip), Digital Descent 37456092 (4908), Treasure #2 113352688 (6839), Death #3 43537990 (x 1.00 off from 1549).
+- Path equal, death missed: Artificial Ascent 27122654 (2 ticks after a teleport, "by" a saw 815 away; `tppath.js`: 153 other teleports past hazards live, so not a sweep of the path), 152693010 (3651).
+- **Magic #4 39853981, 5913 explained (the note above, "on top of the upper one", was wrong; its gate threw the right ways away)**: the two platforms (467, group 340) are a tunnel that carries the ball. It follows the player's HEIGHT
+  from x 6104 to 6603 (901 locked to y), goes along with him from x 6614, sinks 90, then rises 120 from x 6794. So the height at x 6603 less that at x 6104 sets how deep the sink goes: the old route came in 7 low, on to the floor spikes.
+  The pink orb a little sooner (about 5694, y 161 at x 6603) lifts the tunnel. Search with `--from-tick 5640 --gate 6600:6612:142:180`: past it in seconds. `tools/ladderlab/twotaps.js` (every one or two taps from a saved state) showed how high that orb gets.
+- Sakupen Egg 58002670: `GDLM_SHIPUFO` (one play); the sim now ends on GD's tick, 9068: needs a route.
+- Force #3 110772842: 61.9 % in the sim (15206, sky; passes by the mini portal at x 21390); the play of it decides `GDLM_DSTART`.
+- Cursed #3 69487890: 53 % is a wall in the sim (11012). Behind it a corridor at y 930-975 from x 20190, with a blue pad on the ceiling at x 20133-20158, y 984. Off the ceiling slope that ends at x 20040 the sim throws the ball at 9.6, up past the pad; from rest it would reach the pad (y 971).
+  A play that rides that slope without a tap shows GD's throw (cursed3_e, run17dr).
+
+**2026-12-30, night (b181)**
+- **Force #3 110772842 played (run17dr): died at 15233, 61.9 % by x, with GD on every tick**: `GDLM_DSTART` holds. But the route had left the level: at 13268 (x 22290) the spider teleports up through a gap in the ceiling, 3000 up, and falls on through
+  empty sky. The search liked it because nothing kills there. Real progress is about 55 %. Search on from 13130 with `--avoid 22000:41000:1600:99999`. When a search ends on "sky", look where the route left (all that comes after is worth nothing).
+- **Cursed #3 69487890 played (run17dr): 11142**: two rules, `GDLM_THROWNONCE` and `GDLM_BALLSLOWREACH` (one play for both); with them the sim ends on GD's tick. The wall at 11012 was ours. OPEN: at 10926 GD turns the ball on the tick it lands, just grown by the size portal;
+  ours a tick later. Over all plays (`tools/ladderlab/landflip.js`) GD turns a landing ball the tick after 87 times of 92.
+- **Project Muse 31912642 is a TWO-PLAYER level (header kA10) that needs both buttons**: player 2 has to earn a note at 876 (200 points) while a tap of player 1 is a miss; short of points a hidden spike under the player goes on (tick 877). `GDLM_OWN2`, events with `p2: true`; the search tries both
+  buttons in every such level (`FLOOD_TWO=0` = one). From 5 % to 34.6 % in 7 minutes, slow (45 states at the end), no wall. Not played yet.
+- **Magic #4 39853981: 94 % in the sim, no wall** (`magic4_h.json`); flies over the cube and UFO portals at x 15375-15675 as a wave (a gap the level leaves open; GD decides).
+- `tests/gd_rules_spots.json`, 108855943 at 2061: the cut-down spot lacked the block at x 2160 that holds the ball after the slope; made again with `tools/spottest.js`.

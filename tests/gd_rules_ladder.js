@@ -1537,5 +1537,32 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   assert(seen > 10, "a faster ball is caught: " + seen);
   for (const ev of [[], [{ tick: 250, type: "press" }]]) { const p = go(33, 1, ev), i = p.findIndex((s, k) => s.x > 330 && k > 2 && s.vy === 0 && p[k - 1].vy < -0.2);
     assert(i > 0, "stopped on the block"); near(p[i].y, 345, 1e-6, "on the block's top"); assert(!p[i].grounded && p[i + 1].grav === 1 && p[i + 1].vy < 0 && p[i + 1].vy > -0.3, "it falls on from rest, unturned"); } }
+{ // a held ship that rises off a sinking block leaves from where it stood, not from where the block went that tick (Astro 139882519, 5079; GDLM_SHIPLEAVE)
+  const objs = [o(747, 60, 45, { 54: "100" }), o(13, 150, 105)]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 75, { 57: "5" }));
+  objs.push(o(901, 400, 300, { 51: "5", 28: "0", 29: "-60", 10: "1", 30: "0" }));
+  const p = run(objs, [{ tick: 330, type: "press" }]).path, i = p.findIndex((s, k) => k > 325 && s.vy > 0 && p[k - 1].vy === 0);
+  assert(i > 0 && p[i - 2].y > p[i - 1].y, "it sinks with the block, then rises off it"); near(p[i].y - p[i - 1].y, p[i].vy * 0.225, 1e-3, "its first tick is its own speed"); }
+{ // a robot a teleport puts on the ground jumps on a held button a tick later than a cube (Abyss of Darkness 49896559, 11556; GDLM_ROBOTTP)
+  const wait = m => { const objs = [o(m, 60, 45), o(747, 60, 45, { 54: "700" }), o(747, 330, 173, { 54: "300" })]; for (let x = 315; x < 900; x += 30) objs.push(o(1, x, 447));
+    const p = run(objs, [{ tick: 200, type: "press" }]).path, i = p.findIndex((s, k) => k > 150 && /teleport/.test(s.act || "")); assert(i > 0 && p[i].grounded, "the teleport puts him on the ground"); return p.findIndex((s, k) => k > i && s.vy > 1) - i; };
+  assert.deepEqual([wait(745), wait(12)], [2, 1], "ticks to the jump: robot, cube"); }
+
+{ // the same way in under a zoom of 1.2: all of it is 1.2 times smaller, and the floor goes to the still camera's middle less half the zoomed band, also from under the ground (Clubslide
+  // 104679338, 7659-7686; GDLM_BANDSLIDEZ); a press on the floor that still slides stops the ship's fall at once (7687; GDLM_SLIDEPRESS)
+  const objs = [o(1914, 30, 600, { 71: "9", 10: "0" }), o(1913, 40, 600, { 371: "1.2", 10: "0" }), o(1764, 500, 140, { 57: "9" }), o(13, 330, 45)];
+  const go = ev => { const p = run(objs, ev).path, i = p.findIndex(s => s.mode === "ship"); assert(i > 0, "the portal"); return { at: k => p[i + k], i }; }, { at, i } = go([]);
+  near(at(100).floorY, 15, 1e-6, "140 - 125"); for (const k of [80, 100, 110]) near(at(k).y, 30 - 22 / 1.2 * (1 - k / 120) ** 2, 1e-6, "on the sliding floor, tick " + k);
+  const q = go([{ tick: i + 95, type: "press" }]), z = [94, 95, 96, 97, 98, 99].map(k => q.at(k).vy), j = z.indexOf(0); assert(at(94).vy < -3 && j > 0, "stopped by the press: " + z); near(z[j + 1], 0.127, 0.03, "then up"); }
+
+{ // a mini ship a portal turns into a UFO on a slope is thrown off and taken back, so its ride starts again: off the slope's end a moment later with the smallest share, 0.4; a full-size one
+  // rides on and gets the whole throw (Sakupen Egg 58002670, 8867-8875; 28200611, 5403; GDLM_SHIPUFO)
+  const off = mini => { const objs = [o(13, 60, 45), ...(mini ? [o(101, 120, 45)] : []), o(111, 495, 185)]; for (let i = 0; i < 6; i++) objs.push(o(1338, 315 + 30 * i, 15 + 30 * i));
+    const p = run(objs).path, i = p.findIndex(s => s.mode === "ufo"), j = p.findIndex((s, k) => k > i + 1 && s.vy > 0.5 && !s.onSlope); assert(i > 0 && p[i - 2].onSlope && j > i && j < i + 10, `rides, UFO at ${i}, off at ${j}`); return p[j].vy; };
+  const a = off(true), b = off(false); assert(a < 0.55 * b, `thrown off the end: mini ${a}, full size ${b}`); }
+
+{ // a two-player level and a route with presses of player 2's own (p2: true): each button moves its own player (Project Muse 31912642; GDLM_OWN2), and only there
+  const go = (h, ev) => { const l = require("../lib/gd.js").parseLevel(h + ";1,111,2,60,3,45;1,286,2,150,3,45;1,1,2,3000,3,15;"); return GD.run(GD.playWorld(GD.makeWorld(l.objects, h)), ev).path; }, tap = (t, p2) => [{ tick: t, type: "press", p2 }, { tick: t + 4, type: "release", p2 }];
+  const up = (h, ev) => { const s = go(h, ev)[206]; assert(s.p2, "a dual"); return [s.vy > 1, s.p2.vy > 1]; };
+  assert.deepEqual([up("kA4,0,kA10,1", tap(200, true)), up("kA4,0,kA10,1", [...tap(200), ...tap(100, true)]), up("kA4,0,kA10,1", tap(200))], [[false, true], [true, false], [true, true]], "player 2's tap, player 1's, a one-button route"); }
 
 console.log("ok");
