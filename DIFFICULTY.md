@@ -2064,7 +2064,7 @@ outputs after a physics change.
     4. Project Muse 31912642 (5.3 %, an old route): two players, two buttons (`GDLM_OWN2`); the simulation is at 34.6 %; search on, then a play to test the buttons.
     5. GRIEF 149992717, Top 1 (52.0 %, 21293, a moved spike; followed exactly up to there): needs a route past 22325 (55 %) in the simulation; a long flood.
     6. Treasure #3 116662608 (10.1 %, an old route): the simulation is at 82.7 % (22350); search on with `--must 39675`, then a play.
-    7. Astro 139882519 (34.0 %; simulation 64.6 %), a dual: a turning spike at 5219, a play that watches group 72.
+    7. Astro 139882519 (34.0 %; simulation 64.6 %), a dual: died at 5219 on a spike of a linked row that swings around its area parent (`GDLM_AREASWING`); needs a new route from about 4850.
     8. Thinking Space II 119544028, Top 1 (51.4 %, 10498): its dual from 12397 has no way past 16846: search again now that duals changed. Then Sakupen Egg 58002670 (62.5 %), Portal #2 62995779 (54.7 %), Clubslide 104679338 (53.1 %, a turned-gameplay escape),
        and the Top 1s played once long ago: Abyss of Darkness 38.7 %, Artificial Ascent 36.6 %, Tartarus 32.7 %.
     9. The longer flood over 159 levels (22 done, 12 of them clear), then gauntlets 61-128.
