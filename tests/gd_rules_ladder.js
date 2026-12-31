@@ -1376,6 +1376,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   P2FRESHTP() { // player 2 starts with every portal unused: a teleport player 1 has been through takes him too (Power #1 91791295, 7128; GDLM_P2FRESHTP)
     const p = run([o(747, 178, 45, { 54: "60" }), o(286, 225, 75)]).path, i = p.findIndex(q => q.p2); assert(i > 0, "in dual"); assert(p[i].y < 104, "player 1 has been through and falls: " + p[i].y);
     const y = p.slice(i, i + 5).map(q => q.p2.y); assert(y.some((v, k) => k ? v - y[k - 1] > 3 : v - p[i].y > 6), "player 2 goes through on his own: " + p[i].y.toFixed(1) + " / " + y.map(v => v.toFixed(1))); },
+  P2FRESHORB() { // ... and every orb unused, one player 1 took a moment before as well: the next press gives it to player 2 (Tartarus 59075347, 8987-8990; GDLM_P2FRESHORB)
+    const p = run([o(36, 300, 40), o(286, 310, 75)], [...tap(190, 3), ...tap(205, 3), ...tap(222, 3)]).path, i = p.findIndex(q => q.p2), a = p.findIndex(q => /orb/.test(q.act || ""));
+    assert(a > 0 && i > 0 && i < 222, "player 1 takes the orb, then the dual: " + a + " " + i); const L = p.slice(222, 228); assert(L.some(q => q.p2 && /orb/.test(q.p2.act || "")), "player 2 takes it too"); assert(!L.some(q => /orb/.test(q.act || "")), "player 1 not again"); },
   HEADPRESSON() { // a roof that sinks faster than he falls stays on his head (Mystery #4 56026863, 7459; GDLM_HEADPRESSON)
     const objs = [o(901, 60, 400, { 51: "7", 28: "0", 29: "-120", 10: "1.2", 30: "0" })]; for (let x = 15; x < 900; x += 30) objs.push(o(1, x, 45 + 90, { 57: "7" }), o(1859, x, 45 + 90, { 57: "7" }));
     let n = 0; for (let t = 60; t < 200; t += 4) { const p = run(objs, tap(t)).path; for (let i = t + 2; i < p.length - 1 && i < t + 80; i++) { const a = p[i - 1], b = p[i], c = p[i + 1]; if (b.vy < -1.3 && b.vy > -4 && Math.abs(b.y - a.y - (c.y - b.y)) < 1e-6 && Math.abs(b.y - a.y) > 0.3) n++; } }
@@ -1847,4 +1850,20 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   for (let k = 0; k < 9; k++) { GD.step(w, s, { press: k === 0, held: true }); r.push([s.x, s.y, s.mini, s.vy]); }
   assert.deepStrictEqual([r[2][2], r[3][2]], [true, false], "grown a tick later"); near(r[3][1], 370.65, 0.02, "still where the slope puts the mini one"); near(r[4][1], 353.34, 0.02, "then under the line full size");
   near(r[7][3], -5.676, 0.002, "off the end at its own speed, faster than the throw (GDLM_UFOOFFMAX)"); near(r[7][1], 344.26, 0.03, "moved by it"); }
+{ // a mini spider on the ground meets a normal size portal on the very tick the button goes down: he teleports big and stands under the roof at the big one's height at once (Abyss of Darkness 49896559, 15808; GDLM_SIZEHERE)
+  const w = GD.playWorld(GD.makeWorld([o(99, 300, 75), ...[240, 270, 300, 330].flatMap(x => [o(1, x, 15), o(1, x, 255)]), end], {}));
+  const start = () => Object.assign(GD.startState(w), { mode: "spider", mini: true, grav: 1, grounded: true, x: 262, y: 38.1, vy: 0 });
+  let s = start(), t = 0; while (s.mini && t < 80) { GD.step(w, s, { press: false, held: false }); t++; } assert(t > 3 && t < 80, "it grows on the ground: " + t);
+  s = start(); for (let k = 0; k < t - 1; k++) GD.step(w, s, { press: false, held: false });
+  GD.step(w, s, { press: false, held: false, spNow: true }); assert.strictEqual(s.grav, -1, "teleported"); assert.strictEqual(!!s.mini, false, "big already"); near(s.y, 240 - 13.5, 0.01, "at the big spider's height"); }
+{ // in a dual, an orb met with the button already down (Tartarus 59075347, 8991 and 9023)
+  const dual = (orbY, a, b) => { const w = GD.playWorld(GD.makeWorld([o(84, 400, orbY), o(286, 3000, 45), end], {})), s = Object.assign(GD.startState(w), { mode: "cube", grav: 1, grounded: false, x: 330, y: 560, vy: -2, dualBand: true, floorY: 0, ceilY: 900, dualY: 450 }, a);
+    s.p2 = Object.assign(GD.cloneState(s), { grav: -1, y: 340, vy: 2, p2: null }, b); const r = [GD.cloneState(s)]; for (let k = 0; k < 90 && !s.dead; k++) { GD.step(w, s, { press: k === 5, held: k >= 5 }); r.push(GD.cloneState(s)); } return r; };
+  // player 1's turns player 2 before he moves in that same step, a step before the simulation shows the orb taken (GDLM_LINKHOLD)
+  let r = dual(515, {}, {}), k = r.findIndex(q => q.act === "blue orb"); assert(k > 8, "player 1 takes it: " + k); assert.strictEqual(r[k - 2].p2.grav, -1); assert.strictEqual(r[k - 1].p2.grav, 1, "player 2 turned already"); assert.strictEqual(r[k + 1].p2.grav, 1, "once"); assert.strictEqual(r[k + 1].grav, -1);
+  // player 2's turns player 1 before his next move (GDLM_LINKHOLD2)
+  r = dual(385, {}, {}); k = r.findIndex(q => q.p2 && q.p2.act === "blue orb"); assert(k > 8, "player 2 takes it: " + k); assert.strictEqual(r[k].grav, -1); near((r[k].y - r[k - 1].y) / 0.225, r[k].vy, 0.01, "player 1 moves at his turned speed"); }
+{ // a ship a teleport puts over its band's roof is set under it as soon as its middle is back below (Tartarus 59075347, 9024-9025, a dual's ball; GDLM_TPMID)
+  const p = run([o(13, 60, 45), o(747, 200, 45, { 54: "270" })]).path, i = p.findIndex(q => q.y > 300); assert(i > 0, "outside the band"); const j = p.findIndex((q, k) => k > i && q.y < 300);
+  assert(j > i, "comes back"); near(p[j].y, 285, 0.01, "set under the roof at once"); }
 console.log("ok");
