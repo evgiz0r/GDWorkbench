@@ -695,3 +695,8 @@ Portal #2 4659 (a turning platform, 0.36, heals); a spider turned into a cube by
 - **Open, Abyss 17983-17994:** the ship passes the saw 1703 at 21779, 375 (groups 814, 55, 83; its move trigger is at x 21795) 5.69-7.06 from its middle and dies of it only at 17994, radius 7.14. The lab says the radius is right, so the saw is somewhere else or not asked yet: watch group 814 in the next play. Ours dies 11 ticks early.
 - Open, Abyss 13888: a mini spider grows under the roof and is made a UFO a tick later: GD 375.00, ours 376.50; heals.
 - Replay check b222: 788 plays, none worse, 7 more never part from GD (GRIEF 149992717 by `GDLM_EDGE32`, 75214901 by `GDLM_RAMPEND`); main levels 44 of 44.
+- **Tartarus 59075347 CLEARED in GD** (run18h, play 227, 21091 ticks, 739 inputs). Nine plays since 2026-12-28.
+- Abyss: 72.5 % (run18i, x 26536), then 72.2 % (run18j, 21794). `GDLM_DASHSTALE` and `GDLM_THROWN` from there; both plays then go with GD to the end, two ticks and none apart. The odd saw of run18g sits at its built spot in GD's own log (group 814 watched), so why the ship lived beside it is still open.
+- `tools/ladderplay.js` said "sim dies 17946" on a route that clears: it replayed without `asGame` (a spider's press a tick earlier). Mended; only its status line was wrong.
+- Open, both heal: a ship made mini on a ceiling slope is set down the slope once more (Abyss 18097, 2.62), a mini ship comes off a ceiling slope under a flat block and GD holds it at the block with vy 0 (18143-18149).
+- Replay checks b223 and b224: 791 plays, none worse; main levels 44 of 44.
