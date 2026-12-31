@@ -1294,6 +1294,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a touch trigger (1595) in hold mode whose group holds a pickup counts one per tap, a count trigger then opens the wall (Thinking Space II 119544028: six taps; GDLM_PRESSSPAWN)
   const L = [o(1595, 60, 400, { 51: "5", 81: "1" }), o(1817, 60, -45, { 57: "5", 62: "1", 77: "1", 80: "9", 87: "1", 449: "1" }), o(1611, 75, 400, { 51: "7", 77: "3", 80: "9" }), o(1, 1500, 15, { 57: "7" })];
   const go = n => run(L, Array.from({ length: n }, (_, i) => tap(100 + 120 * i, 20)).flat()); assert(go(2).dead, "two taps: the wall stands"); assert(!go(3).dead, "three: it is gone"); }
+{ // a switch (1049) that a touch trigger's press sets off works in the tick of the press (Gauntlet of Water #3 81764520, 15652; GDLM_PRESSNOW)
+  const spikes = Array.from({ length: 14 }, (_, i) => o(8, 150 + 30 * i, 15, { 57: "7" })), L = [o(1049, 30, 400, { 51: "7" }), o(1595, 60, 400, { 51: "5", 82: "1" }), o(1049, 60, 430, { 51: "7", 56: "1", 57: "5", 62: "1" }), ...spikes];
+  const r = run(L, tap(200, 20)); assert(r.dead, "the press puts the spikes there"); assert.strictEqual(r.path.length, 202, "in its own tick: " + r.path.length); assert(!run(L, []).dead, "no press, no spikes"); }
 { // with kA40 on a fresh press on a toggle orb is still there for an orb met later while it is held (Cougar Ambush 145226559, 12904-12913; GDLM_FRESHKEEP)
   const L = [o(1594, 200, 60, { 51: "9" }), o(36, 245, 60)], go = kA40 => run(L, [...tap(110, 20), ...tap(150, 100)], "kA4,0,kA40," + kA40).path.map(s => s.act).filter(a => /orb/.test(a || ""));
   assert.deepStrictEqual(go("1"), ["toggle orb", "yellow orb"]); assert.deepStrictEqual(go("0"), ["toggle orb"], "with kA40 off it is spent"); }

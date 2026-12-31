@@ -2051,22 +2051,22 @@ outputs after a physics change.
   or a level in its stuck table moves, change that row there (Claude Docs `update`): GD tries come from `local/ladder/plays.jsonl` on Home.
 - **Where Run 17 stands: start here** (2026-12-28, home PC): `knowledge/ladder/run17.md`, line by line -- each stuck level's first parting from GD, the rule for it, then solved and played again. The rules marked unchecked in Run 16's
   notes were checked there (TOGGLEONCE, FORCEUFO, SOLOTURN have tests; TIPNEAR and LOCKSTOP are on by default). New rules: PHYSICS.md's table, last rows. Next: play each new route once, then the deaths with no parting, then gauntlets 61-128.
-  - **Newest: knowledge/ladder/run17.md "Hand-off 2026-12-31"** (the end of the file: open levels in order, best routes and commands on the PC, open physics). Older partings and searches left: its "Hand-off 2026-12-29 evening".
+  - **Newest: knowledge/ladder/run17.md "Hand-off 2027-01-01"** (the end of the file: open levels in order, best routes and commands on the PC, open physics).
   - **The flood** (`tools/floodroute.js`, 2026-12-29): try it FIRST on a level the solver calls stuck. It keeps every way on alive at once instead of one best route: one step costs a clone and 4 sim ticks,
     so 1500 states run ~200 ticks a second. Sonic Wave: 56.5 -> 81.6 % in 35 s; the solver had thrown the GD-confirmed route away for a gravity portal it passes by. It allows portals passed by (named at the end),
     so its routes count only once GD has played them. Where a flood dies as well, everywhere, at one object with a fine grain, look at the physics there.
     "All dead" in a two-player part from before 2026-12-30 evening counts for nothing: the flood merged player 2's ways (`FLOOD_P2FINE`, run17.md). The same death counts with more states = ways are merged away, not too few states.
   - **A rhythm level with a button for each player** (`tools/rhythmroute.js c<id> --route <r> --from-tick N --out <r2>`, 2026-12-30): taps and holds of both players every 8 ticks, 60 states, most life (`--item`) first. Project Muse: 7400 ticks
     to the end in 10 min, where the flood stood still at a dual's 3460 steps a second. Test: `node tests/rhythmroute.js`.
-  - Clear in real GD now: 185 different levels on the lists (gauntlets 96 of 225, Top 1s 35 of 47, rated 45 of 57, demon ladder 10 of 16; 219 in all; 2026-12-31; `node tools/laddertally.js` counts them).
+  - Clear in real GD now: 185 different levels on the lists (gauntlets 96 of 225, Top 1s 35 of 47, rated 45 of 57, demon ladder 10 of 16; 219 in all; 2027-01-01; `node tools/laddertally.js` counts them).
     On none of the lists, cleared too: 213862, 341613, 75379535, 76000416, 72282, 214523, 17250385; every community level with a GD clear: 163.
     Some levels kill the first attempt on purpose (a compare on the attempt count): `tools/ladderplay.js --second` plays the route as attempt 2.
-  - **Next, in order** (2026-12-31; % = the furthest real GD play, by x; details, route files and commands in that hand-off; `node tools/ladderopen.js` prints the list from the PC's logs):
-    1. (Abyss of Darkness 49896559: cleared in GD, 2026-12-31.) 2. (Tartarus 59075347: cleared in GD, 2026-12-31.) 3. (Thinking Space II 119544028: cleared in GD, 2026-12-31.) 4. Astro 139882519 (70.7 %): every way in found so far dies in the same room at 12168.
-    5. Six more levels the old flood gave up on in a two-player part. 6. The rest of `ladderopen.js`. 7. The longer flood over 159 levels (22 done), then gauntlets 61-128.
+  - **Next, in order** (2027-01-01; % = the furthest real GD play, by x; details, route files and commands in that hand-off; `node tools/ladderopen.js` prints the list from the PC's logs):
+    1. Water #3 81764520 (39.6 %; the simulation got to 67.6 % with no wall). 2. Haunted #2 110398067 (48 %; the band's floor after a later zoom comes first). 3. Astro 139882519 (70.7 %; every way dies in one room at 12168, a pad before it is untried).
+    4. World #1, Plasma Pulse Finale, Spider #3, Firework (two-player parts, not begun with the mended flood). 5. Spider #1 and the other free-mode duals. 6. The rest of `ladderopen.js`. 7. The longer flood over 159 levels (22 done), then gauntlets 61-128.
   - **Open physics questions**: which of two moved blocks GD meets first (Power #4 112995381, 10686: its route was made with that pair swapped by hand); a mini UFO off a ceiling slope is 13.42 lower in GD (Power #1 91791295, 7042);
     Cursed #3, 10926 (GD turns the ball on its landing tick, just grown by a portal; ours a tick later). Many rules rest on ONE play (PHYSICS.md's table says which); `GDLM_SWINGDOWN` first if a swing goes wrong. `GDLM_FOOTMID` and `GDLM_SWINGFREE` are off and open.
-  - **How the work runs**: a Remote Control session on Home plays, writes rules and pushes to `claude/project-thread-jqx0p7` (since 2026-12-29), with the clears and the count above in its own commits (don't
+  - **How the work runs**: a Remote Control session on Home plays, writes rules and pushes to its thread's branch (`claude/project-thread-70miq0` on 2026-12-31), with the clears and the count above in its own commits (don't
     edit those lines on main too: it conflicts). The cloud thread merges that branch, reads the diff for level data, runs `node tests/saved_routes.js` beside main (13 of 114 fail on both; the PC session runs it before every push too) and
     the physics tests, then merges to main. One session plays GD at a time, video work goes first, and it stops when somebody uses the PC.
 - **Where Run 16 stands** (hand-off, 2026-12-28 midday).
