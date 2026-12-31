@@ -2058,7 +2058,7 @@ outputs after a physics change.
     "All dead" in a two-player part from before 2026-12-30 evening counts for nothing: the flood merged player 2's ways (`FLOOD_P2FINE`, run17.md). The same death counts with more states = ways are merged away, not too few states.
   - **A rhythm level with a button for each player** (`tools/rhythmroute.js c<id> --route <r> --from-tick N --out <r2>`, 2026-12-30): taps and holds of both players every 8 ticks, 60 states, most life (`--item`) first. Project Muse: 7400 ticks
     to the end in 10 min, where the flood stood still at a dual's 3460 steps a second. Test: `node tests/rhythmroute.js`.
-  - Clear in real GD now: 182 different levels on the lists (gauntlets 96 of 225, Top 1s 32 of 47, rated 45 of 57, demon ladder 10 of 16; 216 in all; 2026-12-31; `node tools/laddertally.js` counts them).
+  - Clear in real GD now: 183 different levels on the lists (gauntlets 96 of 225, Top 1s 33 of 47, rated 45 of 57, demon ladder 10 of 16; 217 in all; 2026-12-31; `node tools/laddertally.js` counts them).
     On none of the lists, cleared too: 213862, 341613, 75379535, 76000416, 72282, 214523, 17250385; every community level with a GD clear: 163.
     Some levels kill the first attempt on purpose (a compare on the attempt count): `tools/ladderplay.js --second` plays the route as attempt 2.
   - **Next, in order** (2026-12-31; % = the furthest real GD play, by x; details, route files and commands in that hand-off; `node tools/ladderopen.js` prints the list from the PC's logs):

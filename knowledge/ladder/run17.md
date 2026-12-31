@@ -699,3 +699,4 @@ Portal #2 4659 (a turning platform, 0.36, heals); a spider turned into a cube by
 - Abyss: 72.5 % (run18i, x 26536), then 72.2 % (run18j, 21794). `GDLM_DASHSTALE` and `GDLM_THROWN` from there; both plays then go with GD to the end, two ticks and none apart. The odd saw of run18g sits at its built spot in GD's own log (group 814 watched), so why the ship lived beside it is still open.
 - `tools/ladderplay.js` said "sim dies 17946" on a route that clears: it replayed without `asGame` (a spider's press a tick earlier). Mended; only its status line was wrong.
 - Open, both heal: a ship made mini on a ceiling slope is set down the slope once more (Abyss 18097, 2.62), a mini ship comes off a ceiling slope under a flat block and GD holds it at the block with vy 0 (18143-18149).
+- Replay checks b223 and b224: 791 plays, none worse; main levels 44 of 44.
