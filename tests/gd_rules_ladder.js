@@ -1021,6 +1021,15 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     for (let n = 0; n < 260 && s.x < 402; n++) { s.y = 700; s.vy = 0; GD.step(w, s, { press: false, held: false }); }
     for (let y = 295; y > 240; y -= 0.25) { const q = GD.cloneState(s); q.y = y; q.vy = -10; GD.step(w, q, { press: false, held: false }); if (!q.dead && Math.abs(q.y - y - q.vy * 0.225) > 0.05) return true; } return false; };
   assert(!deep("0.1"), "at rest: falls on by itself"); assert(deep("3"), "sinking: pushed under it"); }
+{ // a zoom met just after a flying portal is the band's zoom, one met long after is not (Gauntlet of Haunted #2 110398067, 11203; GDLM_ZOOMSOON)
+  const floorAt = (zx, dur = "0.1") => { const w = GD.playWorld(GD.makeWorld([o(111, 400, 1035, {}), o(1913, zx, 1500, { 371: "0.8", 10: dur }), o(1916, 50, 1500, { 28: "0", 29: "0", 10: "0" }), end], {})), s = Object.assign(GD.startState(w), { x: 300, y: 1035, vy: 0, grounded: false });
+    for (let n = 0; n < 200 && s.mode === "cube" && !s.dead; n++) { s.y = 1035; s.vy = 0; GD.step(w, s, { press: false, held: false }); } const x = s.x; for (let n = 0; n < 30 && !s.dead; n++) { s.vy = 0; GD.step(w, s, { press: false, held: false }); } return { mode: s.mode, H: s.ceilY - s.floorY, x }; };
+  const p = floorAt(2000); assert(p.mode === "ufo"); near(p.H, 300, 1e-6, "no zoom"); near(floorAt(p.x + 2.6).H, 375, 1e-6, "two ticks after the portal"); near(floorAt(p.x + 20).H, 300, 1e-6, "long after");
+  const H = floorAt(p.x + 2.6, "0.25").H; assert(H > 310 && H < 370, `it goes with the zoom as that eases (GDLM_ZOOMGLIDE): ${H}`); }
+{ // an upside-down ship held down along a falling ceiling slope is thrown by it as soon as it outruns it, half way too (Gauntlet of Water #3 81764520, 13778: -4.322, then -4.505; GDLM_UDSHIPRUN)
+  const w = GD.playWorld(GD.makeWorld([o(1339, 430, 270, {}, { flipY: true }), o(1339, 370, 300, {}, { flipY: true }), o(1339, 310, 330, {}, { flipY: true }), end], {}));
+  const s = Object.assign(GD.startState(w), { mode: "ship", grav: -1, grounded: false, x: 312, y: 311, vy: 0, sp: 3, floorY: 0, ceilY: 600 }), v = []; for (let n = 0; n < 72 && !s.dead; n++) { GD.step(w, s, { press: false, held: s.x > 335 }); v.push([s.x, s.vy]); }
+  const i = v.findIndex((q, n) => n && v[n - 1][1] < -4 && q[1] < v[n - 1][1] - 0.1); assert(i > 0 && v[i][0] < 445, `leaves half way: ${v[i]}`); near(v[i][1], -4.505, 1e-3, "with the slope's throw"); }
 { // an upside-down ship a steep ceiling slope pushes down to its band's floor lies there at 0 until its box is past the slope (Gauntlet of Water #3 81764520, 12784-12795; GDLM_EDGESTAY)
   const w = GD.playWorld(GD.makeWorld([o(1339, 435, 120, { 6: "-90" }, { rot: -90 }), end], {})), b = w.items.find(b => b.kind === "slope"); assert(b.ceil && b.down > 0 && b.rise === 2, "a steep falling ceiling slope");
   const s = Object.assign(GD.startState(w), { mode: "ship", grav: -1, grounded: false, x: b.x0 - 6, y: b.y1 - 33, vy: -2, sp: 3, floorY: b.y0 - 30, ceilY: b.y0 + 270 }), at = [];
