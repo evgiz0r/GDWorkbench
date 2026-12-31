@@ -1,4 +1,4 @@
-// node tools/ladderplay.js <id ...> | --new [--replay local/ladder/run14/replay.jsonl] [--route run14] [--idle 180] [--watch <group,...> --every 15 [--shots <tick,...>]] [--dry]   (PC only)
+// node tools/ladderplay.js <id ...> | --new [--replay local/ladder/run14/replay.jsonl] [--route run14] [--idle 180] [--attempts 1] [--watch <group,...> --every 15 [--shots <tick,...>]] [--dry]   (PC only)
 //   Saved community clears played once each in the real game by the probe mod, one launch at a time (tools/probe.js play file:, so
 //   nothing is added to My Levels, GD does not save). Before each launch it waits until nobody has touched the PC for --idle s (its
 //   own launch does not count), GD is closed, no other probe play runs and no heavy job holds a slot.
@@ -16,6 +16,9 @@ const ROUTE0 = ROUTE, ASKED = path.join(LAD, "asked_plays.txt"), asked = () => f
 // --second: the route is played as the second attempt, the first one gets no press. For levels that kill the first attempt on purpose (a compare on the attempt
 // count, 3620 with key 476 = 5: Society 127323087, EXECUTION 151071450, Blissful Anguish 150410719); the simulation plays attempt 2 anyway
 const SECOND = process.argv.includes("--second");
+// --attempts N: up to N attempts in one launch, until one gets to the end; the one kept is the clear, else the longest. For a level that draws a part at random (Haunted #2 110398067:
+// one of four modes at x 13755, so a route fits one attempt in four)
+const ATTEMPTS = Math.max(1, +arg("--attempts", 1) || 1);
 const ATT = path.join(process.env.LOCALAPPDATA || "", "GeometryDash", "geode", "mods", "gdlm.probe", "attempts"), REPLAY = path.resolve(arg("--replay", path.join(LAD, "replay.jsonl")));
 const sleep = s => new Promise(r => setTimeout(r, s * 1000)), say = s => console.log(new Date().toISOString().slice(11, 19), s), rd = f => fs.existsSync(f) ? fs.readFileSync(f, "utf8").split("\n").filter(Boolean).map(l => JSON.parse(l)) : [];
 const PS = `Add-Type 'using System;using System.Runtime.InteropServices;public class I{[StructLayout(LayoutKind.Sequential)]public struct L{public uint s;public uint t;}[DllImport("user32.dll")]public static extern bool GetLastInputInfo(ref L l);public static long Idle(){L l=new L();l.s=8;GetLastInputInfo(ref l);return (long)unchecked((uint)Environment.TickCount-l.t)/1000;}}'
@@ -56,10 +59,12 @@ function record(id, logf, events) {   // the attempt as gdruns rows + how it com
     for (let told = 0; ;) { const [i, g, o] = state(), h = heavyBusy(), quiet = i >= IDLE || (lastEnd && i >= 20 && Date.now() - i * 1000 <= lastEnd + 5000);   // our own launch and quit reset the idle clock
       if (quiet && !g && !o && !h) break; if (Date.now() - told > 6e5) { say(`waiting: idle ${i} s, GD ${g ? "open" : "closed"}, other play ${o}, heavy job ${h ? "yes" : "no"}`); told = Date.now(); } await sleep(10); }
     const t1 = Date.now(), out = path.join(LAD, "logs", `${id}.${ROUTE}.txt`), fd = fs.openSync(out, "w");
-    const c = await new Promise(r => cp.spawn(process.execPath, [path.join(__dirname, "probe.js"), "play", "file:" + lf, "--events", ef, "--launch"], { cwd: ROOT, windowsHide: true, stdio: ["ignore", fd, fd] }).on("exit", r)); fs.closeSync(fd); lastEnd = Date.now();
+    const c = await new Promise(r => cp.spawn(process.execPath, [path.join(__dirname, "probe.js"), "play", "file:" + lf, "--events", ef, "--launch", ...(ATTEMPTS > 1 ? ["--attempts", String(ATTEMPTS)] : [])], { cwd: ROOT, windowsHide: true, stdio: ["ignore", fd, fd] }).on("exit", r)); fs.closeSync(fd); lastEnd = Date.now();
     const at = fs.readdirSync(ATT).filter(f => f.endsWith(".jsonl") && fs.statSync(path.join(ATT, f)).mtimeMs > t1).sort();
     if (!at.length) { say(`${id}: no log (exit ${c}): ${fs.readFileSync(out, "utf8").trim().split("\n").slice(-2).join(" / ")}`); if (++n >= 2) { say("two plays without a log: stopped"); process.exit(4); } continue; } n = 0;
-    const keep = path.join(LAD, "logs", `${id}.${ROUTE}.jsonl`); fs.copyFileSync(path.join(ATT, at.pop()), keep);
+    const keep = path.join(LAD, "logs", `${id}.${ROUTE}.jsonl`); const len = f => { const s = fs.readFileSync(path.join(ATT, f), "utf8"), m = /"t":"end","n":(\d+),"result":"(\w+)"/.exec(s.slice(-2000)); return m ? +m[1] + (m[2] === "complete" ? 1e9 : 0) : s.length / 1e6; };
+    if (ATTEMPTS > 1) { say(`${id}: ${at.length} attempts, ticks ${at.map(f => { const n = len(f); return n >= 1e9 ? `${n - 1e9} COMPLETE` : Math.round(n); }).join(", ")}`); at.sort((a, b) => len(a) - len(b)); }
+    fs.copyFileSync(path.join(ATT, at.pop()), keep);
     let r; try { r = record(id, keep, ev); } catch (e) { say(`${id}: ${e.message}`); continue; }
     fs.appendFileSync(path.join(LAD, "plays.jsonl"), JSON.stringify({ name: nm.get(id) || null, ...r }) + "\n");
     say(`${id} ${nm.get(id) || ""}: GD ${r.outcome === "cleared" ? "CLEARED" : `died ${r.pct}% tick ${r.tick}`} | sim ${r.sim} | ${r.first ? `first parting t${r.first.t} ${r.first.mode} ${r.first.dx}, ${r.first.dy}` : "no parting"}`);
