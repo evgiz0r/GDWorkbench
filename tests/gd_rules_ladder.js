@@ -973,6 +973,20 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     while (s.mode === "cube" && n++ < 60) GD.step(w, s, { press: false, held: true }); assert.strictEqual(s.mode, "ship"); return s.vy; };
   const gate = o(13, 420, 200), orb = o(1333, 421.5, 200); const red = go([orb, gate]), none = go([gate, orb]);
   assert(red > 5 && red < 8.1, "thrown as a cube, halved: " + red); assert(none < 0, "left to the ship: " + none); }
+{ // a full-size wave over a 1:2 spiked slope of the 17xx kind dies at 9.649 over its line and lives at 9.66 (Thinking Space II 119544028, 13513; Stalemate Redux 37398911, 6673; GDLM_SPIKYDIVE)
+  const w = GD.playWorld(GD.makeWorld([o(1718, 420, 200, {}, { flipX: true }), end], {})), b = w.items.find(b => b.kind === "slope"); assert(b.up < 0 && b.rise === 0.5);
+  const after = d => { const s = Object.assign(GD.startState(w), { mode: "wave", grounded: false, x: 415, y: 0, vy: -5.193, floorY: 0, ceilY: 600 }), q = { ...s, y: 400 }; GD.step(w, q, { press: false, held: false }); s.y = b.y0 + b.rise * (b.x1 - q.x) + d + (400 - q.y); GD.step(w, s, { press: false, held: false }); return s.why; };
+  assert.strictEqual(after(9.64), "slope"); assert.strictEqual(after(9.67), ""); }
+{ // an upside-down ship a steep ceiling slope pushes down to its band's floor lies there at 0 until its box is past the slope (Gauntlet of Water #3 81764520, 12784-12795; GDLM_EDGESTAY)
+  const w = GD.playWorld(GD.makeWorld([o(1339, 435, 120, { 6: "-90" }, { rot: -90 }), end], {})), b = w.items.find(b => b.kind === "slope"); assert(b.ceil && b.down > 0 && b.rise === 2, "a steep falling ceiling slope");
+  const s = Object.assign(GD.startState(w), { mode: "ship", grav: -1, grounded: false, x: b.x0 - 6, y: b.y1 - 33, vy: -2, sp: 3, floorY: b.y0 - 30, ceilY: b.y0 + 270 }), at = [];
+  for (let n = 0; n < 40 && !s.dead; n++) { GD.step(w, s, { press: false, held: true }); at.push([s.y, s.vy]); }
+  const i = at.findIndex(q => q[0] <= b.y0 - 15 + 0.01); assert(!s.dead && i > 0 && i < 30, "it reaches the band's floor: " + i); assert(at.slice(i + 1, i + 8).every(q => Math.abs(q[0] - (b.y0 - 15)) < 0.01 && q[1] === 0), "it lies there: " + JSON.stringify(at.slice(i, i + 5))); }
+{ // a toggle orb calls a time warp and a gravity trigger: gravity counts from the orb's tick, the warp from the next; a slowed fall is rounded once (Haunted #2 110398067, 7162; GDLM_WARPCALL, GDLM_RINGGRAV, GDLM_WARPROUND)
+  const w = GD.playWorld(GD.makeWorld([o(1594, 100, 60, { 36: "1", 51: "15", 56: "1" }), o(2066, 100, 900, { 57: "15", 62: "1", 148: "0.3" }), o(1935, 100, 930, { 57: "15", 62: "1", 120: "0.75" }), o(1935, 160, 930, { 120: "1" }), end], {}));
+  const s = Object.assign(GD.startState(w), { mode: "robot", grounded: false, x: 90, y: 60, vy: 10 }), at = []; for (let n = 0; n < 80 && !s.dead; n++) { const a = [s.x, s.vy]; GD.step(w, s, { press: n === 1, held: n > 0 && n < 4 }); at.push([+(s.x - a[0]).toFixed(3), +(s.vy - a[1]).toFixed(3), s.act, s.x]); }
+  const i = at.findIndex(q => q[1] > -0.1); assert(i > 0 && i < 6, "the gravity trigger acts"); assert.strictEqual(at[i][1], -0.058); assert(Math.abs(at[i][0] - 1.298) < 0.002, "still full speed on the orb's tick: " + at[i][0]);
+  assert.deepStrictEqual(at[i + 1].slice(0, 2), [0.974, -0.044]); const j = at.findIndex(q => q[3] > 162); assert(Math.abs(at[j][0] - 1.298) < 0.002, "the next warp passed ends it"); }
 { // player 1 goes on from player 2's place after the solo portal with its own memory: a teleport portal only player 2 had met takes him again the tick after (Thinking Space II 119544028, 13022; GDLM_SOLOUSED)
   const p = run([o(286, 100, 45), o(287, 500, 195), o(747, 475, 235, { 54: "-35" })], tap(300)).path, i = p.findIndex((s, k) => k && !s.p2 && p[k - 1].p2);
   assert(p[i - 4].p2.act === "teleport portal", "player 2 is taken first"); assert.strictEqual(p[i + 1].act, "teleport portal", "and he again, alone"); near(p[i + 1].y, 200, 1e-6, "at its exit"); assert(p[i + 2].act !== "teleport portal", "once"); }
