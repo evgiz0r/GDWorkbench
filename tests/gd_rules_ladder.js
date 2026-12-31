@@ -973,6 +973,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     while (s.mode === "cube" && n++ < 60) GD.step(w, s, { press: false, held: true }); assert.strictEqual(s.mode, "ship"); return s.vy; };
   const gate = o(13, 420, 200), orb = o(1333, 421.5, 200); const red = go([orb, gate]), none = go([gate, orb]);
   assert(red > 5 && red < 8.1, "thrown as a cube, halved: " + red); assert(none < 0, "left to the ship: " + none); }
+{ // player 1 goes on from player 2's place after the solo portal with its own memory: a teleport portal only player 2 had met takes him again the tick after (Thinking Space II 119544028, 13022; GDLM_SOLOUSED)
+  const p = run([o(286, 100, 45), o(287, 500, 195), o(747, 475, 235, { 54: "-35" })], tap(300)).path, i = p.findIndex((s, k) => k && !s.p2 && p[k - 1].p2);
+  assert(p[i - 4].p2.act === "teleport portal", "player 2 is taken first"); assert.strictEqual(p[i + 1].act, "teleport portal", "and he again, alone"); near(p[i + 1].y, 200, 1e-6, "at its exit"); assert(p[i + 2].act !== "teleport portal", "once"); }
 { // a cube's head that runs into a block within a moment of its last gravity change is stopped there; later on it dies (Thinking Space II 119544028, 12496; GDLM_FLIPSAFE)
   const go = ago => { const w = GD.playWorld(GD.makeWorld([o(1, 420, 200), end], {})), s = Object.assign(GD.startState(w), { mode: "cube", grounded: false, grav: -1, gvS: -1, x: 415, y: 224, vy: -5 }); s.gvT = s.tick - ago; let n = 0;
     while (!s.dead && s.vy !== 0 && n++ < 20) GD.step(w, s, { press: false, held: false }); return s; };
