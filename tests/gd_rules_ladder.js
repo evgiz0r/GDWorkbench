@@ -1883,6 +1883,12 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a spider that jumps down beside a falling ramp, his box over it and his middle not, lands on the blocks before it (Abyss of Darkness 49896559, 17838; GDLM_RAMPEND)
   const w = GD.makeWorld([...[325, 355, 385].map(x => o(1, x, 345)), o(1338, 415, 345, {}, { flipX: true }), ...[325, 355, 385, 415, 445].map(x => o(1, x, 465)), end], {});
   const s = Object.assign(GD.startState(w), { mode: "spider", grav: -1, grounded: true, x: 393, y: 436.5, vy: 0 }); GD.step(w, s, { press: true, held: true }); assert.strictEqual(s.grav, 1, "jumped"); near(s.y, 373.5, 0.01, "on the blocks"); }
+{ // the angle an old dash ended at does not come back when a wave turns ball in the air: 0, and no spin (Abyss of Darkness 49896559, 21315; GDLM_DASHSTALE)
+  const w = GD.makeWorld([o(47, 460, 200), end], {}), s = Object.assign(GD.startState(w), { mode: "wave", grounded: false, x: 400, y: 200, vy: 0, rot: -18, dashTurn: 208 }); let n = 0;
+  while (s.mode !== "ball" && n++ < 90) GD.step(w, s, { press: false, held: n % 8 < 4 }); assert.strictEqual(s.mode, "ball"); near(s.rot, 0, 1e-9, "level"); for (let k = 0; k < 3; k++) GD.step(w, s, { press: false, held: false }); near(s.rot, 0, 1e-9, "not spinning"); }
+{ // a press on the tick a slope's end throws an upside-down ball off is no tap, the one of a ball that only rolled off is (Abyss of Darkness 49896559, 21764; GDLM_THROWN)
+  const w = GD.playWorld(GD.makeWorld([o(1, 1500, 315), end], {})), go = vy => { const s = Object.assign(GD.startState(w), { mode: "ball", grav: -1, grounded: false, og: true, x: 400, y: 200, vy }); GD.step(w, s, { press: true, held: true }); return s.grav; };
+  assert.strictEqual(go(-2.417), -1, "thrown off: no tap"); assert.strictEqual(go(0.129), 1, "rolled off: a tap"); }
 { // the point between two ceiling slopes, upside down (Abyss of Darkness 49896559, 17306 and 17316-17345; GDLM_VLINE, WAVEUDTIP, WAVEUDROUND)
   const V = [o(1338, 415, 215, {}, { flipY: true }), o(1338, 445, 215, {}, { flipX: true, flipY: true }), o(1338, 475, 245, {}, { flipX: true, flipY: true }), o(1, 415, 245), o(1, 445, 245)], go = (more, st, n) => { const w = GD.makeWorld([...V, ...more, end], {}), s = Object.assign(GD.startState(w), { grounded: false, grav: -1 }, st), r = []; for (let k = 0; k < n && !s.dead; k++) { GD.step(w, s, { press: false, held: false }); r.push({ x: s.x, y: s.y, vy: s.vy }); } return r; };
   // a cube flown into the falling one is on its line, not level with the point
