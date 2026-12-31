@@ -979,7 +979,8 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   assert(at && Math.abs(at[1] - 120) < 0.01, "in the tick it takes the orb: " + JSON.stringify(at)); }
 { // a cube coming up under the low end of a ceiling slope that falls the way it runs dies there (Haunted #2 110398067, 11051; GDLM_HEADEND)
   const w = GD.playWorld(GD.makeWorld([o(1744, 100, 315, {}, { flipY: true }), o(1, 145, 315), end], {})), b = w.items.find(b => b.kind === "slope"); assert(b.ceil && b.down > 0 && b.x1 === 130);
-  const s = Object.assign(GD.startState(w), { mode: "cube", grounded: false, x: 134, y: 280, vy: 8 }); for (let n = 0; n < 6 && !s.dead; n++) GD.step(w, s, { press: false, held: false }); assert(s.dead && s.why === "slope", "dead: " + s.why); }
+  const s = Object.assign(GD.startState(w), { mode: "cube", grounded: false, x: 134, y: 280, vy: 8 }); for (let n = 0; n < 6 && !s.dead; n++) GD.step(w, s, { press: false, held: false }); assert(s.dead && s.why === "slope", "dead: " + s.why);
+  const q = Object.assign(GD.startState(w), { mode: "cube", grounded: false, x: 142.4, y: 285.6, vy: 2.3 }); for (let n = 0; n < 4; n++) GD.step(w, q, { press: false, held: false }); assert(!q.dead, "alive with next to nothing of it left under the slope (GDLM 79's saved route in GD)"); }
 { // a mini wave meets an upright orb with its own 6 x 6 box, a full-size one with 10 x 10 (Thinking Space II 119544028, 14904: 3.0004 off, not taken; GDLM_MINIORBBOX)
   const b = GD.makeWorld([o(84, 300, 300, { 36: "1" }), end], {}).items.find(b => b.kind === "orb"), hit = (mini, gap) => GD.orbTouch(300, b.y1 + gap, 0, { mode: "wave", mini, vy: 5 }, b);
   assert(hit(true, 2.9) && !hit(true, 3.1) && hit(false, 4.9) && !hit(false, 5.1)); }
