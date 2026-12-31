@@ -1683,7 +1683,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const hi = k => Math.max(...run([o(13, 40, 45), o(286, 120, 45), o(287, 260, 45, k), o(1, 2000, 3000)], [{ tick: 260, type: "press" }]).path.slice(0, 900).map(q => q.y));
   near(hi({}), 285, 1, "a solo portal's roof: 300"); assert(hi({ 111: "1" }) > 400, "no roof in free mode: " + hi({ 111: "1" })); }
 { // a green orb's throw is rounded as it is given: a mini ship at 2x is at -6.496 a tick later, not -6.497 (Artificial Ascent 27122654, 29578; GDLM_ORBROUND)
-  const p = run([o(202, 60, 45), o(101, 90, 45), o(13, 120, 45), o(747, 200, 45, { 54: "300" }), o(1022, 300, 300)], [{ tick: 180, type: "press" }]).path, i = p.findIndex(s => /green/.test(s.act || ""));
+  const p = run([o(202, 60, 45), o(101, 90, 45), o(13, 120, 45), o(747, 200, 45, { 54: "200" }), o(1022, 300, 200)], [{ tick: 180, type: "press" }]).path, i = p.findIndex(s => /green/.test(s.act || ""));
   assert(i > 0 && p[i].mode === "ship" && p[i].mini, "a mini ship takes it"); near(p[i].vy, -6.496, 1e-4, "thrown at 6.395, a tick's pull later"); }
 { // split into two on a block: player 2 leaves it that very tick, the first step still towards the block, then up; on the level's own ground a tick later from rest (12 splits in GD, Artificial Ascent 27122654, 8489; GDLM_DUALDROP)
   const go = (y, more) => { const objs = [...more, o(286, 300, y + 30)]; if (y > 15) { objs.push(o(747, 60, 15, { 54: String(y - 15) })); for (let x = 75; x < 1200; x += 30) objs.push(o(1, x, y - 30)); } const p = run(objs, []).path, i = p.findIndex(s => s.p2); assert(i > 5 && p[i - 1].grounded, "split while standing"); return [p[i].p2, p[i + 1].p2]; };
@@ -1692,7 +1692,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a ball falling slower than a falling slope goes down is not caught by it (Cursed #3 69487890, 10927; GDLM_SLOWBALL), and once past the slope's end is set back on the block under it for one tick, stopped but
   // not standing: a held button does not turn it (10928; GDLM_SLOWLAND)
   const slopes = n => { const q = []; for (let i = 0; i < n; i++) q.push(o(1338, 315 + 30 * i, 345 - 30 * i, {}, { flipX: true }), o(1, 315 + 30 * i, 315 - 30 * i)); return q; };
-  const go = (up, n, ev) => run([o(47, 60, 45), o(747, 330, 45, { 54: String(270 + up) }), ...slopes(n)], ev).path; let seen = 0;
+  const go = (up, n, ev) => run([o(47, 60, 45, { 111: "1" }), o(747, 330, 45, { 54: String(270 + up) }), ...slopes(n)], ev).path; let seen = 0;
   for (let up = 40; up <= 80; up += 2) { const p = go(up, 9), i = p.findIndex((s, k) => k > 1 && s.onSlope && !p[k - 1].onSlope); if (i < 0) continue; seen++; assert(p[i - 1].vy < -5.5, `caught while falling at ${p[i - 1].vy.toFixed(2)}, slower than the slope`); }
   assert(seen > 10, "a faster ball is caught: " + seen);
   for (const ev of [[], [{ tick: 250, type: "press" }]]) { const p = go(33, 1, ev), i = p.findIndex((s, k) => s.x > 330 && k > 2 && s.vy === 0 && p[k - 1].vy < -0.2);
@@ -1863,7 +1863,33 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   let r = dual(515, {}, {}), k = r.findIndex(q => q.act === "blue orb"); assert(k > 8, "player 1 takes it: " + k); assert.strictEqual(r[k - 2].p2.grav, -1); assert.strictEqual(r[k - 1].p2.grav, 1, "player 2 turned already"); assert.strictEqual(r[k + 1].p2.grav, 1, "once"); assert.strictEqual(r[k + 1].grav, -1);
   // player 2's turns player 1 before his next move (GDLM_LINKHOLD2)
   r = dual(385, {}, {}); k = r.findIndex(q => q.p2 && q.p2.act === "blue orb"); assert(k > 8, "player 2 takes it: " + k); assert.strictEqual(r[k].grav, -1); near((r[k].y - r[k - 1].y) / 0.225, r[k].vy, 0.01, "player 1 moves at his turned speed"); }
-{ // a ship a teleport puts over its band's roof is set under it as soon as its middle is back below (Tartarus 59075347, 9024-9025, a dual's ball; GDLM_TPMID)
-  const p = run([o(13, 60, 45), o(747, 200, 45, { 54: "270" })]).path, i = p.findIndex(q => q.y > 300); assert(i > 0, "outside the band"); const j = p.findIndex((q, k) => k > i && q.y < 300);
-  assert(j > i, "comes back"); near(p[j].y, 285, 0.01, "set under the roof at once"); }
+{ // a ball stopped by its band's edge head first: a press on that tick or the next turns it as a tap, later it does nothing (Tartarus 59075347, 9098-9100; GDLM_HEADEDGE)
+  const w = GD.makeWorld([o(47, 60, 45), end], {}), go = d => { const s = GD.startState(w); while (s.mode !== "ball") GD.step(w, s, { press: false, held: false }); while (s.vy || !s.grounded) GD.step(w, s, { press: false, held: false }); Object.assign(s, { y: s.ceilY - 15.4, vy: 3, grounded: false }); GD.step(w, s, { press: false, held: false }); assert.strictEqual(s.y, s.ceilY - 15, "at the roof"); for (let k = 0; k < d; k++) GD.step(w, s, { press: false, held: false }); GD.step(w, s, { press: true, held: true }); return s.grav; };
+  assert.deepEqual([1, 2, 5].map(go), [-1, -1, 1], "turned, turned, too late"); }
+{ // in a dual, player 1's own tap a little off a ledge comes before the orb player 2 takes with the same press: turned once, at the tap's speed (Tartarus 59075347, 12261; GDLM_LINKTAP)
+  const w = GD.playWorld(GD.makeWorld([o(84, 400, 340), o(286, 3000, 45), end], {})), s = Object.assign(GD.startState(w), { mode: "ball", grav: 1, grounded: false, og: true, x: 400, y: 500, vy: -0.2, dualBand: true, floorY: 0, ceilY: 900, dualY: 450 });
+  s.p2 = Object.assign(GD.cloneState(s), { grav: -1, y: 340, vy: 0, og: false, p2: null }); GD.step(w, s, { press: true, held: true }); GD.step(w, s, { press: false, held: true });
+  assert.strictEqual(s.grav, -1, "turned once"); assert.strictEqual(s.p2.grav, 1, "player 2 by his orb"); assert(s.vy > 3, "the tap's speed: " + s.vy); }
+{ // an upside-down wave on D tiles flying up a steep slope is set on its tip as soon as its contact point is past it (Abyss of Darkness 49896559, 17338; GDLM_WAVEUDTOP)
+  const w = GD.makeWorld([o(1339, 415, 278, {}, { rot: 90, flipY: true }), ...[255, 285, 315, 345].flatMap(y => [o(1755, 415, y), o(1755, 445, y)]), end], {}), b = w.items.find(q => q.kind === "slope"); assert(!b.ceil && b.up > 0 && b.y1 === 308, "climbs 2:1");
+  const s = Object.assign(GD.startState(w), { x: 418.3027, y: 297.6, vy: 5, mode: "wave", grav: -1, grounded: false }), r = []; for (let k = 0; k < 10; k++) { GD.step(w, s, { press: false, held: false }); r.push(s.y); }
+  assert(!s.dead, "alive"); const k = r.findIndex(y => Math.abs(y - 313) < 1e-6); assert(k > 2, "on the tip: " + r.map(y => y.toFixed(2))); near(r[k + 1] - r[k], 1.298, 0.01, "and flies on"); }
+{ // ... at the level's own ground it does nothing (23262780, 9005; GDLM_HEADEDGE is for a band's edge only)
+  const w = GD.playWorld(GD.makeWorld([o(286, 3000, 45), end], {})), s = Object.assign(GD.startState(w), { mode: "ball", grav: -1, grounded: false, og: false, x: 400, y: 15.5, vy: -3, dualBand: true, floorY: 0, ceilY: 900, dualY: 450 });
+  s.p2 = Object.assign(GD.cloneState(s), { grav: 1, y: 500, vy: 0, p2: null }); GD.step(w, s, { press: false, held: false }); assert.strictEqual(s.y, 15, "on the ground"); GD.step(w, s, { press: true, held: true }); assert.strictEqual(s.grav, -1, "not turned"); }
+{ // a portal's edge is met as 32-bit numbers: the wave's front at 18589.59961, the portal built at 18615.1 - 25.5 (Tartarus 59075347, 13430; GDLM_EDGE32)
+  const w = GD.makeWorld([o(202, 18615.1, 317), { ...end, x: 30000 }], {}), at = x => { const s = Object.assign(GD.startState(w), { mode: "wave", grounded: false, x, y: 320, vy: 0 }); GD.step(w, s, { press: false, held: false }); return s; };
+  const dx = at(18000).x - 18000, s = at(18584.599609375 - dx); near(s.x, 18584.599609375, 1e-9, "its middle"); assert.notStrictEqual(s.sp, GD.startState(w).sp, "taken"); }
+{ // a spider that jumps down beside a falling ramp, his box over it and his middle not, lands on the blocks before it (Abyss of Darkness 49896559, 17838; GDLM_RAMPEND)
+  const w = GD.makeWorld([...[325, 355, 385].map(x => o(1, x, 345)), o(1338, 415, 345, {}, { flipX: true }), ...[325, 355, 385, 415, 445].map(x => o(1, x, 465)), end], {});
+  const s = Object.assign(GD.startState(w), { mode: "spider", grav: -1, grounded: true, x: 393, y: 436.5, vy: 0 }); GD.step(w, s, { press: true, held: true }); assert.strictEqual(s.grav, 1, "jumped"); near(s.y, 373.5, 0.01, "on the blocks"); }
+{ // the point between two ceiling slopes, upside down (Abyss of Darkness 49896559, 17306 and 17316-17345; GDLM_VLINE, WAVEUDTIP, WAVEUDROUND)
+  const V = [o(1338, 415, 215, {}, { flipY: true }), o(1338, 445, 215, {}, { flipX: true, flipY: true }), o(1338, 475, 245, {}, { flipX: true, flipY: true }), o(1, 415, 245), o(1, 445, 245)], go = (more, st, n) => { const w = GD.makeWorld([...V, ...more, end], {}), s = Object.assign(GD.startState(w), { grounded: false, grav: -1 }, st), r = []; for (let k = 0; k < n && !s.dead; k++) { GD.step(w, s, { press: false, held: false }); r.push({ x: s.x, y: s.y, vy: s.vy }); } return r; };
+  // a cube flown into the falling one is on its line, not level with the point
+  const c = go([], { x: 416, y: 190, vy: 8, mode: "cube" }, 2).find(q => q.vy === 0); assert(c, "stopped"); near(c.y, 200 + 430 - (c.x + 15 * Math.tan(Math.PI / 8)) - 15, 0.01, "on the falling one's line");
+  // a wave on D tiles: level with the point every other tick, then up the climbing ones 5 / cos under the line, over the joint and past the block behind it
+  const v = go([[415, 185], [415, 215], [445, 215], [445, 185], [475, 215], [475, 245], [505, 245]].map(q => o(1755, ...q)), { x: 426.2227, y: 192.83, vy: 5, mode: "wave" }, 45), set = v.map(q => q.y === 195), a = set.indexOf(true); assert.strictEqual(v.length, 45, "alive"); assert(a >= 0 && !set[a + 1] && set[a + 2] && !set[a + 3], "every other tick");
+  const u = v.filter(q => q.x > 437); assert(u.length > 25, "rides on"); for (const q of u) near(q.y, 200 + q.x - 430 - 5 * Math.SQRT2, 0.01, "up the line"); }
+{ // a ship a teleport puts over its band's roof is out of the band for one tick and set under the roof on the next (Tartarus 59075347, 9026 and 9018-9028, the balls of a dual; GDLM_TPTWO)
+  const p = run([o(13, 60, 45), o(747, 200, 45, { 54: "270" })]).path, i = p.findIndex(q => q.y > 300); assert(i > 0, "outside the band"); assert(p[i + 1].y > 300, "free for a tick"); near(p[i + 2].y, 285, 0.01, "set under the roof the tick after"); }
 console.log("ok");

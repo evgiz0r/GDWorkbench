@@ -2058,11 +2058,11 @@ outputs after a physics change.
     "All dead" in a two-player part from before 2026-12-30 evening counts for nothing: the flood merged player 2's ways (`FLOOD_P2FINE`, run17.md). The same death counts with more states = ways are merged away, not too few states.
   - **A rhythm level with a button for each player** (`tools/rhythmroute.js c<id> --route <r> --from-tick N --out <r2>`, 2026-12-30): taps and holds of both players every 8 ticks, 60 states, most life (`--item`) first. Project Muse: 7400 ticks
     to the end in 10 min, where the flood stood still at a dual's 3460 steps a second. Test: `node tests/rhythmroute.js`.
-  - Clear in real GD now: 182 different levels on the lists (gauntlets 96 of 225, Top 1s 32 of 47, rated 45 of 57, demon ladder 10 of 16; 216 in all; 2026-12-30; `node tools/laddertally.js` counts them).
+  - Clear in real GD now: 182 different levels on the lists (gauntlets 96 of 225, Top 1s 32 of 47, rated 45 of 57, demon ladder 10 of 16; 216 in all; 2026-12-31; `node tools/laddertally.js` counts them).
     On none of the lists, cleared too: 213862, 341613, 75379535, 76000416, 72282, 214523, 17250385; every community level with a GD clear: 163.
     Some levels kill the first attempt on purpose (a compare on the attempt count): `tools/ladderplay.js --second` plays the route as attempt 2.
   - **Next, in order** (2026-12-31; % = the furthest real GD play, by x; details, route files and commands in that hand-off; `node tools/ladderopen.js` prints the list from the PC's logs):
-    1. Abyss of Darkness 49896559 (44 %; `aby_g.json` reaches 76 % in the simulation: play it). 2. Tartarus 59075347 (35.1 %; about 54 % in the simulation). 3. Thinking Space II 119544028 (71.1 %) and 4. Astro 139882519 (70.7 %), both stuck in a dual and not yet tried with the mended flood.
+    1. Abyss of Darkness 49896559 (59.6 % in GD, 2026-12-31). 2. Tartarus 59075347 (64.6 % in GD, 2026-12-31). 3. Thinking Space II 119544028 (71.1 %) and 4. Astro 139882519 (70.7 %), both stuck in a dual and not yet tried with the mended flood.
     5. Six more levels the old flood gave up on in a two-player part. 6. The rest of `ladderopen.js`. 7. The longer flood over 159 levels (22 done), then gauntlets 61-128.
   - **Open physics questions**: which of two moved blocks GD meets first (Power #4 112995381, 10686: its route was made with that pair swapped by hand); a mini UFO off a ceiling slope is 13.42 lower in GD (Power #1 91791295, 7042);
     Cursed #3, 10926 (GD turns the ball on its landing tick, just grown by a portal; ours a tick later). Many rules rest on ONE play (PHYSICS.md's table says which); `GDLM_SWINGDOWN` first if a swing goes wrong. `GDLM_FOOTMID` and `GDLM_SWINGFREE` are off and open.
