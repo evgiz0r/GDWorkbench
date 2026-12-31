@@ -968,6 +968,11 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const at = objs => { const p = run([o(660, 60, 45), ...objs], [{ tick: 60, type: "press" }]).path, i = p.findIndex((s, k) => k > 60 && s.mode === "cube"); assert(i > 0, "a cube again"); for (let k = i; k < i + 4; k++) if (/orb/.test(p[k].act || "")) return k - i; return -1; };
   const gate = o(12, 420, 200, { 32: "4" }), orb = o(36, 420, 200, { 32: "6" });
   assert.strictEqual(at([gate, orb]), 0, "after the portal"); assert.strictEqual(at([orb, gate]), 1, "before it"); }
+{ // a held button takes an orb the walk meets before a mode portal on the same tick still as a cube, and the ship portal halves that throw; one it meets after the portal is left to the ship, which takes none held (Abyss of Darkness 49896559, 28528; GDLM_ORBBEFORE)
+  const go = objs => { const w = GD.playWorld(GD.makeWorld([...objs, end], {})), s = Object.assign(GD.startState(w), { mode: "cube", grounded: false, x: 380, y: 200, vy: -5, ring: true, ringKeep: 0, wasHeld: true }); let n = 0;
+    while (s.mode === "cube" && n++ < 60) GD.step(w, s, { press: false, held: true }); assert.strictEqual(s.mode, "ship"); return s.vy; };
+  const gate = o(13, 420, 200), orb = o(1333, 421.5, 200); const red = go([orb, gate]), none = go([gate, orb]);
+  assert(red > 5 && red < 8.1, "thrown as a cube, halved: " + red); assert(none < 0, "left to the ship: " + none); }
 { // a cube going down a falling slope whose foot hangs in the air goes on down its line until its middle is level with the foot, then falls on at the slope's speed (Abyss of Darkness 49896559, 9953-9977; GDLM_DNEXT)
   const p = run([o(747, 250, 45, { 54: "124" }), ...[0, 1, 2, 3].map(i => o(1, 270 + 30 * i, 105)), o(1339, 405, 105, {}, { flipX: true })]).path, i = p.findIndex((s, k) => k && s.x > 400 && !s.grounded && p[k - 1].grounded);
   assert(i > 0 && p[i].x > 465 && p[i].x < 472, "34 past the foot at 435: " + (i > 0 && p[i].x)); near(p[i - 1].y, 90, 1e-6, "level with the foot"); near(p[i].vy, -2.596, 0.02, "the slope's speed"); }
