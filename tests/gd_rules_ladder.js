@@ -973,6 +973,17 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     while (s.mode === "cube" && n++ < 60) GD.step(w, s, { press: false, held: true }); assert.strictEqual(s.mode, "ship"); return s.vy; };
   const gate = o(13, 420, 200), orb = o(1333, 421.5, 200); const red = go([orb, gate]), none = go([gate, orb]);
   assert(red > 5 && red < 8.1, "thrown as a cube, halved: " + red); assert(none < 0, "left to the ship: " + none); }
+{ // a teleport a toggle orb switches on takes the cube in the orb's own tick, after its move (Haunted #2 110398067, 9859; GDLM_RINGTELE)
+  const w = GD.playWorld(GD.makeWorld([o(1049, -300, 900, { 51: "17" }), o(1594, 100, 300, { 36: "1", 51: "17", 56: "1" }), o(747, 100, 300, { 36: "1", 54: "-180", 57: "17", 350: "1" }), end], {}));
+  const s = Object.assign(GD.startState(w), { mode: "cube", grounded: false, x: 90, y: 300, vy: 5 }); s.off = { 17: true }; const ring = w.items.find(b => b.o.id === 1594).i; let at = null; for (let n = 0; n < 8 && at === null; n++) { GD.step(w, s, { press: n === 1, held: n > 0 }); if (s.used.includes(ring)) at = [n, s.y]; }
+  assert(at && Math.abs(at[1] - 120) < 0.01, "in the tick it takes the orb: " + JSON.stringify(at)); }
+{ // a cube coming up under the low end of a ceiling slope that falls the way it runs dies there (Haunted #2 110398067, 11051; GDLM_HEADEND)
+  const w = GD.playWorld(GD.makeWorld([o(1744, 100, 315, {}, { flipY: true }), o(1, 145, 315), end], {})), b = w.items.find(b => b.kind === "slope"); assert(b.ceil && b.down > 0 && b.x1 === 130);
+  const s = Object.assign(GD.startState(w), { mode: "cube", grounded: false, x: 134, y: 280, vy: 8 }); for (let n = 0; n < 6 && !s.dead; n++) GD.step(w, s, { press: false, held: false }); assert(s.dead && s.why === "slope", "dead: " + s.why);
+  const q = Object.assign(GD.startState(w), { mode: "cube", grounded: false, x: 142.4, y: 285.6, vy: 2.3 }); for (let n = 0; n < 4; n++) GD.step(w, q, { press: false, held: false }); assert(!q.dead, "alive with next to nothing of it left under the slope (GDLM 79's saved route in GD)"); }
+{ // a mini wave meets an upright orb with its own 6 x 6 box, a full-size one with 10 x 10 (Thinking Space II 119544028, 14904: 3.0004 off, not taken; GDLM_MINIORBBOX)
+  const b = GD.makeWorld([o(84, 300, 300, { 36: "1" }), end], {}).items.find(b => b.kind === "orb"), hit = (mini, gap) => GD.orbTouch(300, b.y1 + gap, 0, { mode: "wave", mini, vy: 5 }, b);
+  assert(hit(true, 2.9) && !hit(true, 3.1) && hit(false, 4.9) && !hit(false, 5.1)); }
 { // a full-size wave over a 1:2 spiked slope of the 17xx kind dies at 9.649 over its line and lives at 9.66 (Thinking Space II 119544028, 13513; Stalemate Redux 37398911, 6673; GDLM_SPIKYDIVE)
   const w = GD.playWorld(GD.makeWorld([o(1718, 420, 200, {}, { flipX: true }), end], {})), b = w.items.find(b => b.kind === "slope"); assert(b.up < 0 && b.rise === 0.5);
   const after = d => { const s = Object.assign(GD.startState(w), { mode: "wave", grounded: false, x: 415, y: 0, vy: -5.193, floorY: 0, ceilY: 600 }), q = { ...s, y: 400 }; GD.step(w, q, { press: false, held: false }); s.y = b.y0 + b.rise * (b.x1 - q.x) + d + (400 - q.y); GD.step(w, s, { press: false, held: false }); return s.why; };
@@ -1559,7 +1570,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   Object.assign(s, { x: 314, y: roof() - 9, vy: 1, grav: -1, mode: "ship", mini: true, grounded: false, prev: undefined }); GD.step(w, s, { press: false, held: false }); assert(s.grav === 1 && s.vy < -2, "thrown: " + s.vy); near(s.y, roof() - 9, 0.05, "under the roof"); }
 { // a mini wave meets a turned orb with its own box of 6 x 6, turned as it flies, an upright one with 10 x 10 (Force #3, 20056; GDLM_WAVEMINIORB)
   const b = GD.makeWorld([o(1751, 300, 100, {}, { rot: 45 }), end], {}).items.find(q => q.kind === "orb"), u = GD.makeWorld([o(1751, 300, 100), end], {}).items.find(q => q.kind === "orb"), s = { mode: "wave", mini: true, vy: -9.6 }, d = g => (18 + g) * Math.SQRT2;
-  assert(!GD.orbTouch(308 - d(3.9), 92, 0, s, b), "3.9 off: not taken"); assert(GD.orbTouch(308 - d(3.6), 92, 0, s, b), "3.6 off: taken"); assert(GD.orbTouch(300 - 22.8, 100, 0, s, u), "upright, 4.8 off: taken"); }
+  assert(!GD.orbTouch(308 - d(3.9), 92, 0, s, b), "3.9 off: not taken"); assert(GD.orbTouch(308 - d(3.6), 92, 0, s, b), "3.6 off: taken"); assert(!(GD.orbTouch(300 - 22.8, 100, 0, s, u)), "upright, 4.8 off: not taken by a mini one (GDLM_MINIORBBOX)"); }
 
 { // an orb that follows the player's height is met where it was before the tick's step (Force #3, 20056; GDLM_ORBLAG): a wave dives beside it, the button goes down on each tick in turn, and the first one that takes it is later than for an orb level with him
   const w = GD.makeWorld([o(1814, 60, 300, { 51: "5", 57: "7", 90: "400", 10: "50" }), o(1751, 400, 200, { 57: "5" }, { rot: 45 }), end], {});
