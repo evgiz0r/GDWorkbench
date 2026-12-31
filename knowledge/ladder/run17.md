@@ -679,3 +679,10 @@ Where a number below is a real GD play it says GD; "sim" = only in the simulatio
 
 **Open in the physics**: Fire #1 2859 and Lava #2 13039 (a tilted speed portal, maybe `GDLM_FULLTURN`); two ships on one blue orb (33142, 0.47 off); GRIEF's last ticks; Force #3's last stretch; a scaled room 0.3-0.6 off; Treasure #3 21250; Project Muse 12091; ThumperJumper 9817 on; Thinking Space II 4962;
 Portal #2 4659 (a turning platform, 0.36, heals); a spider turned into a cube by a portal on the BARE ground starts its jump 1.5 low in ours (unmeasured); older ones in the hand-off of 2026-12-29. Resting on ONE play each: `GDLM_MODEHERE`, `GDLM_UFOOWNBOX`, `GDLM_UFOOFFMAX`, the instant press after `GDLM_CUBESTANDS` and `GDLM_BALLSTANDS`.
+
+## 2026-12-31, day (branch claude/project-thread-70miq0)
+
+- **Abyss of Darkness 49896559**: `aby_g.json` in GD (run17fi): 51.6 % (15858; 44 % before). The simulation had it alive to 76 % only as a recorded play: a spider pressed on the tick he met a size portal, `GDLM_SIZEHERE`. It now dies one tick before GD. Left: at 13888 a UFO portal met a tick after growing, GD 1.50 lower under the roof (375.00, ours 376.50), heals at 14059.
+- **Tartarus 59075347**: `tar_b.json` in GD (run17fj): tick 9039 (6911 before), in the dual. Four rules, `GDLM_P2FRESHORB`, `GDLM_LINKHOLD`, `GDLM_LINKHOLD2`, `GDLM_TPMID`; with them no parting is left for either player, and it dies a tick after GD.
+- Six test runs beside a search and a replay check of three parts left 4 MB free: `tools/ladderlab/checks.sh` runs the checks before a push side by side and starts each one only with 2.2 GB free. A part of the replay check takes up to 2.4 GB: two at once beside a search.
+- Check b219: 781 plays, none worse, 44 of 44 mains; Fexty 25449475.run16k now goes with GD from start to end (`GDLM_LINKHOLD` and `GDLM_LINKHOLD2`, so those two rest on two plays).
