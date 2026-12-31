@@ -148,7 +148,7 @@ function flood(GD, w, events, o = {}) {
 }
 // the last portals before a route's end when none of them was touched (two places or more): the x of the first, else null. A route that is out of the level
 function slipped(w, path) {
-  const end = path[path.length - 1], used = new Set(); for (const s of path) for (const i of s.used || []) used.add(i);
+  const end = path[path.length - 1], used = new Set(); for (const s of path) for (const z of s.p2 ? [s, s.p2] : [s]) for (const i of z.used || []) used.add(i);   // (player 2's count: Thinking Space II 119544028, only he meets the portals at 17806)
   const at = new Map(); for (const q of w.items) if (["mode", "size", "teleport", "dual", "solo"].includes(q.kind) && q.o.x < end.x - 60) { const x = Math.round(q.o.x), g = at.get(x) || { x, hit: false }; g.hit = g.hit || used.has(q.i); at.set(x, g); }
   const L = [...at.values()].sort((a, b) => b.x - a.x), n = L.findIndex(g => g.hit), run = n < 0 ? L : L.slice(0, n); return run.length > 1 ? run[run.length - 1].x : null;
 }
@@ -176,6 +176,7 @@ if (require.main === module) {
   if (val("--join-path")) { const P = {}; r0.path.forEach((s, t) => { P[t] = [s.x, s.y, s.vy, s.mode, s.grav, !!s.mini, s.sp]; }); fs.writeFileSync(val("--join-path"), JSON.stringify({ events: ev, path: P })); console.log("path of " + end0 + " ticks -> " + val("--join-path")); process.exit(0); }
   let join = val("--join") ? JSON.parse(fs.readFileSync(val("--join"), "utf8")) : null; if (join && !join.path) join.path = GD.run(w, join.events, { asGame: true }).path.map(s => [s.x, s.y, s.vy, s.mode, s.grav, !!s.mini, s.sp]);
   const from = val("--from-tick") !== undefined ? +val("--from-tick") : val("--from-x") !== undefined ? Math.max(1, r0.path.findIndex(s => s.x >= +val("--from-x"))) : Math.max(1, end0 - +val("--back", 60)), out = val("--out", path.join(ROOT, "local", "tmp", "flood_" + a[0] + ".json"));
+  if (from >= end0) { console.log(`${a[0]}: the route already ends at tick ${end0} on today's rules, before the start ${from}: start sooner (--back 250)`); process.exit(1); }
   const pct = x => (100 * x / w.endX).toFixed(1) + " %", save = events => fs.writeFileSync(out, JSON.stringify({ n: a[0], events }));
   console.log(`${a[0]}: the route ends at tick ${end0}, ${pct(r0.path[end0].x)} (${r0.done && !r0.dead ? "clears" : r0.why}); on from ${from}`);
   const z = floodOn(GD, w, ev, { from, join, states: +val("--states", 3000), grain: +val("--grain", 4), secs: +val("--secs", 240), seed: +val("--seed", 1), inside: +val("--inside", 0), itemBest: val("--item-best"), gates: String(val("--gate", "")).split(",").filter(Boolean).map(q => { const [x0, x1, y0, y1] = q.split(":").map(Number); return { x0, x1, y0, y1 }; }), must: String(val("--must", "")).split(",").filter(Boolean).map(Number), avoid: String(val("--avoid", "")).split(",").filter(Boolean).map(q => q.split(":").map(Number)), itemMin: String(val("--item-min", "")).split(",").filter(Boolean).map(q => { const m = /^(\d+):(\d+)@(\d+)$/.exec(q); return { item: +m[1], n: +m[2], x: +m[3] }; }), itemMax: Object.fromEntries(String(val("--item-max", "")).split(",").filter(Boolean).map(q => { const m = /^(\d+):(\d+)(?:@(\d+))?$/.exec(q); return [m[1], [+m[2], m[3] ? +m[3] : Infinity]]; })), onLine: s => console.log(s), onBest: save });
