@@ -22,7 +22,7 @@
  "exactEnd": true,
  "split": 99,
  "rating": "medium demon",
- "seed": 141,
+ "seed": 241,
  "looks": {
   "calm": "hellgate",
   "drop": "hellgate",
@@ -115,51 +115,36 @@
  "notes": "2027-01-01: does an asked rating come out (tools/ratingplan.js, DIFFICULTY.md \"Ratings\")",
  "sections": [
   {
-   "mode": "cube",
-   "way": {
-    "tier": "hard",
-    "pace": 1.6,
-    "speed": "1x",
-    "step": 5.41
-   }
+   "mode": "cube"
   },
   {
-   "mode": "swing",
-   "ratingShift": 1.5
+   "mode": "ball"
   },
   {
-   "mode": "wave",
-   "ratingShift": 2.88
+   "mode": "wave"
   },
   {
-   "mode": "spider",
-   "ratingShift": 3.01,
-   "seed": 5141
+   "mode": "swing"
   },
   {
-   "mode": "cube",
-   "ratingShift": 1.76
-  },
-  {
-   "mode": "swing",
-   "ratingShift": 2.17,
-   "seed": 6141
+   "mode": "cube"
   },
   {
    "mode": "wave",
-   "ratingShift": 2.5
+   "ud": true,
+   "tier": "extreme"
   },
   {
-   "mode": "cube",
-   "ratingShift": 1.8
+   "mode": "ball"
   },
   {
-   "mode": "ship",
-   "ratingShift": 1.5
+   "mode": "ship"
   },
   {
-   "mode": "wave",
-   "ratingShift": 2.5
+   "mode": "cube"
+  },
+  {
+   "mode": "wave"
   }
  ]
 }

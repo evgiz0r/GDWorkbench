@@ -22,9 +22,13 @@ function ridge(X, y, l) {
 function learn(T) {
   const X = [], y = []; for (const l of T) for (const w of l.W) if (!w.empty) { X.push(J.vec(w)); y.push(l.y); }
   const part = ridge(X, y, 30), V = T.map(l => J.shape(l.d, part, l.W)), sd = V[0].map((_, j) => { const u = V.reduce((a, v) => a + v[j], 0) / V.length; return r3(Math.sqrt(V.reduce((a, v) => a + (v[j] - u) ** 2, 0) / V.length)); });
-  // the middle part of a level at each rating, a straight line through the levels (single ratings hold few levels)
-  const md = ridge(T.map(l => [l.y]), V.map(v => v[2]), 1e-6), mid = R.STEPS.map((_, s) => r3(J.lin(md, [s])));
-  return { part, sd, mid, whole: ridge(V, T.map(l => l.y), 10), levels: T.map((l, i) => ({ id: l.id, name: l.name, y: l.y, v: V[i].map(r3) })) };
+  // the scale of a part: every rating and every part counted once a level, lined up from the easiest to the hardest
+  const H = T.flatMap(l => { const q = l.W.filter(w => !w.empty); return q.map(w => [J.lin(part, J.vec(w)), 1 / q.length]); }).sort((a, b) => a[0] - b[0]), all = H.reduce((a, q) => a + q[1], 0), Y = T.map(l => l.y).sort((a, b) => a - b), at = [];
+  const smooth = p => { const k = Math.min(Y.length - 1, Math.floor(p * Y.length)), y = Y[k], i = Y.indexOf(y), n = Y.lastIndexOf(y) - i + 1; return y - 0.5 + (p * Y.length - i) / n; };   // a rating holds many levels: spread over its step
+  for (let c = 0, i = 0, k = 1; k < 40; k++) { while (i < H.length - 1 && c + H[i][1] < k / 40 * all) c += H[i++][1]; at.push([r3(H[i][0]), r3(Math.max(0, smooth(k / 40)))]); }
+  // clicks a second of each mode at each rating: the middle one of the parts of levels up to two steps away, never falling as the rating rises
+  const usual = {}; for (const m of J.MODES) { const q = T.flatMap(l => l.W.filter(w => w.mode === m).map(w => [l.y, w.x.cps])); let last = 0; usual[m] = R.STEPS.map((_, s) => { const c = q.filter(x => Math.abs(x[0] - s) <= 2).map(x => x[1]).sort((a, b) => a - b); if (c.length >= 8) last = Math.max(last, J.qn(c, 0.5)); return r3(last); }); }
+  return { part, sd, usual, scale: at, whole: ridge(V, T.map(l => l.y), 10), levels: T.map((l, i) => ({ id: l.id, name: l.name, y: l.y, v: V[i].map(r3) })) };
 }
 const mean = a => a.reduce((s, x) => s + x, 0) / Math.max(1, a.length);
 function fit() {
@@ -40,13 +44,14 @@ function fit() {
 }
 let REF = null; const ref = () => REF = REF || JSON.parse(fs.readFileSync(FILE, "utf8"));
 // parts that follow each other in one mode and play alike, as one
-function runs(P) { const o = []; for (const p of P) { const q = o[o.length - 1]; if (q && q.mode === p.mode && !p.empty && !q.empty && Math.abs(q.step - p.step) < 1.5) { const n = q.n; q.step = (q.step * n + p.step) / (n + 1); q.cps = (q.cps * n + p.cps) / (n + 1); q.ms = Math.min(q.ms, p.ms); q.b = p.b; q.n++; } else o.push({ ...p, n: 1 }); } return o; }
+function runs(P) { const o = []; for (const p of P) { const q = o[o.length - 1]; if (q && q.mode === p.mode && !p.empty && !q.empty && Math.abs(q.step - p.step) < 1.5) { const n = q.n; q.step = (q.step * n + p.step) / (n + 1); q.cps = (q.cps * n + p.cps) / (n + 1); q.ms = Math.min(q.ms, p.ms); q.lone = Math.max(q.lone, p.lone); q.b = p.b; q.n++; } else o.push({ ...p, n: 1 }); } return o; }
 function say(name, d, full) {
-  const M = ref(), j = J.judge(d, M), s = j.parts.map(p => p.step).sort((a, b) => a - b), lo = J.qn(s, 0.1), hi = J.qn(s, 0.9), same = M.levels.filter(l => Math.abs(l.y - j.step) <= 1), gap = mean(same.map(l => J.asStep(l.v[4], M.mid) - J.asStep(l.v[0], M.mid)));
+  const M = ref(), j = J.judge(d, M), s = j.parts.map(p => p.step).sort((a, b) => a - b), lo = J.qn(s, 0.1), hi = J.qn(s, 0.9), same = M.levels.filter(l => Math.abs(l.y - j.step) <= 1), gap = mean(same.map(l => J.asStep(l.v[4], M.scale) - J.asStep(l.v[0], M.scale)));
   console.log(`${name}: ${j.name} (${j.step.toFixed(1)}), middle part ${R.stepName(J.qn(s, 0.5))}`); if (!full) return j;
   console.log(`  most like: ${j.like.slice(0, 5).map(l => `${l.name} (${R.stepName(l.step)})`).join(", ")}`);
-  for (const p of runs(j.parts)) console.log(`  ${p.a.toFixed(0).padStart(4)}-${p.b.toFixed(0).padEnd(4)} s ${p.empty ? "nothing to do" : `${p.mode.padEnd(7)} plays like a part of ${R.stepName(p.step).padEnd(13)} ${p.cps.toFixed(1)} clicks/s, hand steady to ${p.ms.toFixed(0)} ms`}`);
-  console.log(`  balance: its easy parts to its hard parts span ${(hi - lo).toFixed(1)} steps; rated levels near it ${gap.toFixed(1)}${hi - lo > gap * 1.4 ? "  <- UNEVEN" : ""}`); return j;
+  for (const p of runs(j.parts)) console.log(`  ${p.a.toFixed(0).padStart(4)}-${p.b.toFixed(0).padEnd(4)} s ${p.empty ? "nothing to do" : `${p.mode.padEnd(7)} plays like a part of ${R.stepName(p.step).padEnd(13)} ${p.cps.toFixed(1)} clicks/s (usual ${(p.usual || 0).toFixed(1)}), hand steady to ${p.ms.toFixed(0)} ms${p.lone > 0.5 ? ", ONE tight click decides it" : ""}`}`);
+  console.log(`  balance: its easy parts to its hard parts span ${(hi - lo).toFixed(1)} steps; rated levels near it ${gap.toFixed(1)}${hi - lo > gap * 1.4 ? "  <- UNEVEN" : ""}`);
+  const B = j.parts.filter(p => !p.empty), slow = B.filter(p => p.cps < 0.85 * p.usual), one = B.filter(p => p.lone > 0.5); console.log(`  clicking: ${slow.length} of ${B.length} parts click slower than such levels do; ${one.length} hang on one tight click`); return j;
 }
 module.exports = { say, ref, learn, levels, FILE };
 if (require.main === module) { const a = process.argv.slice(2).filter(x => !x.startsWith("--")); if (a[0] === "fit") fit(); else for (const f of a) { const { d } = require("./ratelevel.js").data(path.resolve(f), process.argv.includes("--again")); if (!d.ok) console.log(f + ": not measured, " + (d.stop && d.stop.why)); else say(path.basename(f, ".gdlvl"), d, a.length < 4); } }
