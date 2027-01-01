@@ -1939,7 +1939,9 @@ function joinCheck(brief, r, bo, rounds = 4) {
       // 150 ms (fairness.js "wave") comes off its wall, only while the route still clears (tools/wavepinch.js)
       if (brief.pinchFill !== false && spec.objects.some(o => Array.isArray(o) && o[0] === "wave portal")) {
         const build = s => { const log = console.log; console.log = () => {}; try { return MK.build(s, bo.briefFile || "spec").level; } finally { console.log = log; } };
-        const g = require("./wavepinch.js").fix(GD, spec, sd.events, build);
+        // (a level asked to be hard keeps its tight turns: taken off at 150 ms everywhere, every demon's waves came out as loose as a 7 star's, GDLM 141, 2027-01-01)
+        const step = brief.rating ? require("../lib/rating.js").stepOf(brief.rating) : 0, ms = step >= 9 ? 35 : step >= 8 ? 45 : step >= 5 ? 90 : 150;
+        const g = require("./wavepinch.js").fix(GD, spec, sd.events, build, { ms });
         if (g.done.length) { level = g.level; w = g.w; }
         if (g.done.length || g.left.length) console.log(`   join check: ${g.done.length} wave tooth pair(s) taken off (${g.done.map(q => q.t + " s " + q.was + " -> " + q.now + " ms").join(", ")})${g.left.length ? `, left tight: ${g.left.map(q => q.t + " s " + q.ms + " ms").join(", ")}` : ""}`);
       }
