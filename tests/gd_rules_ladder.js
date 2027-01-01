@@ -2125,4 +2125,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   while (!s.dead && s.x < 700) { GD.step(w, s, { press: false, held: false }); const q = s.p2; if (!q) continue; q.y = 500; q.vy = 0; q.rot = -20; old.push([q.y, q.rot || 0]); if (!/teleport/.test(s.act || "") || old.length < 4) continue; n++;
     const [y, r] = old[old.length - 2], up = Math.cos(r * Math.PI / 180) * 300; if (s.y > y + 200) { over++; near(s.y - y, up, 9, "over him"); assert(s.vy < 0, "thrown down onto him"); } else { under++; near(s.y - y, -up, 9, "under him"); assert(s.vy > 0, "thrown up"); } }
   assert(n > 50 && over > 20 && under > 10, "over " + over + ", then under " + under); }
+{ // a saw stretched one way reaches its larger scale all round (purple guy 152693010, 3650; GDLM_SAWROUND)
+  const go = p => { const w = GD.playWorld(GD.makeWorld([o(1705, 400, 100, p), end], {})), s = GD.startState(w); while (!s.dead && !s.done && s.x < 700) GD.step(w, s, { press: false, held: false }); return s.dead; };
+  assert(!go({}), "out of reach"); assert(go({ 128: "2.45", 129: "2.45" })); assert(go({ 128: "2.45", 129: "1" }), "its circle"); }
 console.log("ok");
