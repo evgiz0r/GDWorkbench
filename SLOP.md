@@ -87,6 +87,17 @@ The band in the ship lay 30 units off at first: the shipped route has its first 
 Real GD (2027-01-01, 15:55 local, merge 55f0f026): cleared on the one try, 172 clicks, lowest full second 59.8 fps, no frame over 23 ms in play. Its pictures: the faces bar hid a platform ahead
 at 41 s (it is away there now) and the error window was behind a saw's rod (now in front, over the roof). Only the drawing changed after that run.
 
+## Round five (Evgeni 2027-01-01, 19:28: "it is better. I would want a bit more deco on the spikes ... slightly more prettier and places, maybe improving the UI")
+- **Spikes he jumps over** (`mount()` in places.js): a mounting in the chapter's hand (bolts, lights, paint that drips, ink blots), thorns at the foot, a white tip, a glint; in the spreadsheet they are warning signs with a "!".
+- **Spikes along the edges** (`tooth()`): a second, paler row in the gaps, a dark side and a lit side, a lit foot line; chart columns with a cap, needles with a head, drops of ink, sparks over the crystals.
+- **On-screen pieces:** Claude's portrait on a tile, the human's bubble with an edge, a light and a foot, read marks on the chat ledges, a soft shade where the bars lie over the picture, the time line in the ten chapters'
+  colours with Claude's head running along it, round corners on the faces bar, a framed strip while he shows off, a warning sign in the error window.
+- **Places:** a warm light and stars in the two dark chapters (they were plain grey), a turning record in 2, a striped sun in 5, drawings with measures in 6 (wheel, cube "30", spike "OUCH", saw), coffee rings and a margin in 7,
+  lit peaks, a second ridge and stars in 8. All far behind and near the sky's colour. Chapters 4 and 9 kept as they were.
+- The play is not touched. 103,500 -> 120,500 objects.
+- Real GD (2027-01-01): cleared first try, 13 frames over 20 ms (44 the run before), lowest full second 56 fps. One fault: the bottom bar's fill was missing at 36 s (its piece had its centre far outside the view); the seen strip is now a piece
+  of its own. The second GD run the same evening cleared too and shows the bar in all seven pictures looked at.
+
 ## Files
 - `tools/slop/play.js` = the run on the beats (lib/beatplan.js). `--parts 3`, `--vet`; `--windows` measures every press and writes windows.json (chapter 2 draws them), 15 s.
 - `tools/slop/script.js` = every word with its beats. `tools/slop/look.js` = film bars, camera, edges, ledges, chapter changes. `tools/slop/places.js` = the ten painters.

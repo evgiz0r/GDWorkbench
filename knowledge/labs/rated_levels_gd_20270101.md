@@ -10,3 +10,12 @@ Played from file by `tools/playtest.js` on the presses saved in each spec. Logs:
 
 - With these rules the simulation follows each play to its end. The levels are unchanged; their routes need planning again.
 - 142: the spec's last presses die in the simulation at 46.6 s (wave, a block), on main's simulation too, so its last second was searched again for this play. GD never got that far.
+
+## New routes, the same evening (presses in viewer/routes.jsonl; logs `gdlm_<name>_20270101_b.tsv.gz`)
+
+| level | GD | GD and the simulation first part | lowest full second | worst frame |
+|---|---|---|---|---|
+| GDLM 142, 4 stars | **CLEARED**, one play, 48.50 s, 11639 ticks | 47.48 s, tick 11396, in the last second | 43.4 fps | 122 ms at x 151 |
+| GDLM 140, 8 stars | **CLEARED**, one play, 49.25 s, 11820 ticks | 48.25 s, tick 11579, in the last second | 59.0 fps | 34.5 ms at x 0 |
+
+All three rated levels are cleared in GD now.
