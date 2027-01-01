@@ -1,4 +1,4 @@
-// node tools/ratesections.js sweep [--jobs 4] [--types stepcube:cube,...] [--tiers easy,...] [--paces 1,1.6] [--seeds 1] [--speed 2x] [--gen '{"gapRows":1.1}': generator options on top] [--cols 84]
+// node tools/ratesections.js sweep [--jobs 4] [--types stepcube:cube,...] [--tiers easy,...] [--paces 1,1.6] [--seeds 1] [--speed 2x] [--gen '{"gapRows":1.1}': generator options on top, {"design": {"menu": {"chain": 4}}} = a click-by-click piece's own mix] [--cols 84]
 //   -- every section generator at every tier and pace, rated as players would rate a level made of it (lib/rating.js, a minute and a quarter of
 //   such play). One line a piece to local/rated/sections.jsonl as it lands; a second run adds what is missing.
 // node tools/ratesections.js table [--write]   -- per mode: what each rating wants (tier, pace), -> knowledge/rating_recipes.json, which
@@ -15,7 +15,7 @@ function measured(z, type) { const p = require("./layoutstats.js").playOf(z, typ
 function rateOf(z, type) { const d = measured(z, type); return d.ok ? stepF(R.features(d, { as: AS })) : null; }
 function piece(type, mode, tier, pace, seed, cols, sp, gen) {
   const LS = require("./layoutstats.js"), t0 = Date.now(), row = { type, mode, tier, pace, seed, ...(sp ? { sp } : {}), ...(gen ? { gen: JSON.parse(gen) } : {}) }, log = console.log; console.log = () => {};
-  try { const q = LS.section(type, mode, tier, seed, { cols, paceMul: pace, design: { pace }, ...(sp ? { speedName: sp } : {}), ...(gen ? { gen: JSON.parse(gen) } : {}) }); row.speed = q.z && q.z.speedName; row.flags = q.row.flags;
+  try { const q = LS.section(type, mode, tier, seed, { cols, paceMul: pace, design: { pace, ...((gen && JSON.parse(gen).design) || {}) }, ...(sp ? { speedName: sp } : {}), ...(gen ? { gen: (g => (delete g.design, g))(JSON.parse(gen)) } : {}) }); row.speed = q.z && q.z.speedName; row.flags = q.row.flags;
     if (!q.z || q.row.dies || q.row.err) row.bad = q.row.err || (q.row.dies ? "dies" : "no plan");
     else { const d = measured(q.z, type); if (!d.ok) row.bad = d.stop.why; else { row.secs = d.secs; row.d = { secs: row.secs, acts: d.acts, fly: d.fly, turns: d.turns, stray: d.stray, hidden: d.hidden }; } }
   } catch (e) { row.bad = String(e.message).slice(0, 120); } console.log = log;

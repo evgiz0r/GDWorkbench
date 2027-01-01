@@ -1,5 +1,6 @@
 // node tools/ratedlevels.js meta                       -- the two rating tables (~300 MB) into local/rated/
 // node tools/ratedlevels.js pick [--per 60] [--seed 1]  -- choose the set -> knowledge/levels/rated_set.json (ids, names, ratings: numbers only)
+// node tools/ratedlevels.js ours                       -- only add the levels we have cleared since (the drawn ones stay as they are)
 // node tools/ratedlevels.js fetch [--jobs 4]            -- those levels' files into local/community/<id>.gdlvl (streams ~60 GB, keeps only the chosen)
 //   Levels WITH the rating players know them by, from the cloud (boomlings is blocked there; huggingface.co is not): the public
 //   dataset yusp48/geometry-dash-levels, 53k rated levels of 2026-02 and 330k of 2024, each with its stars and, for a demon, the
@@ -18,7 +19,7 @@ const lines = f => readline.createInterface({ input: fs.createReadStream(f), crl
 
 // one rating out of either table: { id, name, step, stars, v, len, likes, objects }
 function rating(d) {
-  const old = d.level_name !== undefined, stars = +d.stars, demon = d.demon === "1" || d.demon === true;
+  const old = d.level_name !== undefined, stars = +d.stars, demon = old ? stars === 10 : d.demon === "1" || d.demon === true;   // (the 2024 table says "demon": false on every level: 7,400 demons, 58 of them cleared by us in real GD, were left out until that was seen, 2027-01-01)
   let step = String(stars);
   if (demon) step = old ? { 3: "easy", 4: "medium", 0: "hard", 5: "insane", 6: "extreme" }[d.demon_difficulty] : { 10: "easy", 20: "medium", 30: "hard", 40: "insane", 50: "extreme" }[d.difficulty_num];
   return { id: +d.level_id, name: String(old ? d.level_name : d.name).trim(), step, v: +d.game_version, len: +d.length, likes: +d.likes, objects: +d.objects, two: d.two_player === "1" || d.two_player === true };
@@ -27,14 +28,14 @@ function rating(d) {
 async function main() {
   const cmd = process.argv[2]; fs.mkdirSync(DIR, { recursive: true }); fs.mkdirSync(COMM, { recursive: true });
   if (cmd === "meta") for (const s of SRC) cp.execFileSync("curl", ["-sSfL", "-o", path.join(DIR, `meta${s.k}.jsonl`), HF + s.meta], { windowsHide: true, stdio: "inherit" });
-  else if (cmd === "pick") {
+  else if (cmd === "pick" || cmd === "ours") {
     const M = new Map();
     for (const s of SRC.slice().reverse()) for await (const l of lines(path.join(DIR, `meta${s.k}.jsonl`))) { const r = rating(JSON.parse(l)); r.src = s.k; if (STEPS.includes(r.step) && r.len < 5) M.set(r.id, r); }
     const K = path.join(ROOT, "knowledge", "ladder"), ours = new Set();
     for (const f of fs.readdirSync(path.join(K, "routes"))) if (/clear\.json$/.test(f)) ours.add(+f.slice(1).split(".")[0]);
     for (const f of fs.readdirSync(path.join(K, "gdruns"))) if (/^\d+\..*gz$/.test(f) && /"outcome":"cleared"/.test(zlib.gunzipSync(fs.readFileSync(path.join(K, "gdruns", f))).toString("utf8", 0, 600))) ours.add(+f.split(".")[0]);
     let seed = +arg("seed", 1); const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-    const out = [...ours].filter(i => M.has(i)).map(i => ({ ...M.get(i), set: "ladder" })), per = +arg("per", 60);
+    const out = [...ours].filter(i => M.has(i)).map(i => ({ ...M.get(i), set: "ladder" })), per = cmd === "ours" ? 0 : +arg("per", 60); if (cmd === "ours") { const had = JSON.parse(fs.readFileSync(SET, "utf8")).levels, is = new Set(had.map(r => r.id)); out.splice(0, out.length, ...had, ...out.filter(r => !is.has(r.id))); }
     for (const st of STEPS) {
       // known well enough to trust the rating: the better liked half; no giant levels (a solve of minutes), no two-player ones
       let c = [...M.values()].filter(r => r.step === st && !r.two && r.src === "2026" && !ours.has(r.id) && r.len >= 1 && r.objects < 60000).sort((a, b) => b.likes - a.likes); c = c.slice(0, Math.ceil(c.length / 2));
