@@ -1,0 +1,11 @@
+{
+  "name": "gdworkbench",
+  "displayName": "GDWorkbench",
+  "version": "0.1.0",
+  "description": "Describe a Geometry Dash level, get one that is checked to be beatable, change it by talking about it, and import it into your game.",
+  "author": { "name": "evgiz0r", "url": "https://github.com/evgiz0r" },
+  "homepage": "https://evgiz0r.github.io/GDWorkbench/",
+  "repository": "https://github.com/evgiz0r/GDWorkbench",
+  "license": "MIT",
+  "keywords": ["geometry-dash", "level-design", "games", "music"]
+}

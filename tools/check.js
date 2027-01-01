@@ -71,10 +71,12 @@ function report(file, opts) {
   // no way at 10 or 2 frames: on an Easy / Normal level that is a too-tight spot (PERF.md "Sweep grain")
   if (r.every === 4) console.log("   ! only the 1-frame search found a way (none at 10 or 2 frames): too tight for Easy / Normal");
   else if (r.every) console.log(`   search grain: ${r.every / 4} frames${r.zones && r.zones.length ? ", 1 frame in " + r.zones.length + " spot(s): blocks " + r.zones.map(z => z.map(v => Math.round(v / 30)).join("-")).join(", ") : ""}`);
+  // the coarse sweep finds presses that clear and measures no windows (lo = hi, 0 ms): "0 ms" read as an impossible timing
+  const msOf = c => c.ms == null || (r.sweep && c.lo === c.hi) ? null : c.ms;
   for (const c of r.clicks) {
-    console.log(`     t=${(c.tick / GD.PHYS.TPS).toFixed(3)} s  block ${(c.x / 30).toFixed(1)}  window ${c.ms == null ? "(measured when saved)" : c.ms + " ms"}`);
+    console.log(`     t=${(c.tick / GD.PHYS.TPS).toFixed(3)} s  block ${(c.x / 30).toFixed(1)}  window ${msOf(c) == null ? "(not measured here: tools/difficulty.js)" : c.ms + " ms"}`);
   }
-  const ms = r.clicks.map(c => c.ms).filter(m => m != null);
+  const ms = r.clicks.map(msOf).filter(m => m != null);
   if (ms.length) console.log(`   tightest window: ${Math.min(...ms)} ms`);
   return r;
 }

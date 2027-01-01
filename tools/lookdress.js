@@ -1,6 +1,6 @@
 // tools/lookdress.js -- dress any built level in one of the looks of tools/looks/ (LOOKS.md): structures, spikes, saws, sky and
 // the small answers to the player, all drawn new from the level's own shapes.
-// usage: node tools/lookdress.js <bare.gdlvl> --route <route.json> --look clockwork|papercut|...|all [--spec spec.json] [--from s --to s]
+// usage: node tools/lookdress.js <bare.gdlvl> [--route <route.json>] --look clockwork|papercut|...|all [--spec spec.json] [--from s --to s]
 //          [--out f.gdlvl] [--shots t1,t2,...]      (--look a,b:1,c = one look per section in turn, b in its second colours; --shots also renders a sheet)
 //          [--plan 0:magma,6.4:geode:1,...]      (instead of --look: a look from each second on, also inside one mode)
 //        node tools/lookdress.js list               the looks and what each one is
@@ -31,10 +31,17 @@ function finish(level) {
 
 module.exports = { dress: KIT.dress, sectionsOf, atTimes, beatsOf, finish, names };
 
+// a level's route for the command line: --route, the .route.json beside it, else the one its build saved (tools/solutions.js)
+function routeOf(file, given, levelStr) {
+  const f = given || file.replace(/\.gdlvl$/, ".route.json");
+  if (given || fs.existsSync(f)) return JSON.parse(fs.readFileSync(f, "utf8")).events;
+  const s = require("./solutions.js").get(levelStr, true); if (s && s.ok && s.events) return s.events;
+  console.error(`lookdress: no route for ${file}: build it first (its make saves one), or give --route <route.json>`); process.exit(1);
+}
 if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   if (a[0] === "list" || !a[0]) { for (const n of names()) { const L = require("./looks/" + n + ".js"); console.log(n.padEnd(12), L.about || ""); } process.exit(0); }
-  const io = require("./io.js"), GD = io.GD, R = io.readGdlvl(a[0]), level = R.level, spec = opt("--spec") ? JSON.parse(fs.readFileSync(opt("--spec"), "utf8")) : null, ev = JSON.parse(fs.readFileSync(opt("--route") || a[0].replace(/\.gdlvl$/, ".route.json"), "utf8")).events;
+  const io = require("./io.js"), GD = io.GD, R = io.readGdlvl(a[0]), level = R.level, spec = opt("--spec") ? JSON.parse(fs.readFileSync(opt("--spec"), "utf8")) : null, ev = routeOf(a[0], opt("--route"), R.levelStr);
   const plan = opt("--plan"), want = plan ? plan.split(",").map(q => q.slice(q.indexOf(":") + 1)) : opt("--look") === "all" ? names() : (opt("--look") || "").split(","), sections = (plan ? atTimes(GD, level, ev, plan.split(",").map(parseFloat)) : sectionsOf(GD, level, ev, spec)).map((s, i) => Object.assign(s, { look: want[i % want.length].split(":")[0], palette: +(want[i % want.length].split(":")[1] || 0) }));
   const t0 = Date.now(), r = KIT.dress(level, Object.assign({ GD, events: ev, sections }, beatsOf(spec, ev.length ? 600 : 60)));
   for (const q of r.objects) level.objects.push(q); level.header = r.header; r.notes.push(...finish(level));

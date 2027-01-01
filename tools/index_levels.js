@@ -85,6 +85,16 @@ const lazy = f => { let v; return () => v || (v = f()); };
 // levels/x.gdlvl and examples/x.gdlvl; gdlm_tmp_* are a test's scratch levels (.gitignore): never in the viewer
 const listed = () => ["levels", "examples"].flatMap(d => fs.existsSync(path.join(ROOT, d)) ? fs.readdirSync(path.join(ROOT, d)).sort().filter(f => f.endsWith(".gdlvl") && !/^gdlm_tmp_/.test(f)).map(f => d + "/" + f) : []);
 
+// A small shelf (local/viewer_shelf.json {"levels": ["levels/x.gdlvl", ...]}, written by the plugin's plugin/scripts/bench.js): the viewer's list
+// holds only those and the levels git does not know, the person's own. All 100+ levels are 170 MB of page and over a minute to
+// build, too much for somebody who came to make one of theirs. No file = every level, as always.
+function onShelf(all) {
+  let shelf; try { shelf = JSON.parse(fs.readFileSync(path.join(ROOT, "local", "viewer_shelf.json"), "utf8")).levels; } catch (e) { return all; }
+  if (!Array.isArray(shelf)) return all;
+  const ours = new Set(require("child_process").execFileSync("git", ["-c", "core.quotepath=off", "ls-files", "--", "levels", "examples"], { windowsHide: true, cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 }).split("\n"));
+  return all.filter(f => shelf.includes(f) || !ours.has(f));
+}
+
 // One level's line in viewer/routes.jsonl brought up to date (make.js, after each build): seconds less than the whole
 // list, which tools/serve.js rebuilds when the page next asks for it.
 function indexLevel(file) {
@@ -98,8 +108,8 @@ function indexLevel(file) {
 // the whole list -> viewer/levels.js + viewer/levels.local.js, and viewer/routes.jsonl
 function buildIndex() {
   const root = ROOT, grids = lazy(specGrids), git = lazy(() => gitTimes(root, ["levels", "examples"]));
-  const list = listed().map(f => entryOf(f, grids, git));
-  VR.save(list);
+  const all = listed(), list = onShelf(all).map(f => entryOf(f, grids, git)), by = new Map(list.map(l => [l.file, l]));
+  VR.save(list.length === all.length ? list : all.map(f => by.get(f) || VR.lineOf(f)).filter(Boolean));   // off the shelf: its line in git stays
   const local = [];
   const ld = path.join(root, "local");
   // the player's real deaths (tools/runs.js --level N): % where each normal-mode attempt ended
@@ -125,4 +135,4 @@ function buildIndex() {
 }
 
 if (require.main === module) console.log(buildIndex().map(l => l.file).join("\n"));
-module.exports = { buildIndex, indexLevel, entryOf, songOf };
+module.exports = { buildIndex, onShelf, indexLevel, entryOf, songOf };
