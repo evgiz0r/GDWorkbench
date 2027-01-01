@@ -693,7 +693,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   assert.equal(flip.grav, 1); near(flip.y, 136.754, 1e-3, "turned over from its own step"); near(flip.vy, 0.564, 1e-3, "and keeps half its speed"); }
 
 { // the green gravity portal's box is a little taller than the others': a centre 51.244 away touches it, x just inside (151331147, 4137)
-  const grav = d => run([o(2926, 300, 15 + d)]).path.some(s => s.grav === -1); assert(grav(52.9), "52.9 away, standing"); assert(!grav(53.6), "53.6 away"); }
+  const grav = d => run([o(2926, 300, 15 + d)]).path.some(s => s.grav === -1); assert(grav(52.7), "52.7 away, standing"); assert(!grav(52.9), "52.9 away (Haunted #2 110398067, 18901: 76 was a tick too soon)"); }
 
 { // a player standing on a sinking block when a portal changes his mode stays on it (Dreams 141079854, 5946; GDLM_CARRYMODE)
   const objs = [o(35, 60, 2), o(901, 250, 300, { 51: "5", 28: "0", 29: "-300", 10: "2.5", 30: "2", 85: "2" }), o(13, 420, 70)]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 75, { 57: "5" }));
@@ -2044,4 +2044,33 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const go = (T, pad) => run([o(1331, 60, 60), ...(pad ? [o(35, X, 402.75 + D, {}, { rot: 180 })] : []), o(1, X - 30, 419.75 + D), o(1, X, 419.75 + D), o(1744, X - 30.4, 464.57 + D, {}, { rot: -90, flipX: true }), o(1744, X + 27.6, 434.57 + D, {}, { rot: -270, flipX: true })], T ? [{ tick: T, type: "press" }] : []).path;
   const T = go(0, true).findIndex(s => s.x > X + 21.5), a = go(T, true), i = a.findIndex(s => s.act === "yellow pad"); assert(i > 0 && a[i].mode === "spider" && a[i].grav === -1, "thrown off the slope: " + (a[i] || a[a.length - 1]).act);
   near(a[i].vy, -9.6, 1e-6, "down"); near(a[i + 1].vy, 0, 1e-6, "and stopped"); near(a[i + 1].y, 404.75 + D - 13.5, 0.01, "under the block"); assert(a[i + 8].y < a[i + 1].y + 6, "not back on the slope"); }
+{ // a hopping cube's head on a roof block counts for the jump snap: in a gap just his height, held at half speed, the roof's block 60 on and 60 over the floor's moves him 1 on (Haunted #2 110398067,
+  // 20453; GDLM_HEADSHIFT); a portal that makes him a spider there lets him up to the roof, still (20486; GDLM_SHRINKROOF)
+  const gap = ex => { const L = [...ex], v = []; for (let x = 15; x < 1500; x += 30) L.push(o(1, x, 15), o(1, x, 75), o(1859, x, 75));
+    const w = GD.makeWorld([...L, end], {}), s = Object.assign(GD.startState(w), { x: 205, y: 45, vy: 0, sp: 0, grounded: true, mode: "cube" }); for (let k = 0; k < 90 && !s.dead; k++) { GD.step(w, s, { press: k === 20, held: k >= 20 }); v.push({ ...s }); } return v; };
+  const p = gap([]), i = p.findIndex((s, k) => k && s.x - p[k - 1].x > 1.9); assert(i > 20, "moved on by the snap"); near(p[i].x - 2 * p[i - 1].x + p[i - 2].x, 1, 1e-3, "by 1"); near(p[i].x, 255, 2, "where the roof's block 60 on begins");
+  const q = gap([o(1331, 290, 45)]), k = q.findIndex(s => s.mode === "spider"); assert(k > 20, "a spider, hopping"); near(q[k].y, 60 - 13.5, 1e-6, "up at the roof"); near(q[k].vy, 0, 1e-9, "still"); assert(q[k + 1].y < q[k].y && q[k + 1].y > q[k].y - 0.1, "then he falls"); }
+{ // a spider a spider orb puts down on a block with a blue pad on it is thrown from its own step, not from the block's top (Haunted #2 110398067, 20642; GDLM_ORBSAT)
+  const L = [o(1331, 60, 260), o(3004, 420, 200, {}, { flipY: true })]; for (let x = 15; x < 360; x += 30) L.push(o(1, x, 215)); for (let x = 345; x < 700; x += 30) L.push(o(1, x, 45), o(67, x, 63));
+  const w = GD.makeWorld([...L, end], {}), s = Object.assign(GD.startState(w), { x: 300, y: 243.5, vy: 0, grounded: true, mode: "spider", grav: 1 }); let press = -1, was = null, hit = null;
+  for (let t = 0; t < 200 && !hit && !s.dead; t++) { const on = s.x + 13.5 > 405; if (on && press < 0) press = t; was = { y: s.y, vy: s.vy }; GD.step(w, s, { press: on && press === t, held: on }); if (s.act === "blue pad") hit = s; }
+  assert(hit, "the orb, then the pad"); near(hit.y, 73.5 - 1.129 * 0.225, 1e-3, "a step under where it stood"); }
+{ // a mini ship whose box meets a falling slope's tall side with its foot 5.5 under the peak is set on the peak; the tall side of the ceiling slope over it is a wall to the small box
+  // (Water #3 81764520, 27166 and 27167; GDLM_MINIPEAK, GDLM_CEILSIDE)
+  const base = [o(13, 60, 60), o(101, 90, 60)], fly = L => run([...base, ...L], [{ tick: 100, type: "press" }, { tick: 190, type: "release" }]), f = fly([]).path, T = f.findIndex((s, i) => i > 200 && s.vy < -0.6), s = f[T];
+  assert(s.mode === "ship" && s.mini, "a mini ship, falling"); const x0 = s.x + 8.9, y1 = s.y - 9 + 5.5, low = o(1339, x0 + 15, y1 - 30, {}, { rot: 90 }), high = o(1338, x0 + 15, y1 + 15, {}, { rot: 180 });
+  const p = fly([low]).path; near(p[T].y, y1 + 9, 1e-6, "on the peak"); near(p[T].vy, 0, 1e-9, "still");
+  const r = fly([o(1338, x0 + 15, s.y - 3.3 + 15, {}, { rot: 180 })]).path, e = r[r.length - 1]; assert(e.dead && e.why === "slope", "dead at the wall: " + e.why); near(e.x + 4.5, x0, 1.4, "as its small box meets it");
+  assert(fly([low, high]).path.length < T + 9, "no way through where the two meet"); }
+{ // a stop trigger that pauses a spawn loop's group (580 = 1) ends the wait it is in too, where nothing resumes it (Spider #3 133405788, 6519; GDLM_PAUSEWAIT)
+  const p = run([o(1268, 60, 300, { 51: "5", 63: "0" }), o(1268, 0, 400, { 51: "5", 63: "0.1", 57: "5", 62: "1", 87: "1" }), o(1817, 0, 450, { 80: "1", 77: "1", 57: "5", 62: "1", 87: "1" }), o(1616, 500, 300, { 51: "5", 580: "1" })]).path;
+  const at = x => ((p.find(q => q.x > x) || {}).it || {})[1] || 0; assert(at(480) > 5, "the loop counts: " + at(480)); assert(at(1200) - at(520) <= 0, "and stands still after the pause: " + at(520) + " -> " + at(1200)); }
+{ // a teleport loop onto an object that follows player 2 puts player 1 where it was two ticks before (Spider #3 133405788, 3087 to 6518; GDLM_RIDELAG)
+  const go = lag => { const L = [o(286, 200, 45, { 111: "1" }), o(1268, 400, 300, { 51: "8" }), o(3022, 400, 330, { 51: "32", 57: "8", 62: "1", 87: "1", 345: "1", 346: "0" }), o(1268, 400, 360, { 51: "8", 57: "8", 62: "1", 87: "1", 63: "0.0001" }), o(3807, 260, 1000, { 57: "32.54" }), o(3807, 250, 700, { 57: "54", 274: "54" }), o(3016, 300, 600, { 51: "54", 200: "1" })];
+    const p = GD.run(GD.playWorld(GD.makeWorld([...L, end], {})), [], { asGame: true, maxTicks: 500 }).path, n = p.findIndex(t => t.y > 200), t = p[n + 60]; return t.x - t.p2.x; };
+  near(go(), 10 - 2 * 1.29825 + 1.29825, 1.31, "two ticks behind the object 10 ahead"); assert(go() < 9, "behind it: " + go()); }
+{ // in a level with trigger channels the triggers go by player 1's x too, not by player 2's who is ahead (Spider #3 133405788, 6537; GDLM_QUEUEP1)
+  const w = GD.playWorld(GD.makeWorld([o(13, 60, 45), o(286, 100, 45, { 111: "1" }), o(1049, 700, 300, { 51: "5", 56: "0" }), o(1049, 20, 900, { 51: "6", 56: "0", 170: "3" }), o(1, 1500, 15, { 57: "5" }), end], {})), s = GD.startState(w); assert(w.trig.queue, "a level with channels");
+  while (!s.p2 && !s.dead) GD.step(w, s, { press: false, held: false }); s.p2.x = s.x + 30; let n = 0; while (!(s.off && s.off["5"]) && !s.dead && n++ < 900) GD.step(w, s, { press: false, held: false });
+  assert(s.off && s.off["5"], "fired"); assert(s.x >= 700, "by player 1: " + s.x); }
 console.log("ok");
