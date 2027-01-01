@@ -177,8 +177,8 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   near(p[i - 1].y - p[i - 2].y, -0.649, 0.002, "the slope's step"); near(p[i].y - p[i - 1].y, -0.049, 0.002, "one tick of gravity from rest"); }
 // the fifth lot of 2026-12-25: what a size portal, a gate, an orb or a slope's end does to each mode
 { // a standing mini cube that grows stands at its new height the same tick; a pad only the grown cube reaches is taken a tick later (151575889, 1654; GDLM_GROWSTAND, GDLM_GROWPAD)
-  const p = run([o(101, 60, 45), o(99, 300, 45), o(140, 300, 2)]).path, i = p.findIndex((s, k) => k > 100 && !s.mini && p[k - 1].mini); assert(i > 0, "it grows");
-  near(p[i - 1].y, 9, 1e-6, "mini on the floor"); near(p[i].y, 15, 1e-6, "stood up at once"); near(p[i].vy, 0, 1e-6, "not on the pad yet"); assert(p[i + 1].vy > 9, "the pad a tick later: " + p[i + 1].vy); }
+  const p = run([o(747, 40, 45, { 54: "60" }), ...Array.from({ length: 12 }, (_, k) => o(1, 105 + 30 * k, 15)), o(101, 180, 75), o(99, 330, 75), o(140, 330, 32)]).path, i = p.findIndex((s, k) => k > 100 && !s.mini && p[k - 1].mini); assert(i > 0, "it grows");
+  near(p[i - 1].y, 39, 1e-6, "mini on the blocks"); near(p[i].y, 45, 1e-6, "stood up at once"); near(p[i].vy, 0, 1e-6, "not on the pad yet"); assert(p[i + 1].vy > 9, "the pad a tick later: " + p[i + 1].vy); }
 
 { // a spider on a block that turns into a cube stands at the cube's height the same tick, on GD's ground a tick later (152343286, 5867; 152430888, 15020; GDLM_CUBESTAND)
   const at = objs => { const p = run(objs).path, i = p.findIndex((s, k) => k > 60 && s.mode === "cube" && p[k - 1].mode === "spider"); assert(i > 0, "it turns"); return p[i].y - p[i - 1].y; };
@@ -2023,4 +2023,10 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const at = (v, dx, dy) => { assert(v.length > 100, "goes on: " + v.length); const X = t => t.p2.x !== undefined ? t.p2.x : t.x; for (const t of v) { assert(t.p2, "two players"); near(t.x - X(t), dx, 4, "beside player 2"); near(t.y - t.p2.y, dy, 4, "over him"); } assert(X(v[99]) - X(v[0]) > 100, "player 2 flies on"); };
   at(go([o(3807, 260, 1000, { 57: "32.54" }), o(3807, 250, 700, { 57: "54", 274: "54" }), o(3016, 300, 600, { 51: "54", 200: "1" })]), 10, 300);
   at(go([o(3807, 260, 1000, { 57: "32.10" }), o(3807, 250, 700, { 57: "10", 274: "10" }), o(3807, 350, 800, { 57: "53.54" }), o(3807, 350, 750, { 57: "54", 274: "54" }), o(3016, 300, 600, { 51: "54", 200: "1" }), o(3016, 300, 630, { 51: "10", 71: "53" })]), 10, 350); }
+{ // ... 5 under its peak too (run18zr, 27168; GDLM_MINISIDEDEEP=15)
+  const w = GD.makeWorld([o(1338, 510, 200, {}, { flipX: true }), end], {}), b = w.items.find(q => q.kind === "slope"), s = Object.assign(GD.startState(w), { x: b.x0 - 12, y: b.y1 - 5, vy: 0, mode: "ship", mini: true, grounded: false });
+  while (!s.dead && s.x < b.x0 + 12) GD.step(w, s, { press: false, held: s.vy < 0 }); assert(s.dead && s.x < b.x0, "dead at its side: " + (s.x - b.x0) + " " + (s.y - b.y1)); }
+{ // a mini cube a portal makes big on the ground, or on a block in a lower cell than the portal's, is lifted onto its new size the tick after; on a block in the portal's own cell at once (Gauntlet of World #1 83313115, 13257; GDLM_GROWLATE)
+  const go = (by, py) => { const w = GD.playWorld(GD.makeWorld([...(by ? [270, 300, 330, 360, 390].map(x => o(1, x, by)) : []), o(99, 330, py), end], {})), y0 = by ? by + 24 : 9, s = Object.assign(GD.startState(w), { x: 290, y: y0, mini: true, grounded: true, og: !by }), v = []; for (let k = 0; k < 30; k++) { GD.step(w, s, { press: false, held: false }); v.push({ ...s }); } const c = v.findIndex(q => !q.mini); assert(c > 1, "grows"); return [v[c].y - y0, v[c + 1].y - y0]; };
+  assert.deepStrictEqual(go(0, 15), [0, 6], "on the ground"); assert.deepStrictEqual(go(195, 225), [0, 6], "on a block a cell lower"); assert.deepStrictEqual(go(225, 255), [6, 6], "in one cell: at once"); }
 console.log("ok");
