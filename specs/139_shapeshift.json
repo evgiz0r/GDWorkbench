@@ -1,5 +1,6 @@
 {
- "about": "GDLM 139: which seed each part of tools/mixlab.js took (section.part). Made by --fresh",
+ "about": "GDLM 139: which seed each part of tools/mixlab.js took (section.part). Made by --fresh; seed = the one for the heights",
+ "seed": 2,
  "seeds": {
   "0.0": 83,
   "0.1": 81,

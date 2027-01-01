@@ -7,11 +7,12 @@
 // newer popular levels leave a mode for a median 2 s and come back, 2.4 times a minute; of ours only Breakout did.
 // His older verdict holds too (2026-12-23): no stretch of one or two clicks, a join must not eat clicks. So a visit here
 //   - is PLAYED: at least VISIT beats and 3+ inputs, the first one within about a second of the gate;
-//   - is entered and left IN MOTION: thrown up by a pad, off the end of a ledge, out of a jump; the way out drops him onto a ledge he can see;
-//   - goes BACK to the home mode, and the section keeps its colours and its kind of structure, so it still reads as one place.
-// A section = { name, home, from, parts: [[what, beats, {row, h, d, in, ...}], ...] }, what = a mode, or a moment (MOMENTS below). `recipe` writes the
-// parts for a section that only says its home and its length. Every part starts standing on a ledge and ends standing on one, at a beat and a row
-// that are fixed beforehand: so any part can be made again alone, with another seed, and the rest of the level stays as it is.
+//   - is entered and left IN MID-AIR (the same day, on the first version: "we could literally transition into ships or whatever, mid-air and continue the
+//     gameplay. As if as without those joins"): the gate hangs in a jump, a fall or a flight, with no ledge to stand on before or after it;
+//   - keeps the section's colours and kind of structure, so it still reads as one place.
+// A section = { name, home, from, parts: [[what, beats, {h, d, hops, sway, ...}], ...] }, what = a mode, or a moment (MOMENTS below); sections may be short
+// without a change or long with many. `recipe` writes the parts for a section that only says its home and its length. Parts are picked left to right,
+// each from the height and speed the one before left him with; `seeds` (and the same `seed`) give the same level again in seconds.
 "use strict";
 const { GD } = require("./io.js"), BP = require("../lib/beatplan.js"), DOLL = require("./doll/plan.js");
 const B = 30, TPS = 240, AIR = ["ship", "wave", "swing", "ufo"], VISIT = 8;

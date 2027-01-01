@@ -2,9 +2,9 @@
 // node tools/mixlab.js [--fresh [id,id]] [--check] [--bare] [--out levels/x.gdlvl]      -> levels/gdlm_139_shapeshift.gdlvl + .planned.json
 //
 // GDLM 139 "Shapeshift" (Evgeni 2027-01-01: "more variety changes in the gameplay and structures, within the sections themselves. Some really special
-// moments, and also ... changing actual game modes more often, inside sections"): four sections of one minute, each with a home mode, visits to
-// other modes and one moment of its own, made by tools/mixplan.js. Song: unstable by mididucc (Newgrounds 1214150, CC BY-NC-SA), 180 BPM.
-//   --fresh     plans everything again (~20 s) and keeps which seed each part took in specs/139_shapeshift.json; --fresh 1.2,3.0 = only those parts
+// moments, and also ... changing actual game modes more often, inside sections"): one minute in five sections, two without a change of
+// mode, one with six, every change in mid-air, made by tools/mixplan.js. Song: unstable by mididucc (Newgrounds 1214150, CC BY-NC-SA), 180 BPM.
+//   --fresh     plans everything again (~100 s) and keeps which seed each part took in specs/139_shapeshift.json; --fresh 1.2,3.0 = only those parts; --seed n = other heights
 //   --check     clears, presses that can be left out, timing windows, every gate fair (tools/transitions.js), unsteady hands in the flown parts
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
@@ -28,8 +28,8 @@ function wrong(P, parts) {
   catch (e) { out.push("edges"); } P.halls.length = h0; return out;
 }
 function layout(o = {}) {
-  const kept = fs.existsSync(SEEDS) ? JSON.parse(fs.readFileSync(SEEDS)).seeds : {}, seeds = o.fresh === true ? {} : { ...kept }; for (const id of [].concat(o.fresh && o.fresh !== true ? o.fresh : [])) delete seeds[id];
-  const L = MIX.plan({ PERIOD, T0, row: 8, seed: o.seed || 1, sections: SECTIONS, seeds, log: o.log, debug: o.debug, vet: wrong }); for (const q of L.parts) kept[q.id] = q.seed; if (o.fresh) fs.writeFileSync(SEEDS, JSON.stringify({ about: "GDLM 139: which seed each part of tools/mixlab.js took (section.part). Made by --fresh", seeds: kept }, null, 1) + "\n");
+  const was = fs.existsSync(SEEDS) ? JSON.parse(fs.readFileSync(SEEDS)) : {}, kept = was.seeds || {}, seed = o.seed || was.seed || 1, seeds = o.fresh === true ? {} : { ...kept }; for (const id of [].concat(o.fresh && o.fresh !== true ? o.fresh : [])) delete seeds[id];
+  const L = MIX.plan({ PERIOD, T0, row: 8, seed, sections: SECTIONS, seeds, log: o.log, debug: o.debug, vet: wrong }); for (const q of L.parts) kept[q.id] = q.seed; if (o.fresh) fs.writeFileSync(SEEDS, JSON.stringify({ about: "GDLM 139: which seed each part of tools/mixlab.js took (section.part). Made by --fresh; seed = the one for the heights", seed, seeds: kept }, null, 1) + "\n");
   const P = L.P; P.ground([], END + 2.5, { base: 300, tail: 420 }); P.upTo(P.tickOf(END + 3));
   halls(P, L.parts);
   return L;
@@ -45,7 +45,7 @@ function check(L) {
 module.exports = { layout, build, check, SECTIONS, ROOM, SOLID, SONG, FROM, PERIOD, T0, END, NAME, BASE };
 if (require.main === module) {
   const a = process.argv, arg = k => { const i = a.indexOf(k); return i > 0 && a[i + 1] && !a[i + 1].startsWith("--") ? a[i + 1] : null; }, fresh = a.includes("--fresh") ? (arg("--fresh") ? arg("--fresh").split(",") : true) : false, t = Date.now();
-  const L = build({ fresh, seed: +arg("--seed") || 1, log: fresh ? console.log : null }); console.log("planned in", ((Date.now() - t) / 1000).toFixed(1), "s, presses", L.events.filter(e => e.type === "press").length, "ends", L.P.beatNow().toFixed(1), "objects", L.objects.length, "guards", L.guards.length, "thorns", L.thorns.length);
+  const L = build({ fresh, seed: +arg("--seed") || 0, log: fresh ? console.log : null }); console.log("planned in", ((Date.now() - t) / 1000).toFixed(1), "s, presses", L.events.filter(e => e.type === "press").length, "ends", L.P.beatNow().toFixed(1), "objects", L.objects.length, "guards", L.guards.length, "thorns", L.thorns.length);
   if (a.includes("--check")) check(L);
   const D = a.includes("--bare") || !fs.existsSync(path.join(__dirname, "mixlook.js")) ? L : require("./mixlook.js").dress(L), out = path.resolve(ROOT, arg("--out") || "levels/" + BASE + ".gdlvl"), rec = GD.newRecord(NAME, "Made by evgiz0r. GitHub: evgiz0r GDWorkbench"); GD.setField(rec, "k45", "i", SONG);
   const set = (h, k, v) => new RegExp("(^|,)" + k + ",").test(h) ? h.replace(new RegExp("(^|,)" + k + ",[^,]*"), "$1" + k + "," + v) : h + "," + k + "," + v, lv = { header: set(D.header, "kA13", FROM.toFixed(4)), objects: D.objects };
