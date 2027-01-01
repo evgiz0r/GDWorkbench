@@ -93,6 +93,9 @@ played like 6 to 7 stars, an "extreme" cube like a medium demon), and our waves 
 **The coarse search first.** For a level nobody has a route for, `GD.solveSweep(w, {coarse: true})` cleared 4 of the first 5 levels in 1 to 6 s that the exact
 sweep had given up on after 40 s: try it first, always.
 
+**The three test levels:** GDLM 142 asked 4 stars, measures 4; 140 asked 8, measures 7 to 8; 141 asked a medium demon, came out as an easy demon, 0.8 of a step under what was asked (47 s long it was 9 stars: a ball tops out at 9 stars and short levels play easier; 81 s with ten parts). A level's parts play 1 to 2 steps easier in place than
+alone (BUILDS.md), so a demon needs the second round.
+
 **To carry on:** `node tools/ratedscore.js --cap 25` measures what is missing (resumable, one of each step at a time), then `node tools/ratedfit.js --write`,
 `node tools/ratesections.js table --write` and `node tools/ratingdoc.js`. Open: more demons with a route (the ladder thread's clears come in by themselves);
 Evgeni's own word on the three test levels (GDLM 142, 140, 141) is the first human check of the builder.

@@ -378,8 +378,12 @@ full loop clears at 95.85 s, rules 0 FAIL (9 min, estimate 4-9).
 
 ## GDLM 142 / 140 / 141: 4 stars, 8 stars, a medium demon asked for by rating, 2027-01-01 (cloud)
 - three 47 s levels, same song and cuts, six parts each, `tools/ratebuild.js`. 4 stars: came out 4 stars in one build, 8 min, each part within 1 step of what it was asked. 8 stars: 6 stars, then 7 after
-  one correction (28 min in two builds). Medium demon: 9 stars after one build, then corrected; its last numbers are in DIFFICULTY.md "Ratings".
+  one correction (28 min in two builds). Medium demon: 9 stars after two builds at 47 s; with
+  the ball part changed to swing 1.3 steps short; at 81 s with ten parts 0.8 short, an easy demon (the last full build 48 min, no --section: every part made again).
 - what worked: asking each part for its own rating from measured generators, and measuring the finished level, not the parts.
 - what broke: a switch set by one tool made the builder generate everything twice (PERF.md); first parts asked at 2x or as a ball cannot be played (a level starts as a cube at 1x: now an error before the
   build); the seed score let a calm seed win over a hard one (120 a step now); the parts play 1 to 2 steps easier in the level than alone, most of all ball and spider (open: the join's lead, the hand's round
   and the rerolls for a safe join all take tight clicks out); a mode's ceiling is real (ball 9 stars, robot 9).
+- the level's length is part of its rating: the same parts at 47 s and 78 s differ by about a step (real medium demons: 78 s). Ask for a demon at 75 s or more.
+- a level that ended in a bare wave tunnel lost its whole last part: the end was put after the last spike or orb, and a tunnel has none. Fixed in tools/signplay.js `playEndOf` (make.js and the
+  sign check use the same one; `node tests/playend.js`).

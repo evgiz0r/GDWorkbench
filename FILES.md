@@ -127,10 +127,11 @@ same change.
   A build made only to time or test something: `GDLM_WORKBENCH=0`, or it lands in Evgeni's viewer.
 - **The rating a player would give, choke points, and building to a rating** (DIFFICULTY.md "Ratings", 2027-01-01): **`tools/ratelevel.js <level> [--want "8 stars"]`** (stars or demon,
   where it kills and why, what is off for the rating wanted; several levels = a table); `lib/rating.js` (the model: `rate`, `chokes`, `features`; node and browser); **`tools/ratebuild.js <brief>`**
-- `tools/ratingdoc.js`: writes the tables of DIFFICULTY.md "Ratings" again from knowledge/rating_model.json, rating_recipes.json and our_ratings.json (after ratedfit / ratesections / ratelevel --keep); test `node tests/rating.js`.
   (a brief with `"rating": "4 stars" | "medium demon"`: build, measure, correct until it is there), `tools/ratingplan.js` (what each part is asked for; typebuild's plan calls it). How it was learned:
   `tools/ratedlevels.js` (rated levels to measure: knowledge/levels/rated_set.json), `tools/ratedscore.js` (each one played and measured, resumable), `tools/ratedfit.js [--miss] [--write]`
   (-> knowledge/rating_model.json), `tools/ratesections.js sweep | table --write` (what each generator plays like -> knowledge/rating_recipes.json). Test `node tests/rating.js`.
+- `tools/ratingdoc.js`: writes the tables of DIFFICULTY.md "Ratings" again from knowledge/rating_model.json, rating_recipes.json and our_ratings.json (after ratedfit / ratesections / ratelevel --keep); test `node tests/rating.js`.
+- `tests/playend.js`: where the play ends (tools/signplay.js `playEndOf`, used by make.js for the end sign and the level's end): a bare wave tunnel counts to its last slope.
 - `lib/difficulty.js` -- difficulty score from a solution: the human route (one tap per jump), per-input
   timing windows; the score is v2 since 2026-11-28 (`scoreV2`, `DIFF_V2`: jump timing + slips, flight room per second, wave
   windows, gravity / duals, fitted on the 21 mains vs his ranking and stars; `logAttemptsV1` the old timing + lapse model fitted on the user's real runs; DIFFICULTY.md "v2 is the score", with his reasons per main level); see DIFFICULTY.md

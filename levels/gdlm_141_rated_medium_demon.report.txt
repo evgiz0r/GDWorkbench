@@ -1,0 +1,23 @@
+Rated 141: 80.8 s, 221 presses, 5 modes
+Layout     0.8/10  balance 0 · modes 10 · transitions 0 · rests 2.8 · flow 10 · variety 7.5 · pacing 4 · clarity 0 · height 10 · ending 10
+Difficulty Demon (~229484851104 attempts, tightest 4 ms)
+Fairness   112 unfair spots: switch at block 102, wave at block 201, wave at block 204
+Taste      82/100
+Deco       not judged yet; geometry: INTO 8, LONG 12, BARE 29, HALF 183, GLOW 1
+Colour     0 of 10 sections break a colour rule; hues 3 > 3 > 18 > 18 > 3 > 3 > 18 > 18 > 3 > 3
+Visual     not reviewed (node tools/visualjudge.js shots <level>)
+Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
+Joints     no joint review (node tools/joints.js <level>)
+Top notes (5 of 251):
+  1. 29.85 s, block 412: lazy slide: spider: edge the whole way from here skips 3 presses (to 31.12 s)
+  2. 45.91 s, block 628.4: off-screen gameplay: swing: a solid above the view for 0.22 s
+  3. 46.49 s, block 634.5: off-screen gameplay: swing: a slope above the view for 0.55 s
+  4. 3.54 s, block 36.8: uneven piece: a piece at 5.2 clicks/s, the level's typical piece 2.6
+  5. 10.97 s, block 126: busy section: swing 3: 2.6 clicks/s (weighs 3.0), the level's typical section 1.8/s: ease it (more room, fewer turns) or lift the others
+Deco geometry: INTO 8, LONG 12, BARE 29, HALF 183, GLOW 1
+3D joint sheets: none
+Secret ways: Rated 141: takes all 22 portals (1 passed that change nothing, are another lane, a stack of cancelling portals or lie over 2 blocks off the route), 0 of 11 orbs/pads untouched; Rated 141: the route stays inside the structures
+View: Rated 141: 2 stretch(es) of gameplay out of GD's view
+   45.91-46.13 s, block 628.4, swing: a solid above the view
+   46.49-47.04 s, block 634.5, swing: a slope above the view
+Deco sheets (2 frames a section): local/visual_judge/gdlm_141_rated_medium_demon_deco/sheet_1.jpg, local/visual_judge/gdlm_141_rated_medium_demon_deco/sheet_2.jpg, local/visual_judge/gdlm_141_rated_medium_demon_deco/sheet_3.jpg, local/visual_judge/gdlm_141_rated_medium_demon_deco/sheet_4.jpg, local/visual_judge/gdlm_141_rated_medium_demon_deco/sheet_5.jpg  -- judge: node tools/visualjudge.js review levels/gdlm_141_rated_medium_demon.gdlvl --sections
