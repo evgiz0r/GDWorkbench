@@ -2390,4 +2390,26 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   for (const [press, held] of [[0, 0], [1, 1], [0, 1]]) { GD.step(w, s, { press: !!press, held: !!held }); L.push(+s.y.toFixed(3)); } assert(!s.dead, s.why);
   near(L[0], 315, 0.01, "set on the end: " + L); near(L[1], 314.097, 0.01, "0.9 in, let be: " + L); }
 
+{ // a big wave just past a rising slope's peak dies with its back corner 0.87 deep in the slope, upside down too, and lives 0.69 deep (Digital Descent 37456092, 11625; GDLM_WAVEBACKLOW)
+  const go = (id, grav, deep) => { const w = GD.makeWorld([o(id, 330, 105), end], {}), q = w.items.find(b => b.kind === "slope"), at = (x, y) => Object.assign(GD.startState(w), { mode: "wave", grav, vy: -6.457, grounded: false, tick: 100, x, y });
+    assert(!q.ceil && q.up > 0, "the slope lies as meant"); const held = grav === -1, far = at(900, 500); GD.step(w, far, { press: false, held });
+    assert(far.vy < 0, "it flies down"); const X = q.x1 + 4.56, Y = q.y1 - 0.44 * q.rise - deep + 5, s = at(X - (far.x - 900), Y - (far.y - 500)); GD.step(w, s, { press: false, held }); return s.dead; };
+  assert(go(1339, -1, 0.87) && go(1339, 1, 0.87), "0.87 deep: dead"); assert(!go(1339, -1, 0.69) && !go(1338, 1, 0.69), "0.69 deep: alive"); }
+
+{ // an orb a mini wave passed by on its last tick is not in a cube's reach two ticks later; a cube that was there takes it (Digital Descent 37456092, 12472; GDLM_WAVEWAS)
+  const go = was => { const w = GD.makeWorld([o(1333, 330, 269.5), end], {}), s = Object.assign(GD.startState(w), { mode: was, mini: true, mini0: true, mode0: was, sp: 3, vy: -7.8, grounded: false, tick: 100, x: 310, y: 245.7, floorY: 0, ceilY: 600 });
+    GD.step(w, s, { press: false, held: false }); Object.assign(s, { mode: "cube", mode0: was, x: 311.95, y: 241.8, vy: -3.9 }); GD.step(w, s, { press: true, held: true }); return s.vy; };
+  assert(go("cube") > 5, "the cube's own touch counts: " + go("cube")); assert(go("wave") < 0, "the wave's does not: " + go("wave")); }
+
+{ // a cube whose head a block stops right after a gravity turn does not turn until it falls faster than 2 x gravity (Digital Descent 37456092, 15199-15209; GDLM_FLIPSTILL)
+  const w = GD.playWorld(GD.makeWorld([o(1, 420, 200), o(1, 450, 200), end], {})), s = Object.assign(GD.startState(w), { mode: "cube", grounded: false, grav: -1, gvS: -1, x: 415, y: 224, vy: -5, rot: 20 }); s.gvT = s.tick - 10;
+  const R = []; for (let k = 0; k < 18; k++) { const r = s.rot; GD.step(w, s, { press: false, held: false }); R.push([s.vy, Math.abs(s.rot - r) > 0.01]); } assert(!s.dead);
+  const i = R.findIndex(r => r[0] === 0), n = R.slice(i + 1).findIndex(r => r[1]); assert(i > 0 && R[i - 1][1], "turning, then stopped"); assert.strictEqual(n, 9, "nine ticks still"); }
+
+{ // a flipped full-size cube coming down on the high end of a falling 2:1 slope dies as its rear corner goes under the line; on a 1:1 slope it lives (Digital Descent 37456092, 15467; GDLM_STEEPREAR)
+  const go = (id, rot, flipX) => { const w = GD.makeWorld([o(id, 400, 300, {}, { rot, flipX }), end], {}), q = w.items.find(z => z.kind === "slope"); assert(q.up < 0 && !q.ceil, "a floor falling ahead");
+    const at = (c, d) => { const s = Object.assign(GD.startState(w), { mode: "cube", grav: -1, sp: 1, vy: -3.9, grounded: false, tick: 100, x: q.x0 + 15 + c, y: q.y1 + 15 - q.rise * 0.8 - d }); GD.step(w, s, { press: false, held: false }); return s.dead; };
+    return [at(-0.8, 0.4), at(-0.8, -3)]; };
+  const steep = go(1339, 90), even = go(1338, 90); assert(steep[0], "2:1, under the line: dead"); assert(!steep[1], "over it: alive"); assert(!even[0], "1:1: alive"); }
+
 console.log("ok");
