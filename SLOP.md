@@ -84,6 +84,9 @@ Left as they are on purpose: the insane part stays the hardest (his note), the f
 
 The band in the ship lay 30 units off at first: the shipped route has its first ship press 7 ticks early (`soft`). `flown()` in build.js flies that route and everything is drawn on it.
 
+Real GD (2027-01-01, 15:55 local, merge 55f0f026): cleared on the one try, 172 clicks, lowest full second 59.8 fps, no frame over 23 ms in play. Its pictures: the faces bar hid a platform ahead
+at 41 s (it is away there now) and the error window was behind a saw's rod (now in front, over the roof). Only the drawing changed after that run.
+
 ## Files
 - `tools/slop/play.js` = the run on the beats (lib/beatplan.js). `--parts 3`, `--vet`; `--windows` measures every press and writes windows.json (chapter 2 draws them), 15 s.
 - `tools/slop/script.js` = every word with its beats. `tools/slop/look.js` = film bars, camera, edges, ledges, chapter changes. `tools/slop/places.js` = the ten painters.
