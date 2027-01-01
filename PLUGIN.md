@@ -3,8 +3,8 @@
 Evgeni, 2026-12-29: "Why don't we use it as a plugin?" A plugin lets somebody else's Claude Code use this workbench without knowing
 the repo: two install commands, then `/gdworkbench:start`.
 
-**State: first version (0.1.0), waiting for Evgeni to look at it.** Not announced, not submitted to any directory. Merging it to main is what makes the install commands
-in `plugin/README.md` work for everybody.
+**State: first version (0.1.0), merged on Evgeni's word on 2027-01-01**, so the install commands in `plugin/README.md` work for everybody. Not announced, not submitted to any
+directory: both are his to decide.
 
 ## How it is built
 
