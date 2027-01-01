@@ -6,7 +6,7 @@ const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, ".
 let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) bad++; };
 const F = path.join(ROOT, "levels", BU.BASE + ".gdlvl"), lv = readGdlvl(F).level, ev = JSON.parse(fs.readFileSync(F.replace(/\.gdlvl$/, ".planned.json"), "utf8")).events;
 const w = GD.makeWorld(lv.objects, lv.header), run = GD.run(w, ev), p = run.path, last = p[p.length - 1], modes = []; for (const q of p) if (modes[modes.length - 1] !== q.mode) modes.push(q.mode);
-ok(!last.dead && last.x > p.reduce((m, q) => Math.max(m, q.x), 0) - 1 && p.length > 146 * 240, "clears with the planned presses, " + (p.length / 240).toFixed(1) + " s"); ok(modes.join() === "cube,ship,wave,ball,robot,spider,ufo,ball,swing,cube,wave,cube", "modes in order: " + modes.join(" ")); ok(p.every(q => q.y > 90), "never near GD's ground");
+ok(!last.dead && last.x > p.reduce((m, q) => Math.max(m, q.x), 0) - 1 && p.length > 140 * 240, "clears with the planned presses, " + (p.length / 240).toFixed(1) + " s"); ok(modes.join() === "cube,ship,wave,ball,robot,spider,ufo,ball,swing,cube,wave,cube", "modes in order: " + modes.join(" ")); ok(p.every(q => q.y > 90), "never near GD's ground");
 const bare = lv.objects.filter(o => [1, 8, 39, 1705, 1755].includes(o.id) && o.props[135] !== "1").length; ok(!bare, "every real block and hazard is hidden by itself: " + bare + " bare"); ok(require("../tools/channels.js").check(lv).ok, "no colour channel GD would draw white");
 let top = 0; for (const o of lv.objects) for (const g of (o.props[57] || "").split(".")) top = Math.max(top, +g); ok(top <= 9999, "groups within GD's 9999 (" + top + ")");
 const L = BU.build(), E2 = BU.soft(L); ok(E2.length === ev.length && E2.every((e, i) => e.tick === ev[i].tick), "the builder still gives this route");
@@ -18,5 +18,7 @@ const fast = LINES.filter(([a, b, , s]) => s.length / ((Math.min(b, PL.ENDB) - a
 // Evgeni 2027-01-01: "the insane is not really insane": what the slider says is what he plays; and his words come after the black
 ok(Math.min(...demon.map(q => q.ms)) <= 110 && Math.min(...demon.map(q => q.ms)) >= 80, "the insane part is the tightest on foot, and fair: " + Math.min(...demon.map(q => q.ms)) + " ms");
 ok(LINES[0][0] * PL.PERIOD + PL.T0 >= 1.2, "nothing is said before the black is gone: first words at " + (LINES[0][0] * PL.PERIOD + PL.T0).toFixed(2) + " s");
+// "in some places the spikes, you don't see them really"
+const seen = require("../tools/slop/look.js").seen(), dim = seen.filter(q => q[1] < 2.3); ok(!dim.length, "what kills stands off the picture in every chapter, contrast " + seen.map(q => q.join(" ")).join(", "));
 const TL = require("../tools/turnload.js"), R = TL.load(lv, ev), most = Math.round(Math.max(...R.map(r => r.turn))); ok(most <= TL.LIMIT, "GD never turns more than " + TL.LIMIT + " objects at once (" + most + ")");
 process.exit(bad ? 1 : 0);

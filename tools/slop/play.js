@@ -4,7 +4,7 @@
 "use strict";
 const { GD } = require("../io.js"), BP = require("../../lib/beatplan.js");
 const SONG = 678497, PERIOD = 0.46875, T0 = 0.25, SONG_FROM = 0.05 + 96 * PERIOD - T0, Y0 = 300, B = 30;
-const PARTS = [["prompt", 0, 32], ["timing", 32, 64], ["diff", 64, 96], ["art", 96, 128], ["beat", 128, 160], ["solver", 160, 192], ["notes", 192, 224], ["show", 224, 256], ["all", 256, 288], ["yours", 288, 313]], ENDB = 311.5;
+const PARTS = [["prompt", 0, 32], ["timing", 32, 64], ["diff", 64, 96], ["art", 96, 128], ["beat", 128, 160], ["solver", 160, 192], ["notes", 192, 224], ["show", 224, 256], ["all", 256, 288], ["yours", 288, 305]], ENDB = 303.5;
 const ROOM = { ms: { wave: 84, ship: 108, swing: 116, ufo: 96 }, slack: { swing: { reach: 55, slack: 18 }, wave: { reach: 34, slack: 10 } }, decks: true };
 const SOLID = { thorns: { halls: true, stalk: 7, gap: 116, out: 24, deck: 300 }, guards: { past: 3 } };
 
@@ -74,9 +74,9 @@ function layout(o = {}) {
     P.setOn(P.pads.filter(p => p.slide).slice(-1)[0]); P.gate("cube", 278); P.upTo(P.tickOf(278.25));
     G([[279, "jump", { y: 1 }], [280, "jump", { y: 2 }], [281, "jump", { y: 2, spikes: 2 }], [282.5, "pad", { y: 5 }], [284, "jump"], [284.5, "dash", { hold: 2.5, y: 5 }]], 288.25);
   }, () => {
-    // ---- 10 YOUR TURN. Down the lines of a prompt, one by one
+    // ---- 10 YOUR VERDICT. Three easy jumps, the question, the sign
     P.speed("1x", 288.25);
-    G([[291, "jump", { y: 0 }], [295, "jump", { y: -1 }], [299, "jump", { y: -2 }], [303, "jump", { y: -3 }]], ENDB, { tail: 420 });
+    G([[291, "jump", { y: 0 }], [294, "jump", { y: -1 }], [297, "jump", { y: -1 }]], ENDB, { tail: 420 });
     P.upTo(P.tickOf(ENDB + 0.4));
   }];
   try { SECTIONS.forEach((play, i) => { if (o.only != null && i !== o.only) return; if (o.only) { P.upTo(12); P.ground([], PARTS[i][1]); P.upTo(P.tickOf(PARTS[i][1] - (i === 7 ? 1 : 0)) - 6); } play(); }); } catch (e) { Object.defineProperty(e, "P", { value: P }); throw e; }

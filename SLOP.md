@@ -7,7 +7,7 @@ workbench ... tell your Claude ... a lot of cool effects that you really explain
 **The idea: a video played from inside.** Two bars like a film. In the upper one Claude types (orange, an orange block with a face, its name beside it), his human answers in blue bubbles
 (a blue head, "HUMAN"); the lower one is the time line with ten chapters. Between them the level is made while he plays it: Claude itself runs ahead at the right edge, in the
 hat of the chapter, and ledges, spikes and saws appear as it passes (the human does while it is his words that are the floor).
-Each chapter shows the thing it talks about in the picture AND in the play. The running joke: the human writes "NO AI SLOP.", Claude answers "DEFINE SLOP."
+Each chapter shows the thing it talks about in the picture AND in the play. The running joke: the human writes "NO AI SLOP.", Claude makes a lazy first level, gets "THAT IS SLOP.", and says "OK. LET ME DO IT BETTER.": every chapter is one thing it does better.
 
 | beat | s | chapter | what is explained, and how it shows | he is |
 |---|---|---|---|---|
@@ -20,15 +20,15 @@ Each chapter shows the thing it talks about in the picture AND in the play. The 
 | 192 | 90 | 7 Notes | paper; the human's red-pen notes (all real ones from this project) fix the picture as he passes: V1 to V51 | spider, UFO, ball |
 | 224 | 105 | 8 Showing off | zoom, rotate, gravity, small, fast, everything explodes: each word is the effect | swing, cube, mini, 2x |
 | 256 | 120 | 9 All of it | everything from before at once | cube, wave, dash |
-| 288 | 135 | 10 Your turn | the prompt for the player's own Claude, line by line on the ledges; made in GDWorkbench | cube, slow |
+| 288 | 135 | 10 Your verdict | "SO. WHAT DO YOU THINK? IS THIS SLOP?" and the workbench's regular sign | cube, slow |
 
-146.8 s, song Promises by KabukiTunes (NG 678497, CC BY-NC) from 44.8 s. about 100,000 objects, 14,000 of them triggers, last group 3,700.
+143 s, song Promises by KabukiTunes (NG 678497, CC BY-NC) from 44.8 s. about 100,000 objects, 14,000 of them triggers, last group 3,700.
 "Claude" stands in the level's own text here: an exception for this level only (the rule for signs and descriptions stays; the description line has neither).
 
 ## Round two (Evgeni 2027-01-01, 13:44: "pretty decent, few changes")
 - His notes: spikes on the floor interesting and changing; no GitHub name at the end; "don't die here" at the start; insane is not insane; who is Claude and who is the person; the first
   words came while the screen was still black; UFO too hard; flying parts less like Singularity Race; the level must not appear and be drawn the same way all along; change the interface too.
-- **Every chapter has its own hand** (look.js `UI`, `COMES`; places.js `tooth`, `inside`, `wall`, `HAT`), one rule kept everywhere: dark with red at the tip kills.
+- **Every chapter has its own hand** (look.js `UI`, `COMES`; places.js `tooth`, `inside`, `wall`, `HAT`), one rule kept everywhere: red kills.
 
 | chapter | the frame | what comes in, how | the floor that kills |
 |---|---|---|---|
@@ -45,6 +45,15 @@ Each chapter shows the thing it talks about in the picture AND in the play. The 
 - **Every flown part plays its own way** (play.js `obstacles`): the ship over and under stepped blocks, the wave with posts on its walls and slides, the UFO through four wide gaps between
   pencils, the swing in an open room round floating mines.
 - Round one cleared in real GD on its one try: 175 clicks, steady 60 fps, loaded in 0.4 s (80,000 objects).
+
+## Round three (Evgeni 2027-01-01, 14:15)
+- The end is only the question and the regular sign (no "tell your Claude this"). The opening talk is a small scene that explains why the explaining starts.
+- "In some places the spikes, you don't see them really": what kills was dark on dark. On every dark picture it is now red all through with a pale edge (`hotAt`, `HOT`, `PALE`); on paper and the
+  spreadsheet dark with red. tests/slop.js measures the contrast to each chapter's sky (`seen()`).
+- Indicators: a green arrow (the green of chapter 2) at every press he makes from the ground, and in the air where a press takes him; it goes out as he passes.
+- "The Claude flying in front of the swing ... glitchy": it jumped 90 units at a time. Now one softened line in straight 0.1 s moves. The pieces that spun in while showing off just rise.
+- Round two cleared in real GD on its one try (176 clicks, 60 fps, 0.45 s to load; one frame of 220 ms at 140.6 s, in the old ending). GD draws its own progress bar and percentage at the top of
+  the view, from 145 left to 195 right of the middle: nothing to read may stand there (the menu rows keep clear of it).
 
 ## Files
 - `tools/slop/play.js` = the run on the beats (lib/beatplan.js). `--parts 3`, `--vet`; `--windows` measures every press and writes windows.json (chapter 2 draws them), 15 s.
