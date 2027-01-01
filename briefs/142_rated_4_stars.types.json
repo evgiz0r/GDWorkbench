@@ -1,0 +1,102 @@
+{
+ "name": "GDLM 142 rated 4 stars",
+ "desc": "A test of building to an asked rating.",
+ "title": "Rated 142",
+ "out": "specs/142_rated_4_stars.json",
+ "song": 547615,
+ "to": 47.3,
+ "marks": [
+  7.9,
+  15.8,
+  23.6,
+  31.5,
+  39.4
+ ],
+ "marksOnly": true,
+ "builds": false,
+ "exactMarks": true,
+ "exactEnd": true,
+ "split": 99,
+ "rating": "4 stars",
+ "seed": 142,
+ "looks": {
+  "calm": "hellgate",
+  "drop": "hellgate",
+  "break": "hellgate"
+ },
+ "dress": {
+  "style": "forge",
+  "acts": [
+   {
+    "t": 0,
+    "look": "crystal",
+    "turn": "deep",
+    "skins": [
+     "facet"
+    ],
+    "fx": [
+     "aurora"
+    ],
+    "scenes": [
+     "crystals",
+     "islands"
+    ]
+   },
+   {
+    "t": 15.8,
+    "look": "steel",
+    "turn": "deep",
+    "skins": [
+     "circuit"
+    ],
+    "fx": [
+     "beams"
+    ],
+    "scenes": [
+     "viaduct",
+     "wrecks"
+    ]
+   },
+   {
+    "t": 31.5,
+    "look": "crystal",
+    "turn": "storm",
+    "skins": [
+     "facet"
+    ],
+    "fx": [
+     "aurora"
+    ],
+    "scenes": [
+     "islands",
+     "crystals"
+    ]
+   }
+  ]
+ },
+ "indicators": false,
+ "session": "ratings",
+ "reuseSong": true,
+ "reuseWhy": "three test levels of one song at three ratings, not levels to publish",
+ "notes": "2027-01-01: does an asked rating come out (tools/ratingplan.js, DIFFICULTY.md \"Ratings\")",
+ "sections": [
+  {
+   "mode": "cube"
+  },
+  {
+   "mode": "ball"
+  },
+  {
+   "mode": "ship"
+  },
+  {
+   "mode": "robot"
+  },
+  {
+   "mode": "cube"
+  },
+  {
+   "mode": "wave"
+  }
+ ]
+}

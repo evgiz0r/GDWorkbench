@@ -91,14 +91,23 @@ function countsOf(map) { const DT = require("./designthemes.js"), S = DT.sampleO
 const STEP_SP = (type, m, tier) => /^step/.test(type) ? require("./stepgen.js").tierSpeed(m, tier) : null;
 // what a build asks the generator for (also tools/genfirst.js: without the tier's orbs, blockers and flips a Normal cube read four times
 // easier than the one a build gets, 2026-12-24)
+const SPEED_X = { "0.5x": 0.807, "1x": 1, "2x": 1.243, "3x": 1.502, "4x": 1.849 };
 function genOpts(type, mode, tier, seed, o) { const SG = require("./sectiongen.js");
   const ud = mode === "cube-ud" || (o.ud && FLYING.has(mode)), gt0 = genTier(type, mode, tier, ud), m = mode === "cube-ud" ? "cube" : mode;
   // a measured tier (tools/tiercalib.js): the numeric tier for the tier ASKED; o.calib === false = the old downshifts
   const cd = o.tierNum == null && o.calib !== false ? SG.calibTier(type, tier, mode === "cube-ud") : null, gt = gt0;   // the knobs (orbs, blockers, quick flips) stay the tier's: orbs and gravity by tier are rules of their own (2026-12-04: the calibrated tier's knobs halved the orbs)
   // o.tierNum (tools/tiercalib.js): the generator's numeric tier as given (no calibration, no ease), the knobs still by `tier`
-  const gopts = { cols: o.cols, seed, ...(o.design ? { design: o.design } : {}), tier: o.tierNum != null ? o.tierNum : cd != null ? cd : gt, ...(o.tierNum != null || cd != null ? { ease: false, calib: false } : {}), ud, ...(ud && m === "ufo" ? { reverse: true } : {}), ...(STEP_SP(type, m, tier) ? { speedName: STEP_SP(type, m, tier) } : { speed: 1 }), window: o.window ?? false, blockers: BLOCK_SHARE[gt] ?? 0,
-    quickFlip: QUICK_FLIP[gt] ?? 0, orbs: ORB_RATE[gt] ?? 0.3, orbKinds: ORB_KINDS_T(gt), releaseWin: true, knobTier: gt, ...(o.paceMul ? { paceMul: o.paceMul } : {}), ...(o.roomAdd ? { roomAdd: o.roomAdd } : {}), ...(type === "wave" ? { gap: 7, grav: false } : {}), ...(o.bpm ? { bpm: o.bpm } : {}) };
+  const gopts = { cols: o.cols, seed, ...(o.design ? { design: o.design } : {}), tier: o.tierNum != null ? o.tierNum : cd != null ? cd : gt, ...(o.tierNum != null || cd != null ? { ease: false, calib: false } : {}), ud, ...(ud && m === "ufo" ? { reverse: true } : {}), ...(o.speedName ? { speedName: o.speedName, speed: SPEED_X[o.speedName] } : STEP_SP(type, m, tier) ? { speedName: STEP_SP(type, m, tier) } : { speed: 1 }), window: o.window ?? false, blockers: BLOCK_SHARE[gt] ?? 0,
+    quickFlip: QUICK_FLIP[gt] ?? 0, orbs: ORB_RATE[gt] ?? 0.3, orbKinds: ORB_KINDS_T(gt), releaseWin: true, knobTier: gt, ...(o.paceMul ? { paceMul: o.paceMul } : {}), ...(o.roomAdd ? { roomAdd: o.roomAdd } : {}), ...(type === "wave" ? { gap: 7, grav: false } : {}), ...(o.bpm ? { bpm: o.bpm } : {}), ...(o.gen || {}) };
   return { gopts, gt, ud, m, cd }; }
+// a generated piece as a level of its own, with its planned presses as inputs
+function playOf(z, type) {
+  const GD = require("./io.js").GD;
+  const LC = require("./layoutcheck.js"), { build } = require("./make.js"), S = LC.specOf(z), lv = quiet(() => build(S.spec, "layoutstats:" + type, {}).level);
+  const w = GD.makeWorld(lv.objects, lv.header), p0 = GD.run(w, []).path, dx = p0[1].x - p0[0].x, T0 = Math.ceil((S.x0 * 30 - p0[0].x) / dx - 1e-9), tk = cc => T0 + Math.round(cc * 30 / dx), ev = [];
+  for (const q of z.presses) if (Array.isArray(q)) ev.push({ tick: tk(q[0]), type: "press" }, { tick: Math.max(tk(q[0]) + 1, tk(q[1])), type: "release" }); else ev.push({ tick: tk(q), type: "press" }, { tick: tk(q) + 1, type: "release" });
+  return { lv, w, ev, S };
+}
 function section(type, mode, tier, seed, o) {
   const SG = require("./sectiongen.js"), GC = require("./gencheck.js"), FC = require("./freeclicks.js"), { gopts, gt, ud, m, cd } = genOpts(type, mode, tier, seed, o);
   const row = { type, mode, tier, gt, ud, seed, ...(cd != null ? { d: cd } : {}) };
@@ -109,7 +118,7 @@ function section(type, mode, tier, seed, o) {
     row.genMs = Date.now() - tg; if (z && z.presses) row.beats = beatsOf(z.presses, o.bpm || BASE_BPM);
     if (o.doors && z && z.map) { z = require("../lib/combo.js").trim(z); if (z.trimmed) row.trimmed = z.trimmed; } } catch (e) { row.err = String(e.message).slice(0, 100); return { row }; }
   if (!z || !z.map || !(z.presses || []).length) { row.flags = ["noplan"]; return { row, z: null }; }
-  z.key = type; z.tier = tier; const c = countsOf(z.map); Object.assign(row, { orbs: c.orbs, pads: c.pads, grav: c.grav, rows: z.map.length, cols: z.map[0].length });
+  z.key = type; z.tier = tier; if (o.speedName) z.speedName = o.speedName; const c = countsOf(z.map); Object.assign(row, { orbs: c.orbs, pads: c.pads, grav: c.grav, rows: z.map.length, cols: z.map[0].length });
   const st = {}; let f = {}; try { f = quiet(() => GC.checkPiece(z, gt, st)); } catch (e) { f = { error: { why: e.message } }; }
   row.flags = Object.keys(f); row.st = { secs: st.secs, ips: st.ips, gapS: st.gapS, spanRows: st.spanRows };
   // unforced orbs: an unforced press on an orb's column (+-1.5)
@@ -119,9 +128,7 @@ function section(type, mode, tier, seed, o) {
   if (f.dies) row.dies = f.dies;
   // free clicks, cost a second and upside-down share, on the section's own level and plan (freeclicks.js / secbalance.js measure)
   try { const GD = require("./io.js").GD; Object.assign(GD, require("../lib/difficulty.js"));
-    const LC = require("./layoutcheck.js"), { build } = require("./make.js"), S = LC.specOf(z), lv = quiet(() => build(S.spec, "layoutstats:" + type, {}).level);
-    const w = GD.makeWorld(lv.objects, lv.header), p0 = GD.run(w, []).path, dx = p0[1].x - p0[0].x, T0 = Math.ceil((S.x0 * 30 - p0[0].x) / dx - 1e-9), tk = cc => T0 + Math.round(cc * 30 / dx), ev = [];
-    for (const q of z.presses) if (Array.isArray(q)) ev.push({ tick: tk(q[0]), type: "press" }, { tick: Math.max(tk(q[0]) + 1, tk(q[1])), type: "release" }); else ev.push({ tick: tk(q), type: "press" }, { tick: tk(q) + 1, type: "release" });
+    const { lv, w, ev, S } = playOf(z, type);
     if (!f.dies) { const d = quiet(() => GD.difficulty(w, { events: ev }, { raw: true, route: false })), acts = d.actions.filter(a => !(a.type === "release" && !a.hold));
       row.free = acts.filter(a => a.open).length; row.clicks = acts.length;
       const secs = require("./secbalance.js").sections(GD, w, ev).filter(q => q.mode === m || (m === "cube" && q.mode === "cube"));
@@ -241,7 +248,7 @@ function summary(rows, total) {
   L.push("", "## Worst sections", "", ...bad.slice(0, 25), "");
   return L.join("\n");
 }
-module.exports = { run, section, genOpts, summary, labelOfRate, peakLabel, blendLabel, blendTargets, tierOff, MODES, TIERS };
+module.exports = { run, section, genOpts, playOf, summary, labelOfRate, peakLabel, blendLabel, blendTargets, tierOff, MODES, TIERS };
 
 if (require.main === module) {
   const OUT = path.resolve(arg("out", path.join(ROOT, "local", "layoutstats"))), RES = path.join(OUT, "results.jsonl"), SUM = path.join(OUT, "summary.md");

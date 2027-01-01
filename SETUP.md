@@ -130,6 +130,7 @@ means nobody has timed it yet. Heavy jobs run one or two at a time (`tools/heavy
 | main songs | read from your game's `Resources/` in place | nothing | 0 | |
 | beat grids of the songs | in git (`viewer/song_grids.js`) | nothing | 0 | |
 | custom songs our levels use | GD downloads each one the first time you play the level | or `node tools/songs.js <id>` | the tool waits 3 s between songs; the download itself is not measured | tools/songs.js |
+| levels of every rating, measured (local/rated) | not in git (other people's levels); what was learned is (`knowledge/rating_model.json`, `knowledge/rating_recipes.json`) | `node tools/ratedlevels.js meta`, `fetch`, then `node tools/ratedscore.js --cap 25` | 3-7 levels a minute with 4 jobs; stop and go on any time |
 | community levels (taste corpus, demon list) | not in git (other people's levels); the learned numbers are (`knowledge/taste_model.json`) | `node tools/taste.js fetch`, `tools/fetch_level.js`, `tools/demonlist.js` | rate-limited: 1.2-2.5 s wait per request, so ~330 levels take 10+ min of waits alone; total not measured | the tools' built-in waits |
 | gdsolver's real-game plans | not in git | `rebuild_local.js --run gdsolver` (clones github.com/gdsolver/gdsolver, copies `data/`) | ~5 s | cloud, 2026-11-28 |
 | main levels' raw solves and all-coins routes | from git, with the routes | `node tools/setup.js` | part of setup | |

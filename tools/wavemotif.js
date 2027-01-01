@@ -49,7 +49,8 @@ function make(o, X) {
   const sp = +o.speed || 1, CPS = 311.58 / 30 * sp, bpm = +o.bpm || 120, hb = +o.beatCols > 0 ? o.beatCols / 2 : 30 / bpm * CPS / sp;   // columns a half beat (typebuild hands the beat over in columns: read as
   // o.bpm only, every wave in a built level was pressed at 120 a minute whatever its song, 2026-12-23)
   const ph = o.bpm && Array.isArray(o.beats) && o.beats.length ? (o.beats[0].t ?? o.beats[0]) * 311.58 / 30 % hb : 0;   // the song's own half beats need not start with the piece (tools/swapsection.js)
-  let q0 = hb; while (q0 > 2.9) q0 /= 2; while (q0 < 1.45) q0 *= 2;                                         // legs of 1.5-3 rows a unit, whatever the song
+  const quick = +o.paceMul >= 1.5;   // QUICK (2027-01-01, for an asked rating: every wave of ours clicked 1.2 times a second at Insane as at Easy, levels of 9 stars and up twice that and more): legs of a quarter beat
+  let q0 = hb; while (q0 > 2.9) q0 /= 2; while (q0 < 1.45) q0 *= 2; if (quick && q0 > 1.9) q0 /= 2;                                         // legs of 1.5-3 rows a unit, whatever the song
   // the deepest a dive may end: 1.9 rows up, or a little less when that is where a whole number of beats takes it (at 120 a minute the entry
   // row left one leg up and one down as the whole wave: every seed the same)
   const deep = b0 + 0.34 - Math.floor((b0 + 0.34 - bandLo - 1.35) / q0) * q0, lo = bandLo + 0.34, low = Math.min(bandLo + 1.9, Math.max(bandLo + 1.35, deep - 0.01)), hi = H - 1.9, g0 = (o.gapRows ?? mix(2.3, 1.5));                          // rows of air to a tube's wall

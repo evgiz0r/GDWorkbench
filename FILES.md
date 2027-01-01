@@ -63,7 +63,7 @@ same change.
   `tools/mixlab.js [--fresh [ids]] [--seed n] [--check]` = GDLM 139 Shapeshift, one minute made with it (a build 15 s); `tools/mixlook.js` = its look (a tangram); test `node tests/mixplan.js`.
   **`tools/guestmodes.js <dir | levels> [--each | --json]`** = how often levels change mode and how many of those are short visits from a home mode.
 - **SLOP.md -- GDLM 140 "Claude Slop", Claude explains how it makes a level while he plays it** (Evgeni 2027-01-01: "like a video in quotes"): film bars with typed lines, ten chapters, each word is an effect.
-  `tools/slop/` (play, script, look, places, measure, build 8 s); `lib/beatplan.js` `P.gate(.., { upright: true })`; test `node tests/slop.js` (also: can every line be read in its time).
+  `tools/slop/` (play, script, look, places, measure, balance = clicks, windows and talk per chapter, build 8 s); `lib/beatplan.js` `P.gate(.., { upright: true })`; test `node tests/slop.js` (also: can every line be read in its time).
 - **SPECTRUM.md -- GDLM 138, the new Rainbow Road** (Evgeni 2026-12-29: "a bit boring having all 7 planets ... just start over ... shapes around moving parts"): seven colours, each its own shape,
   movement and mode (`tools/spectrum/{play,look,places,build}.js`, 8 s a build); its rule "black kills, pale holds"; play drawn on a rolling wheel with no turned camera (look.js `roll`);
   **`tools/spectrum/hand.js [module]`** = how often an unsteady hand dies in each flown part of any beatplan level; test `node tests/spectrum.js`.
@@ -133,6 +133,13 @@ same change.
   loads GD through io.js gets it (the planner's thousands of runs: 17x faster in `tests/runcache.js`). `GDLM_RUNCACHE=0` = off. A tool that tries many changes on one level runs the route
   once first in the world it will use and passes `until` (`maxTicks` is not an option of `GD.run`): every try then starts at its own change (PERF.md "One section of a built level made again").
   A build made only to time or test something: `GDLM_WORKBENCH=0`, or it lands in Evgeni's viewer.
+- **The rating a player would give, choke points, and building to a rating** (DIFFICULTY.md "Ratings", 2027-01-01): **`tools/ratelevel.js <level> [--want "8 stars"]`** (stars or demon,
+  where it kills and why, what is off for the rating wanted; several levels = a table); `lib/rating.js` (the model: `rate`, `chokes`, `features`; node and browser); **`tools/ratebuild.js <brief>`**
+  (a brief with `"rating": "4 stars" | "medium demon"`: build, measure, correct until it is there), `tools/ratingplan.js` (what each part is asked for; typebuild's plan calls it). How it was learned:
+  `tools/ratedlevels.js` (rated levels to measure: knowledge/levels/rated_set.json), `tools/ratedscore.js` (each one played and measured, resumable), `tools/ratedfit.js [--miss] [--write]`
+  (-> knowledge/rating_model.json), `tools/ratesections.js sweep | table --write` (what each generator plays like -> knowledge/rating_recipes.json). Test `node tests/rating.js`.
+- `tools/ratingdoc.js`: writes the tables of DIFFICULTY.md "Ratings" again from knowledge/rating_model.json, rating_recipes.json and our_ratings.json (after ratedfit / ratesections / ratelevel --keep); test `node tests/rating.js`.
+- `tests/playend.js`: where the play ends (tools/signplay.js `playEndOf`, used by make.js for the end sign and the level's end): a bare wave tunnel counts to its last slope.
 - `lib/difficulty.js` -- difficulty score from a solution: the human route (one tap per jump), per-input
   timing windows; the score is v2 since 2026-11-28 (`scoreV2`, `DIFF_V2`: jump timing + slips, flight room per second, wave
   windows, gravity / duals, fitted on the 21 mains vs his ranking and stars; `logAttemptsV1` the old timing + lapse model fitted on the user's real runs; DIFFICULTY.md "v2 is the score", with his reasons per main level); see DIFFICULTY.md
