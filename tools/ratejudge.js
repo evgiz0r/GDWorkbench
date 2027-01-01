@@ -51,7 +51,7 @@ function say(name, d, full) {
   console.log(`  most like: ${j.like.slice(0, 5).map(l => `${l.name} (${R.stepName(l.step)})`).join(", ")}`);
   for (const p of runs(j.parts)) console.log(`  ${p.a.toFixed(0).padStart(4)}-${p.b.toFixed(0).padEnd(4)} s ${p.empty ? "nothing to do" : `${p.mode.padEnd(7)} plays like a part of ${R.stepName(p.step).padEnd(13)} ${p.cps.toFixed(1)} clicks/s (usual ${(p.usual || 0).toFixed(1)}), hand steady to ${p.ms.toFixed(0)} ms${p.lone > 0.5 ? ", ONE tight click decides it" : ""}`}`);
   console.log(`  balance: its easy parts to its hard parts span ${(hi - lo).toFixed(1)} steps; rated levels near it ${gap.toFixed(1)}${hi - lo > gap * 1.4 ? "  <- UNEVEN" : ""}`);
-  const B = j.parts.filter(p => !p.empty), slow = B.filter(p => p.cps < 0.85 * p.usual), one = B.filter(p => p.lone > 0.5); console.log(`  clicking: ${slow.length} of ${B.length} parts click slower than such levels do; ${one.length} hang on one tight click`); return j;
+  const B = j.parts.filter(p => !p.empty), slow = B.filter(p => p.cps < 0.85 * p.usual), one = B.filter(p => p.lone > 0.5); console.log(`  clicking: ${slow.length} of ${B.length} parts click slower than such levels do; ${one.length} hang on one tight click (in real demons about half do, below them four in ten)`); return j;
 }
 module.exports = { say, ref, learn, levels, FILE };
 if (require.main === module) { const a = process.argv.slice(2).filter(x => !x.startsWith("--")); if (a[0] === "fit") fit(); else for (const f of a) { const { d } = require("./ratelevel.js").data(path.resolve(f), process.argv.includes("--again")); if (!d.ok) console.log(f + ": not measured, " + (d.stop && d.stop.why)); else say(path.basename(f, ".gdlvl"), d, a.length < 4); } }

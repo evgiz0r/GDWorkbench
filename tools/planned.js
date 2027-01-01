@@ -55,6 +55,15 @@ function plannedEvents(name, levelFile) {
   }
   return ev.sort((p, q) => p.tick - q.tick || (p.type === "release" ? -1 : 1));
 }
+// the route a level of ours was BUILT on: the plan beside it, else its spec's seedPresses when they clear it (typebuild writes them there).
+// The judge measures this one: a solver's route on GDLM 141 wobbled 9.7 clicks/s through a wave its plan flies at 4.2, and read half a step high
+function builtRoute(levelFile) {
+  const io = require("./io.js"), r = io.readGdlvl(levelFile), ev = plannedEvents(r.name, levelFile); if (ev) return ev;
+  const f = path.join(ROOT, "specs", path.basename(levelFile, ".gdlvl").replace(/^gdlm_/, "") + ".json"); if (!fs.existsSync(f)) return null;
+  let P; try { P = JSON.parse(fs.readFileSync(f, "utf8")).seedPresses; } catch (e) { return null; } if (!P || !P.length) return null;
+  const out = P.flatMap(p => [{ type: "press", tick: Math.round(p.t * 240) }, { type: "release", tick: Math.round((p.t + p.hold) * 240) }]);
+  return io.GD.run(io.GD.makeWorld(r.level.objects, r.level.header), out).done ? out : null;
+}
 // a builder that knows its level is AUTO (no press clears it) says so beside the level, so `wip.js put` replays it at once
 // and no solve searches for presses that are not there (tools/autobeat.js, autobricks.js, autoclose.js)
 function writeAuto(levelFile, note) {
@@ -74,7 +83,7 @@ function plannedRoute(name, levelFile, level, GD) {
   if (q.dead || !(q.done || q.end && !q.end.dead && q.end.done)) return null;
   return { ok: true, events: ev, kind: "human", fromPlan: true, why: "the build's planned presses (they clear the level)" };
 }
-module.exports = { plannedFor, plannedEvents, plannedRoute, slugOf, writeAuto };
+module.exports = { builtRoute, plannedFor, plannedEvents, plannedRoute, slugOf, writeAuto };
 if (require.main === module) {
   const name = process.argv[2];
   if (!name) { console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(0, 3).join("\n")); process.exit(1); }

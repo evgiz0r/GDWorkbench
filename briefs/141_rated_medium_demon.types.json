@@ -22,7 +22,7 @@
  "exactEnd": true,
  "split": 99,
  "rating": "medium demon",
- "seed": 241,
+ "seed": 341,
  "looks": {
   "calm": "hellgate",
   "drop": "hellgate",
@@ -115,36 +115,112 @@
  "notes": "2027-01-01: does an asked rating come out (tools/ratingplan.js, DIFFICULTY.md \"Ratings\")",
  "sections": [
   {
-   "mode": "cube"
+   "mode": "cube",
+   "ratingShift": 1.5,
+   "way": {
+    "tier": "hard",
+    "pace": 1.6,
+    "speed": "1x",
+    "step": 9.13
+   }
   },
   {
-   "mode": "ball"
+   "mode": "ball",
+   "ratingShift": 2,
+   "way": {
+    "tier": "extreme",
+    "pace": 1,
+    "speed": "1x",
+    "step": 9.17
+   }
   },
   {
-   "mode": "wave"
+   "mode": "wave",
+   "way": {
+    "tier": "extreme",
+    "pace": 1.6,
+    "speed": "3x",
+    "step": 7.92,
+    "gen": {
+     "gapRows": 1.1
+    }
+   }
   },
   {
-   "mode": "swing"
+   "mode": "swing",
+   "ratingShift": 1,
+   "way": {
+    "tier": "insane",
+    "pace": 1.6,
+    "speed": "1x",
+    "step": 10.57
+   }
   },
   {
-   "mode": "cube"
+   "mode": "cube",
+   "way": {
+    "tier": "extreme",
+    "pace": 1.6,
+    "speed": "3x",
+    "step": 10.18
+   }
   },
   {
    "mode": "wave",
    "ud": true,
-   "tier": "extreme"
+   "tier": "extreme",
+   "way": {
+    "tier": "extreme",
+    "pace": 1.6,
+    "speed": "3x",
+    "step": 7.92,
+    "gen": {
+     "gapRows": 1.1
+    }
+   }
   },
   {
-   "mode": "ball"
+   "mode": "swing",
+   "way": {
+    "tier": "extreme",
+    "pace": 1.6,
+    "speed": "1x",
+    "step": 11.54
+   }
   },
   {
-   "mode": "ship"
+   "mode": "wave",
+   "way": {
+    "tier": "extreme",
+    "pace": 1.6,
+    "speed": "3x",
+    "step": 7.92,
+    "gen": {
+     "gapRows": 1.1
+    }
+   }
   },
   {
-   "mode": "cube"
+   "mode": "cube",
+   "way": {
+    "tier": "harder",
+    "pace": 1,
+    "speed": "2x",
+    "step": 9.7
+   }
   },
   {
-   "mode": "wave"
+   "mode": "wave",
+   "way": {
+    "tier": "extreme",
+    "pace": 1.6,
+    "speed": "3x",
+    "step": 7.92,
+    "gen": {
+     "gapRows": 1.1
+    }
+   }
   }
- ]
+ ],
+ "judgeAim": 9.8
 }
