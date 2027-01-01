@@ -5,7 +5,7 @@
 const { GD } = require("../io.js"), BP = require("../../lib/beatplan.js");
 const SONG = 678497, PERIOD = 0.46875, T0 = 0.25, SONG_FROM = 0.05 + 96 * PERIOD - T0, Y0 = 300, B = 30;
 const PARTS = [["prompt", 0, 32], ["timing", 32, 64], ["diff", 64, 96], ["art", 96, 128], ["beat", 128, 160], ["solver", 160, 192], ["notes", 192, 224], ["show", 224, 256], ["all", 256, 288], ["yours", 288, 305]], ENDB = 303.5;
-const ROOM = { ms: { wave: 84, ship: 108, swing: 116, ufo: 96 }, slack: { swing: { reach: 55, slack: 18 }, wave: { reach: 34, slack: 10 } }, decks: true };
+const ROOM = { ms: { wave: 84, ship: 90, swing: 116, ufo: 96 }, slack: { swing: { reach: 55, slack: 18 }, wave: { reach: 34, slack: 10 } }, decks: true };
 const SOLID = { thorns: { halls: true, stalk: 7, gap: 116, out: 24, deck: 300 }, guards: { past: 3 } };
 
 function layout(o = {}) {
@@ -17,7 +17,7 @@ function layout(o = {}) {
   const fly = (kind, b1, way, q) => P.fly(kind, b1, line(way, q));
   const SECTIONS = [() => {
     // ---- 1 THE PROMPT. The bubbles of the chat are what he runs on; then the first block and the first spike
-    G([[7, "jump", { y: 1 }], [10.5, "jump", { y: 2 }], [14, "jump", { y: 1 }], [17, "jump", { y: 2 }], [18.5, "jump", { y: 3 }], [22, "jump", { y: 3, spikes: 1 }], [24, "jump", { y: 4 }], [25.5, "jump", { y: 4, spikes: 1 }], [27, "jump", { y: 5 }], [28.5, "fall", { y: 3 }], [30, "jump", { y: 3, spikes: 1 }]], 32);
+    G([[5, "jump", { y: 1 }], [8.5, "jump", { y: 2 }], [11.25, "jump", { y: 2 }], [14, "jump", { y: 1 }], [17, "jump", { y: 2 }], [18.5, "jump", { y: 3 }], [22, "jump", { y: 3, spikes: 1 }], [24, "jump", { y: 4 }], [25.5, "jump", { y: 4, spikes: 1 }], [27, "jump", { y: 5 }], [28.5, "fall", { y: 3 }], [30, "jump", { y: 3, spikes: 1 }]], 32);
   }, () => {
     // ---- 2 TIMING. Every press on a beat, every window drawn
     G([[33, "jump", { y: 1 }], [34, "jump", { y: 2 }], [36, "jump", { y: 2, spikes: 1 }], [38, "jump", { y: 3 }], [39, "fall", { y: 1 }], [40, "jump", { y: 2 }], [41, "jump", { y: 3 }], [42, "jump", { y: 3, spikes: 1 }], [44, "jump", { y: 3, spikes: 2 }], [46, "jump", { y: 4 }], [47, "fall", { y: 2 }],
@@ -36,9 +36,9 @@ function layout(o = {}) {
   }, () => {
     // ---- 5 THE BEAT, DRAWN. A ship between towers that are the song, then the wave
     P.gate("ship", 128);
-    fly("ship", 145, [[128, 0], [130, 2.5], [132.2, 0], [134.2, 2.6], [136, 0], [137.2, 0], [138.5, 0.5], [140, 3], [142, 0], [143.5, 2], [145, 1]], { lands: [[136, 137.2, 0, 100]], endV: 1, quiet: 0.5 });
+    fly("ship", 145, [[128, 0], [130, 2.5], [132, 1], [134.5, 1.8], [136, 0], [137.2, 0], [138.5, 0.5], [140.5, 2.6], [143, 0.4], [145, 1.4]], { lands: [[136, 137.2, 0, 100]], endV: 1, quiet: 0.5 });
     P.gate("wave", 145);
-    P.wave([[145.5, "d"], [146.5, "u"], [147.5, "d"], [148.5, "u"], [149, "d"], [150, "u"], [151, "d"], [152, "s"], [153, "u"], [154, "d"], [155, "u"], [156, "d"], [157, "u"], [158, "d"], [160, "s"]], { release: true });
+    P.wave([[145.5, "d"], [146.5, "u"], [147.5, "d"], [148.5, "u"], [149, "d"], [150, "u"], [151, "d"], [152, "s"], [153, "u"], [154, "d"], [154.5, "u"], [155, "d"], [156, "u"], [157, "d"], [157.5, "u"], [158, "d"], [160, "s"]], { release: true });
     for (const p of P.pads) if (p.slide) P.halls.push({ x0: p.x0 - 90, x1: p.x1 + 50, reach: 95 });
   }, () => {
     // ---- 6 CLAUDE PLAYS IT FIRST. A ball among its own dead runs, then a robot between honest spikes
@@ -69,10 +69,10 @@ function layout(o = {}) {
     if (o.only) { P.speed("2x", 256); G([], 256.6); }
     G([[257, "jump", { y: 1 }], [258, "jump", { y: 2 }], [260, "jump", { y: 2, spikes: 1 }], [262, "jump", { y: 3 }], [263, "fall", { y: 1 }], [264, "jump", { y: 2 }], [265, "jump", { y: 3 }], [266, "jump", { y: 3, spikes: 1 }], [268, "jump", { y: 3, spikes: 2 }], [269.5, "jump"], [270, "yellow", { y: 5 }]], 272);
     P.gate("wave", 272, { slide: 273 });
-    P.wave([[273, "s"], [274, "u"], [275, "d"], [276, "u"], [277, "d"], [278, "s"]], { release: true });
+    P.wave([[273, "s"], [274, "u"], [275, "d"], [275.5, "u"], [276, "d"], [277, "u"], [277.5, "d"], [278, "s"]], { release: true });
     for (const p of P.pads) if (p.slide && p.b > 270) P.halls.push({ x0: p.x0 - 90, x1: p.x1 + 50, reach: 95 });
     P.setOn(P.pads.filter(p => p.slide).slice(-1)[0]); P.gate("cube", 278); P.upTo(P.tickOf(278.25));
-    G([[279, "jump", { y: 1 }], [280, "jump", { y: 2 }], [281, "jump", { y: 2, spikes: 2 }], [282.5, "pad", { y: 5 }], [284, "jump"], [284.5, "dash", { hold: 2.5, y: 5 }]], 288.25);
+    G([[279, "jump", { y: 1 }], [280, "jump", { y: 2 }], [281, "jump", { y: 2, spikes: 2 }], [282.5, "pad", { y: 5 }], [283.5, "jump"], [284, "dash", { hold: 1.5, y: 5 }], [286.25, "jump", { y: 5, spikes: 2 }]], 288.25);
   }, () => {
     // ---- 10 YOUR VERDICT. Three easy jumps, the question, the sign
     P.speed("1x", 288.25);

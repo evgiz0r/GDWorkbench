@@ -63,7 +63,7 @@ same change.
   `tools/mixlab.js [--fresh [ids]] [--seed n] [--check]` = GDLM 139 Shapeshift, one minute made with it (a build 15 s); `tools/mixlook.js` = its look (a tangram); test `node tests/mixplan.js`.
   **`tools/guestmodes.js <dir | levels> [--each | --json]`** = how often levels change mode and how many of those are short visits from a home mode.
 - **SLOP.md -- GDLM 140 "Claude Slop", Claude explains how it makes a level while he plays it** (Evgeni 2027-01-01: "like a video in quotes"): film bars with typed lines, ten chapters, each word is an effect.
-  `tools/slop/` (play, script, look, places, measure, build 8 s); `lib/beatplan.js` `P.gate(.., { upright: true })`; test `node tests/slop.js` (also: can every line be read in its time).
+  `tools/slop/` (play, script, look, places, measure, balance = clicks, windows and talk per chapter, build 8 s); `lib/beatplan.js` `P.gate(.., { upright: true })`; test `node tests/slop.js` (also: can every line be read in its time).
 - **SPECTRUM.md -- GDLM 138, the new Rainbow Road** (Evgeni 2026-12-29: "a bit boring having all 7 planets ... just start over ... shapes around moving parts"): seven colours, each its own shape,
   movement and mode (`tools/spectrum/{play,look,places,build}.js`, 8 s a build); its rule "black kills, pale holds"; play drawn on a rolling wheel with no turned camera (look.js `roll`);
   **`tools/spectrum/hand.js [module]`** = how often an unsteady hand dies in each flown part of any beatplan level; test `node tests/spectrum.js`.

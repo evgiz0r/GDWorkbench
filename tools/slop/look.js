@@ -82,8 +82,8 @@ function dress(L, opt = {}) {
       const e0 = j ? 0.3 : 2.6, e1 = j === n - 1 ? 2.6 : 0.3, body = chat ? BLUE : S.body, line = chat ? "#123a7a" : S.line;
       bx(a - e0, -2.6, b + e1, t + 2.6, BLACK, 60); bx(a - (j ? 0.8 : 0.3), 0, b + 0.3, t, body, 61); bx(a - (j ? 0.8 : 0.3), 0, b + 0.3, 5, S.top, 64); if (!chat) { bx(a - 0.3, 5, b + 0.3, 7.5, line, 63); PLACES.ledge({ Q, name, S, p, i, j, n, a, b, t, y, d, g, bx, words }); }
       bx(a - 0.3, -1.5, b + 0.3, 7, "#ffffff", 66, [...g, lt]); }
-    if (chat && word) { const n = word.length, h = 20, cx = p.x0 < 0 ? 735 : Math.min((p.x0 + p.x1) / 2, p.x0 + 62 + n * 9.6), x0 = cx - (n - 1) * 0.92 * h / 2; PLACES.face(Q, "human", x0 - 32, p.y - 27, 14, "B2", 68, [dip, tailG]);
-      for (let k = 0; k < n; k += 2) { const s = word.slice(k, k + 2), gw = c.group(), t0 = p.x0 < 0 ? c.xAt(1.32 + k * 0.055) : Math.max(4, p.x0 - AHEAD + 90 + k * 15); if (!s.trim()) continue; al(-16, gw, 0, 0); al(t0, gw, 1, 0); [...s].forEach((ch, q) => ch !== " " && words(ch, x0 + (k + q) * 0.92 * h, p.y - 27, h, "#ffffff", "B2", 68, [dip, gw])); } }
+    if (chat && word) { const n = word.length, h = 20, cx = p.x0 < 0 ? Math.min(735, p.x1 - 155) : Math.min((p.x0 + p.x1) / 2, p.x0 + 62 + n * 9.6), x0 = cx - (n - 1) * 0.92 * h / 2; PLACES.face(Q, "human", x0 - 32, p.y - 27, 14, "B2", 68, [dip, tailG]);
+      for (let k = 0; k < n; k += 2) { const s = word.slice(k, k + 2), gw = c.group(), t0 = p.x0 < 0 ? c.xAt(1.25 + k * 0.045) : Math.max(4, p.x0 - AHEAD + 90 + k * 15); if (!s.trim()) continue; al(-16, gw, 0, 0); al(t0, gw, 1, 0); [...s].forEach((ch, q) => ch !== " " && words(ch, x0 + (k + q) * 0.92 * h, p.y - 27, h, "#ffffff", "B2", 68, [dip, gw])); } }
     // the bubble's tail
     if (chat) poly([[p.x0 - 3, p.y - t - 2], [p.x0 + 26, p.y - t - 2], [p.x0 - 3, p.y - t - 20]].reverse(), BLUE, "B2", 61, [dip, tailG]);
     const land = at.findIndex((q, k) => k && q.grounded && !at[k - 1].grounded && q.x > p.x0 - 30 && q.x < p.x1 + 15 && Math.abs(q.y - d * 15 - p.y) < 6);
