@@ -96,7 +96,7 @@ at 41 s (it is away there now) and the error window was behind a saw's rod (now 
   lit peaks, a second ridge and stars in 8. All far behind and near the sky's colour. Chapters 4 and 9 kept as they were.
 - The play is not touched. 103,500 -> 120,500 objects.
 - Real GD (2027-01-01): cleared first try, 13 frames over 20 ms (44 the run before), lowest full second 56 fps. One fault: the bottom bar's fill was missing at 36 s (its piece had its centre far outside the view); the seen strip is now a piece
-  of its own. Cause not proven, the fix fits both guesses; to be looked at in the next GD picture of 36 s.
+  of its own. The second GD run the same evening cleared too and shows the bar in all seven pictures looked at.
 
 ## Files
 - `tools/slop/play.js` = the run on the beats (lib/beatplan.js). `--parts 3`, `--vet`; `--windows` measures every press and writes windows.json (chapter 2 draws them), 15 s.
