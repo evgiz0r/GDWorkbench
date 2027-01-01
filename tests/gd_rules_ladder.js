@@ -2016,4 +2016,11 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const w = GD.makeWorld([o(327, 330, 250, {}, { rot: -90 }), end], {}), b = w.items.find(q => q.kind === "slope"); assert(b.ceil && b.down > 0, "a ceiling slope that falls: " + b.down);
   const s = Object.assign(GD.startState(w), { x: b.x0 - 5, y: b.y1 - 23.8, vy: -11.4, sp: 1, mode: "cube", grav: -1, grounded: false, rot: 77, spin: -1.7308 }), A = Math.atan(b.rise) * 180 / Math.PI; let n = 0, r = s.rot;
   while (!s.dead && s.x < b.x1) { GD.step(w, s, { press: false, held: false }); if (s.udC === s.tick - 1) { n++; near(s.rot - A, (r - A) * (1 - 1 / (11.42 / 0.9 + 0.262)), 0.01, "eased"); } r = s.rot; } assert(n > 3, "carried: " + n); }
+{ // a teleport's target in a group that follows player 2 (3016, key 200) by its parent (key 274), straight or through a second follow: player 1 is carried along beside him, and player 2 keeps his own x
+  // (how Gauntlet of Spider #3 133405788 is built, 2656 on; UNMEASURED in GD but for the x: Haunted #2 110398067, 14588. GDLM_AFP2, GDLM_AFPARENT, GDLM_TPAF, GDLM_KEEPX2)
+  const loop = [o(1268, 400, 300, { 51: "8" }), o(3022, 400, 330, { 51: "32", 57: "8", 62: "1", 87: "1", 345: "1", 346: "0" }), o(1268, 400, 360, { 51: "8", 57: "8", 62: "1", 87: "1", 63: "0.0001" })];
+  const go = more => { const p = GD.run(GD.playWorld(GD.makeWorld([o(286, 200, 45, { 111: "1" }), ...loop, ...more, end], {})), [], { asGame: true, maxTicks: 500 }).path, n = p.findIndex(t => t.y > 200); assert(n > 0 && p[n].p2, "player 1 teleported in the dual"); return p.slice(n + 2); };
+  const at = (v, dx, dy) => { assert(v.length > 100, "goes on: " + v.length); const X = t => t.p2.x !== undefined ? t.p2.x : t.x; for (const t of v) { assert(t.p2, "two players"); near(t.x - X(t), dx, 4, "beside player 2"); near(t.y - t.p2.y, dy, 4, "over him"); } assert(X(v[99]) - X(v[0]) > 100, "player 2 flies on"); };
+  at(go([o(3807, 260, 1000, { 57: "32.54" }), o(3807, 250, 700, { 57: "54", 274: "54" }), o(3016, 300, 600, { 51: "54", 200: "1" })]), 10, 300);
+  at(go([o(3807, 260, 1000, { 57: "32.10" }), o(3807, 250, 700, { 57: "10", 274: "10" }), o(3807, 350, 800, { 57: "53.54" }), o(3807, 350, 750, { 57: "54", 274: "54" }), o(3016, 300, 600, { 51: "54", 200: "1" }), o(3016, 300, 630, { 51: "10", 71: "53" })]), 10, 350); }
 console.log("ok");
