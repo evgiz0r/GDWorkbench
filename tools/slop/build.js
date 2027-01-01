@@ -7,8 +7,8 @@ if (require.main === module) require("../heavy.js").claim();
 const fs = require("fs"), path = require("path"), { GD, writeGdlvl } = require("../io.js"), { tuckEnd } = require("../islandkit.js"), PLAY = require("./play.js"), ROOT = path.resolve(__dirname, "../..");
 const NAME = "Claude Slop", BASE = "gdlm_140_claude_slop";
 function build() {
-  const P = PLAY.layout(), end = P.path[P.path.length - 1], { objects, guards, thorns, E, lid } = PLAY.solid(P);
-  return { P, end, E, lid, guards, thorns, objects: tuckEnd(objects.concat([].concat(P.FAR || []).map(q => ({ ...q, x: end.x + 1100 }))), end.x, 1200, 9980), header: P.header, events: P.events };
+  const P = PLAY.layout(), end = P.path[P.path.length - 1], { objects, guards, thorns, mines, gaps, E, lid } = PLAY.solid(P);
+  return { P, end, E, lid, guards, thorns, mines, gaps, objects: tuckEnd(objects.concat([].concat(P.FAR || []).map(q => ({ ...q, x: end.x + 1100 }))), end.x, 1200, 9980), header: P.header, events: P.events };
 }
 // the first push into the ship stands on the very edge of what the game takes: 7 ticks earlier there is room on both sides (tools/edgecentre.js)
 const soft = L => L.events.map(e => e.type === "press" && Math.abs(e.tick - L.P.tickOf(128.5)) < 3 ? { ...e, tick: e.tick - 7 } : e);
