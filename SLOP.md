@@ -58,6 +58,21 @@ Each chapter shows the thing it talks about in the picture AND in the play. The 
 - Round three cleared in real GD on its one try (175 clicks, lowest second 59.3 fps, no hitch). From its pictures: the big words of chapter 8 (ZOOM, ROTATE ...) stood bright behind the play and hid the
   next arrow, so they are now in the colours of the sky; Claude's strip stays in the corner of the view while the camera zooms (`CORNER`). Only the drawing changed after that run.
 
+## Review of flow and balance (Evgeni 2027-01-01, 15:04: "find some coherency and flow issues ... a bit more balanced in the feeling across the level")
+Measured per chapter with `node tools/slop/balance.js` (clicks a second, windows, share of the time with talk, letters a second). Found and changed:
+
+| found | changed |
+|---|---|
+| chapters began without a reason; Claude even asked itself to "make it harder" | every chapter is an answer to what the human says at the end of the one before: TOO EASY. / IT LOOKS LIKE A SPREADSHEET. / AND THE MUSIC? / CAN YOU EVEN BEAT IT? / I HAVE NOTES. / FINE. SURPRISE ME. / TOO MUCH? YES. |
+| two 50 ms windows in the ship at 62 s, tighter than the "insane" part | a softer line: nothing under 100 ms there |
+| the finale was easier and emptier (1.13 clicks a second) than chapter 2 (1.27) | two more turns in its wave, a last double spike after a shorter dash: 1.27 at twice the speed |
+| chapter 2 typed 14 letters a second over 91% of the time, while he learns to read the play | 11.6 over 80% |
+| the first press came at 3.5 s | 2.6 s, one more bubble ("THANKS.") |
+| "REMEMBER THE FIRST BLOCK?" but the jumps are those of chapter 2 | "REMEMBER CHAPTER TWO?" |
+| two plain chapters in a row (75-105 s) | the human's pencil drawings on the page once the stickers are gone |
+
+Left as they are on purpose: the insane part stays the hardest (his note), the first and the last chapter are quiet because the song is.
+
 ## Files
 - `tools/slop/play.js` = the run on the beats (lib/beatplan.js). `--parts 3`, `--vet`; `--windows` measures every press and writes windows.json (chapter 2 draws them), 15 s.
 - `tools/slop/script.js` = every word with its beats. `tools/slop/look.js` = film bars, camera, edges, ledges, chapter changes. `tools/slop/places.js` = the ten painters.

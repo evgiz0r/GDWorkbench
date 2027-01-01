@@ -20,5 +20,9 @@ ok(Math.min(...demon.map(q => q.ms)) <= 110 && Math.min(...demon.map(q => q.ms))
 ok(LINES[0][0] * PL.PERIOD + PL.T0 >= 1.2, "nothing is said before the black is gone: first words at " + (LINES[0][0] * PL.PERIOD + PL.T0).toFixed(2) + " s");
 // "in some places the spikes, you don't see them really"
 const seen = require("../tools/slop/look.js").seen(), dim = seen.filter(q => q[1] < 2.3); ok(!dim.length, "what kills stands off the picture in every chapter, contrast " + seen.map(q => q.join(" ")).join(", "));
+// "coherency and flow issues ... a bit more balanced in the feeling across the level" (SLOP.md, the review)
+const pr = ev.filter(e => e.type === "press").map(e => (e.tick / 240 - PL.T0) / PL.PERIOD), cps = n => { const [, a, b] = PL.PARTS.find(q => q[0] === n); return pr.filter(q => q >= a && q < b).length / ((b - a) * PL.PERIOD); }, flown = Math.min(...wins.filter(q => ["ship", "wave", "ufo", "swing"].includes(q.mode)).map(q => q.ms));
+ok(flown >= Math.min(...demon.map(q => q.ms)), "no flown part is tighter than the insane one: " + flown + " ms"); ok(cps("all") >= cps("timing") - 0.01, "the finale has at least the clicks of chapter 2: " + cps("all").toFixed(2) + " / " + cps("timing").toFixed(2) + " a second");
+const loose = PL.PARTS.slice(1, 9).filter(([, a]) => !LINES.some(q => q[2] === "human" && q[0] < a + 2.5 && q[1] > a - 5)); ok(!loose.length, "the human's words lead into every chapter" + loose.map(q => " / " + q[0]).join(""));
 const TL = require("../tools/turnload.js"), R = TL.load(lv, ev), most = Math.round(Math.max(...R.map(r => r.turn))); ok(most <= TL.LIMIT, "GD never turns more than " + TL.LIMIT + " objects at once (" + most + ")");
 process.exit(bad ? 1 : 0);
