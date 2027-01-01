@@ -2020,7 +2020,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   // (how Gauntlet of Spider #3 133405788 is built, 2656 on; UNMEASURED in GD but for the x: Haunted #2 110398067, 14588. GDLM_AFP2, GDLM_AFPARENT, GDLM_TPAF, GDLM_KEEPX2)
   const loop = [o(1268, 400, 300, { 51: "8" }), o(3022, 400, 330, { 51: "32", 57: "8", 62: "1", 87: "1", 345: "1", 346: "0" }), o(1268, 400, 360, { 51: "8", 57: "8", 62: "1", 87: "1", 63: "0.0001" })];
   const go = more => { const p = GD.run(GD.playWorld(GD.makeWorld([o(286, 200, 45, { 111: "1" }), ...loop, ...more, end], {})), [], { asGame: true, maxTicks: 500 }).path, n = p.findIndex(t => t.y > 200); assert(n > 0 && p[n].p2, "player 1 teleported in the dual"); return p.slice(n + 2); };
-  const at = (v, dx, dy) => { assert(v.length > 100, "goes on: " + v.length); const X = t => t.p2.x !== undefined ? t.p2.x : t.x; for (const t of v) { assert(t.p2, "two players"); near(t.x - X(t), dx, 4, "beside player 2"); near(t.y - t.p2.y, dy, 4, "over him"); } assert(X(v[99]) - X(v[0]) > 100, "player 2 flies on"); };
+  const at = (v, dx, dy) => { assert(v.length > 100, "goes on: " + v.length); const X = t => t.p2.x !== undefined ? t.p2.x : t.x; for (const t of v) { assert(t.p2, "two players"); near(t.x - X(t), dx, 4, "beside player 2"); near(t.y - t.p2.y, dy, 12, "over him (a tick or two behind)"); } assert(X(v[99]) - X(v[0]) > 100, "player 2 flies on"); };
   at(go([o(3807, 260, 1000, { 57: "32.54" }), o(3807, 250, 700, { 57: "54", 274: "54" }), o(3016, 300, 600, { 51: "54", 200: "1" })]), 10, 300);
   at(go([o(3807, 260, 1000, { 57: "32.10" }), o(3807, 250, 700, { 57: "10", 274: "10" }), o(3807, 350, 800, { 57: "53.54" }), o(3807, 350, 750, { 57: "54", 274: "54" }), o(3016, 300, 600, { 51: "54", 200: "1" }), o(3016, 300, 630, { 51: "10", 71: "53" })]), 10, 350); }
 { // ... 5 under its peak too (run18zr, 27168; GDLM_MINISIDEDEEP=15)
@@ -2073,4 +2073,38 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const w = GD.playWorld(GD.makeWorld([o(13, 60, 45), o(286, 100, 45, { 111: "1" }), o(1049, 700, 300, { 51: "5", 56: "0" }), o(1049, 20, 900, { 51: "6", 56: "0", 170: "3" }), o(1, 1500, 15, { 57: "5" }), end], {})), s = GD.startState(w); assert(w.trig.queue, "a level with channels");
   while (!s.p2 && !s.dead) GD.step(w, s, { press: false, held: false }); s.p2.x = s.x + 30; let n = 0; while (!(s.off && s.off["5"]) && !s.dead && n++ < 900) GD.step(w, s, { press: false, held: false });
   assert(s.off && s.off["5"], "fired"); assert(s.x >= 700, "by player 1: " + s.x); }
+{ // such a ride goes by player 2's place a tick ago, two where the target follows a group that follows him; a block on the same chain is one tick less behind; and player 2's own touch on the loop's spawn
+  // trigger starts it for player 1 (Spider #3 133405788 in GD, run18zy: 3083 to 6519 and 10299 to its death at 10770, each tick; GDLM_RIDELAG, GDLM_RIDEP2)
+  const tp = { 51: "32", 57: "8", 62: "1", 87: "1", 345: "1", 346: "0" }, rest = [o(3022, 900, 330, tp), o(1268, 900, 360, { 51: "8", 57: "8", 62: "1", 87: "1", 63: "0.0001" })], A = { asGame: true, maxTicks: 260 };
+  const two = [o(3807, 260, 1000, { 57: "32.10" }), o(3807, 250, 700, { 57: "10", 274: "10" }), o(3807, 350, 800, { 57: "53.54" }), o(3807, 350, 750, { 57: "54", 274: "54" }), o(3016, 100, 600, { 51: "54", 200: "1" }), o(3016, 100, 630, { 51: "10", 71: "53" })];
+  const one = [o(3807, 260, 1000, { 57: "32.54" }), o(3807, 250, 700, { 57: "54", 274: "54" }), o(3016, 100, 600, { 51: "54", 200: "1" })], HX = t => t.p2.x !== undefined ? t.p2.x : t.x;
+  const ride = (L, n) => { const w = GD.playWorld(GD.makeWorld([o(13, 60, 45), o(286, 200, 45, { 111: "1" }), o(1268, 400, 300, { 51: "8" }), ...rest, ...L, end], {})), p = GD.run(w, [], A).path, i = p.findIndex(t => t.p2 && t.y > 200); assert(i > 0, "rides"); const k = i + 12, v = 1.29825;
+    near(p[k].x - v, HX(p[k - 1 - n]) + 10, 0.01, n + " behind across"); };
+  ride(one, 1); ride(two, 2);
+  // a mini player 1 who is not at the trigger yet, player 2 is: player 1 rides, player 2 flies on
+  const w = GD.playWorld(GD.makeWorld([o(13, 60, 45), o(286, 200, 45, { 111: "1" }), o(1268, 500, 100, { 11: "1", 51: "8", 87: "1", 129: "20" }), ...rest, ...one, end], {})), s = GD.startState(w); while (!s.p2 && !s.dead) GD.step(w, s, { press: false, held: false });
+  s.mini = true; s.p2.mini = false; const d = []; for (let k = 0; k < 300 && !s.dead; k++) { const was = s.p2.y; GD.step(w, s, { press: false, held: false }); d.push(Math.abs(s.p2.y - was)); if (s.y > 200) break; }
+  assert(s.y > 500 && s.p2.y < 400 && d.every(v => v < 5), "player 1 is taken along, player 2 is not: " + s.y + " " + s.p2.y); }
+{ // the gravity a teleport sets (354) is that player's alone: two robots in a dual, player 2 upside down, its 2902 sets it upright, player 1 stays as he is (Haunted #2 110398067 in GD, 22654; GDLM_TPALONE)
+  const w = GD.playWorld(GD.makeWorld([o(745, 60, 45), o(286, 200, 45, { 111: "1" }), o(2902, 500, 300, { 51: "7", 354: "1" }), o(2064, 520, 600, { 57: "7" }), end], {})), s = GD.startState(w), go = () => GD.step(w, s, { press: false, held: false });
+  while (!s.p2 && !s.dead) go(); while (s.x < 470) go(); assert(s.grounded && s.grav === 1 && s.p2.mode === "robot", "player 1 stands"); s.p2.y = 300; s.p2.vy = 0; s.p2.grav = -1; s.p2.grounded = false;
+  for (let k = 0; k < 40 && s.p2.grav === -1; k++) go(); assert(s.p2.grav === 1 && s.p2.y > 500, "player 2 is teleported and turned upright"); for (let k = 0; k < 5; k++) go(); assert(s.grav === 1 && s.grounded, "player 1 is not turned"); }
+
+{ // a time warp player 1 passes slows both, player 2 behind it in the same tick (the same play, 22946; GDLM_WARPDUAL)
+  const w = GD.playWorld(GD.makeWorld([o(13, 60, 45), o(286, 200, 45, { 111: "1" }), o(1935, 600, 300, { 120: "0.5" }), end], {})), s = GD.startState(w); while (!s.p2 && !s.dead) GD.step(w, s, { press: false, held: false });
+  s.p2.x = s.x - 100; let slow = 0; for (let k = 0; k < 400 && !s.dead; k++) { const a = s.x, b = s.p2.x; GD.step(w, s, { press: false, held: false }); near(s.p2.x - b, s.x - a, 0.002, "both as fast at " + a); if (s.x - a < 0.7) slow++; } assert(slow > 50, "slowed"); }
+
+{ // ... and a lift under a player slows in the same tick as he does, not the one after (the same play; GDLM_WARPLIFT)
+  const L = [o(901, 250, 300, { 51: "5", 28: "0", 29: "90", 10: "3", 30: "0" }), o(1935, 400, 300, { 120: "0.5" })]; for (let x = 105; x < 1200; x += 30) L.push(o(1, x, 15, { 57: "5" }));
+  const p = run([o(35, 60, 2), ...L]).path, i = p.findIndex((s, k) => k > 50 && s.x - p[k - 1].x < 0.7); assert(i > 0 && p[i - 1].grounded, "on the lift as the warp comes"); const up = k => p[k].y - p[k - 1].y; assert(up(i - 1) > 0.05, "it rises");
+  near(up(i), up(i - 1) / 2, 0.003, "half in the first slow tick"); near(up(i + 1), up(i - 1) / 2, 0.003, "and after it"); }
+
+{ // a robot's held rise is a time: under a warp of 0.5 it lasts twice the ticks (the same play, 23252-23395; GDLM_WARPHOVER)
+  const n = W => { const p = run([o(745, 60, 45), ...W], [{ tick: 150, type: "press" }]).path; let c = 0; for (let k = 155; k < 420 && p[k] && Math.abs(p[k].vy - p[154].vy) < 1e-6; k++) c++; return c; };
+  const a = n([]), b = n([o(1935, 100, 300, { 120: "0.5" })]); assert(a > 55 && a < 70, "67 ticks: " + a); near(b - 4, 2 * a, 8, "twice as long"); }
+
+{ // a ball whose press goes to a toggle orb turns from the button held: no gravity on that tick (Firework 75206202 in GD, run18aa2, 1730: -3.369, then -3.498; GDLM_BALLHELDT)
+  const v = L => { const p = run([o(47, 60, 45), ...L], tap(200, 30)).path, i = p.findIndex(s => s.grav === -1); assert(i > 0, "turns"); return [p[i].vy, p[i + 1].vy - p[i].vy]; };
+  const [a, g] = v([]), [b] = v([o(1594, 275, 30, { 51: "9" })]); near(a - b, g, 0.002, "a tick of gravity less"); assert(g > 0.05, "gravity"); }
+
 console.log("ok");

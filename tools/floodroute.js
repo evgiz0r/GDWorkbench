@@ -96,6 +96,7 @@ function flood(GD, w, events, o = {}) {
   const taken = (z, was) => must.length ? was.map((v, i) => v || (must[i].g && z.x >= must[i].g.x0 && z.x <= must[i].g.x1 && z.y >= must[i].g.y0 && z.y <= must[i].g.y1) || (z.used || []).some(j => must[i].ids.has(j)) || (z.p2 && z.p2.used || []).some(j => must[i].ids.has(j)) ? 1 : 0) : was;
   const got0 = taken(s0, must.map(m => s0.x > m.x + 40 ? 1 : 0));   // a must already behind the start is not asked for
   let why0 = new Map();   // the deaths up to the tick before: what is new names the last ways' end
+  const span = L => { const Y = L.filter(q => q.s.p2).map(q => [q.s.y, q.s.p2.y].sort((a, b) => a - b)); return Y.length ? "; lower player " + [Math.min(...Y.map(y => y[0])), Math.max(...Y.map(y => y[0]))].map(v => v.toFixed(1)).join("..") + ", upper " + [Math.min(...Y.map(y => y[1])), Math.max(...Y.map(y => y[1]))].map(v => v.toFixed(1)).join("..") : ""; };   // (--trace in a dual: how high each of the two can be)
   const lastDied = () => [...why].filter(([k, v]) => v > (why0.get(k) || 0)).map(q => q[0]).slice(0, 3).join(", ") || "nothing";
   let N = N0, cap = Infinity, slow = false, late = 0; g = G0;
   while (front.length || lvl <= HARD.length) {
@@ -127,7 +128,7 @@ function flood(GD, w, events, o = {}) {
     if (done) break; if (cut) { if (process.memoryUsage().heapUsed > 1.2e9) { snaps = snaps.slice(-3); gc(); } slow = true; cap = Math.max(40, Math.min(cap, nx.size) >> 1); say(t + ": a slow level, " + cap + " states from here"); }
     else if (slow && cap < N && Date.now() - t1 < 800) { cap = Math.ceil(cap * 1.05); if (cap >= N) { slow = false; cap = Infinity; } }   // quick again: more states again, else one slow spot starves the rest (Force #3, 2026-12-29: 47 left)
     t += g; front = [...nx.values()];
-    if (o.trace && t >= o.trace[0] && t <= o.trace[1]) say(`trace ${t}: ${front.length} ways; ${front.slice(0, 3).map(q => [q.s.x.toFixed(2), q.s.y.toFixed(2), "vy", q.s.vy, "g" + q.s.grav, q.h ? "held" : "", q.c ? "changes" : "", q.s.act || ""].filter(Boolean).join(" ")).join(" | ")}; died ${JSON.stringify([...why])}`);
+    if (o.trace && t >= o.trace[0] && t <= o.trace[1]) say(`trace ${t}: ${front.length} ways; ${front.slice(0, 3).map(q => [q.s.x.toFixed(2), q.s.y.toFixed(2), "vy", q.s.vy, "g" + q.s.grav, q.h ? "held" : "", q.c ? "changes" : "", q.s.act || "", q.s.p2 ? "& " + q.s.p2.y.toFixed(1) + " vy " + q.s.p2.vy.toFixed(1) + " g" + q.s.p2.grav : ""].filter(Boolean).join(" ")).join(" | ")}${span(front)}; died ${JSON.stringify([...why])}`);
     const K = Math.min(N, cap); if (front.length > K) { for (let i = 0; i < front.length - 1; i++) { const j = i + Math.floor(rnd() * (front.length - i)), z = front[i]; front[i] = front[j]; front[j] = z; } if (hi !== null) { front.sort((a, b) => hiOf(b) - hiOf(a)); const top = front.slice(0, K >> 1), rest = front.slice(K >> 1); front = top.concat(SHARE ? evenShare(rest, K - top.length) : rest.slice(0, K - top.length)); }
       else front = SHARE ? evenShare(front, K) : front.slice(0, K); }
     if (o.join && t % 5 === 0 && front.length) { const j = tryJoin(front, t); if (j && j.done) { done = j; break; } if (j) { best = j; t = j.back.t; front = [j.back.q, { ...j.back.q, s: GD.cloneState(j.back.q.s), c: true }]; snaps.push({ t, front: front.map(q => ({ ...q, s: GD.cloneState(q.s) })) }); lvl = 0; continue; } }
