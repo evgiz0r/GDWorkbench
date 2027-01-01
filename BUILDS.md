@@ -387,6 +387,7 @@ full loop clears at 95.85 s, rules 0 FAIL (9 min, estimate 4-9).
 - the level's length is part of its rating: the same parts at 47 s and 78 s differ by about a step (real medium demons: 78 s). Ask for a demon at 75 s or more.
 - a level that ended in a bare wave tunnel lost its whole last part: the end was put after the last spike or orb, and a tunnel has none. Fixed in tools/signplay.js `playEndOf` (make.js and the
   sign check use the same one; `node tests/playend.js`).
+
 ## GDLM 139 Shapeshift, 2027-01-01 (cloud)
 - 65 s, four sections, 17 changes of mode, 102 clicks, four special moments. All parts planned in 2 s once their seeds are kept (`specs/139_shapeshift.json`), ~20 s from nothing; a build with drawing 15 s.
 - what worked: fixing beat and height at every part's two ends first, so a bad part is made again alone and nothing after it moves; `--settle` finding the parts with a skippable press or an unfair gate and planning only those again;

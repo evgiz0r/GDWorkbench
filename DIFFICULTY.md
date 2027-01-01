@@ -38,39 +38,39 @@ flown second its room. Then the question is turned round: not "how many tries at
 in 100 tries**. That one number, the STEADINESS, says most about the rating; it falls from about 65 ms at 2 stars to 25 at a medium demon and 11 at an insane one.
 
 <!-- ratings tables: tools/ratingdoc.js -->
-How good it is: on levels it never saw (69 measured so far, ten folds) it is **1.3 steps off** on average, rank 0.808; the difficulty v2 score alone 1.53 steps, rank 0.772. What carries the rating (weights, steps a spread): how steady the hand must be for a clear in a hundred tries 1.94; changes of mode, speed, gravity, size a minute 0.37; share with two players 0.35; how narrow the flying is 0.28; clicks forced right after a change 0.24; share upside down (but ball, spider, swing, whose play is flipping) 0.20; its tightest tenth of clicks and flying 0.18; how long it is 0.18.
+How good it is: on levels it never saw (164 measured so far, ten folds) it is **1.47 steps off** on average, rank 0.779; the difficulty v2 score alone 1.46 steps, rank 0.761. What carries the rating (weights, steps a spread): clicks a second 0.58; how steady the hand must be for a clear in a hundred tries 0.58; how long it is 0.50; share upside down (but ball, spider, swing, whose play is flipping) 0.47; its tightest tenth of clicks and flying 0.46; clicks forced right after a change 0.42; changes of mode, speed, gravity, size a minute 0.41; how often a stray click kills 0.24; pauses a minute -0.10; share mini 0.09.
 
 What a level of each rating is like (the middle one; measured = levels of it with a full reading):
 
 | rating | measured | steadiness | tightest tenth | clicks a second | busiest 3 s | speed (1x = 1) | changes a minute | pauses a minute |
 |---|---|---|---|---|---|---|---|---|
-| 2 stars | 11 | 62 ms | 191 ms | 1.1 | 2.7 | 1.00 | 24 | 6.2 |
-| 3 stars | 14 | 62 ms | 179 ms | 1.1 | 2.7 | 1.00 | 26 | 7.4 |
-| 4 stars | 10 | 61 ms | 176 ms | 1.3 | 2.7 | 0.99 | 35 | 7.4 |
-| 5 stars | 7 | 55 ms | 163 ms | 1.4 | 3.0 | 1.06 | 43 | 6.0 |
-| 6 stars | 6 | 45 ms | 140 ms | 1.5 | 3.0 | 1.09 | 73 | 4.1 |
-| 7 stars | 7 | 36 ms | 114 ms | 1.6 | 3.3 | 1.15 | 72 | 4.1 |
-| 8 stars | 2 | 36 ms | 114 ms | 1.7 | 5.0 | 1.08 | 54 | 4.2 |
-| 9 stars | 0 | 30 ms | 79 ms | 1.9 | 6.0 | 1.08 | 54 | 4.2 |
-| easy demon | 1 | 25 ms | 75 ms | 1.9 | 3.7 | 1.23 | 123 | 4.0 |
-| medium demon | 6 | 22 ms | 75 ms | 1.9 | 4.0 | 1.00 | 66 | 4.9 |
-| hard demon | 2 | 20 ms | 67 ms | 1.9 | 4.7 | 1.00 | 93 | 4.0 |
-| insane demon | 3 | 12 ms | 56 ms | 2.4 | 6.3 | 1.09 | 105 | 0.0 |
-| extreme demon | 0 | 12 ms | 56 ms | 2.4 | 6.3 | 1.09 | 105 | 0.0 |
+| 2 stars | 22 | 62 ms | 187 ms | 1.1 | 2.7 | 1.00 | 24 | 6.6 |
+| 3 stars | 23 | 62 ms | 176 ms | 1.1 | 2.7 | 1.00 | 26 | 6.8 |
+| 4 stars | 15 | 57 ms | 171 ms | 1.2 | 2.7 | 0.99 | 35 | 6.8 |
+| 5 stars | 26 | 50 ms | 146 ms | 1.3 | 3.0 | 1.05 | 57 | 6.3 |
+| 6 stars | 29 | 44 ms | 142 ms | 1.4 | 3.0 | 1.09 | 70 | 4.9 |
+| 7 stars | 14 | 40 ms | 131 ms | 1.5 | 3.3 | 1.12 | 70 | 4.7 |
+| 8 stars | 6 | 37 ms | 108 ms | 1.7 | 3.3 | 1.08 | 57 | 4.2 |
+| 9 stars | 5 | 32 ms | 96 ms | 1.7 | 3.7 | 1.12 | 68 | 3.9 |
+| easy demon | 7 | 26 ms | 87 ms | 1.7 | 3.7 | 1.23 | 66 | 4.2 |
+| medium demon | 7 | 24 ms | 78 ms | 1.9 | 4.3 | 1.00 | 66 | 4.5 |
+| hard demon | 2 | 20 ms | 67 ms | 1.9 | 5.0 | 1.00 | 93 | 4.0 |
+| insane demon | 4 | 12 ms | 50 ms | 2.4 | 6.3 | 1.00 | 93 | 0.8 |
+| extreme demon | 4 | 7 ms | 27 ms | 3.5 | 7.7 | 1.00 | 63 | 0.7 |
 
 How each of our section generators plays, easiest and hardest way measured, and how many ways there are between (all of them: `node tools/ratesections.js table`):
 
 | generator | easiest | hardest | ways |
 |---|---|---|---|
-| motifwave | 3 stars (easy, 1x) | medium demon (extreme, 3x, pace x1.6) | 23 |
-| smoothship | 6 stars (easy, 1x) | easy demon (harder, 3x, pace x1.6) | 20 |
-| stepball | 2 stars (normal, 1x) | 9 stars (extreme, 1x) | 20 |
-| stepspider | 3 stars (easy, 1x) | medium demon (extreme, 3x, pace x1.6) | 20 |
-| smoothswing | 4 stars (easy, 1x) | hard demon (extreme, 2x, pace x1.6) | 20 |
-| stepcube | 6 stars (easy, 1x) | medium demon (extreme, 3x) | 12 |
-| steprobot | 4 stars (normal, 1x, pace x1.6) | 9 stars (extreme, 3x, pace x1.6) | 12 |
+| motifwave | 4 stars (easy, 1x) | medium demon (extreme, 3x, pace x1.6) | 23 |
+| smoothship | 5 stars (easy, 1x) | 9 stars (extreme, 3x, pace x1.6) | 20 |
+| stepball | 4 stars (easy, 1x) | 9 stars (extreme, 2x, pace x1.6) | 20 |
+| stepspider | 4 stars (easy, 1x) | easy demon (extreme, 3x, pace x1.6) | 20 |
+| smoothswing | 8 stars (easy, 1x) | extreme demon (extreme, 3x, pace x1.6) | 20 |
+| stepcube | 6 stars (easy, 1x) | easy demon (extreme, 3x) | 12 |
+| steprobot | 4 stars (easy, 1x) | 9 stars (extreme, 3x) | 12 |
 
-Our own levels on their planned routes: 121 hellgate full 7 stars, 89 tower of faces 7 stars, 133 friends 6 stars, rainbow road 6 stars, 123 turning tower 6 stars, 131 flow lab 6 stars, 132 castle 5 stars, 138 rainbow road 5 stars, snow games 4 stars, 137 breakout 4 stars, 122 canvas run 4 stars, 126 desktop chaos 4 stars, 134 cube run 4 stars, 136 house of cards 3 stars, 121 night slalom 2 stars, 90 cat and tv 2 stars.
+Our own levels on their planned routes: 121 hellgate full 8 stars, 123 turning tower 7 stars, 138 rainbow road 6 stars, 140 claude slop 6 stars, 133 friends 5 stars, 132 castle 5 stars, 89 tower of faces 5 stars, 122 canvas run 5 stars, 131 flow lab 5 stars, 137 breakout 5 stars, 139 shapeshift 5 stars, 134 cube run 5 stars, 126 desktop chaos 5 stars, rainbow road 5 stars, 136 house of cards 4 stars, snow games 4 stars, 121 night slalom 3 stars, 90 cat and tv 2 stars.
 <!-- /ratings tables -->
 
 **Choke points.** A try ends where the steadiness a level asks runs out. `chokes()` shares the deaths out over the level at exactly that steadiness and names
@@ -93,8 +93,11 @@ played like 6 to 7 stars, an "extreme" cube like a medium demon), and our waves 
 **The coarse search first.** For a level nobody has a route for, `GD.solveSweep(w, {coarse: true})` cleared 4 of the first 5 levels in 1 to 6 s that the exact
 sweep had given up on after 40 s: try it first, always.
 
-**The three test levels:** GDLM 142 asked 4 stars, measures 4; 140 asked 8, measures 7 to 8; 141 asked a medium demon, came out as an easy demon, 0.8 of a step under what was asked (47 s long it was 9 stars: a ball tops out at 9 stars and short levels play easier; 81 s with ten parts). A level's parts play 1 to 2 steps easier in place than
+**The three test levels:** GDLM 142 asked 4 stars, measures 4; 140 asked 8, measured 7 to 8 by the first fit (69 levels) and 6 by the one on 164, where length counts for more (it is 48 s; rated 8 stars average 80 s); 141 asked a medium demon, came out as an easy demon, about a step under what was asked (47 s long it was 9 stars: a ball tops out at 9 stars and short levels play easier; 81 s with ten parts). A level's parts play 1 to 2 steps easier in place than
 alone (BUILDS.md), so a demon needs the second round.
+
+**A first word from a person:** Evgeni on Claude Slop, 2027-01-01, "the insane is not really insane": the measure says about 6 stars for the whole level. So they agree. Write every such word of his down here: it is the
+only human check there is.
 
 **To carry on:** `node tools/ratedscore.js --cap 25` measures what is missing (resumable, one of each step at a time), then `node tools/ratedfit.js --write`,
 `node tools/ratesections.js table --write` and `node tools/ratingdoc.js`. Open: more demons with a route (the ladder thread's clears come in by themselves);
