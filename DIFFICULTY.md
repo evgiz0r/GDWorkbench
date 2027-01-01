@@ -90,6 +90,10 @@ node tools/ratejudge.js fit --write        # learn it again after new levels are
   nearest in shape, averaged with a straight-line fit.
 - **How good:** on levels it never saw 1.25 steps off, rank 0.87 (the whole-level model above: 1.47 and 0.78 on its own 164). It calls Stereo Madness 3 stars, Jumper 6, Theory of Everything 2 9 stars, Clubstep an easy demon. It
   pulls to the middle: easy and medium demons come out a step low on average, 2 stars a step high.
+- **Read its number beside what real levels read**, not beside the scale: on levels it never saw, real easy demons read 6.9 on average, medium 7.2, hard 9.2, insane 9.5, extreme 12.1
+  (judge_ref.json `test.at`; easy demon = 8, medium = 9). So a build for a medium demon is there at about 8.4, and pushing it to 9 makes a hard one.
+- **It measures the route a level was built on** (`tools/planned.js builtRoute`: the plan, else the spec's seedPresses). GDLM 141 on a solver's own route read 9.0 and on its real one 8.2: the solver wobbles 9.7
+  clicks/s through a wave its plan flies at 4.2, and counted one 8 ms click at a join as skill.
 - **Against Evgeni's word:** GDLM 141 v1, asked as a medium demon: he says insane, only the wave near medium. The judge: easy demon, its waves medium to hard demon, 8 of the other parts 7 stars to easy demon,
   and 4 of 13 parts hanging on ONE tight click ("it's only timings"). So the builder (not the judge) counts a part that clicks slower than such levels do, or hangs on one click, as easier (`felt`, tools/ratesections.js).
 - **A cube does not get past about 2 clicks a second** (orb chains, gravity and pace 2.2 tried, 1.8-2.2), in real demons neither (1.5-2.3): a demon's speed comes from waves, balls, swings and spiders.

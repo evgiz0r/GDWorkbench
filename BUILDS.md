@@ -398,3 +398,11 @@ full loop clears at 95.85 s, rules 0 FAIL (9 min, estimate 4-9).
   What broke: falls that summed up until nothing fitted after them; the level-wide seed was not kept, so a rebuild was another level.
   In real GD: cleared on its first try, all 107 clicks; every one of the 14 changes on the sim's own tick, place and speed within 0.01 units; lowest second 58.7 fps.
   From GD's pictures, fixed in the drawing (v5, same presses): pieces flying in at a new section in the blocks' own colours read as solid (now small, sky-coloured, 60%); a speed gate beside a mode gate was a second bar (now three open arrows); a block standing on another drew its pattern over it (now as deep as the step).
+
+## GDLM 141 again, by the neutral judge, 2027-01-01 (cloud)
+- ten parts, cold build 53.5 min (one align pass), then 1-2 parts at a time with `ratebuild.js --section`, 6-14 min each. Ended at 8.4 (real medium demons read 7.2 on average, hard ones 9.2): cube, ball, wave, swing, cube,
+  reverse wave, swing, wave, cube, wave; waves at 3-5 clicks a second; no press under 54 ms.
+- what broke: `ratebuild --section` counted from 1 and typebuild from 0, so every correction of the day before rebuilt the part AFTER the weak one (fixed). The join check took the tight turns out of every wave at 150 ms
+  whatever the rating (now 90 ms for 7-9 stars, 45 easy demon, 35 medium and up). The join before a wave put roof spikes right over the ball's last flip: an 8 ms click (by hand; open in the generator). The end ran in a
+  2-row wave corridor with teeth on both walls and the floor off the screen (D blocks on the floor and a camera offset by hand; open).
+- what did not help: a UFO (6 stars at its hardest), a second ball, and tighter wave corridors (gapRows 0.65: fewer turns, only harder timing, which is what Evgeni did not like).
