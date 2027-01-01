@@ -50,7 +50,7 @@ Each chapter shows the thing it talks about in the picture AND in the play. The 
 - The end is only the question and the regular sign (no "tell your Claude this"). The opening talk is a small scene that explains why the explaining starts.
 - "In some places the spikes, you don't see them really": what kills was dark on dark. On every dark picture it is now red all through with a pale edge (`hotAt`, `HOT`, `PALE`); on paper and the
   spreadsheet dark with red. tests/slop.js measures the contrast to each chapter's sky (`seen()`).
-- Indicators: a green arrow (the green of chapter 2) at every press he makes from the ground, and in the air where a press takes him; it goes out as he passes.
+- Indicators (one hand per chapter since round four, below): a green arrow (the green of chapter 2) at every press he makes from the ground, and in the air where a press takes him; it goes out as he passes.
 - "The Claude flying in front of the swing ... glitchy": it jumped 90 units at a time. Now one softened line in straight 0.1 s moves. The pieces that spun in while showing off just rise.
 - Round two cleared in real GD on its one try (176 clicks, 60 fps, 0.45 s to load; one frame of 220 ms at 140.6 s, in the old ending). GD draws its own progress bar and percentage at the top of
   the view, from 145 left to 195 right of the middle: nothing to read may stand there (the menu rows keep clear of it).
@@ -72,6 +72,17 @@ Measured per chapter with `node tools/slop/balance.js` (clicks a second, windows
 | two plain chapters in a row (75-105 s) | the human's pencil drawings on the page once the stickers are gone |
 
 Left as they are on purpose: the insane part stays the hardest (his note), the first and the last chapter are quiet because the song is.
+
+## Round four (Evgeni 2027-01-01, 15:21)
+| his words | what was wrong | now |
+|---|---|---|
+| "some glitch when it switches to extreme demon or hard ... it just jumps too fast" | speed, colour, spikes and the first triple jump all came inside one beat | flat run, 2x gate (84.9), 1.35 beats, then the jump; the sheet reddens over a second; the dark demon page only at 90.5, behind a stretch with no new trick |
+| "the whole I'm kidding ... is not there anymore" | the line had been cut in the balance round | on the song's silent bar (93): speed back to 1x, giant spikes fall over, sheet white again, the slider falls back to the easy face, one tiny spike with a sign BOO |
+| "in the end the deco ... too much in your face" | big trees, sun, bursts and petals in full colours round the play | chapter 9 drawn in the sky's colours, trees about half as big and far back, no petals, bursts only at the edges, three kinds of spike stretches instead of one every 5 |
+| "indicators are the same along the whole level ... redundant in the ship, they don't show the path" | one green arrow for everything | `HAND` in look.js: pointer (1, 10), green windows (2), selected cell (3), brushed X (4), measured crosshair, with a height bar for the robot (6), dashed way for the spider and a scribbled ring (7), star (8), dot (9); ufo a puff under it, swing an arrow. Ship and wave: the way itself as a band of light, yellow where he holds, with points along it |
+| "more details and more humor ... your computer humor" | | #REF!, #DIV/0, NAN and WHY in the cells; the picture's file name goes UNTITLED, FINAL, FINAL 2, FINAL V3, REAL FINAL; TRY 404 NOT FOUND; the stamp WORKS ON MY MACHINE; an error window TOO MANY EFFECTS [OK] [OK]; the last question has the buttons YES and ALSO YES |
+
+The band in the ship lay 30 units off at first: the shipped route has its first ship press 7 ticks early (`soft`). `flown()` in build.js flies that route and everything is drawn on it.
 
 ## Files
 - `tools/slop/play.js` = the run on the beats (lib/beatplan.js). `--parts 3`, `--vet`; `--windows` measures every press and writes windows.json (chapter 2 draws them), 15 s.
