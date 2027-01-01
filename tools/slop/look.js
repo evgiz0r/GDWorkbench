@@ -200,7 +200,7 @@ function dress(L, opt = {}) {
   trg.push(FX.T.zoom(-12, Z, 0), FX.T.zoom(c.xAt(CAM0), Z, 0), FX.T.hideGameUI(-2), K.trig(1819, -11, {})); ZOOMS.slice(1).forEach(([b, z]) => trg.push(FX.T.zoomE(xB(b), z, 0.45, 2)));
 
   // ---- the workbench's own sign, as in every level, in the middle of the picture
-  if (!opt.only) { const tE = c.tAt(xEnd), x0 = c.xAt(tE - 4.6); out.push(...SG.overlay({ endX: xEnd, xOfT: t => c.xAt(t), tOfX: x => c.tAt(x), secs: 4.6, cam: base(x0), top: 136, dx: OFF + 20, scale: 0.93, fade: 0.4 }).map(q => (q.props[36] === "1" && trg.push(q), q)).filter(q => q.props[36] !== "1")); }
+  if (!opt.only) { const tE = c.tAt(xEnd), x0 = c.xAt(tE - 4.6); out.push(...SG.overlay({ group0: 9900, endX: xEnd, xOfT: t => c.xAt(t), tOfX: x => c.tAt(x), secs: 4.6, cam: base(x0), top: 136, dx: OFF + 20, scale: 0.93, fade: 0.4 }).map(q => (q.props[36] === "1" && trg.push(q), q)).filter(q => q.props[36] !== "1")); }
   const cov = opt.only ? [] : require("../startfade.js").cover(out, P.path, { group: c.group(), until: 0.9, fade: 0.25, rgb: hex(PAL.prompt.sky[2]) });
   for (const o of L.objects) if (o.id !== 211) o.props["135"] = "1";
   // nothing may stand behind the end (GD ends a level at its furthest object): what has to be there is put back by a move at the start
