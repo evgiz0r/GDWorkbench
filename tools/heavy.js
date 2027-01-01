@@ -163,6 +163,7 @@ const describe = h => { const e = etaOf(h); return `${h.alert ? "[" + h.alert + 
 function syncTree(root, opts = {}) {
   const git = args => require("child_process").execFileSync("git", args, { cwd: root, encoding: "utf8", timeout: 60000, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }).trim();
   const out = { behind: 0, ff: false, warn: null, subjects: [] };
+  if (fs.existsSync(path.join(root, "local", "no_self_update"))) return out;   // a plugin user's clone stays on its pinned version (PLUGIN.md "The pin")
   try {
     const stamp = opts.stamp, now = Date.now();
     let last = 0; try { last = JSON.parse(fs.readFileSync(stamp, "utf8")).at || 0; } catch (e) {}
