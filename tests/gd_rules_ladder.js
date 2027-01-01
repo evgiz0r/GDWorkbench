@@ -2107,4 +2107,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const v = L => { const p = run([o(47, 60, 45), ...L], tap(200, 30)).path, i = p.findIndex(s => s.grav === -1); assert(i > 0, "turns"); return [p[i].vy, p[i + 1].vy - p[i].vy]; };
   const [a, g] = v([]), [b] = v([o(1594, 275, 30, { 51: "9" })]); near(a - b, g, 0.002, "a tick of gravity less"); assert(g > 0.05, "gravity"); }
 
+{ // an area effect centred on player 1 stands by him in player 2's step too: a spike that is gone 90 behind player 1 lets player 2 through, 145 behind him (Haunted #2 110398067, 23764; GDLM_AREAWHO)
+  const die = dx => { const w = GD.playWorld(GD.makeWorld([o(13, 60, 45), o(286, 200, 45, { 111: "1" }), o(3006, 150, 300, { 51: "47", 538: "-1", 220: "-60", 222: "30", 239: "600", 241: "1", 262: "1" }), o(8, 620, 105, { 57: "47" }), end], {})), s = GD.startState(w);
+    while (!s.p2 && !s.dead) GD.step(w, s, { press: false, held: false }); s.p2.x = s.x + dx; for (let k = 0; k < 500 && !s.dead; k++) { s.y = 200; s.p2.y = 105; s.vy = s.p2.vy = 0; GD.step(w, s, { press: false, held: false }); } return s.dead ? s.why : "lives"; };
+  assert.equal(die(-145), "lives", "gone as player 2 comes"); assert.equal(die(-20), "player 2: spike", "20 behind it still stands"); }
+
 console.log("ok");
