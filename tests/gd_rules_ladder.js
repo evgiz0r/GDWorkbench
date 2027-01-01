@@ -2412,4 +2412,28 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     return [at(-0.8, 0.4), at(-0.8, -3)]; };
   const steep = go(1339, 90), even = go(1338, 90); assert(steep[0], "2:1, under the line: dead"); assert(!steep[1], "over it: alive"); assert(!even[0], "1:1: alive"); }
 
+{ // an upright mini cube falling slower than the 2:1 ceiling slope that comes down ahead is set 9 / cos under its line, its speed kept (Digital Descent 37456092, 16203; GDLM_MINIPUSH); a speed portal
+  // of the next 100-unit column has it on that very tick (16204; GDLM_DOWNCELL)
+  const go = portal => { const w = GD.playWorld(GD.makeWorld([o(1339, 394.4, 509, {}, { rot: -90 }), ...(portal ? [o(201, 412.4, 434)] : []), end], {})), q = w.items.find(z => z.kind === "slope"); assert(q.ceil && q.down > 0 && q.rise === 2, "a ceiling falling ahead");
+    const s = Object.assign(GD.startState(w), { mode: "cube", mini: true, mini0: true, mode0: "cube", sp: 3, grounded: false, tick: 100, x: 401.86, y: 473.95, vy: -5.628 }); GD.step(w, s, { press: false, held: false });
+    assert(!s.dead, s.why); near(s.y, q.y1 - (s.x - q.x0) * 2 - 9 * Math.sqrt(5), 0.01, "9 / cos under the line: " + s.y); near(s.vy, -5.844, 0.001, "its speed kept"); return s; };
+  const a = go(false), b = go(true); assert.strictEqual(a.sp, 3); assert(b.sp !== 3, "the portal has it at once"); }
+
+{ // a flipped mini wave diving along a 2:1 falling slope 12.1 over its line flies on, 7.15 over it it dies (Digital Descent 37456092, 16522; Acheron 73667628, 4627; GDLM_SIDECUT)
+  const go = d => { const w = GD.playWorld(GD.makeWorld([o(1339, 415, 299, {}, { rot: 90 }), end], {})), q = w.items.find(z => z.kind === "slope"); assert(q.up < 0 && q.rise === 2);
+    const s = Object.assign(GD.startState(w), { mode: "wave", mode0: "wave", mini: true, mini0: true, grav: -1, sp: 3, grounded: false, tick: 100, x: q.x0 + 8, y: q.y1 - 16 + d, vy: -9.6 }); let n = 0; while (!s.dead && n++ < 5) GD.step(w, s, { press: false, held: true }); return s; };
+  assert(!go(12.1).dead, "12.1 over: alive"); assert(go(7).dead, "7 over: dead"); }
+
+{ // upside down soon after a gravity change: of two blocks his head is in the farther stops him, and squeezed into the block at his feet he stands at once; with the first block alone he falls, and in a gap just
+  // his own height he stands a tick later (upright at once) (Digital Descent 37456092, 20579, 20582, 20368, 20271; GDLM_TWOHEADS)
+  const go = (objs, set) => { const w = GD.playWorld(GD.makeWorld([...objs, end], {})), s = Object.assign(GD.startState(w), { mode: "cube", mode0: "cube", grav: -1, gvS: -1, sp: 3, grounded: false }, set); s.gvT = s.tick - 5; GD.step(w, s, { press: false, held: true }); assert(!s.dead, s.why); return s; };
+  const mini = { mini: true, mini0: true, x: 413, y: 471.1, vy: -8.552 }, a = o(1, 415, 450), roof = o(1, 415, 499), b = o(1, 414, 451.16);
+  let s = go([roof, a, b], mini); near(s.y, 475, 1e-3, "on the roof: " + s.y); assert(s.grounded, "stands"); s = go([roof, a], mini); near(s.y, 474, 1e-3, "on the first block: " + s.y); assert(!s.grounded, "in the air");
+  const gap = grav => go([o(1, 415, 436), o(1, 415, 496)], { grav, gvS: grav, x: 410, y: 466 + grav * 9.6, vy: grav * 10.6 }); s = gap(-1); near(s.y, 466, 1e-3); assert(!s.grounded, "upside down a tick later"); s = gap(1); near(s.y, 466, 1e-3); assert(s.grounded, "upright at once"); }
+
+{ // a mini wave diving past a 45-degree falling slope dies with its back corner 1.27 deep in it, 0.9 deep it lives (Digital Descent 37456092, 23859; GDLM_FALLCUT)
+  const go = deep => { const w = GD.playWorld(GD.makeWorld([o(1338, 415, 675.5, {}, { rot: 90 }), end], {})), q = w.items.find(z => z.kind === "slope"); assert(!q.ceil && q.up < 0 && q.rise === 1); const x = q.x1 + 0.53, y = q.y0 + 2.47 - deep + 3;
+    const s = Object.assign(GD.startState(w), { mode: "wave", mode0: "wave", mini: true, mini0: true, grav: -1, sp: 4, grounded: false, tick: 100, x: x - 2.398, y: y + 4.8, vy: -9.6 }); GD.step(w, s, { press: false, held: true }); near(s.y, y, 0.01); return s.dead; };
+  assert(go(1.27), "1.27 deep: dead"); assert(!go(0.9), "0.9 deep: alive"); }
+
 console.log("ok");
