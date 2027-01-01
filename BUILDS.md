@@ -387,3 +387,13 @@ full loop clears at 95.85 s, rules 0 FAIL (9 min, estimate 4-9).
 - the level's length is part of its rating: the same parts at 47 s and 78 s differ by about a step (real medium demons: 78 s). Ask for a demon at 75 s or more.
 - a level that ended in a bare wave tunnel lost its whole last part: the end was put after the last spike or orb, and a tunnel has none. Fixed in tools/signplay.js `playEndOf` (make.js and the
   sign check use the same one; `node tests/playend.js`).
+## GDLM 139 Shapeshift, 2027-01-01 (cloud)
+- 65 s, four sections, 17 changes of mode, 102 clicks, four special moments. All parts planned in 2 s once their seeds are kept (`specs/139_shapeshift.json`), ~20 s from nothing; a build with drawing 15 s.
+- what worked: fixing beat and height at every part's two ends first, so a bad part is made again alone and nothing after it moves; `--settle` finding the parts with a skippable press or an unfair gate and planning only those again;
+  trying 15 seeds of one moment side by side (1 min) to give a dash more room at its end (183 -> 250 ms).
+- what broke: a ball or spider gate with no ceiling kills a hand that still holds (now a roof over the landing); a flight that ended in a cube for one click before the real next mode; an object placed far away to hide it made the level 193 s long.
+- in real GD the same day: cleared on its first play, all 102 presses, lowest second 59.7 fps, GD's path within 0.06 units of the sim's (but for single ticks at the spider's jumps).
+- v4, the same day, after his "without those joins": every change of mode hangs in mid-air, sections 20 to 64 beats. Planned anew in ~100 s (four seeds side by side; two of six found a whole way), again in 2 s from its seeds. 107 clicks, tightest 100 ms.
+  What broke: falls that summed up until nothing fitted after them; the level-wide seed was not kept, so a rebuild was another level.
+  In real GD: cleared on its first try, all 107 clicks; every one of the 14 changes on the sim's own tick, place and speed within 0.01 units; lowest second 58.7 fps.
+  From GD's pictures, fixed in the drawing (v5, same presses): pieces flying in at a new section in the blocks' own colours read as solid (now small, sky-coloured, 60%); a speed gate beside a mode gate was a second bar (now three open arrows); a block standing on another drew its pattern over it (now as deep as the step).

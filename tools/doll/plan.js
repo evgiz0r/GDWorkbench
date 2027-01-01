@@ -99,7 +99,8 @@ function foot(P, F, mode, seed, to) {
       else if (kind === "back") { script = [[b, "jump", cube ? {} : { hold: 0.3 }], [b + 0.75, "blue", { y: last ? F.ex : Math.max(F.f + 1, r0 - 3 - Math.round(R() * 3)) }]]; e = b + 0.75 + pick(R, [[1, 1], [1.5, 1]]); }
       else { const c = 0.75, l = pick(R, [[1, 2], [1.5, 1]]); script = [[b, "jump", cube ? {} : { hold: 0.3 }], [b + c, "dash", { hold: l, y: y(-2, 1) }]]; e = b + c + l + 1; }
     } else { // ball and spider: from floor to ceiling and back, over one, two or three beats' worth of furniture
-      const far = u > 0 ? Math.min(F.f + F.h - 1, r0 + 3 + Math.round(R() * R() * (F.h - 4))) : last ? F.ex : Math.max(F.f + 1, r0 - 3 - Math.round(R() * R() * (F.h - 4)));
+      // (F.sway: the lane itself climbs and sinks by so many rows, a wave every 10 beats, so a long run never goes level)
+      const far = F.sway && !last ? Math.round(F.f + F.h / 2 + F.sway * Math.sin((b - bA) / 10 * 2 * Math.PI) + u * (1.6 + 1.6 * R())) : u > 0 ? Math.min(F.f + F.h - 1, r0 + 3 + Math.round(R() * R() * (F.h - 4))) : last ? F.ex : Math.max(F.f + 1, r0 - 3 - Math.round(R() * R() * (F.h - 4)));
       kind = mode === "ball" && !last && R() < 0.22 + 0.2 * F.d ? "blue" : "jump"; const len = Math.abs(far - r0);
       if (Math.abs(far - r0) < 3) continue;
       if (kind === "blue") { const c = R() < 0.5 ? 0.5 : 0.75, dy = Math.round(R() * 2.4 - 1.2); script = [[b, "jump"], [b + c, "blue", { y: Math.max(lo, Math.min(hi, r0 + dy)) }]]; e = b + c + pick(R, [[0.75, 1], [1.25, 1.4]]); e = Math.ceil(e * 2 - 0.05) / 2; } else { script = [[b, "jump", { y: far }]];
@@ -122,8 +123,8 @@ function fly(P, F, mode, R, to) {
     legs[L - 2][0] += (legs[L - 1][1] === "u" ? -1 : 1) * off / (4 * step); if (legs[L - 1][0] - legs[L - 2][0] < 0.45 || legs[L - 2][0] - (L > 2 ? legs[L - 3][0] : b0) < 0.45) return null; // the last turn but one moves a little, so he comes in over the ledge
     const m = attempt(P, F, () => P.wave(legs)); return m ? legs.map(l => l[1]) : null;
   }
-  const amp = 0.6 + 0.35 * F.d; while (b < end - 1.2) { const g = pick(R, mode === "ufo" ? [[1.5, 2], [2, 2]] : [[1, F.d], [1.5, 2 + F.d], [2, 2 - F.d]]) * (F.speed === "2x" ? 0.95 : 1); b += g; if (b > end - 1.1) break; const mid = (lo + hi) / 2, half = (hi - lo) / 2 * Math.min(1, amp * (mode === "ufo" ? 0.35 + 1.1 * R() : 0.6 + 0.7 * R())); way.push([b, row(mid + (up ? half : -half))]); up = !up; }
-  way.push([end, row(last)]); const m = attempt(P, F, () => P.fly(mode, end, { way, tol: 16, amp: 110, gap: 0.5, endV: 5, quiet: 0, beam: 260 })); return m ? way.slice(1).map(() => "turn") : null;
+  const amp = (0.6 + 0.35 * F.d) * (F.tame || 1); while (b < end - 1.2) { const g = pick(R, mode === "ufo" ? [[1.5, 2], [2, 2]] : [[1, F.d], [1.5, 2 + F.d], [2, 2 - F.d]]) * (F.speed === "2x" ? 0.95 : 1); b += g; if (b > end - 1.1) break; const mid = (lo + hi) / 2, half = (hi - lo) / 2 * Math.min(1, amp * (mode === "ufo" ? 0.35 + 1.1 * R() : 0.6 + 0.7 * R())); way.push([b, row(mid + (up ? half : -half))]); up = !up; }
+  way.push([end, row(last)]); const m = attempt(P, F, () => P.fly(mode, end, { way, tol: 16, amp: F.amp || 110, gap: 0.5, endV: 5, quiet: 0, beam: 260, ...(F.upright ? { endGrav: 1 } : {}) })); return m ? way.slice(1).map(() => "turn") : null;
 }
 
 // a room: gate in, the play, gate out, down on the exit ledge
@@ -263,7 +264,7 @@ function finish({ P, floors }, o = {}) {
   const text = JSON.stringify(out, (k, v) => typeof v === "number" ? +v.toFixed(3) : v); if (!o.floors && !o.seed && o.only === undefined) fs.writeFileSync(FILE, zlib.gzipSync(text, { level: 9 })); return JSON.parse(text);
 }
 
-return { cached, finish, FILE, floorOf, room, explore, house, columns, column, lava, judge, need, FLOORS, BASES, END, WAYS, SONG, PERIOD, T0, Y0, B, TPS, FLYING, ROOT, row, rng, pick, DOOR, planner };
+return { foot, fly, inside, attempt, grace, hand, HAND, cached, finish, FILE, floorOf, room, explore, house, columns, column, lava, judge, need, FLOORS, BASES, END, WAYS, SONG, PERIOD, T0, Y0, B, TPS, FLYING, ROOT, row, rng, pick, DOOR, planner };
 }
 module.exports = planner(DOLL);
 

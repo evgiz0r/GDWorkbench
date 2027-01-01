@@ -17,7 +17,7 @@ const SAVE = require("./gdpaths.js").SAVE;
 const RECS = process.env.GD_RECS || path.join(process.env.USERPROFILE || "", "Videos", "Captures"); // tools/record.sh writes here
 const cp = require("child_process");
 const git = args => cp.execFileSync("git", args, { windowsHide: true, cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-const UPD = { checked: 0, note: "", busy: false, off: process.argv.includes("--no-update") };
+const UPD = { checked: 0, note: "", busy: false, off: process.argv.includes("--no-update") || fs.existsSync(path.join(root, "local", "no_self_update")) };
 function selfUpdate() {
   if (UPD.off || UPD.busy) return; UPD.busy = true; UPD.checked = Date.now();
   try {

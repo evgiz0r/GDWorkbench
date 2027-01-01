@@ -1,0 +1,102 @@
+# SLOP.md -- GDLM 140 "Claude Slop", the level in which Claude explains how it makes a level
+
+Evgeni, 2027-01-01 (voice): "This is Claude explaining in the level the workbench, and that I am helping him ... This is how I do timing, this is how I do difficulty. Pretty verbose
+... I want it to be pretty, in a way like a video in quotes. It's still a gameplay where the user plays ... let me draw you the beats ... in the end you can present the geometry dash
+workbench ... tell your Claude ... a lot of cool effects that you really explain ... add some humor and your own jokes." His name for it: "Maybe Claude Slop? I like the script overall."
+
+**The idea: a video played from inside.** Two bars like a film. In the upper one Claude types (orange, an orange block with a face, its name beside it), his human answers in blue bubbles
+(a blue head, "HUMAN"); the lower one is the time line with ten chapters. Between them the level is made while he plays it: Claude itself runs ahead at the right edge, in the
+hat of the chapter, and ledges, spikes and saws appear as it passes (the human does while it is his words that are the floor).
+Each chapter shows the thing it talks about in the picture AND in the play. The running joke: the human writes "NO AI SLOP.", Claude makes a lazy first level, gets "THAT IS SLOP.", and says "OK. LET ME DO IT BETTER.": every chapter is one thing it does better.
+
+| beat | s | chapter | what is explained, and how it shows | he is |
+|---|---|---|---|---|
+| 0 | 0 | 1 The prompt | the human's prompt is the floor he runs on; a block and a spike get a name tag | cube |
+| 32 | 15 | 2 Timing | the song's real loudness as a wave, a beat line he lands on, the real press windows in green (windows.json) | cube |
+| 64 | 30 | 3 Difficulty | the same jumps four times, each time harder; the slider with the faces; the last time really insane: 2x, triple spikes, three blue orbs; "it looks like a spreadsheet" | cube, upside down too |
+| 96 | 45 | 4 Art | an empty canvas; sky, sun, mountains, trees arrive as he says them; a terrible tree first | cube, dash |
+| 128 | 60 | 5 The beat | every light is one of the song's 16 bands (song.json); the walls are an equalizer | ship, wave |
+| 160 | 75 | 6 Testing | blueprint; the failed tries as thin lines with a cross, "I DIED 9999 TIMES. I FELT NOTHING.", the gold line is his way | ball, robot |
+| 192 | 90 | 7 Notes | paper; the human's red-pen notes (all real ones from this project) fix the picture as he passes: V1 to V51 | spider, UFO, ball |
+| 224 | 105 | 8 Showing off | zoom, rotate, gravity, small, fast, everything explodes: each word is the effect | swing, cube, mini, 2x |
+| 256 | 120 | 9 All of it | everything from before at once | cube, wave, dash |
+| 288 | 135 | 10 Your verdict | "SO. WHAT DO YOU THINK? IS THIS SLOP?" and the workbench's regular sign | cube, slow |
+
+143 s, song Promises by KabukiTunes (NG 678497, CC BY-NC) from 44.8 s. about 100,000 objects, 14,000 of them triggers, last group 3,700.
+"Claude" stands in the level's own text here: an exception for this level only (the rule for signs and descriptions stays; the description line has neither).
+
+## Round two (Evgeni 2027-01-01, 13:44: "pretty decent, few changes")
+- His notes: spikes on the floor interesting and changing; no GitHub name at the end; "don't die here" at the start; insane is not insane; who is Claude and who is the person; the first
+  words came while the screen was still black; UFO too hard; flying parts less like Singularity Race; the level must not appear and be drawn the same way all along; change the interface too.
+- **Every chapter has its own hand** (look.js `UI`, `COMES`; places.js `tooth`, `inside`, `wall`, `HAT`), one rule kept everywhere: red kills.
+
+| chapter | the frame | what comes in, how | the floor that kills |
+|---|---|---|---|
+| prompt, yours | terminal window | typed, at once | typed red carets |
+| timing | music player | drops and bounces | needles as tall as the song is loud |
+| diff | spreadsheet | cells slide together | red chart columns that grow with the slider |
+| art | paint program | brushed in | sharpened crayons |
+| beat | level meters | jumps up | rows of blocks, teeth on top |
+| solver | title block of a drawing | wire frame first, then filled | constructed triangles, not filled |
+| notes | word processor | paper from the side | scratched with a red pen |
+| show | none | spins in | crystals |
+| all | everything | a mix | a mix |
+
+- **Every flown part plays its own way** (play.js `obstacles`): the ship over and under stepped blocks, the wave with posts on its walls and slides, the UFO through four wide gaps between
+  pencils, the swing in an open room round floating mines.
+- Round one cleared in real GD on its one try: 175 clicks, steady 60 fps, loaded in 0.4 s (80,000 objects).
+
+## Round three (Evgeni 2027-01-01, 14:15)
+- The end is only the question and the regular sign (no "tell your Claude this"). The opening talk is a small scene that explains why the explaining starts.
+- "In some places the spikes, you don't see them really": what kills was dark on dark. On every dark picture it is now red all through with a pale edge (`hotAt`, `HOT`, `PALE`); on paper and the
+  spreadsheet dark with red. tests/slop.js measures the contrast to each chapter's sky (`seen()`).
+- Indicators (one hand per chapter since round four, below): a green arrow (the green of chapter 2) at every press he makes from the ground, and in the air where a press takes him; it goes out as he passes.
+- "The Claude flying in front of the swing ... glitchy": it jumped 90 units at a time. Now one softened line in straight 0.1 s moves. The pieces that spun in while showing off just rise.
+- Round two cleared in real GD on its one try (176 clicks, 60 fps, 0.45 s to load; one frame of 220 ms at 140.6 s, in the old ending). GD draws its own progress bar and percentage at the top of
+  the view, from 145 left to 195 right of the middle: nothing to read may stand there (the menu rows keep clear of it).
+
+- Round three cleared in real GD on its one try (175 clicks, lowest second 59.3 fps, no hitch). From its pictures: the big words of chapter 8 (ZOOM, ROTATE ...) stood bright behind the play and hid the
+  next arrow, so they are now in the colours of the sky; Claude's strip stays in the corner of the view while the camera zooms (`CORNER`). Only the drawing changed after that run.
+
+## Review of flow and balance (Evgeni 2027-01-01, 15:04: "find some coherency and flow issues ... a bit more balanced in the feeling across the level")
+Measured per chapter with `node tools/slop/balance.js` (clicks a second, windows, share of the time with talk, letters a second). Found and changed:
+
+| found | changed |
+|---|---|
+| chapters began without a reason; Claude even asked itself to "make it harder" | every chapter is an answer to what the human says at the end of the one before: TOO EASY. / IT LOOKS LIKE A SPREADSHEET. / AND THE MUSIC? / CAN YOU EVEN BEAT IT? / I HAVE NOTES. / FINE. SURPRISE ME. / TOO MUCH? YES. |
+| two 50 ms windows in the ship at 62 s, tighter than the "insane" part | a softer line: nothing under 100 ms there |
+| the finale was easier and emptier (1.13 clicks a second) than chapter 2 (1.27) | two more turns in its wave, a last double spike after a shorter dash: 1.27 at twice the speed |
+| chapter 2 typed 14 letters a second over 91% of the time, while he learns to read the play | 11.6 over 80% |
+| the first press came at 3.5 s | 2.6 s, one more bubble ("THANKS.") |
+| "REMEMBER THE FIRST BLOCK?" but the jumps are those of chapter 2 | "REMEMBER CHAPTER TWO?" |
+| two plain chapters in a row (75-105 s) | the human's pencil drawings on the page once the stickers are gone |
+
+Left as they are on purpose: the insane part stays the hardest (his note), the first and the last chapter are quiet because the song is.
+
+## Round four (Evgeni 2027-01-01, 15:21)
+| his words | what was wrong | now |
+|---|---|---|
+| "some glitch when it switches to extreme demon or hard ... it just jumps too fast" | speed, colour, spikes and the first triple jump all came inside one beat | flat run, 2x gate (84.9), 1.35 beats, then the jump; the sheet reddens over a second; the dark demon page only at 90.5, behind a stretch with no new trick |
+| "the whole I'm kidding ... is not there anymore" | the line had been cut in the balance round | on the song's silent bar (93): speed back to 1x, giant spikes fall over, sheet white again, the slider falls back to the easy face, one tiny spike with a sign BOO |
+| "in the end the deco ... too much in your face" | big trees, sun, bursts and petals in full colours round the play | chapter 9 drawn in the sky's colours, trees about half as big and far back, no petals, bursts only at the edges, three kinds of spike stretches instead of one every 5 |
+| "indicators are the same along the whole level ... redundant in the ship, they don't show the path" | one green arrow for everything | `HAND` in look.js: pointer (1, 10), green windows (2), selected cell (3), brushed X (4), measured crosshair, with a height bar for the robot (6), dashed way for the spider and a scribbled ring (7), star (8), dot (9); ufo a puff under it, swing an arrow. Ship and wave: the way itself as a band of light, yellow where he holds, with points along it |
+| "more details and more humor ... your computer humor" | | #REF!, #DIV/0, NAN and WHY in the cells; the picture's file name goes UNTITLED, FINAL, FINAL 2, FINAL V3, REAL FINAL; TRY 404 NOT FOUND; the stamp WORKS ON MY MACHINE; an error window TOO MANY EFFECTS [OK] [OK]; the last question has the buttons YES and ALSO YES |
+
+The band in the ship lay 30 units off at first: the shipped route has its first ship press 7 ticks early (`soft`). `flown()` in build.js flies that route and everything is drawn on it.
+
+Real GD (2027-01-01, 15:55 local, merge 55f0f026): cleared on the one try, 172 clicks, lowest full second 59.8 fps, no frame over 23 ms in play. Its pictures: the faces bar hid a platform ahead
+at 41 s (it is away there now) and the error window was behind a saw's rod (now in front, over the roof). Only the drawing changed after that run.
+
+## Files
+- `tools/slop/play.js` = the run on the beats (lib/beatplan.js). `--parts 3`, `--vet`; `--windows` measures every press and writes windows.json (chapter 2 draws them), 15 s.
+- `tools/slop/script.js` = every word with its beats. `tools/slop/look.js` = film bars, camera, edges, ledges, chapter changes. `tools/slop/places.js` = the ten painters.
+- `tools/slop/measure.js` = the song in numbers (song.json). `node tools/slop/build.js` = 8 s, everything. Then `node tests/slop.js` (30 s), then `tools/wip.js put`.
+
+## What it taught (all in the code)
+- **A screen-fixed text needs its own group, alive only while it is shown.** All captions in the film bar's group was 13,403 objects locked and moved all level long; one layer a line: 1,278.
+- **A layer that starts between two camera aims stands off by the rest of that aim**: start it from where the camera was at the last aim (`base` in look.js). Seen as captions hanging over the bar.
+- **A camera target behind the level's end is pulled back in by the builder and the view runs backwards for the last half second**: keep targets before the end (wbshots says OFFVIEW).
+- **Text must have time**: tests/slop.js fails a line over 17.5 letters a second. It found the spreadsheet line at 27.
+- **Out of a swing he may come either way up**: `P.gate("cube", b, { upright: true })` in lib/beatplan.js puts a gravity gate behind the cube gate.
+- **A roof that carries on into a ball part must leave room for one held flip**: a press held out of the UFO flips the ball; 0.75 s to live (tools/transitions.js found it).
+- A hazard must not stand in the picture before the level has said what a spike is: in chapter 1 the thorns lie lower.

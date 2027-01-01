@@ -58,6 +58,37 @@ dash.
 
 **6. The camera helps.** Half of the time is zoomed out, usually to 0.8, and the zoom often changes at the mode change (29-43%).
 
+## Modes inside a section (2027-01-01)
+
+Evgeni (voice): "the sections ... are still pretty flat in their whole variety ... introducing changing actual game modes more often, inside sections themselves, maybe for small times and maybe for
+bigger ones, as part of the fluid gameplay". `tools/guestmodes.js` over 89 newer popular levels (order of the portals, no route); a *visit* = a mode left for another and come back to within 5 s:
+
+| | popular levels, p25 / median / p75 | our 7 levels | Shapeshift v3 (GDLM 139, with joins) |
+|---|---|---|---|
+| mode changes a minute | 6.8 / 10.2 / 14.7 | 5.3 | 15.4 |
+| time in one mode | 1.4 / 3.1 / 6.6 s | 9.4 s | 3.5 s |
+| visits a minute | 1.1 / 2.4 / 4.4 (80 of 89 have some) | only Breakout has any | 4.5 |
+| length of a visit | 1.3 / 2 / 3.6 s | | 2.7-3.3 s |
+
+Most often: cube to ship and back (83), ball (67), UFO (50), spider (43), wave (41), robot (37), swing (18); ship to cube (29).
+
+How a visit is made so his verdict above still holds (3 clicks at least, no join that eats clicks; `tools/mixplan.js`):
+- It is entered and left in motion: off a pad, out of a jump, off a ledge's end. A flight ends straight in the next part's ground mode, never in a mode that lasts one click.
+- A ball or spider gate has a ceiling over the landing, so a button still held turns him onto it and does not throw him out.
+- A gate a foot mode could walk into has a spike before it that he jumps, so the change is played.
+- The section keeps its home mode, colours and kind of structure; only the shape of the structure changes with the part.
+- The first input comes within about a second of the gate, except a flight that has to settle first (1.4 s in Shapeshift's ship and UFO: still a bit long).
+
+His verdict on v3, the same day: how often "seems okay"; but sections need not be alike (short without changes, long with changes), and the joins must go: "we could literally transition into ships or whatever, mid-air and continue the
+gameplay. As if as without those joins ... as if it's orb or just regular portals". v4 (14 changes, all in the air, sections of 20 to 64 beats with 0 to 6 changes inside) is planned another way, `tools/mixplan.js` now:
+- A part no longer ends at a fixed beat AND height. It leaves through a gate anywhere on his way, and the next part starts from the height and speed he has there. So parts are picked left to right; each is checked (needed, windows, fair gate) before the next, and when nothing fits the part before takes another way.
+- The gate is asked for at the throw: a jump, a pad or an orb 0.5-1.25 beats before it. In the fall after a flight the first thing is an orb, a dash or a landing he can see from the gate.
+- Falls add up: a cube at 1x loses about 5 rows a beat once it falls, so a part that never lands (orbs only, dashes) wants a high start, and what comes after it a low one. Score the height a part ends at.
+- A ship taken while falling needs its first turn lower than he is, not level; a wave's last leg before a gate goes down, so nobody has to let go inside the gate.
+- A long spider run goes level between the same two rows unless the lane itself climbs and sinks (`sway` in tools/doll/plan.js).
+- The heights come from the overall seed: keep it with the parts' seeds (rebuilt with another one, the same parts gave a 33 ms press).
+Open: speed and size changes inside sections (none in v4 but the slow motion, real levels 2.8 per 10 s).
+
 ## Limits
 
 - Routes come from our solver, so press timing and hold lengths only hint at how a person plays. Counts of portals, cameras and
