@@ -2338,4 +2338,11 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const w = GD.makeWorld([o(1703, 300, 300, { 4: "1", 5: "1", 128: "0.4", 129: "0.4" }, { rot: 45, flipX: true, flipY: true }), o(1, 300, 600), end], {}), s = Object.assign(GD.startState(w), { mode: "wave", sp: 4, vy: -9.6, grounded: false, tick: 100, x: 291.72, y: 303.53 });
   GD.step(w, s, { press: false, held: false }); assert(!s.dead, "5.9 beside it: alive"); GD.step(w, s, { press: false, held: false }); assert(s.dead, "its middle in his box: dead"); }
 
+{ // a UFO thrown up beside a block its group moved long ago is not set on it, nor is a falling ball left in the side of one that sinks: 10 deep or less it is set under it at its own speed (Firework 75206202, 16176, 16267; GDLM_RISERESTUFO, GDLM_PUSHTEN)
+  const go = (mode, y, vy, secs, want) => { const w = GD.playWorld(GD.makeWorld([o(901, 30, 15, { 28: "0", 29: "-10", 10: secs, 30: "0", 51: "7" }), o(1, 400, 300, { 57: "7" }), o(1, 400, 900), end], {})), s = GD.startState(w);
+    while (s.x < 371.5 && !s.dead) { s.y = 500; s.vy = 0; s.mode = "ufo"; s.floorY = 0; s.ceilY = 800; GD.step(w, s, { press: false, held: false }); }
+    const q = GD.posedObjects(w, s).find(e => e.o.id === 1 && e.o.y < 600).o; Object.assign(s, { mode, vy, y: want(q.y), grounded: false }); GD.step(w, s, { press: false, held: false }); return [s.y, s.vy, q.y, s.why]; };
+  const u = go("ufo", 0, 6.27, "0.2", y => y + 30 - 2.2); assert(u[0] > u[2] + 28.5 && u[0] < u[2] + 29.9 && !u[3], "flies on beside it: " + u);
+  const b = go("ball", 0, -3.4, "4", y => y - 15 - 15 + 9.9); assert(Math.abs(b[0] - (b[2] - 30)) < 0.6, "set under the sinking block: " + b); }
+
 console.log("ok");

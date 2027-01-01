@@ -868,6 +868,7 @@ No search and no GD play is left running on Home, and nothing is queued. 185 on 
 - **Tidal Wave, play 306 (run18bh, `tid_d`): 50.8 % in GD** (22522; before 48.3). Player 2 off a ceiling slope: LEVELFIRST, LATETHROWN; exact to the death now, both players.
 - **Firework, play 307 (run18bi, `fir_e`): 59.8 % in GD** (16095). Player 2's start (DROPLAND), then the high end of a moving ceiling slope (HIGHTIP); exact to the death now but for 8224-8480.
 - **Firework, play 308 (run18bj, `fir_f`, a whole route): 59.8 % in GD again** (16096): player 2 made on the tick a spider teleports and stands (DROPLAND's second case); exact to the death now.
+- **Firework, play 311 (run18bm, `fir_g`, a whole route): 60.4 % in GD** (16298, before 59.8): a UFO portal taken sliding down a slope (UFODOWNSLOPE), a block at rest beside him (RISERESTUFO), a sinking block over a ball (PUSHTEN); exact to the death now.
 - **Tidal Wave, play 309 (run18bk, `tid_e`, to 80.9 % in the simulation): 56.8 % in GD** (25578, before 50.8): a saw with a negative radius whose middle is in his box (RNEGIN).
 - **Digital Descent, play 310 (run18bl, `dig_d`, to 40.9 % in the simulation): 29.5 % in GD** (10324, before 25.8): a big wave on a 2:1 peak (WAVEFALLBIG).
 - Reading a death: GD's last row in a play is the tick BEFORE it; take his place a tick on.
