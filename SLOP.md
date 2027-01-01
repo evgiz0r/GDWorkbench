@@ -1,0 +1,38 @@
+# SLOP.md -- GDLM 140 "Claude Slop", the level in which Claude explains how it makes a level
+
+Evgeni, 2027-01-01 (voice): "This is Claude explaining in the level the workbench, and that I am helping him ... This is how I do timing, this is how I do difficulty. Pretty verbose
+... I want it to be pretty, in a way like a video in quotes. It's still a gameplay where the user plays ... let me draw you the beats ... in the end you can present the geometry dash
+workbench ... tell your Claude ... a lot of cool effects that you really explain ... add some humor and your own jokes." His name for it: "Maybe Claude Slop? I like the script overall."
+
+**The idea: a video played from inside.** Two black film bars. In the upper one Claude types (orange), his human answers in blue bubbles; the lower one is the time line with ten
+chapters. Between them the level is made while he plays it: an orange typing cursor runs ahead at the right edge and ledges, spikes and saws appear as it passes.
+Each chapter shows the thing it talks about in the picture AND in the play. The running joke: the human writes "NO AI SLOP.", Claude answers "DEFINE SLOP."
+
+| beat | s | chapter | what is explained, and how it shows | he is |
+|---|---|---|---|---|
+| 0 | 0 | 1 The prompt | the human's prompt is the floor he runs on; a block and a spike get a name tag | cube |
+| 32 | 15 | 2 Timing | the song's real loudness as a wave, a beat line he lands on, the real press windows in green (windows.json) | cube |
+| 64 | 30 | 3 Difficulty | the same jumps four times, each time harder; the slider with the faces; the fake extreme demon; "it looks like a spreadsheet" | cube, upside down too |
+| 96 | 45 | 4 Art | an empty canvas; sky, sun, mountains, trees arrive as he says them; a terrible tree first | cube, dash |
+| 128 | 60 | 5 The beat | every light is one of the song's 16 bands (song.json); the walls are an equalizer | ship, wave |
+| 160 | 75 | 6 Testing | blueprint; the failed tries as thin lines with a cross, "I DIED 9999 TIMES. I FELT NOTHING.", the gold line is his way | ball, robot |
+| 192 | 90 | 7 Notes | paper; the human's red-pen notes (all real ones from this project) fix the picture as he passes: V1 to V51 | spider, UFO |
+| 224 | 105 | 8 Showing off | zoom, rotate, gravity, small, fast, everything explodes: each word is the effect | swing, cube, mini, 2x |
+| 256 | 120 | 9 All of it | everything from before at once | cube, wave, dash |
+| 288 | 135 | 10 Your turn | the prompt for the player's own Claude, line by line on the ledges; made in GDWorkbench | cube, slow |
+
+146.8 s, song Promises by KabukiTunes (NG 678497, CC BY-NC) from 44.8 s. about 80,000 objects, 13,000 of them triggers, last group 3,300.
+"Claude" stands in the level's own text here: an exception for this level only (the rule for signs and descriptions stays; the description line has neither).
+
+## Files
+- `tools/slop/play.js` = the run on the beats (lib/beatplan.js). `--parts 3`, `--vet`; `--windows` measures every press and writes windows.json (chapter 2 draws them), 15 s.
+- `tools/slop/script.js` = every word with its beats. `tools/slop/look.js` = film bars, camera, edges, ledges, chapter changes. `tools/slop/places.js` = the ten painters.
+- `tools/slop/measure.js` = the song in numbers (song.json). `node tools/slop/build.js` = 8 s, everything. Then `node tests/slop.js` (30 s), then `tools/wip.js put`.
+
+## What it taught (all in the code)
+- **A screen-fixed text needs its own group, alive only while it is shown.** All captions in the film bar's group was 13,403 objects locked and moved all level long; one layer a line: 1,278.
+- **A layer that starts between two camera aims stands off by the rest of that aim**: start it from where the camera was at the last aim (`base` in look.js). Seen as captions hanging over the bar.
+- **A camera target behind the level's end is pulled back in by the builder and the view runs backwards for the last half second**: keep targets before the end (wbshots says OFFVIEW).
+- **Text must have time**: tests/slop.js fails a line over 17.5 letters a second. It found the spreadsheet line at 27.
+- **Out of a swing he may come either way up**: `P.gate("cube", b, { upright: true })` in lib/beatplan.js puts a gravity gate behind the cube gate.
+- A hazard must not stand in the picture before the level has said what a spike is: in chapter 1 the thorns lie lower.
