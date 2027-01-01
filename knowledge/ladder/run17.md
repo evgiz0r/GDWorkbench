@@ -867,6 +867,10 @@ No search and no GD play is left running on Home, and nothing is queued. 185 on 
 - **Water #3, play 305 (run18bg, `wat_x`): CLEARED in GD** (39435, best before 88.1 %).
 - **Tidal Wave, play 306 (run18bh, `tid_d`): 50.8 % in GD** (22522; before 48.3). Player 2 off a ceiling slope: LEVELFIRST, LATETHROWN; exact to the death now, both players.
 - **Firework, play 307 (run18bi, `fir_e`): 59.8 % in GD** (16095). Player 2's start (DROPLAND), then the high end of a moving ceiling slope (HIGHTIP); exact to the death now but for 8224-8480.
+- **Firework, play 308 (run18bj, `fir_f`, a whole route): 59.8 % in GD again** (16096): player 2 made on the tick a spider teleports and stands (DROPLAND's second case); exact to the death now.
+- **Tidal Wave, play 309 (run18bk, `tid_e`, to 80.9 % in the simulation): 56.8 % in GD** (25578, before 50.8): a saw with a negative radius whose middle is in his box (RNEGIN).
+- **Digital Descent, play 310 (run18bl, `dig_d`, to 40.9 % in the simulation): 29.5 % in GD** (10324, before 25.8): a big wave on a 2:1 peak (WAVEFALLBIG).
+- Reading a death: GD's last row in a play is the tick BEFORE it; take his place a tick on.
 - **The recheck of all plays (b261) found five of this round's rules too wide**: CRESTBOX (nine plays fly by the peak: now measured by the distance to the line, 8.28), LIFTMIN (not by the ground), WAVEBIGPUSH (not with a size portal), UDPASTHIGH (rides on further: Society is exact there now), TURNEDNEW added. A rule from one play needs the recheck before the next GD play.
 - Open: a spider orb over two hidden floors 0.875 apart (116662608, 15024, a robot): GD sets him on the lower one (1485.0), ours on the upper. The plays drift from there, so their later death in the simulation (16160) says nothing.
 - Open: a UFO standing in a 30-high gap as the dual portal makes player 2 (75206202, 4573): GD's player 2 starts 0.02 lower, ours level, because the turned-round copy meets the roof.

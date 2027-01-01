@@ -2326,4 +2326,16 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const w = GD.makeWorld([o(1, 200, 495), o(1, 230, 495), o(286, 231.5, 460), end], {}), s = Object.assign(GD.startState(w), { mode: "spider", mini: true, grav: -1, sp: 4, vy: 1, grounded: false, tick: 100, x: 208.3, y: 471.9 });
   (GD.dualStep || GD.step)(w, s, { press: false, held: false }); assert(s.p2, "player 2 is there"); assert(s.grounded && s.p2.vy < -1.1 && s.p2.vy > -1.16, "player 2 leaves at once: " + s.p2.vy); }
 
+{ // ... and as he teleports and stands within the very tick player 2 is made (Firework 75206202, 15860; GDLM_DROPLAND)
+  const w = GD.makeWorld([o(1, 200, 315), o(1, 230, 315), o(1, 200, 285), o(1, 230, 285), o(1, 200, 495), o(1, 230, 495), o(286, 238, 460), end], {}), s = Object.assign(GD.startState(w), { mode: "spider", mini: true, grav: 1, sp: 4, vy: 0, grounded: true, wasG: true, tick: 100, x: 205, y: 338.1 });
+  for (let i = 0; i < 6 && !s.p2; i++) (GD.dualStep || GD.step)(w, s, { press: i === 1, held: i === 1 }); assert(s.p2, "player 2 is there"); assert(s.y > 460 && s.p2.y > 460 && s.p2.vy < -1.1 && s.p2.vy > -1.16, "player 2 leaves the ceiling at once: " + s.p2.y + ", " + s.p2.vy); }
+
+{ // a big wave flying down over a steep falling slope dies with the peak in its box, less than 5.71 straight across from its line (Digital Descent 37456092, 10325; GDLM_WAVEFALLBIG)
+  const w = GD.makeWorld([o(1339, 330, 105, {}, { rot: 90 }), end], {}), q = w.items.find(b => b.kind === "slope"), s = Object.assign(GD.startState(w), { mode: "wave", sp: 4, vy: -9.6, grounded: false, tick: 100, x: q.x0 + 1.87, y: q.y1 + 5.13 });
+  assert(!q.ceil && q.up < 0 && Math.abs(q.rise - 2) < 0.01, "the slope lies as meant"); GD.step(w, s, { press: false, held: false }); assert(s.dead, "dead on the peak: " + s.x + ", " + s.y); }
+
+{ // a saw scaled and flipped both ways: nothing beside him, dead once its middle is inside his box (Tidal Wave 86407629, 25578; GDLM_RNEGIN)
+  const w = GD.makeWorld([o(1703, 300, 300, { 4: "1", 5: "1", 128: "0.4", 129: "0.4" }, { rot: 45, flipX: true, flipY: true }), o(1, 300, 600), end], {}), s = Object.assign(GD.startState(w), { mode: "wave", sp: 4, vy: -9.6, grounded: false, tick: 100, x: 291.72, y: 303.53 });
+  GD.step(w, s, { press: false, held: false }); assert(!s.dead, "5.9 beside it: alive"); GD.step(w, s, { press: false, held: false }); assert(s.dead, "its middle in his box: dead"); }
+
 console.log("ok");
