@@ -10,9 +10,9 @@
 const fs = require("fs"), path = require("path"), R = require("../lib/rating.js"), ROOT = path.join(__dirname, "..");
 // a part's place in the level, steps round the level's rating; the last drop is the level's hard spot (real levels: the hardest 8 s play 2 to 4
 // steps over the whole; ours 0.7 over the other drops, Evgeni wants no spikes). The parts' mean over time then sits MEAN over the level's rating:
-// the first 8-star test was asked parts 0.6 under it on average (three breaks of six) and came out at 6 stars, 1.2 under its parts: a short level,
-// few changes right before a click, no dual
-const OFF = { drop: 0.6, build: 0.2, groove: 0, entry: -0.3, break: -1.6, bridge: -1.2 }, PEAK = 0.7, MEAN = 1.2, TYPE = { cube: "stepcube", ball: "stepball", spider: "stepspider", robot: "steprobot", ship: "smoothship", swing: "smoothswing", wave: "motifwave" };
+// the first 8-star test was asked parts 0.6 under it on average (three breaks of six) and came out at 6 stars. Steps are the neutral judge's (lib/judge.js)
+// since the first medium demon, its slow parts and those hanging on one click counted easier ("felt", tools/ratesections.js)
+const OFF = { drop: 0.6, build: 0.2, groove: 0, entry: -0.3, break: -1.6, bridge: -1.2 }, PEAK = 0.7, MEAN = 0.4, TYPE = { cube: "stepcube", ball: "stepball", spider: "stepspider", robot: "steprobot", ship: "smoothship", swing: "smoothswing", wave: "motifwave", ufo: "stepufo" };
 const NEAR = 0.7, TIERS = ["easy", "normal", "hard", "harder", "insane", "extreme"];
 const recipes = () => JSON.parse(fs.readFileSync(path.join(ROOT, "knowledge", "rating_recipes.json"), "utf8")).types;
 // the ways a mode can play at a step, nearest first

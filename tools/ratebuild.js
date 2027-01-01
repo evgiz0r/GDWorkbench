@@ -1,20 +1,20 @@
 // node tools/ratebuild.js <brief.types.json with "rating"> [--jobs 4] [--tries 3] [--no-build]   -- a level built to its rating, measured, and corrected until it is there
-//   typebuild --run -> tools/ratelevel.js on what came out -> when the level is more than half a step off, or a part is over two steps from
+//   typebuild --run -> the neutral judge (tools/ratejudge.js: it sees only the play, never the rating wanted) on what came out -> when the level is more than half a step off, or a part is over two steps from
 //   what it was asked, those parts are asked for more or less (sections[i].ratingShift, kept in the brief) and built again, the rest left alone.
 //   Each round's line goes to local/rated/builds.jsonl. The level does NOT go to the viewer by itself: look at it first (CLAUDE.md "Look before you put").
 "use strict";
 const fs = require("fs"), path = require("path"), cp = require("child_process"), ROOT = path.join(__dirname, ".."), R = require("../lib/rating.js");
 const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i < 0 ? d : process.argv[i + 1]; };
-// one part of the level as a level of its own (tools/ratesections.js reads its pieces the same way)
-function part(d, a, b, M) { const A = d.acts.filter(q => q[0] / 240 >= a && q[0] / 240 < b), q = { ...d, secs: b - a, acts: A, fly: (d.fly || []).filter(f => f[0] >= a - 0.5 && f[0] + 0.5 < b + 0.5), turns: [], stray: [] }; return A.length || q.fly.length ? R.rate(q, M, { as: 75 }).step : null; }
+// one part of the level as the judge sees it, slow clicking and a lone tight click taken off (tools/ratesections.js `felt`)
+function part(d, a, b) { const q = { ...d, secs: b - a, acts: d.acts.filter(x => x[0] / 240 >= a && x[0] / 240 < b), fly: (d.fly || []).filter(f => f[0] + 0.5 >= a && f[0] + 0.5 < b) }; if (!q.acts.length) return null; const t0 = q.acts[0][0] / 240 - 0.5; q.secs = b - t0; const r = require("./ratesections.js").judged(q); return r && r.felt; }
 function main() {
-  const f = path.resolve(process.argv[2]), brief = () => JSON.parse(fs.readFileSync(f, "utf8")), tries = +arg("tries", 3), want = R.stepOf(brief().rating), RL = require("./ratelevel.js"), level = path.join(ROOT, "levels", require("./make.js").slug(brief().name) + ".gdlvl"); let redo = null;
+  const f = path.resolve(process.argv[2]), brief = () => JSON.parse(fs.readFileSync(f, "utf8")), tries = +arg("tries", 3), want = R.stepOf(brief().rating), RL = require("./ratelevel.js"), JU = require("./ratejudge.js"), level = path.join(ROOT, "levels", require("./make.js").slug(brief().name) + ".gdlvl"); let redo = null;
   for (let t = 1; t <= tries; t++) {
     if (!process.argv.includes("--no-build") || t > 1) { const a = ["tools/typebuild.js", path.relative(ROOT, f), "--run", "--jobs", arg("jobs", "4"), ...(redo ? ["--section", redo.join(",")] : [])]; console.log("== round", t, a.join(" ")); const t0 = Date.now(), r = cp.spawnSync(process.execPath, a, { cwd: ROOT, stdio: ["ignore", "inherit", "inherit"], windowsHide: true, maxBuffer: 1e9 }); console.log(`== built in ${((Date.now() - t0) / 60000).toFixed(1)} min`); if (r.status) { process.exitCode = r.status; console.log("== the build failed"); return; } }
-    const { d } = RL.data(level, true), M = RL.MODEL(); if (!d.ok) { console.log("== not measured:", d.stop && d.stop.why); process.exitCode = 2; return; }
-    const r = R.rate(d, M), b = brief(), P = require("./typebuild.js").plan(b), off = r.step - want, parts = P.secs.map(s => ({ i: s.i, mode: s.mode, a: s.t0, b: s.t1, ask: s.ratingAsk, got: part(d, s.t0, s.t1, M) }));
+    const { d } = RL.data(level, true); if (!d.ok) { console.log("== not measured:", d.stop && d.stop.why); process.exitCode = 2; return; }
+    const r = JU.say(path.basename(level, ".gdlvl"), d, true), b = brief(), P = require("./typebuild.js").plan(b), off = r.step - want, parts = P.secs.map(s => ({ i: s.i, mode: s.mode, a: s.t0, b: s.t1, ask: s.ratingAsk, got: part(d, s.t0, s.t1) }));
     console.log(`== ${b.name}: asked ${R.stepName(want)}, came out ${r.name} (${r.step.toFixed(1)}, ${off >= 0 ? "+" : ""}${off.toFixed(1)} steps)`); for (const p of parts) console.log(`   s${p.i + 1} ${p.mode} ${p.a.toFixed(1)}-${p.b.toFixed(1)} s: asked ${p.ask}, plays ${p.got == null ? "nothing" : p.got.toFixed(1)}`);
-    fs.appendFileSync(path.join(ROOT, "local", "rated", "builds.jsonl"), JSON.stringify({ at: new Date().toISOString(), name: b.name, want, step: +r.step.toFixed(2), parts, features: r.features }) + "\n");
+    fs.appendFileSync(path.join(ROOT, "local", "rated", "builds.jsonl"), JSON.stringify({ at: new Date().toISOString(), name: b.name, want, step: +r.step.toFixed(2), parts }) + "\n");
     if (t === tries) break;
     // what the parts do not explain (`rest`: the whole came out easier or harder than its parts) is shared by all of them, then each part's own miss
     const own = parts.filter(p => p.got != null), rest = off - own.reduce((a, p) => a + p.got - p.ask, 0) / Math.max(1, own.length), miss = p => p.got - p.ask + rest;

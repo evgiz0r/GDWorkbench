@@ -7,7 +7,7 @@
     "tier": "easy",
     "pace": 1,
     "speed": "1x",
-    "step": 1.66,
+    "step": 0.81,
     "cps": 1.41,
     "ms": 72,
     "n": 2
@@ -16,34 +16,52 @@
     "tier": "normal",
     "pace": 1,
     "speed": "1x",
-    "step": 2.63,
+    "step": 2.01,
     "cps": 1.18,
     "ms": 56,
+    "n": 2
+   },
+   {
+    "tier": "easy",
+    "pace": 1.6,
+    "speed": "1x",
+    "step": 2.07,
+    "cps": 2.21,
+    "ms": 64,
     "n": 2
    },
    {
     "tier": "hard",
     "pace": 1,
     "speed": "1x",
-    "step": 3.28,
+    "step": 2.23,
     "cps": 1.18,
     "ms": 45,
     "n": 2
    },
    {
+    "tier": "hard",
+    "pace": 1.6,
+    "speed": "2x",
+    "step": 2.52,
+    "cps": 2.14,
+    "ms": 50,
+    "n": 1
+   },
+   {
     "tier": "harder",
-    "pace": 1,
-    "speed": "1x",
-    "step": 3.63,
-    "cps": 1.18,
-    "ms": 34,
-    "n": 2
+    "pace": 1.6,
+    "speed": "2x",
+    "step": 3.35,
+    "cps": 2.14,
+    "ms": 43,
+    "n": 1
    },
    {
     "tier": "insane",
     "pace": 1,
     "speed": "1x",
-    "step": 3.63,
+    "step": 3.95,
     "cps": 1.18,
     "ms": 31,
     "n": 2
@@ -52,70 +70,61 @@
     "tier": "extreme",
     "pace": 1,
     "speed": "1x",
-    "step": 3.63,
+    "step": 3.95,
     "cps": 1.18,
     "ms": 31,
     "n": 2
    },
    {
-    "tier": "easy",
-    "pace": 1.6,
+    "tier": "harder",
+    "pace": 1,
     "speed": "1x",
-    "step": 3.88,
-    "cps": 2.21,
-    "ms": 64,
+    "step": 3.98,
+    "cps": 1.18,
+    "ms": 34,
     "n": 2
-   },
-   {
-    "tier": "hard",
-    "pace": 1.6,
-    "speed": "2x",
-    "step": 4.72,
-    "cps": 2.14,
-    "ms": 50,
-    "n": 1
    },
    {
     "tier": "normal",
     "pace": 1.6,
     "speed": "1x",
-    "step": 4.77,
+    "step": 3.99,
     "cps": 2.21,
     "ms": 54,
     "n": 2
    },
    {
+    "tier": "hard",
+    "pace": 1.6,
+    "speed": "3x",
+    "step": 4,
+    "cps": 2.5,
+    "ms": 38,
+    "n": 1
+   },
+   {
     "tier": "harder",
     "pace": 1.6,
-    "speed": "2x",
-    "step": 4.81,
-    "cps": 2.14,
-    "ms": 43,
+    "speed": "3x",
+    "step": 4.39,
+    "cps": 2.5,
+    "ms": 33,
     "n": 1
    },
    {
     "tier": "hard",
     "pace": 1.6,
     "speed": "1x",
-    "step": 5.13,
+    "step": 4.41,
     "cps": 2.21,
     "ms": 48,
-    "n": 2
-   },
-   {
-    "tier": "harder",
-    "pace": 1.6,
-    "speed": "1x",
-    "step": 5.57,
-    "cps": 2.24,
-    "ms": 27,
     "n": 2
    },
    {
     "tier": "insane",
     "pace": 1.6,
     "speed": "2x",
-    "step": 5.81,
+    "step": 4.47,
     "cps": 2.14,
     "ms": 28,
     "n": 1
@@ -123,8 +132,26 @@
    {
     "tier": "insane",
     "pace": 1.6,
+    "speed": "3x",
+    "step": 4.53,
+    "cps": 2.5,
+    "ms": 31,
+    "n": 1
+   },
+   {
+    "tier": "harder",
+    "pace": 1.6,
     "speed": "1x",
-    "step": 5.83,
+    "step": 5.03,
+    "cps": 2.24,
+    "ms": 27,
+    "n": 2
+   },
+   {
+    "tier": "insane",
+    "pace": 1.6,
+    "speed": "1x",
+    "step": 5.54,
     "cps": 2.08,
     "ms": 26,
     "n": 2
@@ -133,19 +160,10 @@
     "tier": "extreme",
     "pace": 1.6,
     "speed": "1x",
-    "step": 5.83,
+    "step": 5.54,
     "cps": 2.08,
     "ms": 26,
     "n": 2
-   },
-   {
-    "tier": "hard",
-    "pace": 1.6,
-    "speed": "3x",
-    "step": 6.41,
-    "cps": 2.5,
-    "ms": 38,
-    "n": 1
    },
    {
     "tier": "insane",
@@ -154,27 +172,18 @@
     "gen": {
      "gapRows": 1.2
     },
-    "step": 6.47,
+    "step": 6.51,
     "cps": 2.33,
     "ms": 25,
     "n": 3
    },
    {
-    "tier": "harder",
+    "tier": "extreme",
     "pace": 1.6,
-    "speed": "3x",
-    "step": 6.51,
-    "cps": 2.5,
-    "ms": 33,
-    "n": 1
-   },
-   {
-    "tier": "insane",
-    "pace": 1.6,
-    "speed": "3x",
-    "step": 6.65,
-    "cps": 2.5,
-    "ms": 31,
+    "speed": "2x",
+    "step": 7.42,
+    "cps": 2.43,
+    "ms": 21,
     "n": 1
    },
    {
@@ -184,7 +193,7 @@
     "gen": {
      "gapRows": 0.95
     },
-    "step": 6.75,
+    "step": 7.49,
     "cps": 2.22,
     "ms": 21,
     "n": 3
@@ -192,17 +201,8 @@
    {
     "tier": "extreme",
     "pace": 1.6,
-    "speed": "2x",
-    "step": 6.93,
-    "cps": 2.43,
-    "ms": 21,
-    "n": 1
-   },
-   {
-    "tier": "extreme",
-    "pace": 1.6,
     "speed": "3x",
-    "step": 7.96,
+    "step": 7.64,
     "cps": 2.5,
     "ms": 20,
     "n": 1
@@ -214,7 +214,7 @@
     "gen": {
      "gapRows": 1.1
     },
-    "step": 9.08,
+    "step": 7.92,
     "cps": 3.16,
     "ms": 19,
     "n": 3
@@ -225,7 +225,7 @@
     "tier": "easy",
     "pace": 1,
     "speed": "1x",
-    "step": 3.13,
+    "step": 2.84,
     "cps": 1.07,
     "ms": 42,
     "n": 2
@@ -234,7 +234,7 @@
     "tier": "easy",
     "pace": 1.6,
     "speed": "1x",
-    "step": 3.13,
+    "step": 2.84,
     "cps": 1.07,
     "ms": 42,
     "n": 2
@@ -243,7 +243,7 @@
     "tier": "hard",
     "pace": 1.6,
     "speed": "2x",
-    "step": 4.13,
+    "step": 3.41,
     "cps": 1.08,
     "ms": 32,
     "n": 1
@@ -252,7 +252,7 @@
     "tier": "hard",
     "pace": 1,
     "speed": "1x",
-    "step": 5.33,
+    "step": 3.52,
     "cps": 1.83,
     "ms": 34,
     "n": 2
@@ -261,7 +261,7 @@
     "tier": "hard",
     "pace": 1.6,
     "speed": "1x",
-    "step": 5.33,
+    "step": 3.52,
     "cps": 1.83,
     "ms": 34,
     "n": 2
@@ -270,7 +270,7 @@
     "tier": "normal",
     "pace": 1,
     "speed": "1x",
-    "step": 5.35,
+    "step": 3.69,
     "cps": 2.03,
     "ms": 39,
     "n": 2
@@ -279,106 +279,142 @@
     "tier": "normal",
     "pace": 1.6,
     "speed": "1x",
-    "step": 5.35,
+    "step": 3.69,
     "cps": 2.03,
     "ms": 39,
     "n": 2
    },
    {
     "tier": "harder",
+    "pace": 1,
+    "speed": "1x",
+    "step": 4.09,
+    "cps": 2.07,
+    "ms": 31,
+    "n": 2
+   },
+   {
+    "tier": "harder",
     "pace": 1.6,
-    "speed": "2x",
-    "step": 5.5,
-    "cps": 1.49,
-    "ms": 29,
-    "n": 1
+    "speed": "1x",
+    "step": 4.09,
+    "cps": 2.07,
+    "ms": 31,
+    "n": 2
+   },
+   {
+    "tier": "harder",
+    "pace": 3,
+    "speed": "1x",
+    "step": 4.09,
+    "cps": 2.07,
+    "ms": 31,
+    "n": 2
+   },
+   {
+    "tier": "harder",
+    "pace": 2.2,
+    "speed": "1x",
+    "step": 4.09,
+    "cps": 2.07,
+    "ms": 31,
+    "n": 2
+   },
+   {
+    "tier": "insane",
+    "pace": 1,
+    "speed": "1x",
+    "step": 4.39,
+    "cps": 2.1,
+    "ms": 28,
+    "n": 2
+   },
+   {
+    "tier": "extreme",
+    "pace": 1,
+    "speed": "1x",
+    "step": 4.39,
+    "cps": 2.1,
+    "ms": 28,
+    "n": 2
    },
    {
     "tier": "insane",
     "pace": 1.6,
-    "speed": "2x",
-    "step": 5.67,
-    "cps": 1.57,
-    "ms": 25,
-    "n": 1
+    "speed": "1x",
+    "step": 4.39,
+    "cps": 2.1,
+    "ms": 28,
+    "n": 2
    },
    {
     "tier": "extreme",
     "pace": 1.6,
-    "speed": "2x",
-    "step": 5.67,
-    "cps": 1.57,
-    "ms": 25,
-    "n": 1
+    "speed": "1x",
+    "step": 4.39,
+    "cps": 2.1,
+    "ms": 28,
+    "n": 2
+   },
+   {
+    "tier": "extreme",
+    "pace": 2.2,
+    "speed": "1x",
+    "step": 4.39,
+    "cps": 2.1,
+    "ms": 28,
+    "n": 2
+   },
+   {
+    "tier": "insane",
+    "pace": 2.2,
+    "speed": "1x",
+    "step": 4.39,
+    "cps": 2.1,
+    "ms": 28,
+    "n": 2
+   },
+   {
+    "tier": "insane",
+    "pace": 3,
+    "speed": "1x",
+    "step": 4.39,
+    "cps": 2.1,
+    "ms": 28,
+    "n": 2
+   },
+   {
+    "tier": "extreme",
+    "pace": 3,
+    "speed": "1x",
+    "step": 4.39,
+    "cps": 2.1,
+    "ms": 28,
+    "n": 2
    },
    {
     "tier": "hard",
     "pace": 1.6,
     "speed": "3x",
-    "step": 5.79,
+    "step": 4.41,
     "cps": 1.19,
     "ms": 23,
     "n": 1
    },
    {
     "tier": "harder",
-    "pace": 1,
-    "speed": "1x",
-    "step": 6,
-    "cps": 2.07,
-    "ms": 31,
-    "n": 2
-   },
-   {
-    "tier": "harder",
     "pace": 1.6,
-    "speed": "1x",
-    "step": 6,
-    "cps": 2.07,
-    "ms": 31,
-    "n": 2
-   },
-   {
-    "tier": "insane",
-    "pace": 1,
-    "speed": "1x",
-    "step": 6.71,
-    "cps": 2.1,
-    "ms": 28,
-    "n": 2
-   },
-   {
-    "tier": "extreme",
-    "pace": 1,
-    "speed": "1x",
-    "step": 6.71,
-    "cps": 2.1,
-    "ms": 28,
-    "n": 2
-   },
-   {
-    "tier": "insane",
-    "pace": 1.6,
-    "speed": "1x",
-    "step": 6.71,
-    "cps": 2.1,
-    "ms": 28,
-    "n": 2
-   },
-   {
-    "tier": "extreme",
-    "pace": 1.6,
-    "speed": "1x",
-    "step": 6.71,
-    "cps": 2.1,
-    "ms": 28,
-    "n": 2
+    "speed": "2x",
+    "step": 4.71,
+    "cps": 1.49,
+    "ms": 29,
+    "n": 1
    },
    {
     "tier": "harder",
     "pace": 1.6,
     "speed": "3x",
-    "step": 7.1,
+    "step": 6.06,
     "cps": 1.86,
     "ms": 23,
     "n": 1
@@ -386,8 +422,26 @@
    {
     "tier": "insane",
     "pace": 1.6,
+    "speed": "2x",
+    "step": 6.19,
+    "cps": 1.57,
+    "ms": 25,
+    "n": 1
+   },
+   {
+    "tier": "extreme",
+    "pace": 1.6,
+    "speed": "2x",
+    "step": 6.19,
+    "cps": 1.57,
+    "ms": 25,
+    "n": 1
+   },
+   {
+    "tier": "insane",
+    "pace": 1.6,
     "speed": "3x",
-    "step": 7.43,
+    "step": 6.74,
     "cps": 1.83,
     "ms": 27,
     "n": 1
@@ -396,7 +450,7 @@
     "tier": "extreme",
     "pace": 1.6,
     "speed": "3x",
-    "step": 7.43,
+    "step": 6.74,
     "cps": 1.83,
     "ms": 27,
     "n": 1
@@ -407,7 +461,7 @@
     "tier": "easy",
     "pace": 1,
     "speed": "1x",
-    "step": 1.74,
+    "step": 1.6,
     "cps": 1.18,
     "ms": 84,
     "n": 2
@@ -416,17 +470,8 @@
     "tier": "normal",
     "pace": 1,
     "speed": "1x",
-    "step": 2.07,
+    "step": 1.89,
     "cps": 1.59,
-    "ms": 79,
-    "n": 2
-   },
-   {
-    "tier": "hard",
-    "pace": 1,
-    "speed": "1x",
-    "step": 2.25,
-    "cps": 1.62,
     "ms": 79,
     "n": 2
    },
@@ -434,7 +479,7 @@
     "tier": "easy",
     "pace": 1.6,
     "speed": "1x",
-    "step": 2.5,
+    "step": 2.9,
     "cps": 1.95,
     "ms": 79,
     "n": 2
@@ -443,8 +488,17 @@
     "tier": "normal",
     "pace": 1.6,
     "speed": "1x",
-    "step": 2.84,
+    "step": 3.49,
     "cps": 2.07,
+    "ms": 79,
+    "n": 2
+   },
+   {
+    "tier": "hard",
+    "pace": 1,
+    "speed": "1x",
+    "step": 3.65,
+    "cps": 1.62,
     "ms": 79,
     "n": 2
    },
@@ -452,7 +506,7 @@
     "tier": "hard",
     "pace": 1.6,
     "speed": "1x",
-    "step": 2.95,
+    "step": 3.71,
     "cps": 2,
     "ms": 76,
     "n": 2
@@ -461,52 +515,88 @@
     "tier": "hard",
     "pace": 1.6,
     "speed": "2x",
-    "step": 3.62,
+    "step": 3.74,
     "cps": 1.94,
     "ms": 66,
+    "n": 1
+   },
+   {
+    "tier": "hard",
+    "pace": 1.6,
+    "speed": "3x",
+    "step": 3.74,
+    "cps": 1.64,
+    "ms": 59,
     "n": 1
    },
    {
     "tier": "harder",
     "pace": 1.6,
     "speed": "2x",
-    "step": 3.93,
+    "step": 4.08,
     "cps": 1.91,
     "ms": 57,
-    "n": 1
-   },
-   {
-    "tier": "harder",
-    "pace": 1.6,
-    "speed": "1x",
-    "step": 4.45,
-    "cps": 2.47,
-    "ms": 42,
-    "n": 2
-   },
-   {
-    "tier": "hard",
-    "pace": 1.6,
-    "speed": "3x",
-    "step": 4.6,
-    "cps": 1.64,
-    "ms": 59,
     "n": 1
    },
    {
     "tier": "insane",
     "pace": 1.6,
     "speed": "3x",
-    "step": 4.64,
+    "step": 4.87,
     "cps": 2.08,
     "ms": 44,
     "n": 1
    },
    {
     "tier": "insane",
+    "pace": 1.6,
+    "speed": "2x",
+    "step": 5.78,
+    "cps": 2.39,
+    "ms": 48,
+    "n": 1
+   },
+   {
+    "tier": "harder",
+    "pace": 1.6,
+    "speed": "3x",
+    "step": 6.47,
+    "cps": 2.18,
+    "ms": 35,
+    "n": 1
+   },
+   {
+    "tier": "harder",
     "pace": 1,
     "speed": "1x",
-    "step": 5.14,
+    "step": 6.57,
+    "cps": 2.14,
+    "ms": 41,
+    "n": 2
+   },
+   {
+    "tier": "harder",
+    "pace": 1.6,
+    "speed": "1x",
+    "step": 7.16,
+    "cps": 2.47,
+    "ms": 42,
+    "n": 2
+   },
+   {
+    "tier": "extreme",
+    "pace": 1.6,
+    "speed": "3x",
+    "step": 7.84,
+    "cps": 2.04,
+    "ms": 31,
+    "n": 1
+   },
+   {
+    "tier": "insane",
+    "pace": 1,
+    "speed": "1x",
+    "step": 8.11,
     "cps": 1.93,
     "ms": 32,
     "n": 2
@@ -514,74 +604,38 @@
    {
     "tier": "insane",
     "pace": 1.6,
-    "speed": "2x",
-    "step": 5.16,
-    "cps": 2.39,
-    "ms": 48,
-    "n": 1
-   },
-   {
-    "tier": "harder",
-    "pace": 1,
     "speed": "1x",
-    "step": 5.26,
-    "cps": 2.14,
-    "ms": 41,
-    "n": 2
-   },
-   {
-    "tier": "insane",
-    "pace": 1.6,
-    "speed": "1x",
-    "step": 5.36,
+    "step": 8.22,
     "cps": 2.28,
     "ms": 48,
     "n": 2
    },
    {
-    "tier": "harder",
+    "tier": "extreme",
     "pace": 1.6,
-    "speed": "3x",
-    "step": 5.43,
-    "cps": 2.18,
-    "ms": 35,
+    "speed": "2x",
+    "step": 8.42,
+    "cps": 2.21,
+    "ms": 26,
     "n": 1
    },
    {
     "tier": "extreme",
-    "pace": 1,
-    "speed": "1x",
-    "step": 6.32,
-    "cps": 2.29,
-    "ms": 24,
-    "n": 2
-   },
-   {
-    "tier": "extreme",
     "pace": 1.6,
     "speed": "1x",
-    "step": 6.45,
+    "step": 8.97,
     "cps": 2.56,
     "ms": 27,
     "n": 2
    },
    {
     "tier": "extreme",
-    "pace": 1.6,
-    "speed": "3x",
-    "step": 6.46,
-    "cps": 2.04,
-    "ms": 31,
-    "n": 1
-   },
-   {
-    "tier": "extreme",
-    "pace": 1.6,
-    "speed": "2x",
-    "step": 6.69,
-    "cps": 2.21,
-    "ms": 26,
-    "n": 1
+    "pace": 1,
+    "speed": "1x",
+    "step": 9.17,
+    "cps": 2.29,
+    "ms": 24,
+    "n": 2
    }
   ],
   "stepspider": [
@@ -589,7 +643,7 @@
     "tier": "easy",
     "pace": 1,
     "speed": "1x",
-    "step": 2.16,
+    "step": 0.32,
     "cps": 1.45,
     "ms": 85,
     "n": 2
@@ -598,7 +652,7 @@
     "tier": "easy",
     "pace": 1.6,
     "speed": "1x",
-    "step": 2.49,
+    "step": 0.36,
     "cps": 1.69,
     "ms": 83,
     "n": 2
@@ -607,7 +661,7 @@
     "tier": "hard",
     "pace": 1,
     "speed": "1x",
-    "step": 3,
+    "step": 0.77,
     "cps": 1.79,
     "ms": 66,
     "n": 2
@@ -616,52 +670,34 @@
     "tier": "hard",
     "pace": 1.6,
     "speed": "1x",
-    "step": 3.34,
+    "step": 0.78,
     "cps": 2.02,
     "ms": 65,
-    "n": 2
-   },
-   {
-    "tier": "normal",
-    "pace": 1.6,
-    "speed": "1x",
-    "step": 3.58,
-    "cps": 2.14,
-    "ms": 64,
-    "n": 2
-   },
-   {
-    "tier": "normal",
-    "pace": 1,
-    "speed": "1x",
-    "step": 4.08,
-    "cps": 1.88,
-    "ms": 75,
     "n": 2
    },
    {
     "tier": "hard",
     "pace": 1.6,
     "speed": "3x",
-    "step": 4.35,
+    "step": 0.93,
     "cps": 1.64,
     "ms": 55,
     "n": 1
    },
    {
-    "tier": "harder",
-    "pace": 1,
+    "tier": "normal",
+    "pace": 1.6,
     "speed": "1x",
-    "step": 4.53,
-    "cps": 2.02,
-    "ms": 43,
+    "step": 1.18,
+    "cps": 2.14,
+    "ms": 64,
     "n": 2
    },
    {
     "tier": "hard",
     "pace": 1.6,
     "speed": "2x",
-    "step": 4.54,
+    "step": 1.69,
     "cps": 1.94,
     "ms": 48,
     "n": 1
@@ -670,88 +706,106 @@
     "tier": "harder",
     "pace": 1.6,
     "speed": "1x",
-    "step": 4.65,
+    "step": 2.68,
     "cps": 2.14,
     "ms": 43,
     "n": 2
    },
    {
-    "tier": "extreme",
+    "tier": "normal",
     "pace": 1,
     "speed": "1x",
-    "step": 5.16,
-    "cps": 2.26,
-    "ms": 47,
+    "step": 2.75,
+    "cps": 1.88,
+    "ms": 75,
+    "n": 2
+   },
+   {
+    "tier": "harder",
+    "pace": 1.6,
+    "speed": "2x",
+    "step": 2.8,
+    "cps": 1.94,
+    "ms": 34,
+    "n": 1
+   },
+   {
+    "tier": "harder",
+    "pace": 1,
+    "speed": "1x",
+    "step": 2.89,
+    "cps": 2.02,
+    "ms": 43,
     "n": 2
    },
    {
     "tier": "insane",
     "pace": 1.6,
     "speed": "2x",
-    "step": 5.23,
+    "step": 2.92,
     "cps": 1.94,
     "ms": 37,
-    "n": 1
-   },
-   {
-    "tier": "harder",
-    "pace": 1.6,
-    "speed": "2x",
-    "step": 5.36,
-    "cps": 1.94,
-    "ms": 34,
     "n": 1
    },
    {
     "tier": "insane",
     "pace": 1,
     "speed": "1x",
-    "step": 5.4,
+    "step": 3.3,
     "cps": 2.12,
     "ms": 34,
     "n": 2
    },
    {
     "tier": "extreme",
-    "pace": 1.6,
+    "pace": 1,
     "speed": "1x",
-    "step": 6.11,
-    "cps": 2.5,
-    "ms": 38,
-    "n": 2
-   },
-   {
-    "tier": "insane",
-    "pace": 1.6,
-    "speed": "1x",
-    "step": 6.21,
-    "cps": 2.67,
-    "ms": 32,
+    "step": 3.59,
+    "cps": 2.26,
+    "ms": 47,
     "n": 2
    },
    {
     "tier": "extreme",
     "pace": 1.6,
-    "speed": "2x",
-    "step": 6.69,
-    "cps": 2.65,
-    "ms": 27,
-    "n": 1
+    "speed": "1x",
+    "step": 4.35,
+    "cps": 2.5,
+    "ms": 38,
+    "n": 2
    },
    {
     "tier": "harder",
     "pace": 1.6,
     "speed": "3x",
-    "step": 7.92,
+    "step": 4.42,
     "cps": 2.64,
     "ms": 23,
     "n": 1
    },
    {
+    "tier": "extreme",
+    "pace": 1.6,
+    "speed": "2x",
+    "step": 4.44,
+    "cps": 2.65,
+    "ms": 27,
+    "n": 1
+   },
+   {
+    "tier": "insane",
+    "pace": 1.6,
+    "speed": "1x",
+    "step": 4.66,
+    "cps": 2.67,
+    "ms": 32,
+    "n": 2
+   },
+   {
     "tier": "insane",
     "pace": 1.6,
     "speed": "3x",
-    "step": 8.28,
+    "step": 4.94,
     "cps": 2.83,
     "ms": 21,
     "n": 1
@@ -760,7 +814,7 @@
     "tier": "extreme",
     "pace": 1.6,
     "speed": "3x",
-    "step": 8.42,
+    "step": 5.79,
     "cps": 2.5,
     "ms": 19,
     "n": 1
@@ -771,43 +825,52 @@
     "tier": "easy",
     "pace": 1,
     "speed": "1x",
-    "step": 5.84,
+    "step": 4.82,
     "cps": 2.87,
     "ms": 72,
-    "n": 2
-   },
-   {
-    "tier": "normal",
-    "pace": 1,
-    "speed": "1x",
-    "step": 6.43,
-    "cps": 3.18,
-    "ms": 64,
     "n": 2
    },
    {
     "tier": "easy",
     "pace": 1.6,
     "speed": "1x",
-    "step": 7.31,
+    "step": 6.96,
     "cps": 3.72,
     "ms": 69,
+    "n": 2
+   },
+   {
+    "tier": "normal",
+    "pace": 1,
+    "speed": "1x",
+    "step": 7.51,
+    "cps": 3.18,
+    "ms": 64,
     "n": 2
    },
    {
     "tier": "hard",
     "pace": 1,
     "speed": "1x",
-    "step": 7.35,
+    "step": 8.17,
     "cps": 3.41,
     "ms": 38,
+    "n": 2
+   },
+   {
+    "tier": "hard",
+    "pace": 1.6,
+    "speed": "1x",
+    "step": 8.22,
+    "cps": 4.71,
+    "ms": 55,
     "n": 2
    },
    {
     "tier": "normal",
     "pace": 1.6,
     "speed": "1x",
-    "step": 8.52,
+    "step": 8.26,
     "cps": 4.35,
     "ms": 58,
     "n": 2
@@ -815,17 +878,17 @@
    {
     "tier": "hard",
     "pace": 1.6,
-    "speed": "1x",
-    "step": 9.15,
-    "cps": 4.71,
-    "ms": 55,
-    "n": 2
+    "speed": "2x",
+    "step": 8.43,
+    "cps": 4.43,
+    "ms": 34,
+    "n": 1
    },
    {
     "tier": "harder",
     "pace": 1,
     "speed": "1x",
-    "step": 9.72,
+    "step": 9.17,
     "cps": 4.65,
     "ms": 30,
     "n": 2
@@ -833,44 +896,17 @@
    {
     "tier": "hard",
     "pace": 1.6,
-    "speed": "2x",
-    "step": 10.13,
-    "cps": 4.43,
-    "ms": 34,
-    "n": 1
-   },
-   {
-    "tier": "insane",
-    "pace": 1,
-    "speed": "1x",
-    "step": 10.68,
-    "cps": 5.23,
-    "ms": 41,
-    "n": 2
-   },
-   {
-    "tier": "hard",
-    "pace": 1.6,
     "speed": "3x",
-    "step": 10.86,
+    "step": 9.24,
     "cps": 4.46,
     "ms": 30,
     "n": 1
    },
    {
-    "tier": "extreme",
-    "pace": 1,
-    "speed": "1x",
-    "step": 11.58,
-    "cps": 5.29,
-    "ms": 29,
-    "n": 2
-   },
-   {
     "tier": "harder",
     "pace": 1.6,
     "speed": "1x",
-    "step": 11.66,
+    "step": 9.26,
     "cps": 5.82,
     "ms": 38,
     "n": 2
@@ -879,7 +915,7 @@
     "tier": "insane",
     "pace": 1.6,
     "speed": "2x",
-    "step": 11.89,
+    "step": 9.43,
     "cps": 5.54,
     "ms": 31,
     "n": 1
@@ -888,25 +924,43 @@
     "tier": "harder",
     "pace": 1.6,
     "speed": "2x",
-    "step": 12.01,
+    "step": 9.6,
     "cps": 5.57,
     "ms": 30,
     "n": 1
    },
    {
+    "tier": "insane",
+    "pace": 1,
+    "speed": "1x",
+    "step": 9.69,
+    "cps": 5.23,
+    "ms": 41,
+    "n": 2
+   },
+   {
     "tier": "harder",
     "pace": 1.6,
     "speed": "3x",
-    "step": 12.25,
+    "step": 9.76,
     "cps": 5.25,
     "ms": 28,
     "n": 1
    },
    {
+    "tier": "extreme",
+    "pace": 1,
+    "speed": "1x",
+    "step": 10.07,
+    "cps": 5.29,
+    "ms": 29,
+    "n": 2
+   },
+   {
     "tier": "insane",
     "pace": 1.6,
     "speed": "1x",
-    "step": 13.67,
+    "step": 10.57,
     "cps": 6.71,
     "ms": 28,
     "n": 2
@@ -915,7 +969,7 @@
     "tier": "insane",
     "pace": 1.6,
     "speed": "3x",
-    "step": 13.89,
+    "step": 10.86,
     "cps": 6.15,
     "ms": 27,
     "n": 1
@@ -924,7 +978,7 @@
     "tier": "extreme",
     "pace": 1.6,
     "speed": "2x",
-    "step": 13.95,
+    "step": 11.44,
     "cps": 5.91,
     "ms": 19,
     "n": 1
@@ -932,20 +986,20 @@
    {
     "tier": "extreme",
     "pace": 1.6,
-    "speed": "1x",
-    "step": 14.96,
-    "cps": 6.92,
+    "speed": "3x",
+    "step": 11.46,
+    "cps": 6.88,
     "ms": 24,
-    "n": 2
+    "n": 1
    },
    {
     "tier": "extreme",
     "pace": 1.6,
-    "speed": "3x",
-    "step": 15.18,
-    "cps": 6.88,
+    "speed": "1x",
+    "step": 11.54,
+    "cps": 6.92,
     "ms": 24,
-    "n": 1
+    "n": 2
    }
   ],
   "stepcube": [
@@ -953,7 +1007,7 @@
     "tier": "easy",
     "pace": 1,
     "speed": "1x",
-    "step": 3.65,
+    "step": 5.56,
     "cps": 1.6,
     "ms": 45,
     "n": 2
@@ -962,52 +1016,43 @@
     "tier": "easy",
     "pace": 1.6,
     "speed": "1x",
-    "step": 4.09,
+    "step": 6.89,
     "cps": 1.88,
     "ms": 47,
     "n": 2
    },
    {
     "tier": "normal",
-    "pace": 1,
-    "speed": "1x",
-    "step": 4.41,
-    "cps": 1.85,
-    "ms": 45,
-    "n": 2
-   },
-   {
-    "tier": "normal",
     "pace": 1.6,
     "speed": "1x",
-    "step": 4.71,
+    "step": 7.4,
     "cps": 1.93,
     "ms": 42,
     "n": 2
    },
    {
-    "tier": "hard",
+    "tier": "normal",
     "pace": 1,
     "speed": "1x",
-    "step": 4.72,
-    "cps": 1.69,
-    "ms": 34,
+    "step": 7.47,
+    "cps": 1.85,
+    "ms": 45,
     "n": 2
    },
    {
     "tier": "hard",
-    "pace": 1.6,
+    "pace": 1,
     "speed": "1x",
-    "step": 4.93,
-    "cps": 2.05,
-    "ms": 38,
+    "step": 7.77,
+    "cps": 1.69,
+    "ms": 34,
     "n": 2
    },
    {
     "tier": "insane",
     "pace": 1.6,
     "speed": "2x",
-    "step": 5.92,
+    "step": 8.3,
     "cps": 1.79,
     "ms": 22,
     "n": 2
@@ -1016,16 +1061,25 @@
     "tier": "insane",
     "pace": 1,
     "speed": "2x",
-    "step": 6.1,
+    "step": 8.35,
     "cps": 1.88,
     "ms": 25,
+    "n": 2
+   },
+   {
+    "tier": "hard",
+    "pace": 1.6,
+    "speed": "1x",
+    "step": 9.13,
+    "cps": 2.05,
+    "ms": 38,
     "n": 2
    },
    {
     "tier": "harder",
     "pace": 1.6,
     "speed": "2x",
-    "step": 6.43,
+    "step": 9.35,
     "cps": 2.27,
     "ms": 31,
     "n": 2
@@ -1034,99 +1088,99 @@
     "tier": "harder",
     "pace": 1,
     "speed": "2x",
-    "step": 6.9,
+    "step": 9.67,
     "cps": 2.46,
     "ms": 34,
     "n": 2
    },
    {
     "tier": "extreme",
-    "pace": 1.6,
+    "pace": 1,
     "speed": "3x",
-    "step": 7.52,
-    "cps": 2.03,
-    "ms": 19,
+    "step": 9.83,
+    "cps": 1.93,
+    "ms": 22,
     "n": 2
    },
    {
     "tier": "extreme",
-    "pace": 1,
+    "pace": 1.6,
     "speed": "3x",
-    "step": 7.54,
-    "cps": 1.93,
-    "ms": 22,
+    "step": 10.18,
+    "cps": 2.03,
+    "ms": 19,
     "n": 2
    }
   ],
   "steprobot": [
    {
     "tier": "easy",
-    "pace": 1,
-    "speed": "1x",
-    "step": 2.18,
-    "cps": 1.33,
-    "ms": 58,
-    "n": 2
-   },
-   {
-    "tier": "easy",
     "pace": 1.6,
     "speed": "1x",
-    "step": 2.53,
+    "step": 0.62,
     "cps": 1.55,
     "ms": 57,
     "n": 2
    },
    {
+    "tier": "easy",
+    "pace": 1,
+    "speed": "1x",
+    "step": 0.74,
+    "cps": 1.33,
+    "ms": 58,
+    "n": 2
+   },
+   {
     "tier": "normal",
     "pace": 1.6,
     "speed": "1x",
-    "step": 2.94,
+    "step": 0.96,
     "cps": 1.9,
     "ms": 62,
     "n": 2
    },
    {
-    "tier": "hard",
-    "pace": 1.6,
-    "speed": "1x",
-    "step": 3.05,
-    "cps": 1.81,
-    "ms": 48,
-    "n": 2
-   },
-   {
-    "tier": "hard",
-    "pace": 1,
-    "speed": "1x",
-    "step": 3.44,
-    "cps": 1.46,
-    "ms": 62,
-    "n": 2
-   },
-   {
     "tier": "normal",
     "pace": 1,
     "speed": "1x",
-    "step": 3.79,
+    "step": 2.37,
     "cps": 1.9,
     "ms": 63,
     "n": 2
    },
    {
+    "tier": "hard",
+    "pace": 1.6,
+    "speed": "1x",
+    "step": 2.41,
+    "cps": 1.81,
+    "ms": 48,
+    "n": 2
+   },
+   {
     "tier": "harder",
     "pace": 1,
     "speed": "2x",
-    "step": 4.32,
+    "step": 2.7,
     "cps": 1.59,
     "ms": 49,
+    "n": 2
+   },
+   {
+    "tier": "hard",
+    "pace": 1,
+    "speed": "1x",
+    "step": 2.92,
+    "cps": 1.46,
+    "ms": 62,
     "n": 2
    },
    {
     "tier": "harder",
     "pace": 1.6,
     "speed": "2x",
-    "step": 4.98,
+    "step": 3.38,
     "cps": 1.88,
     "ms": 36,
     "n": 2
@@ -1135,36 +1189,173 @@
     "tier": "insane",
     "pace": 1.6,
     "speed": "2x",
-    "step": 5.5,
+    "step": 3.84,
     "cps": 1.76,
     "ms": 32,
     "n": 2
    },
    {
-    "tier": "insane",
+    "tier": "extreme",
     "pace": 1,
-    "speed": "2x",
-    "step": 5.61,
-    "cps": 1.67,
-    "ms": 37,
+    "speed": "3x",
+    "step": 3.9,
+    "cps": 2.41,
+    "ms": 34,
     "n": 2
    },
    {
     "tier": "extreme",
     "pace": 1.6,
     "speed": "3x",
-    "step": 6.48,
+    "step": 4.27,
     "cps": 2.07,
     "ms": 26,
     "n": 2
    },
    {
+    "tier": "insane",
+    "pace": 1,
+    "speed": "2x",
+    "step": 7.85,
+    "cps": 1.67,
+    "ms": 37,
+    "n": 2
+   }
+  ],
+  "stepufo": [
+   {
+    "tier": "normal",
+    "pace": 1,
+    "speed": "1x",
+    "step": 2.06,
+    "cps": 1.55,
+    "ms": 43,
+    "n": 2
+   },
+   {
+    "tier": "harder",
+    "pace": 2.2,
+    "speed": "1x",
+    "step": 3.55,
+    "cps": 1.73,
+    "ms": 32,
+    "n": 2
+   },
+   {
+    "tier": "harder",
+    "pace": 1.6,
+    "speed": "1x",
+    "step": 4.08,
+    "cps": 1.89,
+    "ms": 32,
+    "n": 2
+   },
+   {
     "tier": "extreme",
     "pace": 1,
-    "speed": "3x",
-    "step": 6.81,
-    "cps": 2.41,
+    "speed": "1x",
+    "step": 4.23,
+    "cps": 1.83,
+    "ms": 27,
+    "n": 2
+   },
+   {
+    "tier": "extreme",
+    "pace": 1.6,
+    "speed": "1x",
+    "step": 4.25,
+    "cps": 1.86,
+    "ms": 25,
+    "n": 2
+   },
+   {
+    "tier": "insane",
+    "pace": 1,
+    "speed": "1x",
+    "step": 4.28,
+    "cps": 2.11,
+    "ms": 30,
+    "n": 2
+   },
+   {
+    "tier": "hard",
+    "pace": 1,
+    "speed": "1x",
+    "step": 4.3,
+    "cps": 1.97,
+    "ms": 36,
+    "n": 2
+   },
+   {
+    "tier": "harder",
+    "pace": 1,
+    "speed": "1x",
+    "step": 4.75,
+    "cps": 2,
+    "ms": 36,
+    "n": 2
+   },
+   {
+    "tier": "hard",
+    "pace": 1.6,
+    "speed": "1x",
+    "step": 5.23,
+    "cps": 2.4,
+    "ms": 39,
+    "n": 2
+   },
+   {
+    "tier": "insane",
+    "pace": 1.6,
+    "speed": "1x",
+    "step": 5.68,
+    "cps": 2.08,
+    "ms": 28,
+    "n": 2
+   },
+   {
+    "tier": "normal",
+    "pace": 2.2,
+    "speed": "1x",
+    "step": 5.68,
+    "cps": 2.05,
+    "ms": 37,
+    "n": 2
+   },
+   {
+    "tier": "normal",
+    "pace": 1.6,
+    "speed": "1x",
+    "step": 6.3,
+    "cps": 2.05,
     "ms": 34,
+    "n": 2
+   },
+   {
+    "tier": "hard",
+    "pace": 2.2,
+    "speed": "1x",
+    "step": 7.1,
+    "cps": 2.3,
+    "ms": 28,
+    "n": 2
+   },
+   {
+    "tier": "extreme",
+    "pace": 2.2,
+    "speed": "1x",
+    "step": 7.5,
+    "cps": 2.1,
+    "ms": 32,
+    "n": 2
+   },
+   {
+    "tier": "insane",
+    "pace": 2.2,
+    "speed": "1x",
+    "step": 7.5,
+    "cps": 2.08,
+    "ms": 33,
     "n": 2
    }
   ]
