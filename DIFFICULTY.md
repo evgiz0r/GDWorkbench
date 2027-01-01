@@ -73,12 +73,34 @@ How each of our section generators plays, easiest and hardest way measured, and 
 Our own levels on their planned routes: 121 hellgate full 8 stars, 123 turning tower 7 stars, 138 rainbow road 6 stars, 140 claude slop 6 stars, 133 friends 5 stars, 132 castle 5 stars, 89 tower of faces 5 stars, 122 canvas run 5 stars, 131 flow lab 5 stars, 137 breakout 5 stars, 139 shapeshift 5 stars, 134 cube run 5 stars, 126 desktop chaos 5 stars, rainbow road 5 stars, 136 house of cards 4 stars, snow games 4 stars, 121 night slalom 3 stars, 90 cat and tv 2 stars.
 <!-- /ratings tables -->
 
+### The neutral judge (2027-01-01) -- the last word on how hard a level is
+
+Evgeni: "I want you to be able to judge properly ... a judge would be neutral and see according to other ratings ... maybe not all sections everywhere are exactly
+the same, and some may be unbalanced, but that's also part of the difficulty assessments. And we have the main levels ... and many other levels that we played."
+
+```
+node tools/ratejudge.js levels/x.gdlvl     # the rating, the real levels it is most like, every part beside real parts, balance, clicking
+node tools/ratejudge.js fit --write        # learn it again after new levels are measured (tools/ratedlevels.js ours; fetch; ratedscore.js)
+```
+
+- **Neutral:** it is given the play of a level and nothing else (no brief, no spec, no rating wanted: `node tests/judge.js` checks the source). The builder is corrected by it, never the other way.
+- **What it compares with:** 229 rated levels cut into 2,829 parts of 6 s (knowledge/judge_ref.json): the drawn ones, about 130 we cleared, and RobTop's 22 (`ratedscore.js mains`, on the
+  PC; their steps are the faces the game gives them, MAIN_STEP). A part's hardness is learned from the parts of levels of every rating; its name ("plays like a part of 8 stars") comes from lining
+  up all parts and all ratings from easiest to hardest. The level is the SHAPE of its parts (10, 30, 50, 70, 90 % and the hardest, and its length), so unevenness counts; its rating is that of the 12 levels
+  nearest in shape, averaged with a straight-line fit.
+- **How good:** on levels it never saw 1.25 steps off, rank 0.87 (the whole-level model above: 1.47 and 0.78 on its own 164). It calls Stereo Madness 3 stars, Jumper 6, Theory of Everything 2 9 stars, Clubstep an easy demon. It
+  pulls to the middle: easy and medium demons come out a step low on average, 2 stars a step high.
+- **Against Evgeni's word:** GDLM 141 v1, asked as a medium demon: he says insane, only the wave near medium. The judge: easy demon, its waves medium to hard demon, 8 of the other parts 7 stars to easy demon,
+  and 4 of 13 parts hanging on ONE tight click ("it's only timings"). So the builder (not the judge) counts a part that clicks slower than such levels do, or hangs on one click, as easier (`felt`, tools/ratesections.js).
+- **A cube does not get past about 2 clicks a second** (orb chains, gravity and pace 2.2 tried, 1.8-2.2), in real demons neither (1.5-2.3): a demon's speed comes from waves, balls, swings and spiders.
+- **The 2024 table's demon flag is false on every level**: 7,400 demons, and 45 we had cleared, were left out until that was seen. Stars = 10 is the demon.
+
 **Choke points.** A try ends where the steadiness a level asks runs out. `chokes()` shares the deaths out over the level at exactly that steadiness and names
 the worst 4 s with the reasons a player would give: narrow flying, one tight click among easy ones, several in a row, fast clicking, a click forced right
 after a portal, upside down, mini, faster, far harder than all before it, late in the run, any extra click kills. In one 5 s place a level of 2 to 5 stars
 has about a third of all its deaths.
 
-**What it does not know.** No human deaths went into it, only ratings. A level our solver does not clear in 25 s gives no reading, and that is nearly half of
+**What neither knows.** No human deaths went into it, only ratings. A level our solver does not clear in 25 s gives no reading, and that is nearly half of
 them and most of the demons, so the top of the scale rests on few levels (the table's "measured"). Looks that hide the way, memory, and a song that does not
 fit are not in it. Parts that move or hide are counted but carry no weight. A rating is a vote: two levels of one rating may be three steps apart to one player.
 
