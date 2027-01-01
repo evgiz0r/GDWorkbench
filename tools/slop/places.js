@@ -56,7 +56,7 @@ function paint(A) {
     const blk = P.pads.find(p => p.b === 14), spk = P.spikes[0]; tag((blk.x0 + blk.x1) / 2 - 30, blk.y, "A BLOCK", ORANGE, 14, 17.2, 70); tag(spk.x, spk.y + 31, "A SPIKE", ORANGE, 17.6, 22.6, 104); }
 
   // ================================================================ 2 TIMING (and again in 9)
-  const own = (b0, b1) => { const g = c.group(); al(-16, g, 0, 0); al(xB(b0), g, 1, 0.1); if (b1 < 312) al(xB(b1), g, 0, 0); return g; };
+  const own = (b0, b1) => { const g = c.group(); al(-16, g, 0, 0); al(xB(b0), g, 1, 0.1); if (b1 < ENDB) al(xB(b1), g, 0, 0); return g; };
   const beatLines = (b0, b1, col, hot, top, W) => { for (let b = b0; b < b1; b++) { const x = xB(b), y = camC(x), m = b % 4 === 0, g = c.group(); if (!on(x)) continue; rect(x - (m ? 1.5 : 0.8), y - 200, x + (m ? 1.5 : 0.8), y + 180, col, "B4", 8, W); rect(x - 2.5, y - 200, x + 2.5, y + 180, hot, "B4", 9, [W, g]); al(-16, g, 0, 0); al(x - 2, g, 1, 0); al(x + 20, g, 0, 0.3); if (top) words(String(b % 4 + 1), x + 11, y + 124, 13, m ? hot : mix(col, hot, 0.4), "B4", 9, W); } };
   const wave = (b0, b1, dim, lit, sy, H, W) => { for (let b = b0; b < b1; b++) { const g = c.group(); if (!on(xB(b))) continue; for (let j = 0; j < 8; j++) { const x = (xB(b + j / 8) + xB(b + (j + 1) / 8)) / 2, w = (xB(b + (j + 1) / 8) - xB(b + j / 8)) * 0.3, y = camC(x) + sy, v = Math.max(3, H * SONG.amp[b * 8 + j]); rect(x - w, y - v, x + w, y + v, dim, "B4", 10, W); rect(x - w, y - v, x + w, y + v, lit, "B4", 11, [W, g]); } al(-16, g, 0, 0); al(xB(b) - 1, g, 1, 0.05); } };
   const arcs = (b0, b1, col, step, W) => { const o = { opacity: 0.75 }; for (let i = P.tickOf(b0); i < P.tickOf(b1); i += step) { const q = at[i]; if (!q.grounded && on(q.x)) disk(q.x, q.y, 4.5, 4.5, col, "B2", 12, W, 0, o); } };
@@ -128,9 +128,9 @@ function paint(A) {
   if (vis(192, 224)) { const S = PAL.notes, L = layer(0.5, 0.5, 192, 224), y0 = L.at(208, 0, 0)[1]; for (let r = -22; r <= 22; r++) for (let u = L.from; u < L.to; u += 138) { const y = y0 + r * 26; if (Math.abs(y - L.yOf(u + 69, 0)) < 215) rect(u, y - 0.9, u + 138.5, y + 0.9, "#c9dcef", "B5", 20, L.g); }
     const G = stage(192, 224), [x, y] = G.origin, INK = "#2f6fe8", note = (str, b0, b1, sx, sy, rot, h = 26) => { const g = c.group(), w = str.length * h * 0.92; words(str, x + sx, y + sy, h, INK, "T1", 20, [G.g, g], "clean", { rot, outline: Q.C("#fffdf6"), ow: 0.5 }); const t = rot * Math.PI / 180; for (const k of [0, 7]) bar(x + sx - w / 2 * Math.cos(t), y + sy - h * 0.85 - k - w / 2 * Math.sin(t), x + sx + w / 2 * Math.cos(t), y + sy - h * 0.85 - k + w / 2 * Math.sin(t) + 3, 3, INK, "T1", 20, [G.g, g]); appear(g, b0, 0.05); gone(g, b1, 0.2); };
     // what the notes write over the page, big, by hand
-    note("EMPTY", 192.8, 195, 120, 96, 6, 34); note("NOOO", 196.8, 199, 130, 96, -7, 38); note("STOP IT", 201, 203.8, 130, 96, 5, 32); note("FONT!!!", 204.4, 206.9, 130, 98, -5, 32); note("WHAT KILLED ME?", 209.5, 212, 60, 112, 3, 22); note("NO", 215.6, 218.3, 130, 98, -8, 48);
+    note("EMPTY", 192.8, 195, 120, 96, 6, 34); note("NOOO", 196.8, 199, 130, 108, -5, 26); note("STOP IT", 201, 203.8, 130, 96, 5, 32); note("FONT!!!", 204.4, 206.9, 130, 98, -5, 32); note("WHAT KILLED ME?", 209.5, 212, 60, 112, 3, 22); note("NO", 215.6, 218.3, 130, 98, -8, 48);
     { // too empty -> everything the sticker drawer has
-      const C = ["#ff6b6b", "#ffb02e", "#4fc96a", "#4fb4ff", "#b57bff", "#ff7ac8"]; for (let i = 0; i < 40; i++) { const g = c.group(), sx = -350 + (i % 10) * 76 + 26 * hash(i, 71), sy = -125 + Math.floor(i / 10) * 74 + 24 * hash(i, 72), r = 15 + 11 * hash(i, 73), col = C[i % 6], gs = [G.g, g], X = x + sx, Y = y + sy, q = i % 5; if (q === 0) for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + 1.57; poly([[X + r * 0.5 * Math.cos(a + 0.63), Y + r * 0.5 * Math.sin(a + 0.63)], [X, Y], [X + r * 0.5 * Math.cos(a - 0.63), Y + r * 0.5 * Math.sin(a - 0.63)], [X + r * 1.25 * Math.cos(a), Y + r * 1.25 * Math.sin(a)]].reverse(), col, "B5", 30, gs); } else if (q === 1) { disk(X - r * 0.42, Y + r * 0.3, r, r, col, "B5", 30, gs); disk(X + r * 0.42, Y + r * 0.3, r, r, col, "B5", 30, gs); poly([[X - r * 0.88, Y + r * 0.12], [X, Y - r], [X + r * 0.88, Y + r * 0.12]], col, "B5", 30, gs); } else if (q === 2) { bar(X - r, Y - r * 0.6, X + r * 0.6, Y + r * 0.5, 6, col, "B5", 30, gs); poly([[X + r * 0.2, Y + r * 0.9], [X + r * 0.9, Y], [X + r * 1.2, Y + r * 1]], col, "B5", 30, gs); } else if (q === 3) ring(X, Y, r * 0.8, 6, col, "B5", 30, gs, 10); else { for (let k = 0; k < 4; k++) bar(X - r + k * r * 0.5, Y + (k % 2 ? -r : r) * 0.5, X - r * 0.5 + k * r * 0.5, Y + (k % 2 ? r : -r) * 0.5, 5, col, "B5", 30, gs); }
+      const C = ["#ff6b6b", "#ffb02e", "#4fc96a", "#4fb4ff", "#b57bff", "#ff7ac8"]; for (let i = 0; i < 40; i++) { const g = c.group(), sx = -350 + (i % 10) * 76 + 26 * hash(i, 71), sy = -125 + Math.floor(i / 10) * 74 + 24 * hash(i, 72), r = 15 + 11 * hash(i, 73), col = mix(C[i % 6], "#f6f0e2", 0.52), gs = [G.g, g], X = x + sx, Y = y + sy, q = i % 5; if (q === 0) for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + 1.57; poly([[X + r * 0.5 * Math.cos(a + 0.63), Y + r * 0.5 * Math.sin(a + 0.63)], [X, Y], [X + r * 0.5 * Math.cos(a - 0.63), Y + r * 0.5 * Math.sin(a - 0.63)], [X + r * 1.25 * Math.cos(a), Y + r * 1.25 * Math.sin(a)]].reverse(), col, "B5", 30, gs); } else if (q === 1) { disk(X - r * 0.42, Y + r * 0.3, r, r, col, "B5", 30, gs); disk(X + r * 0.42, Y + r * 0.3, r, r, col, "B5", 30, gs); poly([[X - r * 0.88, Y + r * 0.12], [X, Y - r], [X + r * 0.88, Y + r * 0.12]], col, "B5", 30, gs); } else if (q === 2) { bar(X - r, Y - r * 0.6, X + r * 0.6, Y + r * 0.5, 6, col, "B5", 30, gs); poly([[X + r * 0.2, Y + r * 0.9], [X + r * 0.9, Y], [X + r * 1.2, Y + r * 1]], col, "B5", 30, gs); } else if (q === 3) ring(X, Y, r * 0.8, 6, col, "B5", 30, gs, 10); else { for (let k = 0; k < 4; k++) bar(X - r + k * r * 0.5, Y + (k % 2 ? -r : r) * 0.5, X - r * 0.5 + k * r * 0.5, Y + (k % 2 ? r : -r) * 0.5, 5, col, "B5", 30, gs); }
         appear(g, 195 + 0.035 * i, 0); gone(g, 198.2 + 0.012 * i, 0.06); } }
     { // the one thing that pulses, until he says so
       const g = c.group(), hub = c.group(), X = x - 120, Y = y + 20, gs = [G.g, g]; Q.put(211, X, Y, { groups: [...gs, hub], props: { 135: "1" } }); disk(X, Y, 170, 170, "#f0a64a", "B5", 26, gs); disk(X, Y, 130, 130, "#e08a2c", "B5", 27, gs); disk(X, Y, 84, 84, "#cc6f1a", "B5", 28, gs); appear(g, 199.2, 0.1); for (let b = 199.5; b < 203; b += 0.5) { trg.push(T.scale(xB(b), g, 1.25, 1.25, 0.05, { centre: hub, ease: 0 }), T.scale(xB(b) + 20, g, 1.25, 1.25, 0.13, { centre: hub, ease: 0, div: true })); } mv(xB(203.3), g, 0, -420, 0.4, 2); gone(g, 204.3, 0.05); }
@@ -156,48 +156,50 @@ function paint(A) {
     const W = own(256, 288); beatLines(257, 288, "#cccccc", "#fff3c0", false, W); gold(257, 288, 12, 3.6, W); petals(258, 288, "#ffe0b0"); for (let i = 0; i < 7; i++) burst(258 + i * 4, -260 + 520 * hash(i, 83), 0 + 110 * hash(i, 84), ["#ffd27a", "#ff7ab8", "#7af0ff", "#ffffff"], 14); }
 
   // ================================================================ 10 YOUR TURN
-  if (vis(288, 313)) { const S = PAL.yours, L = layer(0.72, 0.8, 288, ENDB + 9), tone = mix(S.sky[2], CREAM, 0.07); for (let u = L.from + 40, i = 0; u < L.to; u += 84, i++) { const y = L.yOf(u, -60 + 170 * hash(i, 101)), r = 2 + 2.4 * hash(i, 102); disk(u, y, r * 2, r * 2, i % 5 ? tone : mix(S.sky[2], ORANGE, 0.5), "B5", 20, L.g); }
-    const G = stage(302.4, ENDB + 9), [x, y] = G.origin, a = c.group(), b = c.group(); words("MADE IN", x, y + 108, 22, "#c9c2c9", "B4", 20, [G.g, a]); words("GDWORKBENCH", x, y + 64, 46, CREAM, "B4", 20, [G.g, a], "block"); rect(x - 250, y + 31, x + 250, y + 35, ORANGE, "B4", 20, [G.g, a]); words("FREE. FOR YOU AND YOUR CLAUDE.", x, y + 14, 14, ORANGE, "B4", 20, [G.g, b]); appear(a, 303, 0.3); appear(b, 304.2, 0.3); }
+  if (vis(288, 305)) { const S = PAL.yours, L = layer(0.72, 0.8, 288, ENDB + 9), tone = mix(S.sky[2], CREAM, 0.07); for (let u = L.from + 40, i = 0; u < L.to; u += 84, i++) { const y = L.yOf(u, -60 + 170 * hash(i, 101)), r = 2 + 2.4 * hash(i, 102); disk(u, y, r * 2, r * 2, i % 5 ? tone : mix(S.sky[2], ORANGE, 0.5), "B5", 20, L.g); }
+}
 }
 
 // WHAT KILLS LOOKS DIFFERENT IN EVERY CHAPTER (Evgeni 2027-01-01: "deco spikes on the ground ... interesting and changing"): one tooth of an edge, 30 wide. All of them keep the one
 // rule he learns in chapter 1: dark, with red at the tip. (k = its number, s = the way it points, y(u, v) = on the edge line + v out of it)
 const RED = "#ff3b57", CRAYON = ["#ff6b6b", "#ffb02e", "#4fc96a", "#4fb4ff", "#b57bff", "#ff7ac8"];
-function tooth({ Q, name, S, k, s, x0, x1, a, b, fl, bt, steps }) {
+// on a dark picture it is red all through with a pale edge (Evgeni 2027-01-01: "in some places the spikes, you don't see them really"), on a light one dark with a red edge
+const HOTB = "#f02848", PALE = "#ffe1e4";
+function tooth({ Q, name, S, k, s, x0, x1, a, b, fl, bt, steps, hot }) { const RED = hot ? PALE : "#ff3b57"; if (hot) S = { ...S, ink: HOTB };
   const X = (x0 + x1) / 2, y = (u, v) => a + (b - a) * u + s * v, tri = (pts, col, zo) => Q.poly(pts.map(([u, v]) => [x0 + u * 30, y(Math.max(0, Math.min(1, u)), v)]), col, "B2", zo), h1 = hash(k, s, 7);
   const line = (pts, w, col, zo) => { for (let i = 1; i < pts.length; i++) Q.bar(x0 + pts[i - 1][0] * 30, y(pts[i - 1][0], pts[i - 1][1]), x0 + pts[i][0] * 30, y(pts[i][0], pts[i][1]), w, col, "B2", zo); };
   const spike = (u, half, h, zo = 14, rim = 2.8) => { const e = (half + rim) / 30, g = half / 30; tri([[u - e, -3], [u + e, -3], [u, h + rim * 1.9]], RED, zo); tri([[u - g, -3], [u + g, -3], [u, h]], S.ink, zo + 1); };
   if (name === "all") name = ["art", "show", "timing", "diff"][mod(Math.floor(k / 5), 4)];
   if (name === "prompt" || name === "yours") { // typed: a row of ^ ^ ^
-    line([[0.12, 0], [0.5, 19 + 3 * h1], [0.88, 0]], 4.6, RED, 15); return; }
+    tri([[0.06, -2], [0.94, -2], [0.5, 24 + 3 * h1]], "#f02848", 14); line([[0.1, 0], [0.5, 20 + 3 * h1], [0.9, 0]], 2.6, PALE, 15); return; }
   if (name === "timing") { // needles as tall as the song is loud there
     for (let q = 0; q < 3; q++) { const v = SONG.amp[Math.max(0, Math.min(SONG.amp.length - 1, Math.round(bt * 8) + q * 2))] || 0; spike(0.18 + 0.32 * q, 3.4, 7 + 22 * v, 14, 1.8); } return; }
   if (name === "diff") { // the red columns of a chart, and they grow with the slider
     const g = bt < 71 ? 0.25 : bt < 79 ? 0.45 : bt < 86 ? 0.75 : 1.15, h = (10 + 16 * h1) * g + 5; Q.rect(x0 + 4, Math.min(y(0.5, -3), y(0.5, h)), x1 - 4, Math.max(y(0.5, -3), y(0.5, h)), RED, "B2", 14); Q.rect(x0 + 7, Math.min(y(0.5, -3), y(0.5, h)), x1 - 7, Math.max(y(0.5, -3), y(0.5, h)), S.ink, "B2", 15); tri([[4 / 30, h], [26 / 30, h], [0.5, h + 12]], RED, 16); return; }
   if (name === "art") { // crayons, sharpened
     const c = CRAYON[mod(k * 5 + (s > 0 ? 0 : 2), 6)], t = 5 * h1, K2 = "#1c0c20", q = (u0, v0, u1, v1, col, zo) => Q.rect(x0 + u0, Math.min(y(0.5, v0), y(0.5, v1)), x0 + u1, Math.max(y(0.5, v0), y(0.5, v1)), col, "B2", zo);
-    tri([[1.5 / 30, 3 + t], [28.5 / 30, 3 + t], [0.5, 31 + t]], K2, 15); tri([[5 / 30, 4 + t], [25 / 30, 4 + t], [0.5, 25.5 + t]], "#ffe2b8", 16); tri([[10.4 / 30, 15 + t], [19.6 / 30, 15 + t], [0.5, 25.5 + t]], RED, 17); q(2.5, -26, 27.5, 5 + t, K2, 21); q(5, -26, 25, 5 + t, c, 22); q(9, -26, 14, 5 + t, mix(c, "#ffffff", 0.35), 23); q(5, -6, 25, -2, mix(c, K2, 0.4), 24); return; }
+    tri([[1.5 / 30, 3 + t], [28.5 / 30, 3 + t], [0.5, 31 + t]], K2, 15); tri([[5 / 30, 4 + t], [25 / 30, 4 + t], [0.5, 25.5 + t]], "#ffe2b8", 16); tri([[10.4 / 30, 15 + t], [19.6 / 30, 15 + t], [0.5, 25.5 + t]], RED, 17); q(2.5, -26, 27.5, 5 + t, K2, 21); tri([[-1.5 / 30, 2 + t], [31.5 / 30, 2 + t], [0.5, 35 + t]], "#fff3ea", 13); q(5, -26, 25, 5 + t, c, 22); q(9, -26, 14, 5 + t, mix(c, "#ffffff", 0.35), 23); q(5, -6, 25, -2, mix(c, K2, 0.4), 24); return; }
   if (name === "beat") { if (steps) { // the tops of a row of blocks
-      for (const [v0, v1, col, zo] of [[-7, 1.5, RED, 24], [-13, -10, mix(S.ink, RED, 0.5), 24]]) Q.rect(x0 - 0.5, Math.min(y(0.5, v0), y(0.5, v1)), x1 + 0.5, Math.max(y(0.5, v0), y(0.5, v1)), col, "B2", zo); for (const u of [0.2, 0.5, 0.8]) tri([[u - 0.13, 0], [u + 0.13, 0], [u, 9]], RED, 15); return; }
+      for (const [v0, v1, col, zo] of [[-7, 1.5, "#ff3b57", 24], [-13, -10, mix(S.ink, RED, 0.5), 24]]) Q.rect(x0 - 0.5, Math.min(y(0.5, v0), y(0.5, v1)), x1 + 0.5, Math.max(y(0.5, v0), y(0.5, v1)), col, "B2", zo); for (const u of [0.2, 0.5, 0.8]) tri([[u - 0.13, 0], [u + 0.13, 0], [u, 9]], "#ff3b57", 15); return; }
     spike(0.5, 11.5, 17 + 7 * h1, 14, 3); return; }
   if (name === "solver") { // only constructed, not filled in
-    line([[0.06, 0], [0.5, 25], [0.94, 0]], 2.6, RED, 15); line([[0.5, 0], [0.5, 14]], 1.4, mix(S.ink, S.line, 0.6), 15); if (mod(k, 2)) line([[0.28, 6], [0.72, 6]], 1.4, mix(S.ink, S.line, 0.6), 15); return; }
+    tri([[0.04, -2], [0.96, -2], [0.5, 25]], "#d8264a", 14); line([[0.06, 0], [0.5, 25], [0.94, 0]], 2.6, PALE, 15); line([[0.5, 0], [0.5, 15]], 1.4, PALE, 15); return; }
   if (name === "notes") { // scratched in with a red pen
     const p = []; for (let q = 0; q <= 5; q++) p.push([q / 5, q % 2 ? 13 + 13 * hash(k, q, s) : 1 - 3 * hash(k, q, 3)]); tri([[0, -3], [1, -3], [0.5, 15]], S.ink, 14); line(p, 3, "#e8283f", 16); line(p.map(([u, v]) => [Math.min(1, u + 0.07), v * 0.62]), 1.8, "#e8283f", 16); return; }
   // show: crystals, two or three out of one root
-  const lean = (h1 - 0.5) * 0.5, gem = (u, w, h, l, zo) => { const c = mix(S.ink, ["#ff4fa0", "#8a5bff"][mod(k, 2)], 0.45); tri([[u - w - 0.09, -4], [u + w + 0.09, -4], [u + l + 0.02, h + 6]], RED, zo); tri([[u - w, -4], [u + w, -4], [u + l, h]], S.ink, zo + 1); tri([[u, -4], [u + w, -4], [u + l, h]], c, zo + 2); };
+  const lean = (h1 - 0.5) * 0.5, gem = (u, w, h, l, zo) => { const c = mix(S.ink, "#ff9ab0", 0.55); tri([[u - w - 0.09, -4], [u + w + 0.09, -4], [u + l + 0.02, h + 6]], RED, zo); tri([[u - w, -4], [u + w, -4], [u + l, h]], S.ink, zo + 1); tri([[u, -4], [u + w, -4], [u + l, h]], c, zo + 2); };
   gem(0.28, 0.15, 13 + 7 * hash(k, 8), -0.16, 12); gem(0.76, 0.14, 11 + 8 * hash(k, 9), 0.16, 12); gem(0.52, 0.2, 24 + 8 * h1, lean * 0.4, 15);
 }
 // the inside of a spike he jumps over: always the same dark triangle with the red rim, filled by the chapter's hand
-function inside(Q, name, S, x, y, d, h, g) {
-  const A = (u, v) => [x + u * 14.5 * (1 - v), y + d * h * v], P = (pts, col, zo) => Q.poly(pts.map(q => A(...q)), col, "B2", zo, g), L = (a, b, w, col) => Q.bar(...A(...a), ...A(...b), w, col, "B2", 53, g), m = mix(S.ink, RED, 0.45);
+function inside(Q, name, hot, x, y, d, h, g) {
+  const A = (u, v) => [x + u * 14.5 * (1 - v), y + d * h * v], P = (pts, col, zo) => Q.poly(pts.map(q => A(...q)), col, "B2", zo, g), L = (a, b, w, col) => Q.bar(...A(...a), ...A(...b), w, col, "B2", 54, g), m = hot ? "#9c0f2e" : mix("#2a1620", RED, 0.5), w = hot ? "#ffb3bf" : m;
   if (name === "timing") for (const v of [0.18, 0.4, 0.6]) L([-0.45, v], [0.45, v], 1.8, m);
   else if (name === "diff") for (const u of [-0.5, 0, 0.5]) L([u, 0.06], [u, u ? 0.34 : 0.62], 4, m);
-  else if (name === "art") { P([[-0.8, 0.05], [0.8, 0.05], [0.8, 0.3], [-0.8, 0.3]], CRAYON[mod(Math.round(x / 30), 6)], 52); P([[-0.55, 0.36], [0.55, 0.36], [0, 0.9]], "#ffe2b8", 52); P([[-1, 0.68], [1, 0.68], [0, 1]], RED, 53); }
-  else if (name === "solver") { for (const u of [-0.7, -0.2, 0.3]) L([u, 0.05], [u + 0.5, 0.5], 1.4, S.line); L([0, 0.5], [0, 0.85], 1.4, S.line); }
+  else if (name === "art") { P([[-0.9, 0.04], [0.9, 0.04], [0.9, 0.26], [-0.9, 0.26]], CRAYON[1 + mod(Math.round(x / 30), 5)], 53); P([[-0.6, 0.34], [0.6, 0.34], [0, 0.72]], "#ffe2b8", 53); }
+  else if (name === "solver") { for (const u of [-0.7, -0.2, 0.3]) L([u, 0.05], [u + 0.5, 0.5], 1.4, w); }
   else if (name === "notes") { const p = [[-0.8, 0.1], [0.7, 0.16], [-0.7, 0.3], [0.7, 0.4], [-0.6, 0.55], [0.4, 0.66]]; for (let i = 1; i < p.length; i++) L(p[i - 1], p[i], 2, "#e8283f"); }
-  else if (name === "show" || name === "beat" || name === "all") { P([[0, 0.05], [0.85, 0.05], [0, 0.92]], name === "beat" ? "#4a1f7a" : "#8a2a6a", 52); P([[-0.75, 0.05], [-0.3, 0.05], [-0.1, 0.6]], "#ff8ac0", 53); }
-  else P([[0.05, 0.1], [0.55, 0.1], [0.1, 0.72]], m, 52);
+  else if (name === "show" || name === "beat" || name === "all") { P([[0.05, 0.05], [0.85, 0.05], [0.02, 0.86]], m, 53); P([[-0.75, 0.06], [-0.35, 0.06], [-0.12, 0.6]], w, 53); }
+  else P([[0.05, 0.1], [0.6, 0.1], [0.08, 0.76]], m, 53);
 }
 // WHO SPEAKS HAS A FACE: Claude = an orange block with eyes (and the hat of the chapter), his human = a blue head. (x, y) = the middle, r = half its size
 function face(Q, who, x, y, r, z, zo, g, hat) {
