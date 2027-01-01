@@ -137,6 +137,10 @@ on the depth table (DEPTH3D.md rule 9) and, still open, the tower climb. **No em
 second for no-input time past 0.5 s at its end (and at its start, after a join), so the no-click gap across a join stays near
 the judge's 1.6 s ("dead transition"); the entrance and the dual cubes tap to 4 columns from their end (was 9 / 8).
 
+**A level asked for by its rating** (2027-01-01): brief `"rating": "4 stars" | "8 stars" | "medium demon"` and no tiers: each section gets its own share of it (a drop
+over it, a break under it) and the tier, pace and speed measured to play like that; a section's own `tier` / `speed` / `type` wins. Build it with
+`node tools/ratebuild.js <brief>` (measures, corrects, builds again), look at any level with `node tools/ratelevel.js`. DIFFICULTY.md "Ratings".
+
 **Transitions on the beat, short, no lazy slide** (Evgeni on GDLM 78 v9, 2026-11-28: "the transitions are still bit too long without
 clicks"; "on 40.49 there is a big beat, but we still didnt enter the portal ... entering the speed very slightly before the song";
 "the ship has a lot of places it could slide"): the portal wall lands on the song's section change (each section ends its lead

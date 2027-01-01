@@ -6,6 +6,12 @@ How to profile any tool: `NODE_OPTIONS="--cpu-prof --cpu-prof-dir=<dir>" node to
 `.cpuprofile` per node process (children too). Read them with `node tools/profsum.js <dir or files> [--by fn|file|incl]
 [--under <function>]`: self + total time per function by default, `--by file`, or `--under <fn>` for the time under each of its callees.
 
+## A switch set for one tool reached the builders' children (2027-01-01)
+typebuild asks tools/ratesections.js for a seed's rating (brief `"rating"`); loading it set `GDLM_ENDGD` / `GDLM_WINPAR` for the whole process. The children that make
+the pieces in parallel inherited them, and GDLM_ENDGD is part of the generators' code key (tools/gencache.js), so they kept every piece under a key the parent
+never read: it made the whole pool again alone, 15 min and not half done for a 47 s level. **The sign: two folders of local/gencache/ growing at once.** A tool
+another tool loads sets a switch only in its own process (tools/ratedscore.js checks `require.main`; `node tests/rating.js`).
+
 ## The size of stepOne (2026-12-25)
 
 V8 never optimizes a function of more than 61,440 bytes of bytecode (`--max-optimized-bytecode-size`): it stays in the baseline

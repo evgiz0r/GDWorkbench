@@ -1,0 +1,43 @@
+// node tools/ratesections.js sweep [--jobs 4] [--types stepcube:cube,...] [--tiers easy,...] [--paces 1,1.6] [--seeds 1] [--speed 2x] [--gen '{"gapRows":1.1}': generator options on top] [--cols 84]
+//   -- every section generator at every tier and pace, rated as players would rate a level made of it (lib/rating.js, a minute and a quarter of
+//   such play). One line a piece to local/rated/sections.jsonl as it lands; a second run adds what is missing.
+// node tools/ratesections.js table [--write]   -- per mode: what each rating wants (tier, pace), -> knowledge/rating_recipes.json, which
+//   tools/typebuild.js reads for a brief with "rating": "4 stars" | "8 stars" | "medium demon"
+if (require.main === module && process.argv[2] === "sweep" && !process.argv.includes("--shard")) require("./heavy.js").claim();
+"use strict";
+const fs = require("fs"), path = require("path"), cp = require("child_process"), ROOT = path.join(__dirname, ".."), OUT = path.join(ROOT, "local", "rated", "sections.jsonl"), FILE = path.join(ROOT, "knowledge", "rating_recipes.json");
+const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i < 0 ? d : process.argv[i + 1]; }, R = require("../lib/rating.js"), AS = 75;
+const TYPES = "stepcube:cube,stepball:ball,stepspider:spider,steprobot:robot,smoothship:ship,smoothswing:swing,motifwave:wave", TIERS = "easy,normal,hard,harder,insane,extreme";
+const key = r => [r.type, r.tier, r.pace, r.seed, r.sp || '', r.gen ? JSON.stringify(r.gen) : ''].join("|"), lines = () => fs.existsSync(OUT) ? fs.readFileSync(OUT, "utf8").split("\n").filter(Boolean).map(l => { const r = JSON.parse(l); if (r.d) r.f = R.features(r.d, { as: AS }); return r; }) : [];
+// a generated piece played on its planned presses and measured, the way in and out cut off
+function measured(z, type) { const p = require("./layoutstats.js").playOf(z, type), d = require("./ratedscore.js").one("piece", 20, { objects: p.lv.objects, header: p.lv.header }, p.ev); if (!d.ok) return d;
+  const A = d.acts, a = A[0][0] / 240 - 0.5, b = A[A.length - 1][0] / 240 + 0.5; d.fly = d.fly.filter(f => f[0] > a - 1 && f[0] < b); d.secs = +(b - a).toFixed(1); return d; }
+function rateOf(z, type) { const d = measured(z, type); return d.ok ? stepF(R.features(d, { as: AS })) : null; }
+function piece(type, mode, tier, pace, seed, cols, sp, gen) {
+  const LS = require("./layoutstats.js"), t0 = Date.now(), row = { type, mode, tier, pace, seed, ...(sp ? { sp } : {}), ...(gen ? { gen: JSON.parse(gen) } : {}) }, log = console.log; console.log = () => {};
+  try { const q = LS.section(type, mode, tier, seed, { cols, paceMul: pace, design: { pace }, ...(sp ? { speedName: sp } : {}), ...(gen ? { gen: JSON.parse(gen) } : {}) }); row.speed = q.z && q.z.speedName; row.flags = q.row.flags;
+    if (!q.z || q.row.dies || q.row.err) row.bad = q.row.err || (q.row.dies ? "dies" : "no plan");
+    else { const d = measured(q.z, type); if (!d.ok) row.bad = d.stop.why; else { row.secs = d.secs; row.d = { secs: row.secs, acts: d.acts, fly: d.fly, turns: d.turns, stray: d.stray, hidden: d.hidden }; } }
+  } catch (e) { row.bad = String(e.message).slice(0, 120); } console.log = log;
+  row.ms = Date.now() - t0; return row;
+}
+async function sweep() {
+  const have = new Set(lines().map(key)), todo = []; fs.mkdirSync(path.dirname(OUT), { recursive: true });
+  for (let s = 1; s <= +arg("seeds", 1); s++) for (const pace of arg("paces", "1,1.6").split(",").map(Number)) for (const tier of arg("tiers", TIERS).split(",")) for (const t of arg("types", TYPES).split(",")) { const [type, mode] = t.split(":"), r = { type, mode, tier, pace, seed: 300 + s, ...(arg("speed") ? { sp: arg("speed") } : {}), ...(arg("gen") ? { gen: JSON.parse(arg("gen")) } : {}) }; if (!have.has(key(r))) todo.push(r); }
+  console.log(`${todo.length} pieces`); let n = 0; const N = todo.length;
+  await Promise.all(Array.from({ length: +arg("jobs", 4) }, async () => { while (todo.length) { const r = todo.shift(); await new Promise(done => { const c = cp.spawn(process.execPath, [__filename, "piece", r.type, r.mode, r.tier, r.pace, r.seed, arg("cols", 84), r.sp || "", r.gen ? JSON.stringify(r.gen) : ""].map(String), { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }); let o = ""; c.stdout.on("data", d => o += d); c.stderr.on("data", d => o += d); const k = setTimeout(() => c.kill("SIGKILL"), 180000);
+    c.on("close", () => { clearTimeout(k); let j; try { j = JSON.parse(o.trim().split("\n").pop()); if (j.d) j.f = R.features(j.d, { as: AS }); } catch (e) { j = { ...r, bad: "crash: " + o.slice(-150) }; } fs.appendFileSync(OUT, JSON.stringify({ ...j, f: undefined }) + "\n"); console.log(`${++n}/${N} ${key(j)} ${j.bad || rated(j)} ${j.ms} ms`); done(); }); }); } }));
+}
+let M = null; const model = () => M = M || JSON.parse(fs.readFileSync(path.join(ROOT, "knowledge", "rating_model.json"), "utf8")).piece;
+const stepF = f => { const m = model(); return m.my + m.keys.reduce((s, k, j) => s + (f[k] == null ? 0 : m.w[j] * (f[k] - m.mu[j]) / m.sd[j]), 0); };
+const rated = j => `${R.stepName(stepF(j.f))} (${stepF(j.f).toFixed(1)}), ${j.f.cps.toFixed(1)} clicks/s, ${(10 ** -j.f.steady).toFixed(0)} ms, ${j.speed || ""}`;
+function table() {
+  const L = lines().filter(r => r.f), med = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; }, out = {};
+  for (const type of [...new Set(L.map(r => r.type))]) { const G = {}; for (const r of L.filter(q => q.type === type)) { const k = [r.tier, r.pace, r.sp || r.speed || "1x", r.gen ? JSON.stringify(r.gen) : ""].join("|"); (G[k] = G[k] || []).push(r); };
+    const C = Object.entries(G).map(([k, v]) => { const [tier, pace, speed, gen] = k.split("|"); return { tier, pace: +pace, speed, ...(gen ? { gen: JSON.parse(gen) } : {}), step: +med(v.map(r => stepF(r.f))).toFixed(2), cps: +med(v.map(r => r.f.cps)).toFixed(2), ms: Math.round(med(v.map(r => 10 ** -r.f.steady))), n: v.length }; }).sort((a, b) => a.step - b.step);
+    console.log(type); for (const c of C) console.log(`   ${c.step.toFixed(1).padStart(5)}  ${R.stepName(c.step).padEnd(13)} ${c.tier} x${c.pace} at ${c.speed}${c.gen ? " " + JSON.stringify(c.gen) : ""}   ${c.cps} clicks/s, ${c.ms} ms`);
+    out[type] = C; }
+  if (process.argv.includes("--write")) fs.writeFileSync(FILE, JSON.stringify({ about: "tools/ratesections.js table --write: each section generator at each tier and pace -> the rating step a level made of it would get (0 = 2 stars .. 7 = 9 stars, 8 = easy demon .. 12 = extreme demon)", at: new Date().toISOString().slice(0, 10), types: out }, null, 1) + "\n");
+}
+module.exports = { rateOf, measured, stepF };
+if (require.main === module) { const c = process.argv[2]; if (c === "sweep") sweep(); else if (c === "table") table(); else if (c === "piece") { const a = process.argv.slice(3); console.log(JSON.stringify(piece(a[0], a[1], a[2], +a[3], +a[4], +a[5], a[6], a[7]))); } }

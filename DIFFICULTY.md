@@ -16,6 +16,85 @@ node tools/save_stats.js --demons                     # every level in your save
 node tools/runs.js <rec.mkv> [...] --join --level 7 --device mouse   # your deaths in a recording
 ```
 
+## Ratings: stars and demons, and building to one (2027-01-01) -- start here
+
+Evgeni: "do we know do the difficulty? Can we in a way extract the stars, the position, somewhat by ourselves and thinking what actually makes this level
+hard for humans, choke points? ... So if I say 4 star or 8 star or a medium demon, then you would be able to create a gameplay that is somewhat like that."
+
+```
+node tools/ratelevel.js levels/x.gdlvl [--want "8 stars"]    # what players would rate it, where it kills and why, what is off for the rating wanted
+node tools/ratelevel.js levels/a.gdlvl levels/b.gdlvl ...    # several: a table, easiest first
+node tools/ratingplan.js briefs/x.types.json                 # a brief with "rating": "medium demon": what each part will be asked for
+node tools/ratebuild.js briefs/x.types.json                  # build it, measure it, correct the parts that are off, until it is there
+```
+
+**The ground truth.** RobTop gives the stars, players vote the kind of demon; no death counts are public. A public table of levels (Hugging Face
+`yusp48/geometry-dash-levels`, 384,000 rated levels with their data) gives both: `tools/ratedlevels.js` draws 30 + 30 levels of each of 13 steps (2 to 9 stars,
+easy to extreme demon) plus the ladder levels we have our own routes for (ids and ratings: knowledge/levels/rated_set.json; the levels themselves
+stay in local/). A STEP is one rating up: 0 = 2 stars .. 7 = 9 stars, 8 = easy demon .. 12 = extreme demon.
+
+**The measure** (`tools/ratedscore.js`, lib/rating.js). A level is played on a clearing route made human (lib/natural.js), every click gets its window, every
+flown second its room. Then the question is turned round: not "how many tries at a hand that is 25 ms off" but **how steady must a hand be to get through once
+in 100 tries**. That one number, the STEADINESS, says most about the rating; it falls from about 65 ms at 2 stars to 25 at a medium demon and 11 at an insane one.
+
+<!-- ratings tables: tools/ratingdoc.js -->
+How good it is: on levels it never saw (69 measured so far, ten folds) it is **1.3 steps off** on average, rank 0.808; the difficulty v2 score alone 1.53 steps, rank 0.772. What carries the rating (weights, steps a spread): how steady the hand must be for a clear in a hundred tries 1.94; changes of mode, speed, gravity, size a minute 0.37; share with two players 0.35; how narrow the flying is 0.28; clicks forced right after a change 0.24; share upside down (but ball, spider, swing, whose play is flipping) 0.20; its tightest tenth of clicks and flying 0.18; how long it is 0.18.
+
+What a level of each rating is like (the middle one; measured = levels of it with a full reading):
+
+| rating | measured | steadiness | tightest tenth | clicks a second | busiest 3 s | speed (1x = 1) | changes a minute | pauses a minute |
+|---|---|---|---|---|---|---|---|---|
+| 2 stars | 11 | 62 ms | 191 ms | 1.1 | 2.7 | 1.00 | 24 | 6.2 |
+| 3 stars | 14 | 62 ms | 179 ms | 1.1 | 2.7 | 1.00 | 26 | 7.4 |
+| 4 stars | 10 | 61 ms | 176 ms | 1.3 | 2.7 | 0.99 | 35 | 7.4 |
+| 5 stars | 7 | 55 ms | 163 ms | 1.4 | 3.0 | 1.06 | 43 | 6.0 |
+| 6 stars | 6 | 45 ms | 140 ms | 1.5 | 3.0 | 1.09 | 73 | 4.1 |
+| 7 stars | 7 | 36 ms | 114 ms | 1.6 | 3.3 | 1.15 | 72 | 4.1 |
+| 8 stars | 2 | 36 ms | 114 ms | 1.7 | 5.0 | 1.08 | 54 | 4.2 |
+| 9 stars | 0 | 30 ms | 79 ms | 1.9 | 6.0 | 1.08 | 54 | 4.2 |
+| easy demon | 1 | 25 ms | 75 ms | 1.9 | 3.7 | 1.23 | 123 | 4.0 |
+| medium demon | 6 | 22 ms | 75 ms | 1.9 | 4.0 | 1.00 | 66 | 4.9 |
+| hard demon | 2 | 20 ms | 67 ms | 1.9 | 4.7 | 1.00 | 93 | 4.0 |
+| insane demon | 3 | 12 ms | 56 ms | 2.4 | 6.3 | 1.09 | 105 | 0.0 |
+| extreme demon | 0 | 12 ms | 56 ms | 2.4 | 6.3 | 1.09 | 105 | 0.0 |
+
+How each of our section generators plays, easiest and hardest way measured, and how many ways there are between (all of them: `node tools/ratesections.js table`):
+
+| generator | easiest | hardest | ways |
+|---|---|---|---|
+| motifwave | 3 stars (easy, 1x) | medium demon (extreme, 3x, pace x1.6) | 23 |
+| smoothship | 6 stars (easy, 1x) | easy demon (harder, 3x, pace x1.6) | 20 |
+| stepball | 2 stars (normal, 1x) | 9 stars (extreme, 1x) | 20 |
+| stepspider | 3 stars (easy, 1x) | medium demon (extreme, 3x, pace x1.6) | 20 |
+| smoothswing | 4 stars (easy, 1x) | hard demon (extreme, 2x, pace x1.6) | 20 |
+| stepcube | 6 stars (easy, 1x) | medium demon (extreme, 3x) | 12 |
+| steprobot | 4 stars (normal, 1x, pace x1.6) | 9 stars (extreme, 3x, pace x1.6) | 12 |
+
+Our own levels on their planned routes: 121 hellgate full 7 stars, 89 tower of faces 7 stars, 133 friends 6 stars, rainbow road 6 stars, 123 turning tower 6 stars, 131 flow lab 6 stars, 132 castle 5 stars, 138 rainbow road 5 stars, snow games 4 stars, 137 breakout 4 stars, 122 canvas run 4 stars, 126 desktop chaos 4 stars, 134 cube run 4 stars, 136 house of cards 3 stars, 121 night slalom 2 stars, 90 cat and tv 2 stars.
+<!-- /ratings tables -->
+
+**Choke points.** A try ends where the steadiness a level asks runs out. `chokes()` shares the deaths out over the level at exactly that steadiness and names
+the worst 4 s with the reasons a player would give: narrow flying, one tight click among easy ones, several in a row, fast clicking, a click forced right
+after a portal, upside down, mini, faster, far harder than all before it, late in the run, any extra click kills. In one 5 s place a level of 2 to 5 stars
+has about a third of all its deaths.
+
+**What it does not know.** No human deaths went into it, only ratings. A level our solver does not clear in 25 s gives no reading, and that is nearly half of
+them and most of the demons, so the top of the scale rests on few levels (the table's "measured"). Looks that hide the way, memory, and a song that does not
+fit are not in it. Parts that move or hide are counted but carry no weight. A rating is a vote: two levels of one rating may be three steps apart to one player.
+
+**Building to a rating.** A brief with `"rating"` (tools/ratingplan.js): each part gets a step of its own (a drop 0.6 over the level's, a break 1.6 under it), and
+the way to make it -- tier, clicking pace, speed, a wave's gap -- from what every generator was MEASURED to play like (knowledge/rating_recipes.json), a
+neighbour's speed and pace left out. typebuild then rates every seed it checks and takes 40 points a step off one that misses. `tools/ratebuild.js` measures the
+built level and asks the parts that are off for more or less. Found on the way: a generator's tier name says little across modes (an "extreme" spider at 1x
+played like 6 to 7 stars, an "extreme" cube like a medium demon), and our waves clicked 1.2 times a second at every tier, so waves got legs of a quarter beat (pace 1.5 and up).
+
+**The coarse search first.** For a level nobody has a route for, `GD.solveSweep(w, {coarse: true})` cleared 4 of the first 5 levels in 1 to 6 s that the exact
+sweep had given up on after 40 s: try it first, always.
+
+**To carry on:** `node tools/ratedscore.js --cap 25` measures what is missing (resumable, one of each step at a time), then `node tools/ratedfit.js --write`,
+`node tools/ratesections.js table --write` and `node tools/ratingdoc.js`. Open: more demons with a route (the ladder thread's clears come in by themselves);
+Evgeni's own word on the three test levels (GDLM 139, 140, 141) is the first human check of the builder.
+
 ## The measure
 
 A level is hard when you must get many inputs right in one go and some leave little room.
