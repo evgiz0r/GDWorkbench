@@ -20,7 +20,7 @@ const PAL = {
   solver: { sky: ["#1f57a8", "#1c4f9c", "#194790", "#163f84", "#133878"], ink: "#071a3c", top: "#ffffff", body: "#2b69bd", line: "#a9d0ff", key: "#2f74cf" },
   notes: { sky: ["#f2ead8", "#f4edde", "#f6f0e2", "#f7f2e6", "#f8f4ea"], ink: "#33202a", top: "#fffdf6", body: "#4a4656", line: "#1d1a26", key: "#fbf6ea" },
   show: { sky: ["#ff5a7a", "#d23d8c", "#932c96", "#561f86", "#2b1466"], ink: "#16082e", top: "#fff6e0", body: "#8a2fa8", line: "#ffc46b", key: "#ffb02e" },
-  all: { sky: ["#ff9a5a", "#f0637c", "#a94399", "#56348f", "#1f1c5c"], ink: "#150a2c", top: "#fffbe0", body: "#3f7f78", line: "#ffe08a", key: "#ffffff" },
+  all: { sky: ["#ff9a5a", "#f0637c", "#a94399", "#56348f", "#1f1c5c"], ink: "#150a2c", top: "#fffbe0", body: "#3f7f78", line: "#ffe08a", key: "#ffd27a" },
   yours: { sky: ["#232027", "#1f1c23", "#1b191f", "#18161b", "#151318"], ink: "#2a1a20", top: CREAM, body: BLUE, line: "#9cc4ff", key: "#232027" },
 };
 // THE FRAME IS ANOTHER PROGRAM IN EVERY CHAPTER (Evgeni 2027-01-01: "we can change even the interface here and there"): bar = its colour, text = what Claude types, dim / track = the time line
@@ -57,7 +57,7 @@ function dress(L, opt = {}) {
     for (const [f, d] of [[E.lo, -1], [E.hi, 1]]) { if (d > 0 && !L.lid(Math.max(0, Math.min(end.x, X)))) continue;
       const inS = X > E.steps[0] && X < E.steps[1], sh = inS ? 0.5 : 0, a = f(Math.max(0, Math.min(x0 + sh, end.x))), b = f(Math.max(0, Math.min(x1 - sh, end.x))), far = camC(Math.max(0, Math.min(xEnd, X - OFF))) + d * (name === "show" ? 540 : 300), fl = ramps.some(q => X > q[0] - 160 && X < q[1] + 160);
       // how far the dark goes: in the flown parts to the end of the view, on foot a strip that thins out
-      const dep = Math.max(34, d * (far - (a + b) / 2)), h = fl ? dep : d < 0 || name === "show" ? Math.min(dep, 540) : 44; { const q = d > 0 ? Math.max(a, b) : Math.min(a, b), o = d > 0 ? Math.min(a, b) : Math.max(a, b), e = d > 0 ? Math.max(a, b) + h : Math.min(a, b) - h; rect(x0 - 0.8, Math.min(q, e), x1 + 0.8, Math.max(q, e), inkC, "B2", 20); if (Math.abs(q - o) > 0.6) Q.tri(x0 - 0.5, x1 + 0.5, q + d * 0.6, o - q - d * 0.6, inkC, "B2", 20, null, (b - a) * d > 0 ? 0 : 1); }
+      const dep = Math.max(34, d * (far - (a + b) / 2)), h = fl ? dep : d < 0 || name === "show" || name === "all" ? Math.min(dep, 540) : 44; { const q = d > 0 ? Math.max(a, b) : Math.min(a, b), o = d > 0 ? Math.min(a, b) : Math.max(a, b), e = d > 0 ? Math.max(a, b) + h : Math.min(a, b) - h; rect(x0 - 0.8, Math.min(q, e), x1 + 0.8, Math.max(q, e), inkC, "B2", 20); if (Math.abs(q - o) > 0.6) Q.tri(x0 - 0.5, x1 + 0.5, q + d * 0.6, o - q - d * 0.6, inkC, "B2", 20, null, (b - a) * d > 0 ? 0 : 1); }
       PLACES.wall({ Q, name, S, k, d, x0, x1, X, a, b, h, fl, al, on, c, xB, bAt });
       const deck = DECKS.some(p => p.dir === -d && x1 > p.x0 - 2 && x0 < p.x1 + 2); if (deck) continue; if (FREE.some(p => p.dir === -d && X > p.x0 - 14 && X < p.x1 + 14 && d * (p.y - (a + b) / 2) > -44 && d * (p.y - (a + b) / 2) < 6)) continue;
       if (inS) { const u = f(x0 - 0.5), v = f(x0 + 0.5); if (Math.abs(u - v) > 12) { const q = (v - u) * -d > 0 ? 1 : -1; rect(x0 - 2.5 + q, Math.min(u, v), x0 + 2.5 + q, Math.max(u, v), RED, "B2", 25); } }
