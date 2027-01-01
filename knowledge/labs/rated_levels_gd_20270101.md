@@ -19,3 +19,11 @@ Played from file by `tools/playtest.js` on the presses saved in each spec. Logs:
 | GDLM 140, 8 stars | **CLEARED**, one play, 49.25 s, 11820 ticks | 48.25 s, tick 11579, in the last second | 59.0 fps | 34.5 ms at x 0 |
 
 All three rated levels are cleared in GD now.
+
+## GDLM 141, its new version (built again by the judge, route with a margin), 2027-01-02
+
+Level `a30571ab`, route `levels/gdlm_141_rated_medium_demon.planned.json` `0e5c335a` (git blobs), 432 inputs; log `gdlm_141_rated_medium_demon_20270102.tsv.gz`.
+
+| level | GD | GD and the simulation first part | lowest full second | worst frame |
+|---|---|---|---|---|
+| GDLM 141, medium demon (80 s) | **CLEARED**, first try, 80.77 s, 19384 ticks | 55.84 s, tick 13401: a swing held under blocks is made a wave a tick sooner in GD, 1.97 apart for 6 ticks, then together again (the same at 47.2 s for one tick; for good only in the last second, 79.77 s) | 52.3 fps | 128.8 ms at x 19210 (28 of 4896 over 20 ms, 2 over 33 ms) |
