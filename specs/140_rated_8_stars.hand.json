@@ -1,0 +1,4 @@
+[
+ {"why":"room for a player who does nothing after the spider portal: the first pillar two columns narrower","del":[["*",176,177,1,4]],"done":true},
+ {"why":"a spike that hung a row over its floor, set down on it","del":[["spike",191,4]],"add":[["spike",191,3]],"done":true}
+]

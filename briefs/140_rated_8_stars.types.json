@@ -81,22 +81,57 @@
  "notes": "2027-01-01: does an asked rating come out (tools/ratingplan.js, DIFFICULTY.md \"Ratings\")",
  "sections": [
   {
-   "mode": "cube"
+   "mode": "cube",
+   "way": {
+    "tier": "hard",
+    "pace": 1.6,
+    "speed": "1x",
+    "step": 5.41
+   }
   },
   {
-   "mode": "wave"
+   "mode": "wave",
+   "ratingShift": 2.93,
+   "way": {
+    "tier": "extreme",
+    "pace": 1.6,
+    "speed": "3x",
+    "step": 8.6
+   }
   },
   {
-   "mode": "spider"
+   "mode": "spider",
+   "ratingShift": 2.06,
+   "way": {
+    "tier": "extreme",
+    "pace": 1.6,
+    "speed": "3x",
+    "step": 8.86
+   }
   },
   {
-   "mode": "ship"
+   "mode": "ship",
+   "ratingShift": 0.82,
+   "way": {
+    "tier": "harder",
+    "pace": 1,
+    "speed": "1x",
+    "step": 6.42
+   }
   },
   {
-   "mode": "ball"
+   "mode": "ball",
+   "ratingShift": 0
   },
   {
-   "mode": "cube"
+   "mode": "cube",
+   "ratingShift": 0.67,
+   "way": {
+    "tier": "insane",
+    "pace": 1.6,
+    "speed": "2x",
+    "step": 7.68
+   }
   }
  ]
 }

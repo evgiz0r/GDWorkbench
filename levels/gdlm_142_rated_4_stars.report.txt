@@ -1,0 +1,21 @@
+Rated 142: 46.9 s, 72 presses, 5 modes
+Layout     4.7/10  balance 1.1 · modes 5.2 · transitions 0 · rests 10 · flow 10 · variety 10 · pacing 6 · clarity 8 · height 10 · ending 10
+Difficulty Normal (~2 attempts, tightest 96 ms)
+Fairness   2 unfair spots: wave at block 520, wave at block 524
+Taste      81/100
+Deco       not judged yet; geometry: LONG 2, HALF 79, BARE 2, GLOW 1
+Colour     0 of 6 sections break a colour rule; hues 268 > 268 > 198 > 198 > 268 > 268; 2 of 5 section changes jump to an unrelated hue
+Visual     not reviewed (node tools/visualjudge.js shots <level>)
+Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
+Joints     no joint review (node tools/joints.js <level>)
+Top notes (5 of 122):
+  1. 15.8 s, block 194.9: lazy slide: ship: release the whole way from here skips 3 presses (to 18.39 s)
+  2. 15.79 s, block 194.8: uneven piece: a piece at 7.1 clicks/s, the level's typical piece 2.8
+  3. 32.1 s, block 364.1: uneven piece: a piece 92 ms tight, the level's typical piece 254 ms (unbalanced: one far harder than the rest)
+  4. 42.8 s, block 483.9: uneven piece: a piece 117 ms tight, the level's typical piece 254 ms (unbalanced: one far harder than the rest)
+  5. 43.12 s, block 488.1: busy section: wave 2: 2.3 clicks/s (weighs 2.9), the level's typical section 1.4/s: ease it (more room, fewer turns) or lift the others
+Deco geometry: LONG 2, HALF 79, BARE 2, GLOW 1
+3D joint sheets: local/visual_judge/gdlm_142_rated_4_stars_joints/sheet_1.jpg, local/visual_judge/gdlm_142_rated_4_stars_joints/sheet_2.jpg  -- judge: the prompt beside them, then visualjudge.js put levels/gdlm_142_rated_4_stars.gdlvl <answer> --focus joints
+Secret ways: Rated 142: takes all 9 portals, 0 of 6 orbs/pads untouched; Rated 142: the route stays inside the structures
+View: Rated 142: the gameplay stays in GD's view
+Deco sheets (2 frames a section): local/visual_judge/gdlm_142_rated_4_stars_deco/sheet_1.jpg, local/visual_judge/gdlm_142_rated_4_stars_deco/sheet_2.jpg, local/visual_judge/gdlm_142_rated_4_stars_deco/sheet_3.jpg  -- judge: node tools/visualjudge.js review levels/gdlm_142_rated_4_stars.gdlvl --sections

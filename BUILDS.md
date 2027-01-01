@@ -375,3 +375,11 @@ full loop clears at 95.85 s, rules 0 FAIL (9 min, estimate 4-9).
   shape, entrance, underside and edge, so a place is ~20 lines.
 - what broke: everything on the wheel was visible all round it (now only near him); a slide with the wall's roof right over it killed 4 in 10 unsteady hands (`P.halls` over each slide); outer edges of the dark
   walls showed as stairs when their depth was a number and not the view's own edge.
+
+## GDLM 142 / 140 / 141: 4 stars, 8 stars, a medium demon asked for by rating, 2027-01-01 (cloud)
+- three 47 s levels, same song and cuts, six parts each, `tools/ratebuild.js`. 4 stars: came out 4 stars in one build, 8 min, each part within 1 step of what it was asked. 8 stars: 6 stars, then 7 after
+  one correction (28 min in two builds). Medium demon: 9 stars after one build, then corrected; its last numbers are in DIFFICULTY.md "Ratings".
+- what worked: asking each part for its own rating from measured generators, and measuring the finished level, not the parts.
+- what broke: a switch set by one tool made the builder generate everything twice (PERF.md); first parts asked at 2x or as a ball cannot be played (a level starts as a cube at 1x: now an error before the
+  build); the seed score let a calm seed win over a hard one (120 a step now); the parts play 1 to 2 steps easier in the level than alone, most of all ball and spider (open: the join's lead, the hand's round
+  and the rerolls for a safe join all take tight clicks out); a mode's ceiling is real (ball 9 stars, robot 9).
