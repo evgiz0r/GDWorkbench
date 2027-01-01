@@ -623,7 +623,8 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   assert.deepEqual(both([opt(100, { 165: "1" })], 420), [false, true], "165 is player 1's alone");
   assert.deepEqual(both([opt(100, { 165: "1" }), opt(300, { 165: "-1" })], 420), [true, true], "both again");
   assert.deepEqual(both([opt(300, { 199: "1" })], 420), [true, false], "199 is player 2's alone");
-  assert.deepEqual(both([opt(300, { 199: "1" }), opt(350, { 199: "-1" })], 420), [true, true], "and back on"); }
+  assert.deepEqual(both([opt(300, { 199: "1" }), opt(350, { 199: "-1" })], 420), [true, true], "and back on");
+  assert.deepEqual(both([opt(100, { 199: "1" })], 420), [true, true], "set before he is there it is gone when he comes (Haunted #2 110398067, 14370-14382; GDLM_LOCK2DROP)"); }
 
 { // a teleport that puts him inside the band, right against its edge too, leaves the band as it was (Project Muse 31912642, player 2 put exactly at
   // the roof on tick 33; GDLM_TPEDGE)
@@ -1021,11 +1022,18 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     for (let n = 0; n < 260 && s.x < 402; n++) { s.y = 700; s.vy = 0; GD.step(w, s, { press: false, held: false }); }
     for (let y = 295; y > 240; y -= 0.25) { const q = GD.cloneState(s); q.y = y; q.vy = -10; GD.step(w, q, { press: false, held: false }); if (!q.dead && Math.abs(q.y - y - q.vy * 0.225) > 0.05) return true; } return false; };
   assert(!deep("0.1"), "at rest: falls on by itself"); assert(deep("3"), "sinking: pushed under it"); }
-{ // a zoom met just after a flying portal is the band's zoom, one met long after is not (Gauntlet of Haunted #2 110398067, 11203; GDLM_ZOOMSOON)
-  const floorAt = (zx, dur = "0.1") => { const w = GD.playWorld(GD.makeWorld([o(111, 400, 1035, {}), o(1913, zx, 1500, { 371: "0.8", 10: dur }), o(1916, 50, 1500, { 28: "0", 29: "0", 10: "0" }), end], {})), s = Object.assign(GD.startState(w), { x: 300, y: 1035, vy: 0, grounded: false });
-    for (let n = 0; n < 200 && s.mode === "cube" && !s.dead; n++) { s.y = 1035; s.vy = 0; GD.step(w, s, { press: false, held: false }); } const x = s.x; for (let n = 0; n < 30 && !s.dead; n++) { s.vy = 0; GD.step(w, s, { press: false, held: false }); } return { mode: s.mode, H: s.ceilY - s.floorY, x }; };
-  const p = floorAt(2000); assert(p.mode === "ufo"); near(p.H, 300, 1e-6, "no zoom"); near(floorAt(p.x + 2.6).H, 375, 1e-6, "two ticks after the portal"); near(floorAt(p.x + 20).H, 300, 1e-6, "long after");
+{ // a zoom met after a flying portal is the band's zoom, at once or long after (Gauntlet of Haunted #2 110398067, 11203 and 13253; GDLM_ZOOMSOON, GDLM_ZOOMFOLLOW); of a band on the ground only the first (RainbowRoad v10)
+  const floorAt = (zx, dur = "0.1", Y = 1035) => { const w = GD.playWorld(GD.makeWorld([o(111, 400, Y, {}), o(1913, zx, 1500, { 371: "0.8", 10: dur }), o(1916, 50, 1500, { 28: "0", 29: "0", 10: "0" }), end], {})), s = Object.assign(GD.startState(w), { x: 300, y: Y, vy: 0, grounded: false });
+    for (let n = 0; n < 200 && s.mode === "cube" && !s.dead; n++) { s.y = Y; s.vy = 0; GD.step(w, s, { press: false, held: false }); } const x = s.x; for (let n = 0; n < 30 && !s.dead; n++) { s.vy = 0; GD.step(w, s, { press: false, held: false }); } return { mode: s.mode, H: s.ceilY - s.floorY, x }; };
+  const p = floorAt(2000); assert(p.mode === "ufo"); near(p.H, 300, 1e-6, "no zoom"); near(floorAt(p.x + 2.6).H, 375, 1e-6, "two ticks after the portal"); near(floorAt(p.x + 20, "0.02").H, 375, 1e-6, "long after"); near(floorAt(p.x + 20, "0.02", 135).H, 300, 1e-6, "long after, on the ground");
   const H = floorAt(p.x + 2.6, "0.25").H; assert(H > 310 && H < 370, `it goes with the zoom as that eases (GDLM_ZOOMGLIDE): ${H}`); }
+{ // a zoom and a camera offset from one x lift a UFO off the ground tick by tick as in GD, and he keeps his fall on the moving floor (our GDLM 44 hellgate gameplay full, 3280 on; GDLM_OFFTICKS, GDLM_EDGEKEEP)
+  const w = GD.playWorld(GD.makeWorld([o(1913, 4255.66, 555, { 371: "0.856", 10: "0.35" }), o(1916, 4255.66, 615, { 28: "0", 29: "40.5", 10: "0.35", 30: "3" }), o(1, 5200, 600), o(1, 5230, 600)], {})), s = Object.assign(GD.startState(w), { mode: "ufo", x: 4250.6, y: 15, vy: 0, grounded: true, sp: 1, floorY: 0, ceilY: 300 });
+  const v = []; for (let n = 0; n < 90 && !s.dead; n++) { GD.step(w, s, { press: false, held: false }); if (s.y > 15.001) v.push([s.y, s.vy]); }
+  [19.161, 20.733, 21.878, 22.802, 23.584].forEach((y, i) => near(v[i][0], y, 0.002, "lifted, tick " + i)); near(v[4][1], -0.43, 0.002, "falling on"); near(v[60][1], -0.086 * 61, 0.01, "all the way"); }
+{ // a zoom that starts while the one before it still runs goes on from where that had got to, not from its target (110679874, 2015; GDLM_ZOOMFROM)
+  const w = GD.playWorld(GD.makeWorld([o(111, 400, 1035, {}), o(1913, 440, 1500, { 371: "0.5", 10: "0.2" }), o(1913, 466, 1500, { 371: "1", 10: "100" }), o(1916, 50, 1500, { 28: "0", 29: "0", 10: "0" }), end], {})), s = Object.assign(GD.startState(w), { x: 300, y: 1035, vy: 0, grounded: false });
+  for (let n = 0; n < 300 && s.x < 480 && !s.dead; n++) { s.y = 1035; s.vy = 0; GD.step(w, s, { press: false, held: false }); } const H = s.ceilY - s.floorY; assert.equal(s.mode, "ufo"); assert(H > 340 && H < 500, `half way to 600: ${H}`); }
 { // an upside-down ship held down along a falling ceiling slope is thrown by it as soon as it outruns it, half way too (Gauntlet of Water #3 81764520, 13778: -4.322, then -4.505; GDLM_UDSHIPRUN)
   const w = GD.playWorld(GD.makeWorld([o(1339, 430, 270, {}, { flipY: true }), o(1339, 370, 300, {}, { flipY: true }), o(1339, 310, 330, {}, { flipY: true }), end], {}));
   const s = Object.assign(GD.startState(w), { mode: "ship", grav: -1, grounded: false, x: 312, y: 311, vy: 0, sp: 3, floorY: 0, ceilY: 600 }), v = []; for (let n = 0; n < 72 && !s.dead; n++) { GD.step(w, s, { press: false, held: s.x > 335 }); v.push([s.x, s.vy]); }
@@ -1117,6 +1125,10 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   // a ship under a block with a falling ceiling slope hung below it is caught by the slope's line, not by the block (Chaos #3 26897899, 3324 on; GDLM_HUNGSLOPE)
   const ship = L => { const { w, s } = at(L, { x: 4004.78, y: 380.077, vy: 1.561, mode: "ship", grounded: false, sp: 1, floorY: 0, ceilY: 900 }); for (let i = 0; i < 6; i++) GD.step(w, s, { press: false, held: false }); return s; };
   const block = o(469, 4035, 405), hung = o(666, 4050, 375, {}, { rot: -180, flipX: true }); near(ship([block, hung]).y, ship([hung]).y, 0.01, "on the slope's line"); assert(ship([block]).y < 375.1, "the block alone holds him");
+  // ... and the mirror: an upside-down ship coming down on a post with a floor slope standing on it is caught by the slope's line (Water #3 81764520, 18939; GDLM_POSTSLOPE)
+  const down = L => { const { w, s } = at(L, { x: 4000.49, y: 155.392, vy: -7.904, mode: "ship", grounded: false, mini: true, grav: -1, sp: 3, floorY: 0, ceilY: 900 }); GD.step(w, s, { press: false, held: true }); return s; };
+  const post = o(1202, 4009.5, 135, {}, { rot: 90 }), upSlope = o(1338, 4023, 165);
+  { const alone = down([post]), both = down([post, upSlope]), x0 = 4008; assert(alone.y > 155, "the post is met"); near(both.y, 150 + both.x - x0 + 9 * Math.SQRT2, 0.05, "on the slope's line"); assert(both.y < alone.y - 1, "not on the post"); near(both.vy, 0, 0.001, "at rest"); }
   // an area trigger that names a centre group and the player goes by the player (Celebration Station 143564993, 7693; GDLM_AREASPEC)
   const area = p => { const { w, s } = at([o(1, 700, 100, { 57: "7" }), o(1, 4000, 600, { 57: "8" }), o(3006, 100, 300, { 51: "7", 71: "8", 218: "60", 220: "0", 222: "300", 10: "0.5", 36: "1", 242: "0", 249: "2", 263: "1", 264: "1", ...p })], { x: 690, y: 15, grounded: true, sp: 0 });
     s.x = 90; for (let i = 0; i < 560; i++) GD.step(w, s, { press: false, held: false }); const d = w.dyn.find(b => b.o.x === 700); return GD.poseOf(w, s, d.o, d.groups, d.rots, new GD.PoseCache(new Map()))[1] - 100; };
@@ -1983,4 +1995,25 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const u = v.filter(q => q.x > 437); assert(u.length > 25, "rides on"); for (const q of u) near(q.y, 200 + q.x - 430 - 5 * Math.SQRT2, 0.01, "up the line"); }
 { // a ship a teleport puts over its band's roof is out of the band for one tick and set under the roof on the next (Tartarus 59075347, 9026 and 9018-9028, the balls of a dual; GDLM_TPTWO)
   const p = run([o(13, 60, 45), o(747, 200, 45, { 54: "270" })]).path, i = p.findIndex(q => q.y > 300); assert(i > 0, "outside the band"); assert(p[i + 1].y > 300, "free for a tick"); near(p[i + 2].y, 285, 0.01, "set under the roof the tick after"); }
+{ // a spider's tap in the tick his move crosses a trigger that switches the controls off is lost (Gauntlet of Spider #3 133405788, 2496; GDLM_SPCTL)
+  const roof = Array.from({ length: 40 }, (_, i) => o(1, 15 + 30 * i, 135)), go = at => { const p = GD.run(GD.playWorld(GD.makeWorld([o(1331, 40, 45), ...roof, o(2899, 300, 300, { 165: "1" }), end], {})), [{ tick: at, type: "press" }, { tick: at + 3, type: "release" }], { asGame: true, maxTicks: 320 }).path; return p; };
+  const q = go(5000), c = q.findIndex(t => t.x >= 300); assert(q[c].mode === "spider" && q[c].grav === 1, "a spider on the floor");
+  const up = at => go(at).some(t => t.grav === -1); assert(up(c - 1), "the tick before: up"); assert(!up(c), "the crossing tick: the tap is lost"); assert(!up(c + 6), "and any after it"); }
+{ // a spawn loop with a wait under a tick goes round once a tick: the teleport in it holds the player (Gauntlet of Spider #3 133405788, 2656 on; GDLM_TICKLOOP)
+  const w = GD.playWorld(GD.makeWorld([o(1268, 200, 300, { 51: "8" }), o(3022, 200, 330, { 51: "32", 57: "8", 62: "1", 87: "1", 345: "1", 346: "0" }), o(1268, 200, 360, { 51: "8", 57: "8", 62: "1", 87: "1", 63: "0.0001" }), o(3807, 230, 400, { 57: "32" }), end], {}));
+  const p = GD.run(w, [], { asGame: true, maxTicks: 400 }).path, n = p.findIndex(t => t.y > 300); assert(n > 0, "teleported"); for (const t of p.slice(n + 2)) assert(Math.abs(t.y - 400) < 3, "held there: " + t.y); assert(p.length > n + 200, "goes on"); }
+{ // the tall side of a falling slope stops a mini ship too, the tick its small box touches it (Gauntlet of Water #3 81764520, 27029: 18 under the peak; GDLM_MINISIDE)
+  const w = GD.makeWorld([o(1338, 510, 200, {}, { flipX: true }), end], {}), b = w.items.find(q => q.kind === "slope"); assert(!b.ceil && b.up < 0, "a floor slope that falls");
+  const s = Object.assign(GD.startState(w), { x: b.x0 - 12, y: b.y1 - 9, vy: 0, mode: "ship", mini: true, grounded: false }); while (!s.dead && s.x < b.x0 + 12) GD.step(w, s, { press: false, held: s.vy < 0 });
+  assert(s.dead && s.x + 4.5 >= b.x0 - 1e-3 && s.x + 4.5 < b.x0 + 1.5, "dead at its side: x " + (s.x - b.x0) + " " + s.why); }
+{ // a mini cube that jumps on the tick a portal makes it big turns as after any jump, at the mini cube's pace (Gauntlet of World #1 83313115, 11470; GDLM_JUMPPORTAL)
+  const w = GD.playWorld(GD.makeWorld([o(99, 330, 15), end], {})), go = (n, j) => { const s = Object.assign(GD.startState(w), { x: 250, y: 9, mini: true }), v = []; for (let k = 0; k < n; k++) { GD.step(w, s, { press: k === j, held: k >= j }); v.push({ ...s }); } return v; };
+  let c = -1, v; for (let j = 20; j < 90 && c < 0; j++) { const q = go(60, j), k = q.findIndex(t => !t.mini); if (k > 0 && q[k].vy > 5 && q[k - 1].vy === 0) { c = k; v = q; } } assert(c > 0, "jumps and grows on one tick"); near(v[c].rot - v[c - 1].rot, 2.25, 0.01, "its first turn"); near(v[c + 9].rot - v[c + 8].rot, 2.25, 0.01, "and on"); }
+{ // a spider a portal makes a cube in the air turns from the tick after the portal's; a UFO on the portal's own (Plasma Pulse Finale 38655495, 2448; GDLM_WALKCUBE)
+  const go = m => { const w = GD.playWorld(GD.makeWorld([o(12, 330, 200), end], {})), s = Object.assign(GD.startState(w), { x: 290, y: 200, vy: -2, mode: m, grounded: false }), v = []; for (let k = 0; k < 40; k++) { GD.step(w, s, { press: false, held: false }); v.push({ ...s }); } const c = v.findIndex(q => q.mode === "cube"); return [v[c].rot, v[c + 1].rot]; };
+  const a = go("spider"), b = go("ufo"); near(a[0], 0, 1e-6, "no turn on the portal's tick"); near(Math.abs(a[1]), 1.7308, 0.001, "then the cube's"); near(Math.abs(b[0]), 1.7308, 0.001, "a UFO at once"); }
+{ // an upside-down cube a steep ceiling slope carries along eases towards the slope's angle (Plasma Pulse Finale 38655495, 1039-1050; GDLM_CARRYTURN)
+  const w = GD.makeWorld([o(327, 330, 250, {}, { rot: -90 }), end], {}), b = w.items.find(q => q.kind === "slope"); assert(b.ceil && b.down > 0, "a ceiling slope that falls: " + b.down);
+  const s = Object.assign(GD.startState(w), { x: b.x0 - 5, y: b.y1 - 23.8, vy: -11.4, sp: 1, mode: "cube", grav: -1, grounded: false, rot: 77, spin: -1.7308 }), A = Math.atan(b.rise) * 180 / Math.PI; let n = 0, r = s.rot;
+  while (!s.dead && s.x < b.x1) { GD.step(w, s, { press: false, held: false }); if (s.udC === s.tick - 1) { n++; near(s.rot - A, (r - A) * (1 - 1 / (11.42 / 0.9 + 0.262)), 0.01, "eased"); } r = s.rot; } assert(n > 3, "carried: " + n); }
 console.log("ok");
