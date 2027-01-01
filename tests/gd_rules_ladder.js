@@ -2033,4 +2033,10 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const go = ev => GD.run(GD.playWorld(GD.makeWorld([o(2899, 45, 300, { 165: "1" }), o(13, 180, 45), o(286, 300, 45, { 111: "1" }), end], {})), ev, { asGame: true, maxTicks: 420 }).path.filter(s => s.p2).map(s => s.p2.vy * s.p2.grav);
   const old = go([{ tick: 20, type: "press" }]), none = go([{ tick: 20, type: "press" }, { tick: 180, type: "release" }]), again = go([{ tick: 20, type: "press" }, { tick: 250, type: "release" }, { tick: 255, type: "press" }]);
   assert(old.length > 60, "player 2 is there"); assert(old.slice(0, 25).every((v, i) => Math.abs(v - none[i]) < 1e-9), "the old hold does nothing"); assert(again.some((v, i) => Math.abs(v - none[i]) > 0.5), "a new press does"); }
+{ // a falling UFO is set on the line of a hanging slope that falls ahead of it as its box reaches the slope, its speed kept (World #1 83313115, 15745; GDLM_FOREDOWN); pressed by it into a floor slope
+  // that climbs ahead it goes on so and dies with its middle at that one's line (15757-15762; GDLM_UFOPINCH)
+  const go = L => run([o(111, 60, 45), ...L], [90, 110, 130, 150].flatMap(k => [{ tick: k, type: "press" }, { tick: k + 3, type: "release" }])), T = 240, f = go([]).path, s = f[T], R = 15 * Math.SQRT2, x0 = s.x + 14.5, y1 = s.y + R - 4 - (x0 - s.x);
+  assert(s.mode === "ufo" && s.vy < -2 && s.y > 95, "falling, high up"); const top = o(305, x0 + 15, y1 - 15, {}, { rot: -90 }), p = go([top]).path;
+  near(p[T].y, s.y - 4, 0.01, "on the line drawn on before the slope"); near(p[T].vy, s.vy, 1e-6, "its own speed");
+  const q = go([top, o(305, x0, y1 - 60, { 32: "2", 128: "2", 129: "2" })]), e = q.path[q.path.length - 1]; assert(e.dead && e.why === "slope", "squeezed: " + e.why); near(q.path[q.path.length - 3].vy, f[q.path.length - 3].vy, 1e-6, "falling at its own speed to the end"); }
 console.log("ok");
