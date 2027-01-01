@@ -831,3 +831,11 @@ No search and no GD play is left running on Home, and nothing is queued. 185 on 
   that is stuck in GD once: the first difference may be long before the spot.
 - The pushed rules were checked on 833 recorded plays (none worse, 784 end as in GD, 519 never part).
 - A waiting loop that looks for a process by its command line finds itself: wait for the log's last line instead.
+
+## 2027-01-01, later: three plays, four rules
+
+- **Haunted #2 110398067**: with AREAWHO (an area effect centred on player 1 goes by player 1 in player 2's step) the search CLEARS in the simulation (31231 ticks). In GD the level draws at random twice: one of 4 at x 12585, one of 2 at x 22635; the route fits 1 try in 8. run18ad, 15 tries: none fitted, the longest died at 17954 on the other branch of the second draw (with GD's path until then). Play it with `--attempts 30` or more.
+- **Spider #3 133405788**: run18ab died at 12933 (65 % on GD's bar; 51.7 before). SEATTURN and EVENTP2: now GD's to the death.
+- **Firework 75206202**: run18ac got past the saw at 3142 that had stopped every search and died at 3186 (11.5 %): a saw scaled and flipped both ways does not kill (SAWFLIP2). Now GD's to the death.
+- Lesson: when EVERY way dies at one object, play the route in GD all the same; the death may be the simulation's alone. `local/ladder/run18/sawkill.js`'s table (deepest living player and deaths per scale and flip, all plays) settled it in a minute.
+- Still parting: Digital Descent 37456092 at 4908 (a mini ship falling down a slope is set 22 up onto a thin slab, one sighting), Rever Au Fond 108855943 at 3374, Treasure #2 113352688 at 6839, Death #3 43537990 (x 1.00 off from 1549), purple guy 152693010 (GD dies at 3650, ours goes on), Society 127323087 (y 368 off from tick 1).

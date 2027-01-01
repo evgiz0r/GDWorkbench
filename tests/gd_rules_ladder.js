@@ -2112,4 +2112,17 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     while (!s.p2 && !s.dead) GD.step(w, s, { press: false, held: false }); s.p2.x = s.x + dx; for (let k = 0; k < 500 && !s.dead; k++) { s.y = 200; s.p2.y = 105; s.vy = s.p2.vy = 0; GD.step(w, s, { press: false, held: false }); } return s.dead ? s.why : "lives"; };
   assert.equal(die(-145), "lives", "gone as player 2 comes"); assert.equal(die(-20), "player 2: spike", "20 behind it still stands"); }
 
+{ // a saw that is scaled and flipped both ways kills nobody; flipped one way, or not scaled, it does (Firework 75206202, run18ac 3143-3146; GDLM_SAWFLIP2)
+  const go = p => { const w = GD.playWorld(GD.makeWorld([o(184, 400, 15, p), end], {})), s = GD.startState(w); while (!s.dead && !s.done && s.x < 700) GD.step(w, s, { press: false, held: false }); return s.dead; };
+  assert(go({ 128: "1.5", 129: "1.5" })); assert(go({ 4: "1", 128: "1.5", 129: "1.5" })); assert(go({ 4: "1", 5: "1" })); assert(!go({ 4: "1", 5: "1", 128: "1.5", 129: "1.5" }), "no reach"); }
+{ // a seat that turns with player 2: a rotate trigger in follow mode gives it his drawn rotation, a second one 180 more once his gravity turns (events 10 and 11 hear him too); the one who rides it stands round him at that
+  // angle, and its throw goes that way (Spider #3 133405788 in GD, run18ab, 10318-12065; GDLM_SEATTURN, GDLM_EVENTP2)
+  const turn = { 51: "54", 71: "54", 10: "-1", 200: "1", 394: "1", 397: "1" };
+  const L = [o(12, 60, 45), o(111, 90, 45), o(286, 200, 45, { 111: "1" }), o(3016, 100, 600, { 51: "54", 200: "1" }), o(3807, 250, 700, { 57: "54", 274: "54" }), o(3821, 250, 1000, { 57: "32.54" }), o(1346, 300, 900, turn),
+    o(1268, 400, 300, { 51: "8" }), o(3022, 900, 330, { 51: "32", 57: "8", 62: "1", 87: "1", 345: "1", 346: "-8" }), o(1268, 900, 360, { 51: "8", 57: "8", 62: "1", 87: "1", 63: "0.0001" }),
+    o(3604, 310, 900, { 51: "9", 430: "11" }), o(1346, 900, 900, { ...turn, 57: "9", 62: "1", 87: "1", 402: "180" }), o(10, 600, 500), end];
+  const w = GD.playWorld(GD.makeWorld(L, {})), s = GD.startState(w), old = []; let n = 0, over = 0, under = 0;
+  while (!s.dead && s.x < 700) { GD.step(w, s, { press: false, held: false }); const q = s.p2; if (!q) continue; q.y = 500; q.vy = 0; q.rot = -20; old.push([q.y, q.rot || 0]); if (!/teleport/.test(s.act || "") || old.length < 4) continue; n++;
+    const [y, r] = old[old.length - 2], up = Math.cos(r * Math.PI / 180) * 300; if (s.y > y + 200) { over++; near(s.y - y, up, 9, "over him"); assert(s.vy < 0, "thrown down onto him"); } else { under++; near(s.y - y, -up, 9, "under him"); assert(s.vy > 0, "thrown up"); } }
+  assert(n > 50 && over > 20 && under > 10, "over " + over + ", then under " + under); }
 console.log("ok");
