@@ -1169,7 +1169,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
         if (v) MEMO.set(nk, v); return v; }) : null, needPen = nd ? NEED_PEN * nd.total : 0;
       // AS HARD AS THE RATING ASKED (brief.rating, tools/ratingplan.js): the seed rated as players would rate a level of it, 120 a step past the first
       // half one; the tier's own "too easy / too hard" and its click ceiling are then left out (a wave at 3 clicks a second is what 9 stars plays like)
-      const rat = c.ok && s.ratingAsk != null ? PROF.time("seed scores", () => { const nk = "rate1|" + memoKey(z); if (MEMO.has(nk)) return MEMO.get(nk); let v = null; try { v = require("./ratesections.js").rateOf(z, s.type); } catch (e) { v = null; } if (v != null) MEMO.set(nk, v); return v; }) : null;
+      const rat = c.ok && s.ratingAsk != null ? PROF.time("seed scores", () => { const nk = "rate2|" + memoKey(z); if (MEMO.has(nk)) return MEMO.get(nk); let v = null; try { v = require("./ratesections.js").rateOf(z, s.type); } catch (e) { v = null; } if (v != null) MEMO.set(nk, v); return v; }) : null;
       const ratePen = rat == null ? 0 : Math.round(120 * Math.max(0, Math.abs(rat - s.ratingAsk) - 0.5));   // (120: over a patch, 80, or a click short; at 40 the calm seed won, 2027-01-01)
       if (rat != null) console.log(`   s${s.i} seed ${seed}: plays like ${require("../lib/rating.js").stepName(rat)} (${rat.toFixed(1)}), asked ${s.ratingAsk} (-${ratePen})`);
       if (needPen) console.log(`   s${s.i} seed ${seed}: would need ${nd.total} patch(es): ${Object.entries(nd.n).map(([k, v]) => k + " " + v).join(", ")} (-${needPen})`);
