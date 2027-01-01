@@ -83,7 +83,7 @@ node tools/ratejudge.js levels/x.gdlvl     # the rating, the real levels it is m
 node tools/ratejudge.js fit --write        # learn it again after new levels are measured (tools/ratedlevels.js ours; fetch; ratedscore.js)
 ```
 
-- **Neutral:** it is given the play of a level and nothing else (no brief, no spec, no rating wanted: `node tests/judge.js` checks the source). The builder is corrected by it, never the other way.
+- **Neutral:** it is given the play of a level and nothing else (no brief, no spec, no rating wanted: `node tests/ratejudge.js` checks the source). The builder is corrected by it, never the other way.
 - **What it compares with:** 229 rated levels cut into 2,829 parts of 6 s (knowledge/judge_ref.json): the drawn ones, about 130 we cleared, and RobTop's 22 (`ratedscore.js mains`, on the
   PC; their steps are the faces the game gives them, MAIN_STEP). A part's hardness is learned from the parts of levels of every rating; its name ("plays like a part of 8 stars") comes from lining
   up all parts and all ratings from easiest to hardest. The level is the SHAPE of its parts (10, 30, 50, 70, 90 % and the hardest, and its length), so unevenness counts; its rating is that of the 12 levels

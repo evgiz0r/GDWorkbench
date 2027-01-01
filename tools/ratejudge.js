@@ -1,7 +1,7 @@
 // node tools/ratejudge.js <level.gdlvl> [...]   -- THE NEUTRAL JUDGE (lib/judge.js): each part put beside the parts of real rated levels, the whole beside
 //   the rated levels of the same shape. It reads the level file and its planned route only; a brief, a spec or a wanted rating it never opens.
 // node tools/ratejudge.js fit [--write]         -- learn it from local/rated/scored/* and the main levels (knowledge/levels/rated_mains.json.gz), test it
-//   on levels left out, -> knowledge/judge_ref.json (numbers, ids and names only). Test: node tests/judge.js
+//   on levels left out, -> knowledge/judge_ref.json (numbers, ids and names only). Test: node tests/ratejudge.js
 "use strict";
 const fs = require("fs"), path = require("path"), zlib = require("zlib"), ROOT = path.join(__dirname, ".."), R = require("../lib/rating.js"), J = require("../lib/judge.js"), FILE = path.join(ROOT, "knowledge", "judge_ref.json");
 const MAINS = path.join(ROOT, "knowledge", "levels", "rated_mains.json.gz"), r3 = x => Math.round(x * 1000) / 1000;
