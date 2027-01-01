@@ -2359,4 +2359,22 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const k = L.findIndex(a => a[0] === "ship"); assert(!s.dead && k > 0, "a ship by then: " + s.why);
   assert(L.slice(k, k + 4).some(a => a[2] === -4.477), "the whole throw: " + JSON.stringify(L.slice(k, k + 8))); const e = L.findIndex(a => a[2] === 2); assert(e > k && !L.slice(e).some(a => a[2] < 0), "up off the lower end, not thrown to and fro: " + JSON.stringify(L.slice(k, k + 9))); }
 
+{ // an upside-down wave rising at the end of a level block with a D tile, a steep ceiling slope climbing away behind it: the block stops him 5 under it and he flies on freely (Digital Descent 37456092, 11080-11082, player 2; GDLM_WAVEBLOCKEND)
+  const w = GD.makeWorld([o(207, 105, 344.875), o(1755, 105, 344.875), o(1339, 135, 359.875, {}, { rot: -270, flipX: true }), o(1, 600, 900), end], {});
+  const s = Object.assign(GD.startState(w), { mode: "wave", grav: -1, sp: 3, vy: 7.8, grounded: false, tick: 100, x: 121.521, y: 323.326, floorY: 150, ceilY: 450 }), ys = [];
+  for (let i = 0; i < 3; i++) { GD.step(w, s, { press: false, held: false }); ys.push(s.y); } assert(!s.dead);
+  [324.875, 326.825, 328.775].forEach((y, i) => near(ys[i], y, 0.02, "stopped by the block, then free: " + ys)); }
+
+{ // the same place as two above with the button kept down: the ceiling slope's end had the ship the tick before, and it is still let be 0.47 into the floor slope's tip (Tidal Wave 86407629, 31226-31228; GDLM_UNDERIT)
+  const w = GD.makeWorld([o(1338, 315, 285), o(1338, 315, 345, {}, { rot: -90 }), o(1755, 315, 345), o(1755, 315, 285), o(13, 341, 315, { 32: "0.5" }), o(11, 341, 313, { 32: "0.65" }), o(1903, 345, 337), o(1, 600, 900), end], {});
+  const s = Object.assign(GD.startState(w), { mode: "wave", sp: 0, vy: 0, grounded: false, tick: 100, x: 301, y: 351.9, buffered: true, wasHeld: true, ring: true, floorY: 180, ceilY: 480 }), L = [];
+  while (!s.dead && s.x < 352) { GD.step(w, s, { press: false, held: true }); L.push([s.mode, +s.y.toFixed(3), +s.vy.toFixed(3)]); }
+  const k = L.findIndex(a => a[0] === "ship"); assert(!s.dead && k > 0); const d = L.slice(k).findIndex(a => a[2] === -4.477); assert(d > 0 && Math.abs(L[k + d][1] - L[k + d - 1][1] + 0.469) < 0.01, "pressed into the tip and let be: " + JSON.stringify(L.slice(k, k + 8))); }
+
+{ // the turn a dash hides keeps the way the dash began through a gravity portal, and a dash without a drawn frame has turned nothing (Tidal Wave 86407629, 30509-30558 and 22900; 29094196, 3314; GDLM_DASHSTART)
+  const dash = (n, tick, objs) => { const w = GD.makeWorld([...objs, o(1, 900, 900), end], {}), s = Object.assign(GD.startState(w), { mode: "cube", grav: 1, sp: 0, y: 300, x: 100, vy: 0, grounded: false, dashing: true, dashDeg: 0, dashAngle: 0, tick, wasHeld: true, buffered: false });
+    for (let i = 0; i < n; i++) GD.step(w, s, { press: false, held: true }); const g = s.grav; GD.step(w, s, { press: false, held: false }); assert(!s.dead && !s.dashing, "the dash is over"); return [g, s.rot]; };
+  const plain = dash(60, 100, []), turned = dash(60, 100, [o(11, 130, 300)]); assert(plain[0] === 1 && turned[0] === -1, "the portal took him"); near(plain[1], 224, 0.01, "15 frames, the first left out"); near(turned[1], plain[1], 0.01, "the same way round");
+  near(dash(1, 100, [])[1], 0, 0.01, "no drawn frame, no turn"); }
+
 console.log("ok");
