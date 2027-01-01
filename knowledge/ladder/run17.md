@@ -883,3 +883,38 @@ No search and no GD play is left running on Home, and nothing is queued. 185 on 
 - **Play 315, Tidal Wave (run18bq, route tid_g, a clear in the simulation): 74.1 % in GD (31957).** UNDERIT had missed the button-down half; its ball came a tick late at 30914 because the cube was 16 to 32 degrees off after a dash with a gravity portal in it (DASHSTART). **Play 316, Digital Descent (run18br, dig_f, sim 96.3 %): 32.7 % in GD (11096),** the best stays 32.8 %: player 2's wave was stopped by a block where ours went to the slope behind it (WAVEBLOCKEND). Both die on GD's tick now. Searched on from 31150 (tid_h) and 10950 (dig_g).
 - **Recheck b264 (DASHSTART, WAVEBLOCKEND, UNDERIT with the button down):** 880 plays, none worse, 820 end as in GD, 538 never part, 44 of 44 plays of the main levels.
 - **Play 317, Tidal Wave (run18bs, tid_h, a clear in the simulation): 72.8 % in GD (31395),** best stays 74.1 %: EDGEDEEP. **Play 318, Digital Descent (run18bt, dig_g, sim 74.3 %): 33.7 % in GD (11374), its best:** WAVEINUNDER and WAVEBLOCKEND by level. Both plays agree with GD to their death now. In both levels every play finds the next new case 30 to 250 ticks on: waves on D tiles between steep slopes, two players; a ship between two slope ends 30 apart. That is why a route that clears in the simulation still dies at once in GD.
+- **Play 321, 21:05 UTC: Tidal Wave 86407629 CLEARED in GD (run18bw, tid_j, 48604 ticks), the 38th former Top 1, 228 in all.** Play 319 (run18bu, tid_i) had gone to 91.4 %, its route's own end, with no new parting after 31124. 14 GD plays since 2026-12-28. What did it: after each death the FIRST difference mended, then a small flood (1100 states, 13 min) from just before it, not a big one from far back.
+- **Play 320, Digital Descent 37456092 (run18bv, dig_h, sim 75.5 %): 34.4 % in GD (11625),** its best. OPEN, see below.
+
+## Hand-off 2027-01-02
+
+Last recheck: b265 (885 plays, none worse than before, 824 end as in GD, 540 never part, main levels 44 of 44), with everything up to `GDLM_EDGEDEEP`.
+No search and no GD play of this thread is left running on Home, nothing is queued. 193 on the lists are clear (Top 1s 38 of 47, gauntlets 100 of 225, rated 46 of 57, demon ladder 10 of 16), 228 in all; every clear has a play in `gdruns/` in git. "GD" = a real GD play, "sim" = only in the simulation. Work tree `~/gdlm-om045w`, branch `claude/project-thread-o3166z`; K = `local/ladder/run17/keep`. The older work tree `~/gdlm-rated22` is not needed any more and still there.
+
+**Open levels, in order** (furthest GD play; `node tools/ladderopen.js` has them all). Search = `GDLM_HEAVY_PRIORITY=high node tools/floodroute.js c<id> --route $K/<in>.json --from-tick N --grain 1 --states 1200 --secs 660 --inside 500 --out $K/<out>.json`:
+1. **Digital Descent 37456092 (Top 1)**: GD 34.4 % (11625, run18bv, `dig_h.json`; that route reaches 75.5 % in the sim, `dig_f.json` 96.3 %). All its plays agree with GD; the last one's DEATH does not: a flipped full-size wave, no D tile, flies down at (18504.77, 279.37) past the peak (18500.21, 275.46) of a 1:2 floor slope going up and a 2:1 one falling away; its box (5) has the rear corner 1.1 under the peak. GD kills, ours tests the middle against the line. Look at how `stepOne` kills a wave on a floor slope, mend, recheck, then search from 11400 and play.
+2. **Astro 139882519 (rated)**: GD 70.7 % (12168, run18n). Every way dies in one room (12081 to 12168); the pink pad lead is ruled out (above). Needs a new idea about the room, not a longer search.
+3. **Ones where GD and the sim die alike, so the search is what is left:** keep it moving 152388952 (30.0), Crystal drops 152750722 (27.0), Death #3 43537990 (26.9), Treasure #2 113352688 (24.9; `tre_b.json` is in the sim to 8016), purple guy 152693010 (24.0), Leisure 149517742 (14.7), Plasma Pulse Finale 38655495 (14.4), Slaughterhouse 27690100 (12.8), Swaggy 152702190 (12.1), TurnOmori 151247337 (11.5), Happy Land 151163186 (10.1), Amethyst 119550490 (9.8), Treasure #4 91446593 (9.5), Cycles 2k26 151919974 (7.9), Imagine a place 143563955 (7.5), Zodiac 52374843 (6.4), Yatagarasu 28220417 (1.0). Most were last searched before this week's rules: run the small flood on each first, 5 minutes apiece.
+4. **Spider #1 131860273** (a free-mode dual, sim 15.3 %, never far in GD).
+5. Gauntlets never solved (125 of 225 open): `tools/floodladder.js`.
+
+**Next free:** play 322, run name run18bx; recheck name b266, against b265.
+
+**Commands** (`local/ladder/run18/` is scratch on Home, not in git):
+- play: `sh local/ladder/run18/pl.sh <id> "<name>" <route in $K, no .json> <play n> <run name> [--attempts N]` (waits by itself for GD closed, the PC idle 3 min and no heavy job; prints the first parting). Society takes `--attempts 4`, Haunted #2 `GDLM_RSEED=5`.
+- where it parts: `parts.js <play> [from]` (every stretch apart, both players), `p2t.js <play> <from> <to>` (side by side), `near.js` / `near2.js <play> <tick> <radius>` (the objects round player 1 / 2), `trap.js`, `trapp.js <play> <tick> <field>` (which line sets it; `trapp` with a fresh press), `ang.js <play> <from> <to>` (GD's angle against ours), `dashang.js <plays>` (every dash's end). Small differences kill a thousand ticks later: mend the first.
+- recheck: `sh local/ladder/run18/reg.sh b266 b265 3` (about 10 min alone, 30 beside two searches with `reg1.sh`). NO edits in `lib/` meanwhile; searches run from pinned code and do not mind.
+- before a push: `sh tools/ladderlab/checks.sh "$(cat local/ladder/run18/alloff.txt)"`, read every line; add a new rule's `GDLM_X=0` to that file. A clear: `sh tools/ladderlab/rec.sh <id>.<run>`, a former Top 1 also `node tools/ladderlab/clearcounts.js <id>`.
+- `stepOne` is at 59999 of 60000 bytes: new code goes into helpers outside it; a new field on the player goes in `State`'s list as well (`tests/fast_states.js`).
+- GD's log shows what a press does one tick early, and its last row is the tick before the death: neither is a parting.
+
+**Open in the physics** (play, tick):
+- 37456092.run18bv, 11625: the wave's rear corner on a slope's peak (above).
+- 86407629, 9688: a standing UFO made a cube with the button held jumps the very next tick in GD, ours one later; other plays (33244195, 15456) do not jump. 2832: a flipped ball set 12 away at once (two ticks). 31055-31124: waves a tick apart between two ceilings, and player 2 out of a teleport 4 lower in ours; they meet again by themselves.
+- 75206202, 8224: a black orb (player 1) and a blue one (player 2) on one press, GD a tick sooner. 12540: a flipped ship out of a teleport, GD at 0, ours at 3.016. 4573: player 2 starts 0.02 lower in a 30-high gap; also 110772842 (13999), 69487890 (4438).
+- a mini cube's black orb: 15.216 a tick in GD, ours 15.000 (75206202, 27929).
+- 27122654, 26107; 116662608, 15024 (a spider orb over two hidden floors); 137706235, 8494; 75191065, 3922; 38655495.run17d, 3815.
+- The cube's angle after a dash is off by one drawn frame (16 degrees) in about a quarter of the dashes: GD's own frame luck. A turned portal can then come a tick early or late.
+- On ONE sighting each, so first suspects if something new breaks: TAPRIDE, EDGELIFT, WEDGEOVER, DKEEP, WAVELOWEND, WAVECOUNT, UNDERIT, WAVEBLOCKEND, WAVEINUNDER, EDGEDEEP, PUSHTEN.
+
+**For Evgeni's page "Hardest levels we solved"** (`link:hardest`): Firework, Tidal Wave and Society are cleared former Top 1s; this thread has not changed the page.
