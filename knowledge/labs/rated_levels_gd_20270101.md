@@ -1,0 +1,12 @@
+# Our rated levels in GD, one play each (2027-01-01)
+
+Played from file by `tools/playtest.js` on the presses saved in each spec. Logs: `gdlm_<name>_20270101.tsv.gz` (the form of tools/gdruns.js); compared by `tools/ladderlab/ourplay.js`.
+
+| level | GD | killed by | GD and the simulation first part | cause | lowest full second |
+|---|---|---|---|---|---|
+| GDLM 142, 4 stars (48 s) | died 22.07 s, tick 5297, block 260, ship | saw 1705 at 7817.9, 82.7 | 17.98 s, tick 4314, x 6523, ship | thrown off a slope's top that level blocks follow (SHIPTIPFLAT) | 58.9 fps |
+| GDLM 140, 8 stars (48 s) | died 29.19 s, tick 7005, block 385, ship | saw 1705 at 11564.6, 194.1 | 23.46 s, tick 5631, x 9749, spider then ship on the ground | the zoom and offset at x 9742.5 still easing (GROUNDEDGE) | 59.1 fps |
+| GDLM 141, medium demon (81 s) | **CLEARED**, first try, 81.67 s, 19600 ticks | - | 23.43 s, tick 5624, one tick, 0.5 | (16.5 s and 46 s were the simulation's mistakes: CRESTBOX, ROOFZOOM) | 57.0 fps |
+
+- With these rules the simulation follows each play to its end. The levels are unchanged; their routes need planning again.
+- 142: the spec's last presses die in the simulation at 46.6 s (wave, a block), on main's simulation too, so its last second was searched again for this play. GD never got that far.
