@@ -381,3 +381,4 @@ full loop clears at 95.85 s, rules 0 FAIL (9 min, estimate 4-9).
 - what worked: fixing beat and height at every part's two ends first, so a bad part is made again alone and nothing after it moves; `--settle` finding the parts with a skippable press or an unfair gate and planning only those again;
   trying 15 seeds of one moment side by side (1 min) to give a dash more room at its end (183 -> 250 ms).
 - what broke: a ball or spider gate with no ceiling kills a hand that still holds (now a roof over the landing); a flight that ended in a cube for one click before the real next mode; an object placed far away to hide it made the level 193 s long.
+- in real GD the same day: cleared on its first play, all 102 presses, lowest second 59.7 fps, GD's path within 0.06 units of the sim's (but for single ticks at the spider's jumps).
