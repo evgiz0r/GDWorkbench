@@ -38,7 +38,7 @@ function readGdlvl(file) {
   return ONE.level;
 }
 function readFile(file) {
-  const rec = GD.parseRecord(unpack(fs.readFileSync(file, "utf8")));
+  const raw = fs.readFileSync(file, "utf8"), rec = GD.parseRecord(/^\uFEFF?\s*</.test(raw) ? raw.replace(/^\uFEFF?\s*/, "") : unpack(raw));   // a .gmd (GDShare) is the record's XML as it is
   const levelStr = unpack(GD.getField(rec, "k4"));
   return { rec, level: GD.parseLevel(levelStr), levelStr, name: GD.getField(rec, "k2"), desc: GD.decodeDesc(GD.getField(rec, "k3")) };
 }

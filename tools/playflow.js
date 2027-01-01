@@ -25,9 +25,10 @@ const q = (a, p) => { if (!a.length) return null; const s = a.slice().sort((x, y
 const med = a => q(a, 0.5), num = (v, d) => v == null || v === "" || isNaN(+v) ? d : +v;
 
 // seconds at world x, from the level's start speed and the speed portals in x order
+const field = (h, k) => typeof h === "string" ? (new RegExp("(?:^|,)" + k + ",([^,]*)").exec(h) || [])[1] : h && h[k];
 function clock(w, header) {
   const KA4 = { 0: 1, 1: 0, 2: 2, 3: 3, 4: 4 }, sp = w.items.filter(i => i.kind === "speed").sort((a, b) => a.x0 - b.x0);
-  const seg = [{ x: 0, t: 0, v: V[KA4[+(header && header.kA4 || 0)] ?? 1] }];
+  const seg = [{ x: 0, t: 0, v: V[KA4[+field(header, "kA4") || 0] ?? 1] }];   // the header is GD's own string: until 2027-01-01 it was read as an object, so every level counted as starting at 1x
   for (const p of sp) { const l = seg[seg.length - 1]; if (p.x0 <= l.x) { l.v = V[p.d.speed]; continue; }
     seg.push({ x: p.x0, t: l.t + (p.x0 - l.x) / l.v, v: V[p.d.speed] }); }
   const at = x => { let a = seg[0]; for (const s of seg) { if (s.x > x) break; a = s; } return a; };
@@ -146,7 +147,7 @@ function load(key) {
   return { GD, L, ev, name, src };
 }
 function measure(key) {
-  const { GD, L, ev, name, src } = load(key); if (L.header && L.header.kA22 === "1") throw new Error("platformer level: no fixed flow");
+  const { GD, L, ev, name, src } = load(key); if (field(L.header, "kA22") === "1") throw new Error("platformer level: no fixed flow");
   // no route: only the portals and orbs are read, so a 200k-object level takes a second instead of twenty
   const O = require("../lib/objects.js"), KEEP = /^(mode|gravity|speed|size|dual|orb)$/, has = ev && ev.length;
   const w = GD.makeWorld(has ? L.objects : L.objects.filter(o => { const d = O.objInfo(o.id); return d && KEEP.test(d.kind); }), L.header);

@@ -122,8 +122,8 @@ function fly(P, F, mode, R, to) {
     legs[L - 2][0] += (legs[L - 1][1] === "u" ? -1 : 1) * off / (4 * step); if (legs[L - 1][0] - legs[L - 2][0] < 0.45 || legs[L - 2][0] - (L > 2 ? legs[L - 3][0] : b0) < 0.45) return null; // the last turn but one moves a little, so he comes in over the ledge
     const m = attempt(P, F, () => P.wave(legs)); return m ? legs.map(l => l[1]) : null;
   }
-  const amp = 0.6 + 0.35 * F.d; while (b < end - 1.2) { const g = pick(R, mode === "ufo" ? [[1.5, 2], [2, 2]] : [[1, F.d], [1.5, 2 + F.d], [2, 2 - F.d]]) * (F.speed === "2x" ? 0.95 : 1); b += g; if (b > end - 1.1) break; const mid = (lo + hi) / 2, half = (hi - lo) / 2 * Math.min(1, amp * (mode === "ufo" ? 0.35 + 1.1 * R() : 0.6 + 0.7 * R())); way.push([b, row(mid + (up ? half : -half))]); up = !up; }
-  way.push([end, row(last)]); const m = attempt(P, F, () => P.fly(mode, end, { way, tol: 16, amp: 110, gap: 0.5, endV: 5, quiet: 0, beam: 260 })); return m ? way.slice(1).map(() => "turn") : null;
+  const amp = (0.6 + 0.35 * F.d) * (F.tame || 1); while (b < end - 1.2) { const g = pick(R, mode === "ufo" ? [[1.5, 2], [2, 2]] : [[1, F.d], [1.5, 2 + F.d], [2, 2 - F.d]]) * (F.speed === "2x" ? 0.95 : 1); b += g; if (b > end - 1.1) break; const mid = (lo + hi) / 2, half = (hi - lo) / 2 * Math.min(1, amp * (mode === "ufo" ? 0.35 + 1.1 * R() : 0.6 + 0.7 * R())); way.push([b, row(mid + (up ? half : -half))]); up = !up; }
+  way.push([end, row(last)]); const m = attempt(P, F, () => P.fly(mode, end, { way, tol: 16, amp: F.amp || 110, gap: 0.5, endV: 5, quiet: 0, beam: 260, ...(F.upright ? { endGrav: 1 } : {}) })); return m ? way.slice(1).map(() => "turn") : null;
 }
 
 // a room: gate in, the play, gate out, down on the exit ledge
@@ -263,7 +263,7 @@ function finish({ P, floors }, o = {}) {
   const text = JSON.stringify(out, (k, v) => typeof v === "number" ? +v.toFixed(3) : v); if (!o.floors && !o.seed && o.only === undefined) fs.writeFileSync(FILE, zlib.gzipSync(text, { level: 9 })); return JSON.parse(text);
 }
 
-return { cached, finish, FILE, floorOf, room, explore, house, columns, column, lava, judge, need, FLOORS, BASES, END, WAYS, SONG, PERIOD, T0, Y0, B, TPS, FLYING, ROOT, row, rng, pick, DOOR, planner };
+return { foot, fly, inside, attempt, grace, hand, HAND, cached, finish, FILE, floorOf, room, explore, house, columns, column, lava, judge, need, FLOORS, BASES, END, WAYS, SONG, PERIOD, T0, Y0, B, TPS, FLYING, ROOT, row, rng, pick, DOOR, planner };
 }
 module.exports = planner(DOLL);
 

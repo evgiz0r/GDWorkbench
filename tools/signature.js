@@ -38,9 +38,15 @@
 // GD's own font (as the user's screenshot shows).
 "use strict";
 // Evgeni 2026-12-04: "remove Claude and AI from descriptions and sign, just keep the GDWorkbench"
-const SIGN = "Made by evgiz0r";
+// Another person using the workbench signs with their own name (local/creator.json {"name": "..."}, written by the plugin's
+// plugin/scripts/bench.js creator, or env GDLM_CREATOR): their levels must never say they were made by evgiz0r.
+const OWNER = "evgiz0r";
+const CREATOR = (() => { let n = process.env.GDLM_CREATOR;
+  if (n == null) try { n = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "..", "local", "creator.json"), "utf8")).name; } catch (e) {}
+  return String(n || "").replace(/[^A-Za-z0-9 ]/g, "").trim().slice(0, 20) || OWNER; })();
+const SIGN = "Made by " + CREATOR, SIGN_TEXT = SIGN.toUpperCase();
 const WORKBENCH_LINE = "GDWorkbench";   // the sign's small third line (opts.text3; false = none)
-const OLD_SIGNS = ["Made by evgiz0r, with Claude", "Made by humans, with Claude", "Made by Claude (and some humans)"];   // replaced in a description by describe()
+const OLD_SIGNS = ["Made by evgiz0r, with Claude", "Made by humans, with Claude", "Made by Claude (and some humans)", ...(CREATOR === OWNER ? [] : ["Made by " + OWNER])];   // replaced in a description by describe()
 const PX = 6, BLOCK = 211;
 // the pair, top row first, 19 pixels wide. Robot (left): d antenna, e eyes and c chest lights (glow),
 // h head / b body / a arms (metal), k mouth (dark), l legs and feet (dark metal). Human (right): r hair,
@@ -150,7 +156,7 @@ function signature(opts = {}) {
   for (const [dx, dy] of [[0, 0], [-4, 4], [4, 4], [0, 8]]) o(211, cx + dx, headY + dy, Object.assign(both(CH.spark), { 24: "3", 25: "9", 32: r3(4 / 30), 57: String(G.spark) }));
   // two lines above: the name big in gold, the humans smaller in white
   const ty = top + 2.8 * 30 + 26;
-  const lines = [{ str: opts.text || "MADE BY EVGIZ0R", y: ty + 22, scale: 0.62, ch: CH.text }];
+  const lines = [{ str: opts.text || SIGN_TEXT, y: ty + 22, scale: 0.62, ch: CH.text }];
   if (opts.text2) lines.push({ str: opts.text2, y: ty, scale: 0.5, ch: 1011 });
   if (opts.text3 !== false) lines.push({ str: opts.text3 || WORKBENCH_LINE, y: opts.text2 ? ty - 17 : ty, scale: 0.45, ch: 1011 });
   out.push(...plate(lines, cx, CH, {}));
@@ -238,7 +244,7 @@ function overlay(opts = {}) {
   // the words: who made it (made by evgiz0r) big, the tool (GDWorkbench) small, over the figure
   // sizes on screen at the default scale 0.7: 0.6 / 0.48 / 0.45 (text_design.md: nothing under 0.45; textcover.js SMALL), one
   // plate behind all three (loosetext.js LOOSE), plate T3 under the words T4, both over the play (textcover.js COVERED)
-  const lines = [{ str: opts.text || "MADE BY EVGIZ0R", y: base + 146 * sc, scale: 0.86 * sc, ch: CH.text },
+  const lines = [{ str: opts.text || SIGN_TEXT, y: base + 146 * sc, scale: 0.86 * sc, ch: CH.text },
   ];
   if (opts.text2) lines.push({ str: opts.text2, y: base + 122 * sc, scale: 0.69 * sc, ch: 1011 });
   // the tool's name (Evgeni 2026-11-29: "yes" to a GDWorkbench line; 2026-12-04: it replaces "with Claude")
@@ -307,6 +313,7 @@ function plainLink(link) {
   return String(link).replace(/^https?:\/\//, "").replace(/\.(?=[a-z]{2,}\b)/gi, " ").replace(/\//g, " ").replace(/\s+/g, " ").trim();
 }
 function releaseTail(link) {
+  if (CREATOR !== OWNER) return SIGN;   // somebody else's level: their name, nothing of ours in their description
   link = link === undefined ? welcomeLink() : link && String(link).replace(/^https?:\/\//, "").replace(/\/$/, "");
   return link ? SIGN + ". " + plainLink(link) + " " + CREDIT : SIGN + ". " + WORKBENCH + " " + CREDIT;
 }
@@ -345,7 +352,7 @@ function release(desc, link, name) {
   d = fitText(d, room);
   return (d ? d + " -- " : "") + tail;
 }
-module.exports = { benchGrid, signature, overlay, plate, header, describe, release, releaseTail, welcomeLink, plainLink, linkish, LINKISH, lineFor, WORKBENCH, CREDIT, DESC_MAX, extent, clipEnd, TEXT_HALF, channelsOf, colours, SIGN, OLD_SIGNS, PAIR };
+module.exports = { benchGrid, signature, overlay, plate, header, describe, release, releaseTail, welcomeLink, plainLink, linkish, LINKISH, lineFor, WORKBENCH, CREDIT, DESC_MAX, extent, clipEnd, TEXT_HALF, channelsOf, colours, SIGN, SIGN_TEXT, OLD_SIGNS, PAIR };
 
 // node tools/signature.js <level.gdlvl> [--out file]  -- add the signature to a copy of a level (end of
 // the level, on the ground, beats from local/beats when the song has them) -> local/tmp/<name>_sig.gdlvl,
