@@ -820,3 +820,14 @@ No search and no GD play is left running on Home, and nothing is queued. 185 on 
 - **A trap that cost half an hour:** `local/` is one folder shared by all work trees, so `require("../../../tools/io.js")` from a script in it loads the MAIN checkout's library. Use the work tree's full path.
 - **Haunted #2, the route to look at player 2 with:** `hau_D23624.json` (86 % by distance, the sim as GD to 20765 and mended since): the button locks at 22610, player 2 rides onto the spike at 33255 at 23624 whatever was pressed before. It wants a GD play, not a wider search. `--inside 500` stopped this level a second time at 31690: the flood widens the guard to 1200 by itself now when that alone kills the last ways.
 - **Recheck b253** (the rules of this night): 830 plays, 782 end as in GD, 518 never part, 44 of 44 main; none worse than b251. Its first run (b252) caught MINIPEAK on two Water #3 plays: no bare side where another slope climbs to the same peak.
+
+## 2027-01-01: three plays, seven rules
+
+- **Spider #3 133405788 (run18zy): 51.7 % in GD** (31.9 % before). Its ride beside player 2 from 10299 was wrong in ours: what follows player 2 is set in a chain, a tick per link, and player 2's own touch on the loop's spawn
+  trigger starts the ride for player 1. Equal to GD from 10299 to its death (GDLM_RIDELAG, GDLM_RIDEP2).
+- **Haunted #2 110398067 (run18zz, 11 attempts with the wave's draw): about 88.8 % by distance** (79.5 % before). Player 2's part from 22610, seen in GD for the first time: the teleport's gravity is one player's, the warp is
+  both's, and a robot's hover is a time. Equal to GD from 22409 to its death at 23551. OPEN: 22328, a spider going up at 10 into a 747 turned -90 (portal at 1935, top of his box 1935.57): GD teleports him a tick later.
+- **Firework 75206202 (run18aa2): its near miss at the saw (11.5 %) was no near miss.** GD died at 1838: the ball's turn at 1730 was wrong in ours, and the whole route after it. Before raising a cap on a stuck level, play the route
+  that is stuck in GD once: the first difference may be long before the spot.
+- The pushed rules were checked on 833 recorded plays (none worse, 784 end as in GD, 519 never part).
+- A waiting loop that looks for a process by its command line finds itself: wait for the log's last line instead.
