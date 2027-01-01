@@ -2390,4 +2390,10 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   for (const [press, held] of [[0, 0], [1, 1], [0, 1]]) { GD.step(w, s, { press: !!press, held: !!held }); L.push(+s.y.toFixed(3)); } assert(!s.dead, s.why);
   near(L[0], 315, 0.01, "set on the end: " + L); near(L[1], 314.097, 0.01, "0.9 in, let be: " + L); }
 
+{ // a big wave just past a rising slope's peak dies with its back corner 0.87 deep in the slope, upside down too, and lives 0.69 deep (Digital Descent 37456092, 11625; GDLM_WAVEBACKLOW)
+  const go = (id, grav, deep) => { const w = GD.makeWorld([o(id, 330, 105), end], {}), q = w.items.find(b => b.kind === "slope"), at = (x, y) => Object.assign(GD.startState(w), { mode: "wave", grav, vy: -6.457, grounded: false, tick: 100, x, y });
+    assert(!q.ceil && q.up > 0, "the slope lies as meant"); const held = grav === -1, far = at(900, 500); GD.step(w, far, { press: false, held });
+    assert(far.vy < 0, "it flies down"); const X = q.x1 + 4.56, Y = q.y1 - 0.44 * q.rise - deep + 5, s = at(X - (far.x - 900), Y - (far.y - 500)); GD.step(w, s, { press: false, held }); return s.dead; };
+  assert(go(1339, -1, 0.87) && go(1339, 1, 0.87), "0.87 deep: dead"); assert(!go(1339, -1, 0.69) && !go(1338, 1, 0.69), "0.69 deep: alive"); }
+
 console.log("ok");

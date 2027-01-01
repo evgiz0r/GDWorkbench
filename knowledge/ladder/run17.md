@@ -885,6 +885,9 @@ No search and no GD play is left running on Home, and nothing is queued. 185 on 
 - **Play 317, Tidal Wave (run18bs, tid_h, a clear in the simulation): 72.8 % in GD (31395),** best stays 74.1 %: EDGEDEEP. **Play 318, Digital Descent (run18bt, dig_g, sim 74.3 %): 33.7 % in GD (11374), its best:** WAVEINUNDER and WAVEBLOCKEND by level. Both plays agree with GD to their death now. In both levels every play finds the next new case 30 to 250 ticks on: waves on D tiles between steep slopes, two players; a ship between two slope ends 30 apart. That is why a route that clears in the simulation still dies at once in GD.
 - **Play 321, 21:05 UTC: Tidal Wave 86407629 CLEARED in GD (run18bw, tid_j, 48604 ticks), the 38th former Top 1, 227 in all.** Play 319 (run18bu, tid_i) had gone to 91.4 %, its route's own end, with no new parting after 31124. 14 GD plays since 2026-12-28. What did it: after each death the FIRST difference mended, then a small flood (1100 states, 13 min) from just before it, not a big one from far back.
 - **Play 320, Digital Descent 37456092 (run18bv, dig_h, sim 75.5 %): 34.4 % in GD (11625),** its best. OPEN, see below.
+- **WAVEBACKLOW (2027-01-01, 23 UTC+2): Digital Descent's death at 11625 mended.** A big wave just past a rising slope's peak dies with its back corner 0.87 deep in the slope; our cut was a guess at 1. One play from each of the 130 levels
+  with a big wave read for its margin: alive at 0.60, 0.61, 0.66, 0.69 deep, so the cut is 0.78 now. The distance from the falling side does not explain it (5.83 here dead, GRIEF alive from 5.72). Recheck b266 against b265: 885 plays, none worse,
+  only this play changed (825 end as in GD), main levels 44 of 44. Recheck with `tools/ladderlab/reg2.sh` from now on: five long workers at once left 100 MB free.
 
 ## Hand-off 2027-01-02
 
