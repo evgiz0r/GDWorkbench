@@ -2345,4 +2345,18 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const u = go("ufo", 0, 6.27, "0.2", y => y + 30 - 2.2); assert(u[0] > u[2] + 28.5 && u[0] < u[2] + 29.9 && !u[3], "flies on beside it: " + u);
   const b = go("ball", 0, -3.4, "4", y => y - 15 - 15 + 9.9); assert(Math.abs(b[0] - (b[2] - 30)) < 0.6, "set under the sinking block: " + b); }
 
+{ // a flipped mini wave on D tiles diving at the point a 2:1 floor slope and a 2:1 ceiling slope share, its middle over it: carried up the floor one, 3 / cos over its line, dead two ticks after the last tile (Digital Descent 37456092, player 2, 11138-11142; GDLM_WEDGEOVER, GDLM_DKEEP)
+  const w = GD.makeWorld([o(1339, 315, 270, { 4: "1", 5: "1" }, { rot: -270, flipX: true, flipY: true }), o(1339, 315, 330, { 5: "1" }, { rot: -270, flipY: true }), o(1755, 315, 285), o(1, 400, 900), end], {});
+  const s = Object.assign(GD.startState(w), { mode: "wave", mini: true, grav: -1, sp: 3, vy: -7.8, grounded: false, tick: 100, x: 296.525, y: 306.075, buffered: true, wasHeld: true, ring: true, floorY: 120, ceilY: 420 }), ys = [];
+  for (let i = 0; i < 4 && !s.dead; i++) { GD.step(w, s, { press: false, held: true }); ys.push(s.dead ? "dead" : +s.y.toFixed(2)); }
+  assert(Math.abs(ys[0] - 303.66) < 0.05 && Math.abs(ys[1] - 307.56) < 0.05 && Math.abs(ys[2] - 311.45) < 0.05 && ys[3] === "dead", "up the floor slope: " + ys); }
+
+{ // a wave sliding down a 45-degree ceiling slope on D tiles for 26 ticks, made an upside-down ship at its end, is thrown off by the whole ride; between that end and a floor slope's, 30 lower, it lifts off freely (Tidal Wave 86407629, 31224-31232; GDLM_WAVECOUNT, GDLM_UNDERIT)
+  const w = GD.makeWorld([o(1338, 315, 285), o(1338, 315, 345, {}, { rot: -90 }), o(1755, 315, 345), o(1755, 315, 285), o(13, 341, 315, { 32: "0.5" }), o(11, 341, 313, { 32: "0.65" }), o(1903, 345, 337), o(1, 600, 900), end], {});
+  const q = w.items.find(b => b.o.y === 345 && b.o.id === 1338); assert(q.ceil && q.down > 0, "the slope lies as meant");
+  const s = Object.assign(GD.startState(w), { mode: "wave", sp: 0, vy: 0, grounded: false, tick: 100, x: 301, y: 351.9, buffered: true, wasHeld: true, ring: true, floorY: 180, ceilY: 480 }), L = [];
+  while (!s.dead && s.x < 352) { const held = s.mode === "wave"; GD.step(w, s, { press: false, held }); L.push([s.mode, +s.y.toFixed(3), +s.vy.toFixed(3)]); }
+  const k = L.findIndex(a => a[0] === "ship"); assert(!s.dead && k > 0, "a ship by then: " + s.why);
+  assert(L.slice(k, k + 4).some(a => a[2] === -4.477), "the whole throw: " + JSON.stringify(L.slice(k, k + 8))); const e = L.findIndex(a => a[2] === 2); assert(e > k && !L.slice(e).some(a => a[2] < 0), "up off the lower end, not thrown to and fro: " + JSON.stringify(L.slice(k, k + 9))); }
+
 console.log("ok");
