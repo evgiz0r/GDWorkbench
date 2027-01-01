@@ -375,3 +375,9 @@ full loop clears at 95.85 s, rules 0 FAIL (9 min, estimate 4-9).
   shape, entrance, underside and edge, so a place is ~20 lines.
 - what broke: everything on the wheel was visible all round it (now only near him); a slide with the wall's roof right over it killed 4 in 10 unsteady hands (`P.halls` over each slide); outer edges of the dark
   walls showed as stairs when their depth was a number and not the view's own edge.
+
+## GDLM 139 Shapeshift, 2027-01-01 (cloud)
+- 65 s, four sections, 17 changes of mode, 102 clicks, four special moments. All parts planned in 2 s once their seeds are kept (`specs/139_shapeshift.json`), ~20 s from nothing; a build with drawing 15 s.
+- what worked: fixing beat and height at every part's two ends first, so a bad part is made again alone and nothing after it moves; `--settle` finding the parts with a skippable press or an unfair gate and planning only those again;
+  trying 15 seeds of one moment side by side (1 min) to give a dash more room at its end (183 -> 250 ms).
+- what broke: a ball or spider gate with no ceiling kills a hand that still holds (now a roof over the landing); a flight that ended in a cube for one click before the real next mode; an object placed far away to hide it made the level 193 s long.

@@ -9,7 +9,7 @@
 const GD = require("../lib/physics.js"), BP = require("../lib/beatplan.js"), FH = require("../lib/flyhand.js");
 const FLY = ["ship", "ufo", "wave"], BEFORE = 300, AFTER = 600, SPIKE = 25;
 function check(TP, o = {}) {
-  const P = TP.layout({}), E = BP.edges(P, TP.ROOM), w = GD.makeWorld(BP.solids(GD, P, E, TP.SOLID).objects.concat(P.FAR || []), P.header), path = GD.run(w, P.events).path, N = o.n || 60, out = [];
+  const P = (q => q.P || q)(TP.layout({})), E = BP.edges(P, TP.ROOM), w = GD.makeWorld(BP.solids(GD, P, E, TP.SOLID).objects.concat(P.FAR || []), P.header), path = GD.run(w, P.events).path, N = o.n || 60, out = [];
   const ev = P.events.slice().sort((a, b) => a.tick - b.tick); let seed = 5; const R = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   // plays `list` from its k-th input until `to` -> [k, held]
   const play = (s, list, k, held, to) => { while (s.tick < to && !s.dead) { let press = false; while (k < list.length && list[k].tick <= s.tick) { held = list[k].type === "press"; press = press || held; k++; } GD.step(w, s, { press, held }); } return [k, held]; };
