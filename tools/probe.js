@@ -239,7 +239,7 @@ function play(args, dir) {
     const e = entries[i];
     writeCmd([e]);
     require("child_process").spawn("cmd", ["/c", "start", "", "steam://rungameid/322170"], { windowsHide: true, detached: true, stdio: "ignore" }).unref();
-    const t0 = Date.now(), limit = (e.ticks || (e.presses.length ? e.presses[e.presses.length - 1][0] : 14400)) / 240 * e.attempts * 1000 + 90000;
+    const t0 = Date.now(), limit = (Math.max(e.ticks || 0, e.presses.length ? e.presses[e.presses.length - 1][0] : 0) || 14400) / 240 * e.attempts * 1000 + 90000;   // the last press too: our sim may die long before the game does (Digital Descent, 2027-01-02: cut off at 115 s alive)
     const fin = path.join(modDir, "play.finished.json");
     const wait = () => {
       if (fs.existsSync(fin)) {
