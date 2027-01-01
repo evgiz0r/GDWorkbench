@@ -31,4 +31,7 @@ const spikes = xs => xs.map(x => o(8, x, 15)), end = o(1, 1800, 15 - 300);
   const { wayKey } = require("../tools/floodroute.js"), s = GD.startState(world([end])), q = (y, vy) => ({ s: { ...s, used: [], p2: { y, vy, grav: 1, mode: "spider", used: [] } }, h: false });
   const same = (a, b, g) => wayKey(a, { g }) === wayKey(b, { g });
   assert(!same(q(270.0, 5), q(270.8, 5), 1), "his height"); assert(!same(q(270, 4.915), q(270, 5.173), 1), "his speed"); assert(same(q(270.0, 5), q(270.8, 5), 4), "coarse steps: still one"); }
+{ // --grav: a way that leaves the blue orb out is dropped, though it lives on
+  const w = world([o(84, 500, 45), ...Array.from({ length: 60 }, (_, i) => o(1, 300 + 30 * i, 255)), end]), at = r => r.path.find(s => s.x > 700).grav, z = flood(GD, w, [], { from: 5, states: 200, grain: 4, secs: 20, grav: [[700, -1]] });
+  assert(at(GD.run(w, [])) === 1, "idle, he stays upright"); assert(z.done && at(GD.run(w, z.events)) === -1, "turned at 700: " + z.why); }
 console.log("floodroute: ok");

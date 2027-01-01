@@ -2039,4 +2039,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   assert(s.mode === "ufo" && s.vy < -2 && s.y > 95, "falling, high up"); const top = o(305, x0 + 15, y1 - 15, {}, { rot: -90 }), p = go([top]).path;
   near(p[T].y, s.y - 4, 0.01, "on the line drawn on before the slope"); near(p[T].vy, s.vy, 1e-6, "its own speed");
   const q = go([top, o(305, x0, y1 - 60, { 32: "2", 128: "2", 129: "2" })]), e = q.path[q.path.length - 1]; assert(e.dead && e.why === "slope", "squeezed: " + e.why); near(q.path[q.path.length - 3].vy, f[q.path.length - 3].vy, 1e-6, "falling at its own speed to the end"); }
+{ // a spider up on a hanging slope's foot, thrown down by the pad there, is stopped by the block beside it the tick after (World #1 83313115, 18719-18722; GDLM_PADSLOPELAND)
+  const X = 600, D = -284.75;
+  const go = (T, pad) => run([o(1331, 60, 60), ...(pad ? [o(35, X, 402.75 + D, {}, { rot: 180 })] : []), o(1, X - 30, 419.75 + D), o(1, X, 419.75 + D), o(1744, X - 30.4, 464.57 + D, {}, { rot: -90, flipX: true }), o(1744, X + 27.6, 434.57 + D, {}, { rot: -270, flipX: true })], T ? [{ tick: T, type: "press" }] : []).path;
+  const T = go(0, true).findIndex(s => s.x > X + 21.5), a = go(T, true), i = a.findIndex(s => s.act === "yellow pad"); assert(i > 0 && a[i].mode === "spider" && a[i].grav === -1, "thrown off the slope: " + (a[i] || a[a.length - 1]).act);
+  near(a[i].vy, -9.6, 1e-6, "down"); near(a[i + 1].vy, 0, 1e-6, "and stopped"); near(a[i + 1].y, 404.75 + D - 13.5, 0.01, "under the block"); assert(a[i + 8].y < a[i + 1].y + 6, "not back on the slope"); }
 console.log("ok");
