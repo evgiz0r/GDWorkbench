@@ -888,6 +888,8 @@ No search and no GD play is left running on Home, and nothing is queued. 185 on 
 - **WAVEBACKLOW (2027-01-01, 23 UTC+2): Digital Descent's death at 11625 mended.** A big wave just past a rising slope's peak dies with its back corner 0.87 deep in the slope; our cut was a guess at 1. One play from each of the 130 levels
   with a big wave read for its margin: alive at 0.60, 0.61, 0.66, 0.69 deep, so the cut is 0.78 now. The distance from the falling side does not explain it (5.83 here dead, GRIEF alive from 5.72). Recheck b266 against b265: 885 plays, none worse,
   only this play changed (825 end as in GD), main levels 44 of 44. Recheck with `tools/ladderlab/reg2.sh` from now on: five long workers at once left 100 MB free.
+- **Play 322, Digital Descent: 37.5 % in GD (run18bx, dig_i, 12490), its best.** First parting 12472: our cube took a red orb on a touch left over from the tick before the cube portal, tested with the cube's box where he was still a mini wave. WAVEWAS: his box of that tick.
+  Ours now dies on GD's tick.
 
 ## Hand-off 2027-01-02
 

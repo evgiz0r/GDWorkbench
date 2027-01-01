@@ -2396,4 +2396,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     assert(far.vy < 0, "it flies down"); const X = q.x1 + 4.56, Y = q.y1 - 0.44 * q.rise - deep + 5, s = at(X - (far.x - 900), Y - (far.y - 500)); GD.step(w, s, { press: false, held }); return s.dead; };
   assert(go(1339, -1, 0.87) && go(1339, 1, 0.87), "0.87 deep: dead"); assert(!go(1339, -1, 0.69) && !go(1338, 1, 0.69), "0.69 deep: alive"); }
 
+{ // an orb a mini wave passed by on its last tick is not in a cube's reach two ticks later; a cube that was there takes it (Digital Descent 37456092, 12472; GDLM_WAVEWAS)
+  const go = was => { const w = GD.makeWorld([o(1333, 330, 269.5), end], {}), s = Object.assign(GD.startState(w), { mode: was, mini: true, mini0: true, mode0: was, sp: 3, vy: -7.8, grounded: false, tick: 100, x: 310, y: 245.7, floorY: 0, ceilY: 600 });
+    GD.step(w, s, { press: false, held: false }); Object.assign(s, { mode: "cube", mode0: was, x: 311.95, y: 241.8, vy: -3.9 }); GD.step(w, s, { press: true, held: true }); return s.vy; };
+  assert(go("cube") > 5, "the cube's own touch counts: " + go("cube")); assert(go("wave") < 0, "the wave's does not: " + go("wave")); }
+
 console.log("ok");
