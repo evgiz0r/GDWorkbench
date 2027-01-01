@@ -99,7 +99,8 @@ function foot(P, F, mode, seed, to) {
       else if (kind === "back") { script = [[b, "jump", cube ? {} : { hold: 0.3 }], [b + 0.75, "blue", { y: last ? F.ex : Math.max(F.f + 1, r0 - 3 - Math.round(R() * 3)) }]]; e = b + 0.75 + pick(R, [[1, 1], [1.5, 1]]); }
       else { const c = 0.75, l = pick(R, [[1, 2], [1.5, 1]]); script = [[b, "jump", cube ? {} : { hold: 0.3 }], [b + c, "dash", { hold: l, y: y(-2, 1) }]]; e = b + c + l + 1; }
     } else { // ball and spider: from floor to ceiling and back, over one, two or three beats' worth of furniture
-      const far = u > 0 ? Math.min(F.f + F.h - 1, r0 + 3 + Math.round(R() * R() * (F.h - 4))) : last ? F.ex : Math.max(F.f + 1, r0 - 3 - Math.round(R() * R() * (F.h - 4)));
+      // (F.sway: the lane itself climbs and sinks by so many rows, a wave every 10 beats, so a long run never goes level)
+      const far = F.sway && !last ? Math.round(F.f + F.h / 2 + F.sway * Math.sin((b - bA) / 10 * 2 * Math.PI) + u * (1.6 + 1.6 * R())) : u > 0 ? Math.min(F.f + F.h - 1, r0 + 3 + Math.round(R() * R() * (F.h - 4))) : last ? F.ex : Math.max(F.f + 1, r0 - 3 - Math.round(R() * R() * (F.h - 4)));
       kind = mode === "ball" && !last && R() < 0.22 + 0.2 * F.d ? "blue" : "jump"; const len = Math.abs(far - r0);
       if (Math.abs(far - r0) < 3) continue;
       if (kind === "blue") { const c = R() < 0.5 ? 0.5 : 0.75, dy = Math.round(R() * 2.4 - 1.2); script = [[b, "jump"], [b + c, "blue", { y: Math.max(lo, Math.min(hi, r0 + dy)) }]]; e = b + c + pick(R, [[0.75, 1], [1.25, 1.4]]); e = Math.ceil(e * 2 - 0.05) / 2; } else { script = [[b, "jump", { y: far }]];

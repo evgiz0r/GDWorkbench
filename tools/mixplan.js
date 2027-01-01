@@ -24,8 +24,8 @@ const MOMENTS = {
   weave: { beats: 12, mode: "cube", top: 7, go: (b, r, x) => [[b + 0.5, "jump"], [b + 1.25, "blue", { y: r + 5 }], [b + 3, "jump", { y: r + 5, spikes: 1 }], [b + 5, "jump"], [b + 5.75, "blue", { y: r }], [b + 7.5, "jump", { y: r, spikes: 1 }], [b + 9.5, "jump", { y: x }]] },
   // the floor is gone: orb to orb across a hole with nothing under him (which orbs and when is drawn: what carries him over is kept)
   abyss: { beats: 10, mode: "cube", top: 6, tries: 300, go: (b, r, x, R) => { const s = [[b + 0.5, "jump"]], K = ["yellow", "pink", "yellow", "red"]; let t = b + 0.5, last = ""; for (let i = 0; i < 5; i++) { t += [1, 1.5, 1.5, 2][Math.floor(R() * 4)] + (last === "red" ? 0.5 : 0); last = K[Math.floor(R() * 4)]; s.push([t, last, { dx: 10 }]); if (t > b + 7) break; } Object.assign(s[s.length - 1][2], { y: x }); return s; } },
-  // time slows down for the widest hole of all: a dash, a hop on an orb, one more dash; back to full speed as he stands again
-  glide: { beats: 12, mode: "cube", top: 6, tries: 300, go: (b, r, x, R) => { const q = (...a) => a[Math.floor(R() * a.length)], h1 = q(1.5, 2), t1 = b + q(2, 2.25), t2 = t1 + h1 + q(0.5, 1, 1.5), t3 = t2 + q(0.75, 1, 1.25), h2 = q(1, 1.5, 2); return [[b + 0.3, "0.5x"], [b + 1.25, "jump"], [t1, "dash", { hold: h1, dx: 8 }], [t2, "yellow", { dx: 8 }], [t3, "dash", { hold: h2, y: x, dx: 8 }], [b + 10.25, "1x"]]; } },
+  // out of one flight and into the next without ever touching the ground, and time slows down for it: a dash, a hop on an orb, one more dash, an orb out
+  glide: { beats: 9, mode: "cube", top: 8, tries: 2000, live: true, go: (b, r, x, R, e) => { const t1 = b + any(R, 1, 1.25, 1.5), h1 = any(R, 1.5, 2), t2 = t1 + h1 + any(R, 0.5, 0.75), t3 = t2 + any(R, 0.75, 1, 1.25, 1.5), h2 = any(R, 1, 1.5, 2), t4 = t3 + h2 + any(R, 0.5, 0.75); if (t4 > e - 0.75 || t4 < e - 1.75) no("time"); return [[b + 0.5, "0.5x"], [t1, "dash", { hold: h1, dx: 8 }], [t2, any(R, "yellow", "red"), { dx: 8 }], [t3, "dash", { hold: h2, dx: 8 }], [t4, "yellow", { dx: 8 }], [t4 + 0.25, "1x"]]; } },
   // up a tower in one go: pad, orb, orb, and the top is there
   rocket: { beats: 12, mode: "cube", top: 15, rise: 9, go: (b, r, x) => [[b + 0.5, "jump", { y: r + 1 }], [b + 2, "bigpad"], [b + 3.25, "yellow"], [b + 4.25, "yellow"], [b + 5.25, "pink", { y: x }], [b + 7, "jump", { y: x, spikes: 1 }], [b + 9, "jump", { y: x, spikes: 1 }]] },
 };
@@ -42,63 +42,87 @@ function recipe(home, beats, seed, used = new Set()) {
 }
 
 // ---- the parts
-const standing = (P, r, Y0) => { const s = P.state(); return s.grounded && s.grav > 0 && P.on() && Math.abs(P.on().y - (Y0 + r * B)) < 1; };
-// a roof over the first second of a ball or a spider: whoever still holds the button as he changes flips up onto it and stays alive
-// (asked for as he changes, built when the whole part is planned: at the height of the first ceiling of the plan if there is one near, never in the plan's way)
+// a roof over the landing of a ball or a spider: whoever still holds the button as he comes down flips up onto it and stays alive
+// (asked for as he lands, built when the whole part is planned: at the height of the first ceiling of the plan if there is one near, never in the plan's way)
 const roof = (P, D, mode, y) => { if (mode === "ball" || mode === "spider") P.roofs.push({ x: P.state().x, y, v: P.speedNow }); };
 function roofs(P, D, n0) {
   for (const q of P.roofs.splice(0)) { const x0 = q.x - 40, near = P.pads.slice(n0).filter(p => p.dir < 0 && p.x1 > q.x && p.x0 < q.x + q.v * 1.2).sort((u, v) => u.x0 - v.x0)[0], x1 = near ? Math.max(q.x + q.v * 0.3, Math.min(near.x0 + 30, q.x + q.v * 1.2)) : q.x + q.v * 0.9;
     let top = -1e9; for (const p of P.path) if (p.x > x0 - 20 && p.x < x1 + 20 && p.grav > 0) top = Math.max(top, p.y + 15); const y = near && near.y > top - 1 ? near.y : D.Y0 + Math.ceil((Math.max(q.y, top + 20) - D.Y0) / B) * B; P.pad(x0, x1, y, -1, { roof: true }); }
 }
-// on foot into another mode on foot, or back: on the run, or (in: "jump") out of a jump
-function change(P, D, mode, b, F, how) {
-  const s = P.state(); if (s.mode === mode) return b; const y = D.row(F.r) + 75, tall = 3;
-  if (how === "jump") { const x = P.xAt(b + 0.1) + 60, on = P.on(); P.grow(on, x + 26); P.spikes.push({ x, y: on.y, dir: 1, b }); P.put(BP.O(8, x, on.y + 15, BP.HIDE)); // (the spike: without it he could just run in)
-    P.ground([[b + 0.1, "jump", s.mode === "robot" ? { hold: 0.3 } : {}]], b + 0.6, { base: D.Y0 }); P.gate(mode, b + 0.65, { tall }); roof(P, D, mode, P.state().y + 75); P.ground([[P.beatNow() + 0.02, "fall", { y: F.r, x0: 60 }]], b + 2, { base: D.Y0, tail: 0 }); return b + 1.75; }
-  P.gate(mode, b + 0.1, { y, tall, floor: P.speedNow * (mode === "spider" ? 0.75 : 0.5) }); roof(P, D, mode, D.row(F.r) + 120); return b + (mode === "spider" ? 1.25 : 1);
+const any = (R, ...a) => a[Math.floor(R() * a.length)], no = m => { throw Object.assign(new Error(m), { plan: true }); };
+// HE COMES IN THROUGH THE AIR: the gate hung in the middle of a throw, a fall or a flight, and there is no ledge waiting behind it. On foot something
+// has to catch him: an orb, a dash, a pad he falls into, or the next piece of ground, and he goes on from there. -> the beat the rest starts at
+function caught(P, D, mode, b, q, R) {
+  const foot = mode === "cube" || mode === "robot", how = q.in || (foot ? any(R, "orb", "orb", "dash", "land") : mode === "ball" ? any(R, "land", "land", "orb") : "land"), low = [q.f + 2, q.r - 1], y = Math.max(low[0], q.r - 1 - Math.floor(R() * 5)), t = b + any(R, 1, 1.25, 1.5), kind = mode === "ball" ? "yellow" : any(R, "yellow", "yellow", "pink", "red");
+  if (how === "orb") P.ground([[t, kind, { y, dx: 6 }]], t + 3.5, { base: D.Y0, tail: 0 }); else if (how === "dash") { const l = any(R, 1, 1.5, 2); P.ground([[t, "dash", { hold: l, y, dx: 6 }]], t + l + 3, { base: D.Y0, tail: 0 }); } else P.ground([[P.beatNow() + 0.02, "fall", { y, x0: 75 }]], b + 3, { base: D.Y0, tail: 0 });
+  roof(P, D, mode, P.on().y + 105); return [how === "orb" ? kind : how];
 }
-function into(P, D, mode, b, F, how) { // into the air
-  if (how === "spring") { P.ground([[b + 0.5, "pad"]], b + 1, { base: D.Y0 }); P.gate(mode, b + 1.1, { tall: 7 }); return; }
-  if (how === "off") { P.ground([["ball", "spider"].includes(P.state().mode) ? [b + 0.5, "fall"] : [b + 0.4, "jump", P.state().mode === "robot" ? { hold: 0.3 } : {}]], b + 0.9, { base: D.Y0 }); P.gate(mode, b + 1.1, { tall: 7 }); return; }
-  P.gate(mode, b + 0.3, { y: D.row(F.r + 2.5), tall: 7, slide: mode === "wave" ? b + 1.5 : undefined, floor: 90 });
+// AND HE LEAVES THROUGH THE AIR: off a jump, a pad or an orb, and the next gate hangs at any point of that throw. u = when it begins
+function leaves(mode, e, R) {
+  const J = mode === "robot" ? { hold: any(R, 0.3, 0.6) } : {}, g = any(R, 0.5, 0.75, 1, 1.5);
+  if (mode === "ball") return any(R, { u: e - g - 0.25, k: "pad", s: u => [[u, "pad"]] }, { u: e - 1 - g, k: "yellow", s: u => [[u, "fall"], [u + 1, "yellow"]] }, { u: e - 0.75 - g, k: "blue", s: u => [[u, "jump"], [u + 0.75, "blue"]] });
+  if (mode === "spider") return any(R, { u: e - g - 0.25, k: "pad", s: u => [[u, "pad"]] }, { u: e - 1 - g, k: "yellow", s: u => [[u, "fall"], [u + 1, "yellow"]] });
+  return any(R, { u: e - g, k: "jump", s: u => [[u, "jump", J]] }, { u: e - 1 - g, k: "yellow", s: u => [[u, "jump", J], [u + 1, any(R, "yellow", "pink", "red")]] }, { u: e - g - 0.25, k: "pad", s: u => [[u, "pad"]] });
 }
+// a stretch on foot that never touches the ground: orb to orb, a dash between them, and out through the next gate
+function hops(P, D, mode, b, e, R) { const s = []; let t = b + any(R, 1, 1.25, 1.5), last = ""; while (t < e - 0.4) { const k = any(R, ...["yellow", "yellow", "pink", "red", "dash"].filter(q => q !== last || q === "yellow")), h = k === "dash" ? any(R, 1, 1.5) : 0; if (t + h > e - 0.25) break; s.push([t, k, h ? { hold: h, dx: 6 } : { dx: 6 }]); last = k; t += h + any(R, 1, 1, 1.5, 1.5, 2); } if (s.length < 3) no("too few"); P.ground(s, e, { base: D.Y0, tail: 0 }); return s.map(q => q[1]); }
+// a flight from wherever he is to wherever the next gate finds him (wave: straight legs of half beats; the rest: turn to turn, high and low by turns)
+function flight(P, D, F, mode, R, e) {
+  const b0 = P.beatNow(), lo = F.f + (mode === "wave" ? 2.2 : 2.9), hi = F.f + F.h - (mode === "wave" ? 2.6 : 3.4);
+  if (mode === "wave") { const step = P.speedNow * P.period * 0.5, legs = []; let t = Math.ceil(b0 * 2 + 1.2) / 2, y = P.state().y - (t - b0) * 2 * step, dir = 1, g = 0; legs.push([t, "d"]); if (y < D.row(lo - 0.6)) no("wave starts too low");
+    while (t < e - 1e-6 && g++ < 60) { const room = dir > 0 ? D.row(hi + 0.8) - y : y - D.row(lo - 0.6), most = Math.min(Math.floor(room / step + 0.15), Math.round((e - t) * 2)); if (most < 1) no("wave has no room"); const n = Math.min(most, 1 + Math.floor(R() * R() * 4 * (1.25 - F.d * 0.5))); t += n / 2; y += dir * n * step; legs.push([t, dir > 0 ? "u" : "d"]); dir = -dir; } if (legs.length < 5) no("few legs"); if (dir < 0) no("lets go in the gate"); P.wave(legs); return legs.map(l => l[1]); }
+  const y1 = P.state().y + 54 * (P.state().vy || 0) * 0.3, way = [[b0, P.state().y], [b0 + 1, y1]], mid = (lo + hi) / 2, amp = (0.6 + 0.35 * F.d) * F.tame; let b = b0 + 1, up = y1 < D.row(mid);
+  while (b < e - 1.2) { b += pickOne(R, mode === "ufo" ? [[1.5, 2], [2, 2]] : [[1, F.d], [1.5, 2 + F.d], [2, 2 - F.d]]); if (b > e - 0.4) break; const half = (hi - lo) / 2 * Math.min(1, amp * (mode === "ufo" ? 0.35 + 1.1 * R() : 0.6 + 0.7 * R())); way.push([b, D.row(mid + (up ? half : -half))]); up = !up; }
+  way.push([e, F.high > 1 ? D.row(hi - R()) : D.row(mid + (up ? 0.3 : -0.3) * (hi - lo) * R())]); P.fly(mode, e, { way, tol: 16, amp: F.amp || 130, gap: 0.5, endV: 0.6, quiet: 1, beam: 260, ...(F.upright ? { endGrav: 1 } : {}) }); return way.slice(1).map(() => "turn");
+}
+const pickOne = (R, menu) => { let t = 0; for (const [, w] of menu) t += w; let u = R() * t; for (const [q, w] of menu) if ((u -= w) <= 0) return q; return menu[0][0]; };
+// one part: from where the last one left him (in the air, just through the gate; or standing, when he stays what he is) to the next gate, or to a ledge
 function part(P, D, q, seed) {
-  const { what, b, e, r, x, home } = q, M = MOMENTS[what], mode = M ? M.mode : what, air = AIR.includes(mode), F = { k: 0, f: q.f, h: q.h, ex: x, d: q.d, speed: q.speed || "1x", r, upright: mode === "swing", amp: mode === "swing" ? 170 : 0, tame: mode === "ufo" ? 0.6 : 1 }, m0 = P.mark(), R = rng(seed * 7919 + 13); let moves = null; P.why = null; P.roofs = [];
+  const { what, b, e, r, x } = q, M = MOMENTS[what], mode = M ? M.mode : what, air = AIR.includes(mode), R = rng(seed * 7919 + 13), m0 = P.mark(), live = !P.state().grounded; let moves = []; P.why = null; P.roofs = [];
+  const F = { k: 0, f: q.f, h: q.h, ex: x, d: q.d, speed: "1x", r, upright: mode === "swing", amp: mode === "swing" ? 170 : 0, tame: mode === "ufo" ? 0.6 : 1, sway: q.sway, high: q.high };
   try {
-    let a = b; if (!air) { a = change(P, D, mode, b, F, q.in); if (M) { P.ground(M.go(Math.ceil(a * 2 - 0.05) / 2 === b ? b : Math.ceil(a), r, x, R), e - (home === mode ? 0 : 0.5), { base: D.Y0, tail: 0, win: 0.9 }); moves = [what]; } else { P.upTo(Math.max(P.state().tick, P.tickOf(a) - 2)); moves = D.foot(P, F, mode, seed * 7919 + 13, e - 0.35); } if (!moves) throw 0; }
-    else { into(P, D, mode, b, F, q.in); if (mode === "wave") P.upTo(Math.max(P.state().tick, P.tickOf(b + 1.25))); moves = D.fly(P, F, mode, R, e); if (!moves) throw Object.assign(new Error("flight: " + P.why), { plan: true }); if (P.state().grav < 0) throw Object.assign(new Error("ends upside down"), { plan: true });
-      const back = q.next || (AIR.includes(home) ? "cube" : home); P.gate(back, P.beatNow() + 0.1, { tall: 7 }); roof(P, D, back, Math.max(P.state().y + 50, D.row(x) + 120)); P.ground([[P.beatNow() + 0.02, "fall", { y: x, x0: 80 }]], e, { base: D.Y0, tail: 0 }); }
-    P.ground([], e, { base: D.Y0, tail: 40 }); if (P.state().tick > P.tickOf(e)) throw 0; P.upTo(P.tickOf(e)); if (!standing(P, x, D.Y0)) throw 0; roofs(P, D, m0.len.pads);
-  } catch (err) { if (err && !err.plan && !(err instanceof TypeError)) throw err; P.why = err && err.message || "no way"; moves = null; }
-  const way = P.back(m0); if (!moves) return null; if (!M && !D.inside(F, { path: way.path.filter(p => p.mode === mode) })) { P.why = "leaves its band"; return null; }
+    if (P.state().mode !== mode) no("is no " + mode + " yet");
+    if (air) moves = flight(P, D, F, mode, R, e);
+    else if (M) { let a = b; if (live && !M.live) { moves = caught(P, D, mode, b, { ...q, in: "land" }, R); a = Math.ceil(P.beatNow() * 2 + 0.3) / 2 - 0.5; } const r1 = live && !M.live ? Math.round((P.on().y - D.Y0) / B) : r, L = q.out && !M.live ? leaves(mode, e, R) : null; if (M.live && !live) no("has to come through the air"); P.ground(M.go(a, r1, r1 + (M.rise || q.rise || 0), R, e), L ? L.u : M.live ? e : e - 0.5, { base: D.Y0, tail: 0, win: 0.9 }); moves = moves.concat(what); if (L) { P.ground(L.s(L.u), e, { base: D.Y0, tail: 0 }); moves.push(L.k); } }
+    else if (q.hops) moves = hops(P, D, mode, b, e, R);
+    else { if (live) moves = caught(P, D, mode, b, q, R); const L = q.out ? leaves(mode, e, R) : null, to = L ? L.u : e - 0.35; if (to < P.beatNow() + 1) no("no time left"); const m = D.foot(P, F, mode, seed * 7919 + 13, to); if (!m) no(P.why || "on foot"); moves = moves.concat(m);
+      if (L) { P.ground(L.s(L.u), e, { base: D.Y0, tail: 0 }); moves.push(L.k); } }
+    if (P.state().tick > P.tickOf(e) + 30) no("too late");
+    if (q.out) { if (P.state().grounded && !air) no("back on the ground"); P.upTo(P.tickOf(e) - 2); if (P.state().grav < 0) no("upside down"); P.gate(q.out, e, { tall: 9 }); P.gates[P.gates.length - 1].mid = true; if (P.state().grounded) no("gate on the ground"); }
+    else { P.ground([], e, { base: D.Y0, tail: 40 }); P.upTo(P.tickOf(e)); if (!P.state().grounded || P.state().grav < 0) no("does not stand"); }
+    roofs(P, D, m0.len.pads);
+  } catch (err) { if (!(err && err.plan) && !(err instanceof TypeError)) throw err; P.why = err.message; moves = null; }
+  const way = P.back(m0); if (!moves) return null; if (way.path.some(p => p.y < D.row(-2) || p.y > D.row(30))) { P.why = "too low or too high"; return null; } if (air && !D.inside(F, { path: way.path.filter(p => p.mode === mode) })) { P.why = "leaves its band"; return null; }
   return Object.assign(way, { moves, seed, mode });
 }
-// what the part after this one is played as, when that is on foot: a flight ends straight in it (a mode for a single click is what he does not want)
-function nextMode(sections, i, j) { const S = sections[i], n = S.parts && (S.parts[j + 1] || (sections[i + 1] && sections[i + 1].parts && sections[i + 1].parts[0])), m = n && (MOMENTS[n[0]] ? MOMENTS[n[0]].mode : n[0]); return m && !AIR.includes(m) ? m : null; }
 // how good: enough to press, spread over the time, the whole height, different kinds of click
 function worth(P, q, way) {
+  const v = value(P, q, way); return v == null ? v : v - Math.max(0, Math.abs((way.end.s.y - 300) / 30 - (q.high > 1 ? 17 : q.high ? 14 : 12)) - 2) * (q.high || (MOMENTS[q.what] || {}).live ? 1.5 : 0.35); }   // (and where it leaves him: not at the bottom of the world)
+function value(P, q, way) {
   const M = MOMENTS[q.what], pr = way.events.filter(e => e.type === "press").map(e => e.tick), secs = (q.e - q.b) * P.period, ts = [P.tickOf(q.b), ...pr, P.tickOf(q.e)]; let gap = 0; for (let i = 1; i < ts.length; i++) gap = Math.max(gap, (ts[i] - ts[i - 1]) / TPS);
   const inputs = pr.length + (q.what === "ship" || q.what === "wave" ? way.events.length - pr.length : 0); if (M) return M.tries ? way.events.length / 2 + (Math.max(...way.path.map(p => p.y)) - Math.min(...way.path.map(p => p.y))) / 150 - gap : 1; if (inputs < 3 || gap > 1.45 || q.what === "ship" && pr.length < 4) return null;
   const late = Math.max(0, (pr[0] - P.tickOf(q.b)) / TPS - 0.75) + Math.max(0, (P.tickOf(q.e) - pr[pr.length - 1]) / TPS - (AIR.includes(q.what) ? 1.3 : 0.65));   // (the wait across a join is this part's end and the next one's start)
   const ys = way.path.map(p => p.y), sp = (Math.max(...ys) - Math.min(...ys)) / 30 / q.h, kinds = {}; for (const k of way.moves) kinds[k] = (kinds[k] || 0) + 1; const want = { cube: 0.62, robot: 0.7, ball: 0.55, spider: 0.52, ship: 0.6, swing: 0.6, ufo: 0.5, wave: 0.5 }[q.what] * (1.15 - 0.3 * q.d);
-  if (q.id === "0.0" && (way.moves[0] === "pad" || pr[0] < P.tickOf(q.b + 1.8))) return null; return -late * 2.5 - Math.abs(secs / inputs - want) * 3 + sp * 1.5 - Math.max(0, gap - 1) * 2 + Math.min(5, Object.keys(kinds).length) * 0.35 - Math.max(0, Math.max(...Object.values(kinds)) / way.moves.length - 0.5) * (AIR.includes(q.what) ? 0 : 2);
+  if (q.id === "0.0" && (way.moves[0] === "pad" || pr[0] < P.tickOf(2.2))) return null; return -late * 2.5 - Math.abs(secs / inputs - want) * 3 + sp * 1.5 - Math.max(0, gap - 1) * 2 + Math.min(5, Object.keys(kinds).length) * 0.35 - Math.max(0, Math.max(...Object.values(kinds)) / way.moves.length - 0.5) * (AIR.includes(q.what) ? 0 : 2);
 }
-// o: { PERIOD, T0, Y0, sections, seed, pins: {"section.part": nth best}, seeds: {"section.part": seed} = parts already chosen (made in a moment) } -> the whole run
+// o: { PERIOD, T0, Y0, sections, seed, seeds: {"section.part": seed} = parts chosen before (made in a moment), vet(P, parts) -> [] or what is wrong so far }
+// Nothing stands still between two parts, so each starts from wherever the one before it ended: they are chosen from left to right, the best first,
+// and `vet` may send one back (a click that can be left out, a tight one, an unfair gate) before the next is planned on top of it.
 function plan(o) {
-  o = { ...o, sections: o.sections.map((S, i) => S.parts ? S : { ...S, parts: recipe(S.home, S.beats, (o.seed || 1) * 31 + i, o.used || (o.used = new Set())) }) }; const Y0 = o.Y0 ?? 600, D = Object.assign(DOLL.planner({ PERIOD: o.PERIOD, T0: o.T0, FLOORS: [], Y0 }), {}), dy = Y0 - D.Y0; if (dy) throw new Error("mixplan: Y0 is " + D.Y0);
-  const first = o.sections[0], P = BP.plan({ GD, period: o.PERIOD, t0: o.T0, y: D.row(o.row ?? 8) + 15, speed: o.speed || "1x", mode: "cube", name: "mix" }), parts = []; let b = first.from, r = o.row ?? 8; P.upTo(Math.max(3, P.tickOf(b)));
-  o.sections.forEach((S, i) => { const list = S.parts, R = rng((o.seed || 1) * 977 + i);
-    list.forEach(([what, n, a = {}], j) => {
-      const M = MOMENTS[what], id = i + "." + j, h = a.h || (M ? M.top + 6 : AIR.includes(what) ? 12 : 10), rise = a.to != null ? a.to - r : a.rise ?? (M ? M.rise || 0 : Math.round((R() - 0.5) * 6)), x = r + rise, low = M ? Math.min(r, x) - 3 : Math.min(r, x) - 1 - Math.round((h - 7 - Math.abs(rise)) * R() * 0.6) - (AIR.includes(what) ? 2 : 0);
-      const q = { id, section: i, name: S.name, home: S.home, what, b, e: b + n, r, x, f: a.f ?? Math.min(low, r - 1, x - 1), h: Math.max(h, Math.max(r, x) + 5 - low), d: a.d ?? S.d ?? 0.3, in: a.in || (AIR.includes(what) ? (what === "wave" ? "gate" : ["spring", "off"][j % 2]) : a.in), visit: what !== S.home, next: nextMode(o.sections, i, j), moment: !!M }, all = [];
-      const air = AIR.includes(what), tries = M ? M.tries || 1 : o.tries || (what === "wave" ? 500 : air ? 24 : 160), keep = o.keep || 10, t0 = Date.now(), why = {};
-      const known = (o.seeds || {})[id]; for (const k of [].concat(known ?? [], Array.from({ length: tries }, (_, i) => i + 1 + 1000 * (a.seed || 0)))) { if (all.length >= keep || known != null && k !== known && all.some(q => q.way.seed === known)) break;   // (a seed kept from before; if it no longer fits, a new search)
-        const way = part(P, D, q, k); if (!way) { const w = (P.why || "?").replace(/[\d.-]+/g, "#").slice(0, 60); why[w] = (why[w] || 0) + 1; continue; } const v = worth(P, q, way); if (v != null) all.push({ way, v }); else why.dull = (why.dull || 0) + 1; }
-      all.sort((u, v) => v.v - u.v); const best = all[Math.min(all.length - 1, (o.pins || {})[id] || 0)];
-      if (o.log) o.log(`${id} ${what.padEnd(7)} ${b}-${b + n} row ${r} -> ${x}  ${best ? best.way.moves.join(" ") + "  presses " + best.way.events.filter(z => z.type === "press").length : "NONE " + JSON.stringify(why)}  (${all.length} kept, ${Date.now() - t0} ms)`);
-      if (!best) { const err = new Error("mixplan: no way for part " + id + " (" + what + "): " + JSON.stringify(why)); throw err; }
-      P.take(best.way); parts.push(Object.assign(q, { moves: best.way.moves, seed: best.way.seed, x0: best.way.path[0].x, x1: P.state().x, n: all.length })); b += n; r = x;
-    }); });
+  const Y0 = 300, D = DOLL.planner({ PERIOD: o.PERIOD, T0: o.T0, FLOORS: [] }), list = [], used = new Set(); o.sections.forEach((S, i) => { let b = S.from; (S.parts || recipe(S.home, S.beats, (o.seed || 1) * 31 + i, used)).forEach(([what, n, a = {}], j) => { list.push({ id: i + "." + j, section: i, name: S.name, home: S.home, what, b, e: b + n, a, d: a.d ?? S.d ?? 0.3, moment: !!MOMENTS[what], visit: what !== S.home }); b += n; }); });
+  const modeOf = q => MOMENTS[q.what] ? MOMENTS[q.what].mode : q.what, P = BP.plan({ GD, period: o.PERIOD, t0: o.T0, y: D.row(o.row ?? 8) + 15, speed: "1x", mode: "cube", name: "mix" }), parts = []; P.airy = true; P.upTo(3); P.ground([], list[0].b, { base: D.Y0 }); P.upTo(Math.max(3, P.tickOf(list[0].b)));
+  const marks = []; let back = 0; const tried = {};
+  for (let k = 0; k < list.length; k++) { const q = list[k], M = MOMENTS[q.what], R = rng((o.seed || 1) * 977 + k * 31), nx = list[k + 1], r = Math.round((P.state().y - 15 - D.Y0) / B), air = AIR.includes(q.what), mid = o.mid ?? 12, h = q.a.h || (M ? M.top + 6 : air ? 12 : 11);
+    const rise = q.a.rise ?? Math.round((mid - r) * 0.5 + (R() - 0.5) * 5), x = Math.max(6, r + rise), f = q.a.f ?? (air ? Math.round((r + Math.max(8, Math.min(18, r + rise))) / 2 - h / 2) : Math.min(r, x) - (P.state().grounded ? 3 : 7));
+    Object.assign(q, { r, x, rise: q.a.rise, f: air ? Math.min(f, r - (q.what === "wave" ? 6 : 2)) : f, h: air ? h : Math.max(h, Math.max(r, x) + 5 - f), in: q.a.in, hops: q.a.hops, sway: q.a.sway, high: nx && ((MOMENTS[nx.what] || {}).live ? 2 : nx.a.hops ? 1 : 0), out: nx && modeOf(nx) !== modeOf(q) ? modeOf(nx) : null });
+    const known = (o.seeds || {})[q.id], tries = M ? M.tries || 60 : o.tries || (q.what === "wave" ? 300 : air ? 16 : q.hops ? 900 : 260), all = [], why = {}, t0 = Date.now();
+    const go = s => { const way = part(P, D, q, s); if (!way) { const w = (P.why || "?").replace(/[\d.-]+/g, "#").slice(0, 60); why[w] = (why[w] || 0) + 1; return; } const v = worth(P, q, way); if (v != null) all.push({ way, v }); else why.dull = (why.dull || 0) + 1; };
+    if (known != null) go(known); const kept = all.length > 0; if (!kept) for (let s = 1 + 1000 * (tried[k] || 0); s <= tries + 1000 * (tried[k] || 0) && all.length < (o.keep || 30); s++) go(s);
+    all.sort((u, v) => v.v - u.v); let best = null, n = 0; marks[k] = P.mark();
+    for (const c of all) { P.take(c.way); parts.push(Object.assign(q, { moves: c.way.moves, seed: c.way.seed, x0: c.way.path[0].x, x1: P.state().x })); const bad = o.vet && !kept ? o.vet(P, parts) : []; if (!bad.length) { best = c; break; } n++; if (o.log === 2 || o.debug) console.log("   ", q.id, c.way.seed, bad.join(" ")); for (const w of bad) { const z = w.replace(/[\d.-]+/g, "#"); why[z] = (why[z] || 0) + 1; } parts.pop(); P.back(marks[k]); if (n >= (o.most || 14)) break; }
+    if (o.log) console.log(`${q.id} ${q.what.padEnd(7)} ${q.b}-${q.e} row ${r} -> ${best ? Math.round((P.state().y - 15 - D.Y0) / B) : "?"}  ${best ? best.way.moves.join(" ") + "  presses " + best.way.events.filter(z => z.type === "press").length + " seed " + best.way.seed : "NONE"} ${JSON.stringify(why)}  (${all.length} kept, ${n} sent back, ${Date.now() - t0} ms)`);
+    if (!best) { if (++back > (o.backs || 12) || !k) no(`mixplan: no way for part ${q.id} (${q.what}): ${JSON.stringify(why)}`); // the part before it takes another way, and this one starts from there
+      parts.pop(); P.back(marks[k - 1]); tried[k - 1] = (tried[k - 1] || 0) + 1; if (o.seeds) delete o.seeds[list[k - 1].id]; k -= 2; } }
   return { P, parts, D };
 }
 module.exports = { plan, recipe, MOMENTS, GUESTS, AIR, VISIT, B };

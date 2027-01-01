@@ -1,4 +1,4 @@
-// tools/mixplan.js and GDLM 139 Shapeshift, the level made with it: a section leaves its home mode and comes back, every visit is played, each has its moment,
+// tools/mixplan.js and GDLM 139 Shapeshift, the level made with it: every change of mode hangs in mid-air, sections are of uneven length and change, every stretch is played,
 // no press can be left out, every gate is fair, a dash has room at its end, and `recipe` writes such sections by itself.
 // Usage: node tests/mixplan.js   (~10 s)
 "use strict";
@@ -13,7 +13,13 @@ const L = LAB.build(); ok(L.events.length === ev.length && L.events.every((e, i)
 // stretches in one mode, as the game goes: every one is played, and every section comes back to a mode it left
 const st = []; r.path.forEach((p, i) => { const l = st[st.length - 1]; if (!l || l.mode !== p.mode) st.push({ mode: p.mode, a: i, b: i }); else l.b = i; });
 const thin = st.slice(0, -1).filter(s => ev.filter(e => e.tick >= s.a - 24 && e.tick <= s.b).length < 3); ok(!thin.length, st.length - 1 + " changes of mode, 3+ inputs in every stretch " + thin.map(s => s.mode + " " + (s.a / 240).toFixed(1)).join(" "));
-for (const S of LAB.SECTIONS) { const m = S.parts.map(q => q[0]), mom = m.filter(q => MIX.MOMENTS[q]).length; ok(m.filter(q => q === S.home).length >= 2 && m.some(q => q !== S.home), S.name + ": leaves " + S.home + " and comes back, " + mom + " moment(s)"); }
+// every change hangs in the air: he neither stands when the gate takes him nor for a moment before it, and no ledge waits for him
+const P = L.P, mid = P.gates.filter(g => g.mid), stands = mid.filter(g => { const t = P.tickOf(g.b); return P.path.slice(t - 24, t + 2).some(p => p.grounded) || (r.path.slice(t - 24, t + 1).every(p => Math.abs(p.y - r.path[t].y) < 0.01)); });
+ok(mid.length >= 12 && !stands.length, mid.length + " changes of mode, all in mid-air " + stands.map(g => g.kind + " " + g.b).join(" "));
+ok(mid.length === st.length - 1, "no change of mode is made any other way (" + (st.length - 1) + ")");
+// and the sections are not alike: some without a change, one with many, short and long
+const inside = LAB.SECTIONS.map(S => S.parts.map(q => (MIX.MOMENTS[q[0]] || {}).mode || q[0]).filter((m, i, a) => i && m !== a[i - 1]).length), long = LAB.SECTIONS.map(S => S.parts.reduce((a, q) => a + q[1], 0));
+ok(inside.some(n => !n) && inside.some(n => n >= 5), "changes inside the sections: " + inside.join(", ")); ok(Math.max(...long) >= 2 * Math.min(...long), "beats a section: " + long.join(", "));
 for (const home of ["cube", "robot", "ball", "spider", "ship"]) { const p = MIX.recipe(home, 64, 5), g = p.filter(q => q[0] !== home && !MIX.MOMENTS[q[0]]), n = p.reduce((a, q) => a + q[1], 0);
   ok(g.length >= 1 && g.every(q => q[1] >= MIX.VISIT) && p.some(q => MIX.MOMENTS[q[0]]) && p[p.length - 1][0] === home && n <= 64, "recipe " + home + ": " + p.map(q => q[0] + " " + q[1]).join(", ")); }
 process.exit(bad ? 1 : 0);
