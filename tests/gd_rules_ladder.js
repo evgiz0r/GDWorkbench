@@ -2377,4 +2377,17 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const plain = dash(60, 100, []), turned = dash(60, 100, [o(11, 130, 300)]); assert(plain[0] === 1 && turned[0] === -1, "the portal took him"); near(plain[1], 224, 0.01, "15 frames, the first left out"); near(turned[1], plain[1], 0.01, "the same way round");
   near(dash(1, 100, [])[1], 0, 0.01, "no drawn frame, no turn"); }
 
+{ // a flipped wave on D tiles that leaves a thin line while its box comes in under the side of a lower block is set under that one, the slope ending there does not lift it (Digital Descent 37456092, player 2, 11152-11154; GDLM_WAVEINUNDER)
+  const w = GD.makeWorld([o(1339, 105, 299.875, {}, { rot: -90 }), o(1755, 105, 284.875), o(468, 133, 274.625, {}, { rot: -180 }), o(1, 135, 285), o(1755, 135, 284.875), o(1, 600, 900), end], {});
+  const sl = w.items.find(q => q.o.id === 1339); assert(sl.ceil && sl.down > 0, "the slope lies as meant: " + sl.down);
+  const s = Object.assign(GD.startState(w), { mode: "wave", grav: -1, sp: 3, vy: 7.8, grounded: false, tick: 100, x: 111.865, y: 267.825, floorY: 150, ceilY: 450, wasHeld: false }), ys = [];
+  for (let i = 0; i < 3; i++) { GD.step(w, s, { press: i === 1, held: i >= 1 }); ys.push(s.y); } assert(!s.dead, s.why);
+  [268.875, 264.875, 262.925].forEach((y, i) => near(ys[i], y, 0.13, "under the next block: " + ys)); }
+
+{ // thrown off a floor slope's end, an upside-down ship pushed under it by a pink orb stays 0.9 in, a whole unit is let be (Tidal Wave 86407629, 31238-31242; GDLM_EDGEDEEP)
+  const w = GD.makeWorld([o(1338, 315, 285), o(1338, 315, 345, {}, { rot: -90 }), o(1755, 315, 345), o(1755, 315, 285), o(13, 341, 315, { 32: "0.5" }), o(11, 341, 313, { 32: "0.65" }), o(141, 345, 315), o(1, 600, 900), end], {});
+  const s = Object.assign(GD.startState(w), { mode: "ship", grav: -1, sp: 0, vy: -0.774, grounded: false, tick: 100, x: 342.609, y: 314.129, buffered: false, wasHeld: true, ring: false, floorY: 180, ceilY: 480 }), L = [];
+  for (const [press, held] of [[0, 0], [1, 1], [0, 1]]) { GD.step(w, s, { press: !!press, held: !!held }); L.push(+s.y.toFixed(3)); } assert(!s.dead, s.why);
+  near(L[0], 315, 0.01, "set on the end: " + L); near(L[1], 314.097, 0.01, "0.9 in, let be: " + L); }
+
 console.log("ok");
