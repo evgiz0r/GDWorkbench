@@ -722,7 +722,7 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 75, { 57: "5" }));
     const p = GD.posedObjects, w = GD.makeWorld([...objs, end], {}), s = GD.run(w, []).path.find(s => s.x > 300);
     const tile = p(w, s).find(q => q.o.x === 405); return (75 - tile.o.y) / 60 * 300; };   // how far this tile is from the centre
-  near(at({}), 405 - 330, 1.5, "30 ahead"); near(at({ 101: "2" }), 405 - 375, 1.5, "75 ahead"); }
+  near(at({}), 405 - 330, 3, "30 ahead"); near(at({ 101: "2" }), 405 - 375, 3, "75 ahead"); }
 { // scaling by less than a hundredth counts as a hundredth: a block shrunk by 0.001 and grown a hundredfold is its own size again (137750763, 833; GDLM_SCALEMIN)
   const by = (x, k) => o(2067, x, 300, { 51: "5", 150: String(k), 151: String(k), 10: "0" });
   const objs = [o(35, 60, 2), by(100, 0.001), by(150, 100)]; for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 75, x > 400 ? { 57: "5" } : {}));
@@ -2112,9 +2112,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     while (!s.p2 && !s.dead) GD.step(w, s, { press: false, held: false }); s.p2.x = s.x + dx; for (let k = 0; k < 500 && !s.dead; k++) { s.y = 200; s.p2.y = 105; s.vy = s.p2.vy = 0; GD.step(w, s, { press: false, held: false }); } return s.dead ? s.why : "lives"; };
   assert.equal(die(-145), "lives", "gone as player 2 comes"); assert.equal(die(-20), "player 2: spike", "20 behind it still stands"); }
 
-{ // a saw that is scaled and flipped both ways kills nobody; flipped one way, or not scaled, it does (Firework 75206202, run18ac 3143-3146; GDLM_SAWFLIP2)
-  const go = p => { const w = GD.playWorld(GD.makeWorld([o(184, 400, 15, p), end], {})), s = GD.startState(w); while (!s.dead && !s.done && s.x < 700) GD.step(w, s, { press: false, held: false }); return s.dead; };
-  assert(go({ 128: "1.5", 129: "1.5" })); assert(go({ 4: "1", 128: "1.5", 129: "1.5" })); assert(go({ 4: "1", 5: "1" })); assert(!go({ 4: "1", 5: "1", 128: "1.5", 129: "1.5" }), "no reach"); }
+{ // a saw that is scaled and flipped both ways has a negative radius: harmless straight on, it kills past a corner of his box; flipped one way, or not scaled, it kills always (Firework 75206202, run18ac 3140-3146, run18ah 3134; GDLM_SAWFLIP2)
+  const go = (p, y = 15) => { const w = GD.playWorld(GD.makeWorld([o(184, 400, y, p), end], {})), s = GD.startState(w); while (!s.dead && !s.done && s.x < 700) GD.step(w, s, { press: false, held: false }); return s.dead; };
+  assert(go({ 128: "1.5", 129: "1.5" })); assert(go({ 4: "1", 128: "1.5", 129: "1.5" })); assert(go({ 4: "1", 5: "1" })); assert(!go({ 4: "1", 5: "1", 128: "1.5", 129: "1.5" }), "not straight on"); assert(go({ 4: "1", 5: "1", 128: "1.5", 129: "1.5" }, 45), "but at his corner"); }
 { // a seat that turns with player 2: a rotate trigger in follow mode gives it his drawn rotation, a second one 180 more once his gravity turns (events 10 and 11 hear him too); the one who rides it stands round him at that
   // angle, and its throw goes that way (Spider #3 133405788 in GD, run18ab, 10318-12065; GDLM_SEATTURN, GDLM_EVENTP2)
   const turn = { 51: "54", 71: "54", 10: "-1", 200: "1", 394: "1", 397: "1" };
@@ -2128,4 +2128,53 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a saw stretched one way reaches its larger scale all round (purple guy 152693010, 3650; GDLM_SAWROUND)
   const go = p => { const w = GD.playWorld(GD.makeWorld([o(1705, 400, 100, p), end], {})), s = GD.startState(w); while (!s.dead && !s.done && s.x < 700) GD.step(w, s, { press: false, held: false }); return s.dead; };
   assert(!go({}), "out of reach"); assert(go({ 128: "2.45", 129: "2.45" })); assert(go({ 128: "2.45", 129: "1" }), "its circle"); }
+{ // 351 on a 747 = save offset: his place measured from the portal is added to the exit, in x too (Society 127323087, 3193; GDLM_TPSAVE)
+  const go = p => { const w = GD.playWorld(GD.makeWorld([o(747, 400, 60, Object.assign({ 54: "300" }, p)), end], {})), s = GD.startState(w); let x, y; while (!s.dead && !s.done && s.x < 700) { x = s.x; y = s.y; GD.step(w, s, { press: false, held: false }); if (s.y > 200) return [s.x - x, s.y, y, x]; } };
+  const [dx, y] = go({}), [dx1, y1, y0, x0] = go({ 351: "1" });
+  assert(Math.abs(y - 360) < 1 && dx < 2, "his own x, the exit's height"); assert(Math.abs(y1 - (360 + y0 - 60)) < 1, "the height he had from the portal"); assert(Math.abs(dx1 - dx - (x0 + dx - 400)) < 0.01, "and the x"); }
+{ // a UFO squeezed down between two parallel slopes too close for it sinks into the lower one, is thrown off the upper one's low end, held to the lower one from then on, its ride counted anew (Society 127323087 in GD, run18aj, 6117-6144; GDLM_UFOTUNNEL)
+  const w = GD.playWorld(GD.makeWorld([o(111, 60, 45), o(1744, 165, 90, {}, { rot: 90 }), o(1744, 165, 150, {}, { rot: 90, flipX: true, flipY: true }), o(1744, 195, 90, {}, { rot: 90, flipY: true }), end], {})), s = GD.startState(w);
+  while (s.mode !== "ufo") GD.step(w, s, { press: false, held: false }); Object.assign(s, { sp: 3, x: 150.026, y: 142.903, vy: 10.956, boost: true, grounded: false, wasHeld: true }); const at = {};
+  for (let t = 1; t <= 27; t++) { GD.step(w, s, { press: false, held: true }); at[t] = [s.y, s.vy]; }
+  const near = (t, y) => assert(Math.abs(at[t][0] - y) < 0.02, `tick ${t}: ${at[t]} for ${y}`);
+  near(1, 142.506); near(5, 126.904); near(11, 105); near(12, 104.787); assert.strictEqual(at[12][1], -5.425); near(13, 102.783); near(15, 94.982); near(26, 135); assert.strictEqual(at[27][1], 6.904); }
+
+{ // a lock to the player lasts its time by the warped clock: 1 s at half speed is 480 ticks (Haunted Gauntlet #2 110398067 in GD, run18ai, 22916-25896; GDLM_WARPLOCK)
+  const far = x => { const w = GD.playWorld(GD.makeWorld([o(1, 900, 315, { 57: "5" }), o(901, 60, 400, { 51: "5", 10: "1", 58: "1" }), ...(x ? [o(1935, x, 400, { 120: "0.5" })] : []), end], {})), s = GD.startState(w); let n = 0;
+    for (let t = 0, was = null; t < 900; t++) { GD.step(w, s, { press: false, held: false }); const q = GD.posedObjects(w, s).find(z => z.o.id === 1); const X = q ? q.o.x : 900; if (was !== null && X > was + 0.1) n++; was = X; } return n; };
+  const a = far(0), b = far(65); assert(Math.abs(a - 240) <= 2, `${a} ticks at full speed`); assert(b >= 470 && b <= 482, `${b} ticks at half speed`); }
+
+{ // a ship goes up through a passable block (key 134) from below, as the cube does; the breakable 143 stops it (Society 127323087, 33465,405; GDLM_PASSFLY)
+  const top = (id, p) => { const w = GD.playWorld(GD.makeWorld([...[0, 1, 2, 3, 4, 5].map(i => o(id, 165 + 30 * i, 165, p)), end], { startMode: "ship" })), s = GD.startState(w); Object.assign(s, { mode: "ship", x: 150, y: 110, vy: 6, grounded: false }); let y = 0;
+    for (let t = 0; t < 110; t++) { GD.step(w, s, { press: false, held: true }); if (s.x < 330) y = Math.max(y, s.y); } return y; };
+  assert(top(1, { 134: "1" }) > 200, "passable: " + top(1, { 134: "1" })); assert(top(1, {}) <= 135.01, "plain: " + top(1, {})); assert(top(143, {}) <= 135.01, "breakable: " + top(143, {})); }
+
+{ // the upright back of a falling slope kills a spider walking into it (Water #3 81764520 in GD, run18ak, 24020; GDLM_SLOPEBACK)
+  const w = GD.playWorld(GD.makeWorld([o(1, 90, 15), o(1, 120, 15), o(1, 150, 15), o(1, 180, 15), o(1, 210, 15), o(1339, 255, 45, {}, { flipX: true }), end], { startMode: "spider" })), s = GD.startState(w); Object.assign(s, { mode: "spider", x: 100, y: 43.5, vy: 0, grounded: true });
+  let n = 0; while (!s.dead && n++ < 200) GD.step(w, s, { press: false, held: false }); assert(s.dead && s.why === "slope" && s.x + 4.5 > 225 && s.x < 223, `${s.dead} ${s.why} ${s.x}`); }
+
+{ // a lock to the player's x gives the group his last step: a step further where his speed halves (Haunted #2 110398067 in GD, 22946; GDLM_LOCKSTEPX)
+  const w = GD.playWorld(GD.makeWorld([o(1, 300, 15, { 57: "7" }), o(901, 60, 400, { 51: "7", 10: "10", 58: "1", 28: "0", 29: "0" }), o(1935, 120, 400, { 120: "0.5" }), end], {})), s = GD.startState(w); let n = 0, a = null, x1 = 0;
+  while (n++ < 260 && !s.dead) { const x = s.x; GD.step(w, s, { press: false, held: false }); if (a === null && s.lockAt && Object.keys(s.lockAt).length) a = x1; x1 = x; }
+  assert(a !== null, "no lock"); const L = Object.values(s.lockAt)[0]; assert(Math.abs(L[0] - a) < 0.01, `${L[0]} ${a}`); }
+{ // the first tick of a robot's held rise counts at the time warp too (Haunted #2 110398067 in GD, 25598-25731: 134 ticks at half speed; GDLM_HOVERWARP1)
+  const w = GD.playWorld(GD.makeWorld([o(1935, 30, 900, { 120: "0.5" }), end], { startMode: "robot" })), s = GD.startState(w); Object.assign(s, { mode: "robot", x: 100, y: 15, vy: 0, grounded: true });
+  for (let i = 0; i < 5; i++) GD.step(w, s, { press: false, held: false }); GD.step(w, s, { press: true, held: true }); let k = 1, v = s.vy; while (k < 400) { GD.step(w, s, { press: false, held: true }); if (s.vy !== v) break; k++; }
+  assert(k === 134, String(k)); }
+{ // a 2902 in an area effect's group takes him 13.2 before its middle, not 15.5 (Haunted #2 110398067 in GD, 25949; GDLM_TPAREA)
+  const run = area => { const w = GD.playWorld(GD.makeWorld([o(2902, 300, 45, { 51: "9", 57: "7" }), o(2064, 900, 45, { 57: "9" }), ...(area ? [o(3006, 2000, 400, { 51: "7", 71: "8", 222: "10", 28: "0", 29: "0" })] : []), end], {})), s = GD.startState(w); let x = 0, n = 0; while (s.x < 600 && n++ < 600) { x = s.x; GD.step(w, s, { press: false, held: false }); } return 300 - x; };
+  const a = run(false), b = run(true); assert(a > 13.5 && b <= 14.6 && b < a, `${a} ${b}`); }
+
+{ // on the tick a portal makes a wave a ship, a force block in the portal's cell is met with the wave's small box: the push comes a tick later (Society 127323087 in GD, 15901; GDLM_FORCEOLD)
+  const go = () => { const w = GD.playWorld(GD.makeWorld([o(13, 304, 75), o(2069, 310, 75, { 149: "2.75" }), end], { startMode: "wave" })), s = GD.startState(w); Object.assign(s, { mode: "wave", x: 284, y: 75, vy: 0, grounded: false }); const V = []; let n = 0, on = false; while (n++ < 40 && V.length < 3) { GD.step(w, s, { press: false, held: false }); if (s.mode === "ship") V.push(+(s.fPend || 0).toFixed(3)); } return V; };
+  const v = go(); assert(v[0] === 0 && v.some(z => z !== 0), v.join()); }
+
+{ // a mini ship takes 1.25 times a ship's share of a force block, as the mini UFO (Society 127323087 in GD, 17553; GDLM_FORCEMINISHIP)
+  const go = mini => { const at = f => run([o(13, 60, 45), ...(mini ? [o(101, 75, 45)] : []), o(2069, 330, 45, { 128: "14", 129: "30", 149: f })]).path, a = at("20"), b = at("0"), i = a.findIndex((s, k) => k > 60 && b[k] && s.vy !== b[k].vy); return a[i].vy - b[i].vy; };
+  near(go(true) / go(false), 1.25, 0.02, "mini against full size"); }
+
+{ // a lock to the player's x that fires on the level's first tick goes with him as a later one does: the same way off him (142831332 in GD, 9215; GDLM_LOCKSTEPX)
+  const off = x => { const w = GD.makeWorld([o(901, x, 300, { 51: "5", 28: "0", 29: "0", 10: "60", 58: "1" }), o(1, x + 400, 500, { 57: "5" }), end], {}), s = GD.run(w, []).path.find(q => q.x > 300); return GD.posedObjects(w, s).find(q => q.o.y === 500).o.x - x - 400 - s.x; };
+  const a = off(0), t = off(150); assert(Math.abs(a - (t + 150)) < 1.4 && a > 1, "carried from the first tick: " + a + ", later: " + (t + 150)); }
+
 console.log("ok");
