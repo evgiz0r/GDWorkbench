@@ -1,0 +1,165 @@
+{
+ "name": "GDLM 141 rated medium demon",
+ "desc": "A test of building to an asked rating.",
+ "title": "Rated 141",
+ "out": "specs/141_rated_medium_demon.json",
+ "song": 547615,
+ "to": 78.8,
+ "marks": [
+  7.9,
+  15.8,
+  23.6,
+  31.5,
+  39.4,
+  47.3,
+  55.2,
+  63.1,
+  70.9
+ ],
+ "marksOnly": true,
+ "builds": false,
+ "exactMarks": true,
+ "exactEnd": true,
+ "split": 99,
+ "rating": "medium demon",
+ "seed": 141,
+ "looks": {
+  "calm": "hellgate",
+  "drop": "hellgate",
+  "break": "hellgate"
+ },
+ "dress": {
+  "style": "forge",
+  "acts": [
+   {
+    "t": 0,
+    "look": "blood",
+    "turn": "war",
+    "skins": [
+     "vein"
+    ],
+    "fx": [
+     "bolts"
+    ],
+    "scenes": [
+     "gate",
+     "colossus"
+    ]
+   },
+   {
+    "t": 15.8,
+    "look": "war",
+    "turn": "storm",
+    "skins": [
+     "hatch"
+    ],
+    "fx": [
+     "rain"
+    ],
+    "scenes": [
+     "forge",
+     "volcano"
+    ]
+   },
+   {
+    "t": 31.5,
+    "look": "blood",
+    "turn": "storm",
+    "skins": [
+     "vein"
+    ],
+    "fx": [
+     "bolts"
+    ],
+    "scenes": [
+     "colossus",
+     "gate"
+    ]
+   },
+   {
+    "t": 47.3,
+    "look": "war",
+    "turn": "blood",
+    "skins": [
+     "hatch"
+    ],
+    "fx": [
+     "rain"
+    ],
+    "scenes": [
+     "volcano",
+     "forge"
+    ]
+   },
+   {
+    "t": 63.1,
+    "look": "blood",
+    "turn": "war",
+    "skins": [
+     "vein"
+    ],
+    "fx": [
+     "bolts"
+    ],
+    "scenes": [
+     "gate",
+     "colossus"
+    ]
+   }
+  ]
+ },
+ "indicators": false,
+ "session": "ratings",
+ "reuseSong": true,
+ "reuseWhy": "three test levels of one song at three ratings, not levels to publish",
+ "notes": "2027-01-01: does an asked rating come out (tools/ratingplan.js, DIFFICULTY.md \"Ratings\")",
+ "sections": [
+  {
+   "mode": "cube",
+   "way": {
+    "tier": "hard",
+    "pace": 1.6,
+    "speed": "1x",
+    "step": 5.41
+   }
+  },
+  {
+   "mode": "swing",
+   "ratingShift": 1.5
+  },
+  {
+   "mode": "wave",
+   "ratingShift": 2.88
+  },
+  {
+   "mode": "spider",
+   "ratingShift": 3.01,
+   "seed": 5141
+  },
+  {
+   "mode": "cube",
+   "ratingShift": 1.76
+  },
+  {
+   "mode": "swing",
+   "ratingShift": 2.17,
+   "seed": 6141
+  },
+  {
+   "mode": "wave",
+   "ratingShift": 2.5
+  },
+  {
+   "mode": "cube",
+   "ratingShift": 1.8
+  },
+  {
+   "mode": "ship",
+   "ratingShift": 1.5
+  },
+  {
+   "mode": "wave",
+   "ratingShift": 2.5
+  }
+ ]
+}

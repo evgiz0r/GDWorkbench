@@ -15,7 +15,7 @@ const OVERDUE_X = 3;
 // min; any other (a cold full build) gets a CHECK-IN alert every 30 min instead, so it is never lost work. Either way the session
 // that started it decides: resume / let it go on, or change the approach. GDLM_HEAVY_CAP=<min> moves the 30, =off = never.
 const CAP_MIN = 30;
-const RESUMABLE = new Set(["difficulty_solve", "mains", "tight", "greedyroute", "solutions", "demonladder", "genstudy", "solvebench", "mains_solvetime"]);
+const RESUMABLE = new Set(["difficulty_solve", "mains", "tight", "greedyroute", "solutions", "demonladder", "genstudy", "solvebench", "mains_solvetime", "ratedscore"]);
 const toolOf = cmd => { const m = /tools[\\/]([\w.-]+?)\.js/.exec(cmd || ""); return m ? m[1] : null; };
 function capOf(rec, env = process.env) {
   const e = env.GDLM_HEAVY_CAP; if (e === "off") return null; if (e && +e > 0) return +e * 60;

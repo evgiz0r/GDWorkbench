@@ -591,8 +591,8 @@ function build(spec, specFile = "spec", opts = {}) {
       // the play ends at the last hazard, orb, pad or portal (as tools/signplay.js counts it): blocks the last piece runs on with
       // after it are no gameplay, so they count toward the short tail (ThroughHell v5.16: 1.2 s of plain floor after the last
       // spike made a 2% tail 4.5%); blocks past the run-on are clipped below with everything else past the sign
-      const PLAYK = new Set(["hazard", "orb", "pad", "portal"]), haz = objects.filter(o => PLAYK.has(GD.objInfo(o.id).kind));
-      const playEnd = haz.length ? Math.max(...haz.map(o => o.x)) : Math.max(...objects.filter(o => !["decoration", "trigger"].includes(GD.objInfo(o.id).kind)).map(o => o.x));
+      const pe = require("./signplay.js").playEndOf(objects);
+      const playEnd = pe > -Infinity ? pe : Math.max(...objects.filter(o => !["decoration", "trigger"].includes(GD.objInfo(o.id).kind)).map(o => o.x));
       const xOfT = t => GD.SYNC.xOfT(tl, t), tOfX = x => GD.SYNC.tOfX(tl, x);
       // NEVER DURING THE PLAY (Evgeni 2026-12-01, ThroughHell v5.13: "the sign comes too early, it cant come during gameplay"):
       // the sign fades in 0.3 s after the last gameplay object (hazard, orb, pad, portal, block) and holds spec.signature.hold

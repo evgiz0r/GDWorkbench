@@ -1,0 +1,137 @@
+{
+ "name": "GDLM 140 rated 8 stars",
+ "desc": "A test of building to an asked rating.",
+ "title": "Rated 140",
+ "out": "specs/140_rated_8_stars.json",
+ "song": 547615,
+ "to": 47.3,
+ "marks": [
+  7.9,
+  15.8,
+  23.6,
+  31.5,
+  39.4
+ ],
+ "marksOnly": true,
+ "builds": false,
+ "exactMarks": true,
+ "exactEnd": true,
+ "split": 99,
+ "rating": "8 stars",
+ "seed": 140,
+ "looks": {
+  "calm": "hellgate",
+  "drop": "hellgate",
+  "break": "hellgate"
+ },
+ "dress": {
+  "style": "forge",
+  "acts": [
+   {
+    "t": 0,
+    "look": "steel",
+    "turn": "storm",
+    "skins": [
+     "circuit"
+    ],
+    "fx": [
+     "beams"
+    ],
+    "scenes": [
+     "viaduct",
+     "wrecks"
+    ]
+   },
+   {
+    "t": 15.8,
+    "look": "blood",
+    "turn": "war",
+    "skins": [
+     "vein"
+    ],
+    "fx": [
+     "bolts"
+    ],
+    "scenes": [
+     "gate",
+     "colossus"
+    ]
+   },
+   {
+    "t": 31.5,
+    "look": "steel",
+    "turn": "deep",
+    "skins": [
+     "circuit"
+    ],
+    "fx": [
+     "beams"
+    ],
+    "scenes": [
+     "wrecks",
+     "viaduct"
+    ]
+   }
+  ]
+ },
+ "indicators": false,
+ "session": "ratings",
+ "reuseSong": true,
+ "reuseWhy": "three test levels of one song at three ratings, not levels to publish",
+ "notes": "2027-01-01: does an asked rating come out (tools/ratingplan.js, DIFFICULTY.md \"Ratings\")",
+ "sections": [
+  {
+   "mode": "cube",
+   "way": {
+    "tier": "hard",
+    "pace": 1.6,
+    "speed": "1x",
+    "step": 5.41
+   }
+  },
+  {
+   "mode": "wave",
+   "ratingShift": 2.93,
+   "way": {
+    "tier": "extreme",
+    "pace": 1.6,
+    "speed": "3x",
+    "step": 8.6
+   }
+  },
+  {
+   "mode": "spider",
+   "ratingShift": 2.06,
+   "way": {
+    "tier": "extreme",
+    "pace": 1.6,
+    "speed": "3x",
+    "step": 8.86
+   }
+  },
+  {
+   "mode": "ship",
+   "ratingShift": 0.82,
+   "way": {
+    "tier": "harder",
+    "pace": 1,
+    "speed": "1x",
+    "step": 6.42
+   }
+  },
+  {
+   "mode": "ball",
+   "ratingShift": 0
+  },
+  {
+   "mode": "cube",
+   "ratingShift": 0.67,
+   "way": {
+    "tier": "insane",
+    "pace": 1.6,
+    "speed": "2x",
+    "step": 7.68
+   }
+  }
+ ]
+}
