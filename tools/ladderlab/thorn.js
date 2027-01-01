@@ -1,0 +1,9 @@
+// node tools/ladderlab/thorn.js [--all] <play...> : how high over each still 1:2 thorn slope (1717, 1718, 363 ...) a player of GD's own rows was while his box was in the slope's, no wave;
+// hi: from the slope's low end, in: how deep the box is in the slope's. --all = every recorded play of a level that has such slopes, only where the box corner is under the line
+const G=require(process.cwd()+"/tools/gdruns.js");const ID=new Set([363,364,366,367,1717,1718,1723,1724]);
+const fs=require("fs"),A=process.argv.slice(2),all=A[0]==="--all";if(all)A.shift();if(require.main===module&&all)require("../heavy.js").claim();
+const {readGdlvl}=require("../io.js"),has=new Map();const thorny=id=>{if(!has.has(id)){let v=false;try{v=readGdlvl("local/community/"+id+".gdlvl").level.objects.some(o=>ID.has(o.id))}catch(e){}has.set(id,v)}return has.get(id)};
+const list=all?fs.readFileSync("local/ladder/run16/ladder_ids.txt","utf8").split(/\s+/).filter(p=>p&&thorny(p.split(".")[0])):A;if(all)console.error(list.length,"plays");
+for(const P of list){try{const {sim,run,w}=G.compare(P);const rows=run.rows;const last=rows.length-1;
+const D=new Set(w.dyn.map(q=>q.i));const S=w.items.filter(b=>b.kind==="slope"&&ID.has(b.o.id));if(!S.length){console.log(P,"no slopes",Object.keys(w).slice(0,40).join());continue}
+for(let t=1;t<=last;t++){const r=rows[t],s=sim.path[t];if(!r||!s||Math.abs(r.y-s.y)>2)continue;const h=s.mini?9:15;for(const b of S){if(D.has(b.i)||b.x1<r.x-h||b.x0>r.x+h||b.y1<r.y-h||b.y0>r.y+h||!(b.rise<0.6))continue;const hi=(b.ceil?b.down>0:b.up>0)?r.x-b.x0:b.x1-r.x;const d=b.ceil?b.y1-b.rise*hi-r.y:r.y-b.y0-b.rise*hi;if(all?s.mode!=="wave"&&d>0&&d<h*1.5+0.2&&hi>-h&&hi<b.x1-b.x0+h:d<30&&d>0)console.log(P,t,t>last-3?"DEATH?":"",s.mode,s.mini?"mini":"","g"+s.grav,b.ceil?"ceil":"floor",b.o.id,"d",d.toFixed(2),"hi",hi.toFixed(1),"in",(b.ceil?r.y+h-b.y0:b.y1-(r.y-h)).toFixed(2),"vy",(+r.vy).toFixed(2))}}}catch(e){console.log(P,e.message)}}

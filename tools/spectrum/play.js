@@ -56,7 +56,7 @@ function layout(o = {}) {
   }, () => {
     // ---- INDIGO: the night. A spider draws the lines from star to star
     if (!o.only) P.setOn(P.pads[P.pads.length - 1]);   // (the slide he comes in on)
-    P.gate("spider", 180); roof(5, 0.85); P.upTo(P.tickOf(180.25));
+    P.gate("spider", 180); roof(4.8, 0.85); P.upTo(P.tickOf(180.25));
     G([[180.6, "jump", { y: 4 }], [181.75, "jump", { y: 0 }], [183, "fall", { y: -2 }], [184, "jump", { y: 3 }], [185, "jump", { y: -1 }], [186, "jump", { y: 4 }], [187, "jump", { y: 1 }], [188, "fall"], [188.5, "yellow", { y: 0, dx: 9 }], [190, "jump", { y: 5 }], [191, "jump", { y: 1 }], [192, "fall"], [192.5, "blue", { y: 5 }], [194, "jump", { y: 2 }], [195, "jump", { y: 6 }]], 196);
     P.speed("2x", 196);
     G([[197, "jump", { y: -4 }], [198, "jump", { y: 0 }], [199, "jump", { y: -4 }], [200, "fall", { y: -5 }], [201, "jump", { y: -1 }], [202, "jump", { y: -5 }], [203, "fall"], [203.4, "yellow", { y: -5 }], [205, "jump", { y: -1 }], [206, "jump", { y: -5 }], [207, "jump", { y: -2 }], [208, "fall", { y: -1 }], [209, "jump", { y: -5 }], [210, "jump", { y: -1 }], [211, "jump", { y: -5 }]], 211.6);

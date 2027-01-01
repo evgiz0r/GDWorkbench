@@ -1,0 +1,7 @@
+// node tools/ladderlab/near.js <id.route> t0 t1 radius : what stands round the player at those ticks
+const {compare}=require(process.cwd()+"/tools/gdruns.js"),{GD}=require(process.cwd()+"/tools/io.js");const [id,a,b,R=40]=process.argv.slice(2);const {sim,run,w}=compare(id);
+for(let t=+a;t<=+b;t++){const s=sim.path[t],r=run.rows[t];console.log(t,s?[s.mode,s.mini?"mini":"",s.grav,"sp"+s.sp,s.x.toFixed(2),s.y.toFixed(3),(+s.vy).toFixed(3),s.grounded?"G":"",s.dead?"DEAD "+s.why:""].join(" "):"-","| gd",r?[r.mode,r.x,(+r.y).toFixed(3),r.vy,r.held].join(" "):"-");}
+const s=sim.path[Math.min(+b,sim.path.length-1)],pc=new GD.PoseCache(new Map());const dy=new Map(w.dyn.map(d=>[d.i,d]));
+for(const q of [...w.items.filter(q=>!dy.has(q.i)),...w.dyn]){let ox=0,oy=0;if(dy.has(q.i)){const p=GD.poseOf(w,s,q.o,q.groups,q.rots,pc);ox=p[0]-q.o.x;oy=p[1]-q.o.y;}
+if(q.kind!=="none"&&q.x0+ox<s.x+ +R&&q.x1+ox>s.x-R&&q.y0+oy<s.y+ +R&&q.y1+oy>s.y-R)console.log("  ",q.i,q.o&&q.o.id,q.kind,q.r?"r"+(+q.r).toFixed(1):"",(q.x0+ox).toFixed(2),(q.x1+ox).toFixed(2),(q.y0+oy).toFixed(2),(q.y1+oy).toFixed(2),dy.has(q.i)?"dyn "+ox.toFixed(1)+","+oy.toFixed(1):"",q.ceil?"ceil":"",q.rise||"",q.up||q.down||"","rot",q.o&&q.o.rot,"scale",q.o&&(q.o.props[32]||q.o.props[128]||""),"g",q.o&&q.o.props[57]||"");}
+if(sim.path[sim.path.length-1].dead){const z=sim.path[sim.path.length-1];console.log("killer",JSON.stringify(z.killer||null).slice(0,300));}

@@ -1,0 +1,5 @@
+// node swoff.js <play> <tick a> <tick b> [regex] : each GDLM_ switch off in turn; prints those that bring the simulation nearer to GD at tick b
+const fs=require("fs"),{spawnSync}=require("child_process");const [P,a,b]=process.argv.slice(2);
+if(process.env.SW1){const G=require("../gdruns.js");const {sim,run}=G.compare(P);const s=sim.path[+b],r=run.rows[+b],s0=sim.path[+a],r0=run.rows[+a];console.log(s&&r&&s0?JSON.stringify([+(s.y-r.y).toFixed(3),+(s.vy-r.vy).toFixed(3),+(s0.y-r0.y).toFixed(3)]):"null");process.exit()}
+const src=fs.readFileSync(__dirname + "/../../lib/physics.js","utf8"),i=+(process.argv[5]||0),K=+(process.argv[6]||1);const sw=[...new Set([...src.matchAll(/ENV\.(GDLM_[A-Z0-9_]+) !== "(0|off|old)"/g)].map(m=>m[1]+"="+m[2]))].filter(n=>new RegExp(process.env.RX||".").test(n));
+const go=e=>{const o=spawnSync(process.execPath,[__filename,P,a,b],{env:{...process.env,...e,SW1:"1"},encoding:"utf8",windowsHide:true});return o.stdout.trim()};const base=go({});if(!i)console.log("base",base,sw.length);sw.forEach((n,k)=>{if(k%K!==i)return;const [x,v]=n.split("=");const r=go({[x]:v});if(r!==base)console.log(n,r)});

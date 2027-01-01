@@ -1,7 +1,7 @@
 # The Top 1 race: every former number 1 demon still on the servers, oldest first
 
 Written by `node tools/top1table.js --best ... --push ...` (2026-12-28); numbers only. "Then" = 2026-12-03 (DIFFICULTY.md "The Top 1 ladder").
-**Cleared in real GD: 29 of 44** (Sonic Wave 26681070, Athanatos 75455747, Crimson Planet 45866767 and Avernus 89496627 on 2026-12-29). In the simulation 14 are clear on today's rules, 11 more reach the end but leave a portal out, 19 stop on the way (16 were counted clear then, on the rules of that day).
+**Cleared in real GD: 30 of 44** (Bloodlust 42584142, Sonic Wave 26681070, Athanatos 75455747, Crimson Planet 45866767 and Avernus 89496627 on 2026-12-29). In the simulation 14 are clear on today's rules, 11 more reach the end but leave a portal out, 19 stop on the way (16 were counted clear then, on the rules of that day).
 "Simulation" is not GD: a clear counts only in the "real GD" column. SEARCH = five minutes got further, so the way is there and more search or a better one helps;
 STUCK = five minutes found no way past: look at the physics there, or at a window of a tick or two.
 
@@ -35,7 +35,7 @@ STUCK = five minutes found no way past: look at the physics there, or at a windo
 | Digital Descent (unbuffed) | 2017 | 15 % | 18.9 % | died, best 11 % | SEARCH (8.69 -> 18.86 % in 5 min) | block 337.7: spider, spike; real GD died at 11 %: a ball sits 0.51 lower for a tick (2883), then 3612 |
 | Stalemate Redux | 2017 | 77.2 % | **clear** | **yes** |  |  |
 | Plasma Pulse Finale | 2017 | 11.5 % | 35.6 % | died, best 14 % | STUCK (5 min, no way past) | block 505.9: robot, player 2: spike; real GD died at 14 %, tick 4271: the second player, who comes a tick sooner (mended: DUAL90); solved again 16.33 -> 21.55 % in 5 min, passing a portal by |
-| Bloodlust | 2018 | 7.8 % | to the end, leaves a portal out | died, best 26 % |  | real GD died at 26 %: a tilted ship portal taken a tick late, player 1 has their own turn after the solo portal (mended: SOLOTURN); to be solved again |
+| Bloodlust | 2018 | 7.8 % | to the end, leaves a portal out | **cleared** (2026-12-29, first attempt) |  | real GD died at 26 %: a tilted ship portal taken a tick late, player 1 has their own turn after the solo portal (mended: SOLOTURN); solved again |
 | Zodiac | 2019 | 11.7 % | 65.4 % | died, best 6 % | SEARCH (54.98 -> 65.42 % in 5 min) | block 1565.8: cube, spike; real GD died at 6 %: an upside-down mini robot is thrown off a steep ceiling slope in the simulation, in GD it lands on the block behind it (4049; mended: ROBOTUD); to be solved again |
 | Crimson Planet | 2018 | 11.2 % | **clear** | **yes** |  | the flood found the way on; the wall at its end opens at 42 of 44 small coins (COUNTTRIG); passes by an upside-down gravity portal at x 2715 |
 | Tartarus | 2020 | 37 % | 32.7 % | died, best 33 % | SEARCH (53.41 -> 88.66 % in 5 min) | block 314.2: wave, slope; the same end in GD and in the simulation; the way to 89 % was found on the rules before SLOPEAWAY and has to be found again |

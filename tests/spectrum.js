@@ -22,4 +22,5 @@ for (let t = 0; t < p.length - 1; t++) { if (t % 60 === 0 && FLY.includes(st.mod
   let pr = false; while (j < ev.length && ev[j].tick === t) { h = ev[j].type === "press"; pr = h; j++; } GD.step(w, st, { press: pr, held: h }); }
 ok(!outs.length, "nobody gets out of a flown part" + (outs.length ? ": " + outs.slice(0, 6).join("; ") : ""));
 for (const m of FLY) { const a = p.findIndex(q => q.mode === m), b = a + p.slice(a).findIndex(q => q.mode !== m), r = FH.rate(GD, w, run, { mode: m, events: ev, a: a + 12, b: b - 24, trials: 12, every: 60 }); ok(r.worst <= 0.26, `an unsteady hand can fly the ${m} (worst spot ${Math.round(100 * r.worst)}%)`); }
+const TL = require("../tools/turnload.js"), most = Math.round(Math.max(...TL.load(lv, ev).map(r => r.turn))); ok(most <= TL.LIMIT, "GD never turns more than " + TL.LIMIT + " objects at once (" + most + ")");
 process.exit(bad ? 1 : 0);

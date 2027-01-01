@@ -1,0 +1,6 @@
+// node tools/ladderlab/onetap.js <id> <route file | -> <from> <to> <end tick> [step 10] [hold 4] : one extra tap at each tick from <from> to <to> on top of the route: where it ends, by what, the counters
+const fs=require("fs"),{GD,readGdlvl}=require("../io.js"),[id,f,...n]=process.argv.slice(2),[A,B,E,ST=10,H=4]=n.map(Number);const L=readGdlvl("local/community/"+id+".gdlvl").level,w=GD.playWorld(GD.makeWorld(L.objects,L.header));
+const on=new Map((f==="-"?[]:JSON.parse(fs.readFileSync(f)).events).map(e=>[e.tick,e.type])),s=GD.startState(w);let h=false;const one=(q,e)=>{if(e)h=e==="press";GD.step(w,q,{press:e==="press",held:h})};
+while(!s.dead&&s.tick<A)one(s,on.get(s.tick));const say=(n,q)=>console.log(n,"ends",q.tick,"x",q.x.toFixed(0),"y",q.y.toFixed(1),q.p2?"p2 "+q.p2.y.toFixed(1):"",q.dead?q.why+(q.killer?"@"+q.killer.x.toFixed(0)+","+q.killer.y.toFixed(0):""):"alive",JSON.stringify(q.it||{}).slice(0,90));
+const rest=q=>{while(!q.dead&&!q.done&&q.tick<E)one(q,on.get(q.tick));return q};const h0=h;say("none",rest(GD.cloneState(s)));h=h0;
+for(;s.tick<=B&&!s.dead;){const q=GD.cloneState(s),t=q.tick,k=h;GD.step(w,q,{press:true,held:true});for(let i=1;i<H&&!q.dead;i++)GD.step(w,q,{press:false,held:true});h=false;say("tap "+t,rest(q));h=k;for(let i=0;i<ST&&!s.dead;i++)one(s,on.get(s.tick))}

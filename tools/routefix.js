@@ -58,7 +58,7 @@ function keep(file, L, full, events, why, kind = "planned") {
   const S = require("./solutions.js"), V = require("./viewer_routes.js"), pf = file.replace(/\.gdlvl$/, ".planned.json");
   if (fs.existsSync(pf)) { const pj = JSON.parse(fs.readFileSync(pf, "utf8")); if (JSON.stringify(pj.events) !== JSON.stringify(events)) { pj.events = events; fs.writeFileSync(pf, JSON.stringify(pj)); } }
   S.put(L.levelStr, { ok: true, events, kind, why, plan: S.planCommit() }, L.level, full);   // measures the timing windows too: outside the lock
-  const rel = path.relative(process.env.GIT_WORK_TREE || ROOT, path.resolve(file)).replace(/\\/g, "/"), key = S.keyOf(L.levelStr);
+  const real = f => { try { return fs.realpathSync(f); } catch (e) { return path.resolve(f); } }, rel = path.relative(real(process.env.GIT_WORK_TREE || ROOT), real(file)).replace(/\\/g, "/"), key = S.keyOf(L.levelStr);
   alone(() => { const rows = V.lines(), row = rows.find(r => r.file === rel && r.key === key) || rows.find(r => r.file === rel) || (/^(levels|examples)\//.test(rel) ? { file: rel, name: L.name, made: new Date().toISOString() } : null);
     if (row) V.save(rows.filter(r => r.file !== rel).concat([{ ...row, key, solution: S.get(L.levelStr, true) }])); });
 }

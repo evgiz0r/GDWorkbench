@@ -64,6 +64,9 @@ function sessionName() {
   const m = /worktrees[\\/]([^\\/]+)/.exec(ROOT);
   return m ? m[1] : "main";
 }
+// a finished job's slot file goes, tried a few times (OneDrive can hold it for a moment): one left behind looked alive once Windows gave its pid to another program, and a GD play waited 8 min on it
+// (2026-12-30). Emptied when it still cannot be deleted: the next reader clears it as unreadable
+function dropSlot(f) { for (let i = 0; i < 6; i++) { try { fs.unlinkSync(f); return; } catch (e) { if (e.code === "ENOENT") return; sleepSync(60); } } try { fs.writeFileSync(f, ""); } catch (e) {} }
 // the live holders; stale ones (dead pid, unreadable) are removed
 function holders(dir = lockDir()) {
   let files = [];
@@ -385,11 +388,11 @@ function claim(label) {
       env: Object.assign({}, process.env, { GDLM_HEAVY_NOSYNC: "1", GDLM_HEAVY_PINNED: pinned ? "1" : process.env.GDLM_HEAVY_PINNED || "" }, pinned ? gitEnv() : {}) });
     process.exit(ch.status === null ? 1 : ch.status);
   }
-  const release = () => { if (held) { try { fs.unlinkSync(held); } catch (e) {} held = null; } };
+  const release = () => { if (held) { dropSlot(held); held = null; } };
   process.on("exit", release);
   for (const sig of ["SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK"]) process.on(sig, () => { release(); process.exit(130); });
 }
-const release = () => { if (held) { try { fs.unlinkSync(held); } catch (e) {} held = null; delete process.env.GDLM_HEAVY_HELD; } };
+const release = () => { if (held) { dropSlot(held); held = null; delete process.env.GDLM_HEAVY_HELD; } };
 
 // PINNED CODE (the coordinator, 2026-11-29, after a Hellgate typebuild died 24 min in: a merge into its worktree mid-run
 // gave it a new tools/moments.js calling an export the already-loaded old tools/sections.js lacked -- node loads modules
