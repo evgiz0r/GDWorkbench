@@ -55,6 +55,9 @@ Each chapter shows the thing it talks about in the picture AND in the play. The 
 - Round two cleared in real GD on its one try (176 clicks, 60 fps, 0.45 s to load; one frame of 220 ms at 140.6 s, in the old ending). GD draws its own progress bar and percentage at the top of
   the view, from 145 left to 195 right of the middle: nothing to read may stand there (the menu rows keep clear of it).
 
+- Round three cleared in real GD on its one try (175 clicks, lowest second 59.3 fps, no hitch). From its pictures: the big words of chapter 8 (ZOOM, ROTATE ...) stood bright behind the play and hid the
+  next arrow, so they are now in the colours of the sky; Claude's strip stays in the corner of the view while the camera zooms (`CORNER`). Only the drawing changed after that run.
+
 ## Files
 - `tools/slop/play.js` = the run on the beats (lib/beatplan.js). `--parts 3`, `--vet`; `--windows` measures every press and writes windows.json (chapter 2 draws them), 15 s.
 - `tools/slop/script.js` = every word with its beats. `tools/slop/look.js` = film bars, camera, edges, ledges, chapter changes. `tools/slop/places.js` = the ten painters.
