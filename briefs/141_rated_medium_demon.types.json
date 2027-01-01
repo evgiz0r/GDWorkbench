@@ -81,10 +81,10 @@
  "notes": "2027-01-01: does an asked rating come out (tools/ratingplan.js, DIFFICULTY.md \"Ratings\")",
  "sections": [
   {
-   "mode": "ball"
+   "mode": "cube"
   },
   {
-   "mode": "cube"
+   "mode": "ball"
   },
   {
    "mode": "wave"

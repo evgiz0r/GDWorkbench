@@ -574,6 +574,8 @@ function plan(brief, o = {}) {
       s.mode = ALT.find(m => !NO.has(m) && !nb.includes(m)) || "cube"; s.swapped = true; }); }
   // brief.rating ("4 stars", "8 stars", "medium demon"): each section's tier, pace and speed from what was measured to play like it (tools/ratingplan.js)
   if (brief.rating) { require("./ratingplan.js").apply(brief, secs); for (const s of secs) s.tier = capT(s.tier); }
+  // (the level's start is a cube at 1x; a first section in another mode or speed is never playable from it: said before the build, not after 29 min)
+  if (secs[0] && (!/^cube/.test(secs[0].mode) || secs[0].speed !== "1x")) throw new Error(`the first section must be a cube at 1x (it is a ${secs[0].mode} at ${secs[0].speed}): the level starts as one`);
   // BIG BOOMS: GAMEPLAY ALREADY GOING (Evgeni 2026-11-30: "when we have a big boom, we want to time just slightly after gameplay
   // starts, not before. ideally with some deco effect"): a section that starts on one of the song's big hits (tools/moments.js
   // boomAt: an impact or drop of strength BOOM_S+ within 0.6 s) gets its portal earlier by boomLead seconds -- the join's settle
@@ -1165,10 +1167,11 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       const nd = c.ok && brief.needs !== false ? PROF.time("seed scores", () => { const nk = "needs1|" + memoKey(z); if (MEMO.has(nk)) return MEMO.get(nk);
         let v = null; try { const r = N_.ofCheck(c, z); v = r ? { n: r.n, total: r.total, list: r.list.filter(q => !q.error).map(q => ({ kind: q.kind, col: q.x == null ? null : +(q.x / 30 - c.x0).toFixed(1) })) } : null; } catch (e) { v = null; }
         if (v) MEMO.set(nk, v); return v; }) : null, needPen = nd ? NEED_PEN * nd.total : 0;
-      // AS HARD AS THE RATING ASKED (brief.rating, tools/ratingplan.js): the seed rated as players would rate a level of it, 40 a step past the first
+      // AS HARD AS THE RATING ASKED (brief.rating, tools/ratingplan.js): the seed rated as players would rate a level of it, 120 a step past the first
       // half one; the tier's own "too easy / too hard" and its click ceiling are then left out (a wave at 3 clicks a second is what 9 stars plays like)
       const rat = c.ok && s.ratingAsk != null ? PROF.time("seed scores", () => { const nk = "rate1|" + memoKey(z); if (MEMO.has(nk)) return MEMO.get(nk); let v = null; try { v = require("./ratesections.js").rateOf(z, s.type); } catch (e) { v = null; } if (v != null) MEMO.set(nk, v); return v; }) : null;
-      const ratePen = rat == null ? 0 : Math.round(40 * Math.max(0, Math.abs(rat - s.ratingAsk) - 0.5)); if (rat != null) console.log(`   s${s.i} seed ${seed}: plays like ${require("../lib/rating.js").stepName(rat)} (${rat.toFixed(1)}), asked ${s.ratingAsk} (-${ratePen})`);
+      const ratePen = rat == null ? 0 : Math.round(120 * Math.max(0, Math.abs(rat - s.ratingAsk) - 0.5));   // (120: over a patch, 80, or a click short; at 40 the calm seed won, 2027-01-01)
+      if (rat != null) console.log(`   s${s.i} seed ${seed}: plays like ${require("../lib/rating.js").stepName(rat)} (${rat.toFixed(1)}), asked ${s.ratingAsk} (-${ratePen})`);
       if (needPen) console.log(`   s${s.i} seed ${seed}: would need ${nd.total} patch(es): ${Object.entries(nd.n).map(([k, v]) => k + " " + v).join(", ")} (-${needPen})`);
       if (gs) console.log(`   s${s.i} seed ${seed}: genscore ${GS.report(gs)}`);
       // IS IT FUN TO FLY (tools/flybench.js WANT; 2026-12-23, GDLM 130: a swing of 19 one-row ripples won with genscore +9.7, whose
@@ -1189,7 +1192,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // (the join shifts the player by a tick or two): under 25 ms it loses to every seed that has a real window
       const hair = c.ok && c.tight && c.tight[0] && c.tight[0].ms < 25 ? 2500 : 0;
       if (hair) console.log(`   s${s.i} seed ${seed}: a click only ${c.tight[0].ms} ms wide (-${hair})`);
-      const score = c.ok ? -funPen - seam - seamOut + 100 + Math.round(gs.score) - hug.penalty - rideP - Math.round((s.mode === "wave" ? 180 : 60) * ff.share) - open - (rat != null ? ratePen : under + over) + c.presses - Math.round(30 * empty) - dead - narrow - emptyC - sparse - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor * Math.max(1, paceAsk) - cpsOf(c)) * (paceAsk > 1 ? PACE_W : 20)) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * (rat != null ? 0 : 30)) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - hair - Math.round(around * 300) - needPen : -1;
+      const score = c.ok ? -funPen - seam - seamOut + 100 + Math.round(gs.score) - hug.penalty - rideP - Math.round((s.mode === "wave" ? 180 : 60) * ff.share) - open - (rat != null ? ratePen : under + over) + c.presses - Math.round(30 * empty) - dead - narrow - emptyC - sparse - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor * Math.max(1, paceAsk) - cpsOf(c)) * (paceAsk > 1 ? PACE_W : 20)) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * (rat != null ? 0 : 30)) - (rat == null && c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - hair - Math.round(around * 300) - needPen : -1;
       if (around > 0.05) console.log(`   s${s.i} seed ${seed}: the solve flies around the structure for ${Math.round(around * 100)}% of the way`);
       console.log(`   s${s.i} ${s.type} seed ${seed}: ` + (c.ok ? `solves, ${c.presses} presses, ${c.label}${c.tight[0] ? ", tightest " + c.tight[0].ms + " ms" : ""}` : `no (${c.why} at col ${c.dieCol})`));
       // WHY SEEDS ARE THROWN (Evgeni 2026-12-01: "if the generation is bad and we keep thowing it will not converge if we dont

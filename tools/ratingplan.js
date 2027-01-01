@@ -8,21 +8,27 @@
 // The built level is measured by tools/ratelevel.js --want; tools/ratebuild.js builds, measures and corrects by sections[i].ratingShift.
 "use strict";
 const fs = require("fs"), path = require("path"), R = require("../lib/rating.js"), ROOT = path.join(__dirname, "..");
-// a part's place in the level: steps over or under the level's rating. A level is as hard as its hard parts: its breaks cost little
-const OFF = { drop: 0.6, build: 0.2, groove: 0, entry: -0.3, break: -1.6, bridge: -1.2 }, TYPE = { cube: "stepcube", ball: "stepball", spider: "stepspider", robot: "steprobot", ship: "smoothship", swing: "smoothswing", wave: "motifwave" };
+// a part's place in the level, steps round the level's rating; the last drop is the level's hard spot (real levels: the hardest 8 s play 2 to 4
+// steps over the whole; ours 0.7 over the other drops, Evgeni wants no spikes). The parts' mean over time then sits MEAN over the level's rating:
+// the first 8-star test was asked parts 0.6 under it on average (three breaks of six) and came out at 6 stars, 1.2 under its parts: a short level,
+// few changes right before a click, no dual
+const OFF = { drop: 0.6, build: 0.2, groove: 0, entry: -0.3, break: -1.6, bridge: -1.2 }, PEAK = 0.7, MEAN = 1.2, TYPE = { cube: "stepcube", ball: "stepball", spider: "stepspider", robot: "steprobot", ship: "smoothship", swing: "smoothswing", wave: "motifwave" };
 const NEAR = 0.7, TIERS = ["easy", "normal", "hard", "harder", "insane", "extreme"];
 const recipes = () => JSON.parse(fs.readFileSync(path.join(ROOT, "knowledge", "rating_recipes.json"), "utf8")).types;
 // the ways a mode can play at a step, nearest first
 function ways(mode, step, T) { const l = (T || recipes())[TYPE[String(mode).replace(/-ud$/, "")]] || []; return l.map(c => ({ ...c, off: Math.abs(c.step - step) })).sort((a, b) => a.off - b.off); }
-function choose(mode, step, prev, rnd, T) {
-  const w = ways(mode, step, T); if (!w.length) return null; const near = w.filter(c => c.off <= Math.max(NEAR, w[0].off + 0.25)), other = near.filter(c => !prev.some(p => p && p.speed === c.speed && p.pace === c.pace)), pool = other.length ? other : near;
+// (first: a level starts as a cube at 1x, typebuild sets no start speed: two first parts asked at 2x could not be played at all, 2027-01-01)
+// (and no 3x in a level under 8 stars: the rated ones run at 1x, now and then 2x)
+function choose(mode, step, prev, rnd, T, first, want) {
+  const w = ways(mode, step, T).filter(c => (!first || c.speed === "1x") && !(want < 6 && c.speed === "3x")); if (!w.length) return null; const near = w.filter(c => c.off <= Math.max(NEAR, w[0].off + 0.25)), other = near.filter(c => !prev.some(p => p && p.speed === c.speed && p.pace === c.pace)), pool = other.length ? other : near;
   return pool[Math.floor(rnd() * pool.length)];
 }
 function apply(brief, secs) {
   const want = R.stepOf(brief.rating); if (want < 0) throw new Error(`brief.rating "${brief.rating}": 2 to 9 stars, or easy / medium / hard / insane / extreme demon`);
   let h = (brief.seed || 7) * 7919 + 13; const rnd = () => (h = (h * 1103515245 + 12345) % 2147483648) / 2147483648, T = recipes(), out = [], B = brief.sections || [];
-  secs.forEach((s, i) => { const over = B[i] || {}, step = Math.max(-0.5, Math.min(12.4, want + (OFF[s.kind] ?? 0) + (brief.ratingShift || 0) + (over.ratingShift || 0)));
-    const c = over.way || choose(s.mode, step, out.slice(-2), rnd, T);   // (over.way: kept from the last build, tools/ratebuild.js, so the parts that stay are the same)
+  const peak = secs.map(s => s.kind).lastIndexOf("drop"), len = s => Math.max(0.1, s.t1 - s.t0 || 1), rel = secs.map((s, i) => (OFF[s.kind] ?? 0) + (i === peak ? PEAK : 0)), mid = secs.reduce((a, s, i) => a + rel[i] * len(s), 0) / secs.reduce((a, s) => a + len(s), 0);
+  secs.forEach((s, i) => { const over = B[i] || {}, step = Math.max(-0.5, Math.min(12.4, want + rel[i] - mid + MEAN + (brief.ratingShift || 0) + (over.ratingShift || 0)));
+    const c = over.way || choose(s.mode, step, out.slice(-2), rnd, T, i === 0, want);   // (over.way: kept from the last build, tools/ratebuild.js, so the parts that stay are the same)
     if (!c) { const q = ways("cube", step, T)[0]; out.push(null); if (q && !over.tier) s.tier = q.tier; s.ratingAsk = +step.toFixed(1); return; }
     out.push(c); s.ratingAsk = +step.toFixed(1); s.ratingGets = c.step; s.way = { tier: c.tier, pace: c.pace, speed: c.speed, step: c.step, ...(c.gen ? { gen: c.gen } : {}) }; if (c.gen) s.gen = Object.assign({}, c.gen, s.gen || {}); if (!over.type && s.type !== "entrance") s.type = TYPE[String(s.mode).replace(/-ud$/, "")]; if (!over.tier) s.tier = c.tier; if (!over.speed) s.speed = c.speed; if (!over.pace && c.pace !== 1) s.pace = c.pace;
     if (!over.design && c.pace !== 1 && /^step/.test(s.type)) s.design = Object.assign({}, s.design || {}, { pace: c.pace }); });

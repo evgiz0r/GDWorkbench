@@ -1,8 +1,8 @@
 {
- "name": "GDLM 139 rated 4 stars",
+ "name": "GDLM 142 rated 4 stars",
  "desc": "A test of building to an asked rating.",
- "title": "Rated 139",
- "out": "specs/139_rated_4_stars.json",
+ "title": "Rated 142",
+ "out": "specs/142_rated_4_stars.json",
  "song": 547615,
  "to": 47.3,
  "marks": [
@@ -18,7 +18,7 @@
  "exactEnd": true,
  "split": 99,
  "rating": "4 stars",
- "seed": 139,
+ "seed": 142,
  "looks": {
   "calm": "hellgate",
   "drop": "hellgate",

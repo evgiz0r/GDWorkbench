@@ -82,10 +82,12 @@ has about a third of all its deaths.
 them and most of the demons, so the top of the scale rests on few levels (the table's "measured"). Looks that hide the way, memory, and a song that does not
 fit are not in it. Parts that move or hide are counted but carry no weight. A rating is a vote: two levels of one rating may be three steps apart to one player.
 
-**Building to a rating.** A brief with `"rating"` (tools/ratingplan.js): each part gets a step of its own (a drop 0.6 over the level's, a break 1.6 under it), and
+**Building to a rating.** A brief with `"rating"` (tools/ratingplan.js): each part gets a step of its own (drops over the rest, breaks under, the last
+drop the hard spot, and the parts' mean 1.2 over the rating asked: in 69 real levels the 8 s parts play like the whole on average and the hardest of them 2 to 4
+steps over it; our first 8-star test, even parts asked a little under 8, came out at 6), and
 the way to make it -- tier, clicking pace, speed, a wave's gap -- from what every generator was MEASURED to play like (knowledge/rating_recipes.json), a
-neighbour's speed and pace left out. typebuild then rates every seed it checks and takes 40 points a step off one that misses. `tools/ratebuild.js` measures the
-built level and asks the parts that are off for more or less. Found on the way: a generator's tier name says little across modes (an "extreme" spider at 1x
+neighbour's speed and pace left out. typebuild then rates every seed it checks and takes 120 points a step off one that misses. `tools/ratebuild.js` measures the
+built level, shares the miss its parts do not explain between all of them, adds each part's own, and builds those parts again. Found on the way: a generator's tier name says little across modes (an "extreme" spider at 1x
 played like 6 to 7 stars, an "extreme" cube like a medium demon), and our waves clicked 1.2 times a second at every tier, so waves got legs of a quarter beat (pace 1.5 and up).
 
 **The coarse search first.** For a level nobody has a route for, `GD.solveSweep(w, {coarse: true})` cleared 4 of the first 5 levels in 1 to 6 s that the exact
@@ -93,7 +95,7 @@ sweep had given up on after 40 s: try it first, always.
 
 **To carry on:** `node tools/ratedscore.js --cap 25` measures what is missing (resumable, one of each step at a time), then `node tools/ratedfit.js --write`,
 `node tools/ratesections.js table --write` and `node tools/ratingdoc.js`. Open: more demons with a route (the ladder thread's clears come in by themselves);
-Evgeni's own word on the three test levels (GDLM 139, 140, 141) is the first human check of the builder.
+Evgeni's own word on the three test levels (GDLM 142, 140, 141) is the first human check of the builder.
 
 ## The measure
 
