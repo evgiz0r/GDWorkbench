@@ -17,7 +17,7 @@ function layout(o = {}) {
   const fly = (kind, b1, way, q) => P.fly(kind, b1, line(way, q));
   const SECTIONS = [() => {
     // ---- 1 THE PROMPT. The bubbles of the chat are what he runs on; then the first block and the first spike
-    G([[4, "jump", { y: 1 }], [8, "jump", { y: 2 }], [12, "jump", { y: 1 }], [15, "jump", { y: 2 }], [18, "jump", { y: 3 }], [20.5, "jump", { y: 3, spikes: 1 }], [23, "jump", { y: 4 }], [24.5, "jump", { y: 4, spikes: 1 }], [26, "jump", { y: 5 }], [28, "fall", { y: 3 }], [30, "jump", { y: 3, spikes: 1 }]], 32);
+    G([[7, "jump", { y: 1 }], [10.5, "jump", { y: 2 }], [14, "jump", { y: 1 }], [17, "jump", { y: 2 }], [18.5, "jump", { y: 3 }], [22, "jump", { y: 3, spikes: 1 }], [24, "jump", { y: 4 }], [25.5, "jump", { y: 4, spikes: 1 }], [27, "jump", { y: 5 }], [28.5, "fall", { y: 3 }], [30, "jump", { y: 3, spikes: 1 }]], 32);
   }, () => {
     // ---- 2 TIMING. Every press on a beat, every window drawn
     G([[33, "jump", { y: 1 }], [34, "jump", { y: 2 }], [36, "jump", { y: 2, spikes: 1 }], [38, "jump", { y: 3 }], [39, "fall", { y: 1 }], [40, "jump", { y: 2 }], [41, "jump", { y: 3 }], [42, "jump", { y: 3, spikes: 1 }], [44, "jump", { y: 3, spikes: 2 }], [46, "jump", { y: 4 }], [47, "fall", { y: 2 }],
@@ -26,7 +26,9 @@ function layout(o = {}) {
     // ---- 3 DIFFICULTY. One figure three times: easy, normal, hard. Then nothing at all happens, very loudly
     G([[65, "jump", { y: 1 }], [67, "jump", { y: 2 }], [69, "jump", { y: 2, spikes: 1 }], [71, "fall", { y: 0 }],
       [73, "jump", { y: 1 }], [74, "jump", { y: 2 }], [75, "jump", { y: 2, spikes: 1 }], [76.5, "jump", { y: 3 }], [77.5, "jump", { y: 3, spikes: 2 }], [79, "fall", { y: 1 }],
-      [80, "jump", { y: 1, spikes: 2 }], [81.5, "jump"], [82, "yellow", { y: 3 }], [83.5, "jump", { y: 3, spikes: 2 }], [85, "jump"], [85.5, "blue", { y: 7 }], [87, "jump", { y: 7, spikes: 2 }], [88.5, "jump"], [89, "blue", { y: 3 }]], 96);
+      [80, "jump", { y: 1, spikes: 2 }], [81.5, "jump"], [82, "yellow", { y: 3 }], [83.5, "jump", { y: 3, spikes: 2 }], [85, "jump"], [85.5, "blue", { y: 7 }],
+      // and this one means it: twice as fast, triple spikes, three orbs in a row (Evgeni 2027-01-01: "the insane is not really insane")
+      [86.4, "2x"], [87, "jump", { y: 7, spikes: 3 }], [88.5, "jump"], [89, "blue", { y: 3 }], [90.25, "jump", { y: 3, spikes: 3 }], [91.5, "jump"], [92, "yellow"], [92.5, "blue", { y: 9 }], [93.75, "jump"], [94.25, "blue", { y: 4 }], [95.5, "1x"]], 96);
   }, () => {
     // ---- 4 ART. The drop: the same hands, in a picture that paints itself
     G([[96, "bigpad", { y: 4 }], [98, "jump", { y: 5 }], [99, "jump", { y: 6 }], [100, "jump", { y: 6, spikes: 1 }], [101.5, "jump"], [102, "yellow", { y: 8 }], [103.25, "fall", { y: 6 }], [104, "jump", { y: 6, spikes: 2 }], [105.5, "jump"], [106, "pink", { y: 7 }], [108, "jump", { y: 8 }], [109, "fall", { y: 6 }],
@@ -34,7 +36,7 @@ function layout(o = {}) {
   }, () => {
     // ---- 5 THE BEAT, DRAWN. A ship between towers that are the song, then the wave
     P.gate("ship", 128);
-    fly("ship", 145, [[128, 0], [130, 2.5], [132.2, 0], [134.2, 2.6], [136, 0], [137.2, 0], [138.5, 0.5], [140, 3], [142, 0], [143.5, 2], [145, 1]], { hall: true, lands: [[136, 137.2, 0, 76]], endV: 1, quiet: 0.5 });
+    fly("ship", 145, [[128, 0], [130, 2.5], [132.2, 0], [134.2, 2.6], [136, 0], [137.2, 0], [138.5, 0.5], [140, 3], [142, 0], [143.5, 2], [145, 1]], { lands: [[136, 137.2, 0, 100]], endV: 1, quiet: 0.5 });
     P.gate("wave", 145);
     P.wave([[145.5, "d"], [146.5, "u"], [147.5, "d"], [148.5, "u"], [149, "d"], [150, "u"], [151, "d"], [152, "s"], [153, "u"], [154, "d"], [155, "u"], [156, "d"], [157, "u"], [158, "d"], [160, "s"]], { release: true });
     for (const p of P.pads) if (p.slide) P.halls.push({ x0: p.x0 - 90, x1: p.x1 + 50, reach: 95 });
@@ -50,7 +52,9 @@ function layout(o = {}) {
     P.gate("spider", 192); roof(5, 0.9); P.upTo(P.tickOf(192.25));
     G([[193.5, "jump", { y: 5 }], [194.5, "jump", { y: 1 }], [196, "jump", { y: 4 }], [197, "jump", { y: 0 }], [198, "fall", { y: -1 }], [199, "jump", { y: 4 }], [200, "jump", { y: 1 }], [201, "jump", { y: 6 }], [202, "jump", { y: 2 }], [203, "fall"], [203.5, "yellow", { y: 2, dx: 9 }], [205, "jump", { y: 6 }], [206, "jump", { y: 2 }]], 207.5);
     P.gate("ufo", 207.5);
-    fly("ufo", 223, [[207.5, 1], [209, 3], [211, 1], [213, 4], [215, 1.5], [217, 4.5], [219, 2], [221, 3.5], [223, 2]], { tol: 34, amp: 240, gap: 1, cost: 0.5, endV: 1, quiet: 0.75, hall: 150 });
+    fly("ufo", 216, [[207.5, 1], [209.5, 2.5], [212, 1], [214.5, 2.5], [216, 1]], { tol: 60, amp: 260, gap: 1, cost: 1, endV: 1, endY: 12, quiet: 0.75, hall: 150 });
+    P.gate("ball", 216);
+    G([[216.4, "fall", { y: -3 }], [218, "jump", { y: 1 }], [219, "jump", { y: -2 }], [220, "jump", { y: 2 }], [221, "jump", { y: -2 }]], 223);
   }, () => {
     // ---- 8 SHOWING OFF. Every few beats another trick is done to him
     P.gate("swing", 223);
@@ -88,14 +92,30 @@ function tidy(P) {
     const x0 = g.x - 46; if (x0 < p.x0) { put(p, x0, p.x0 + 30); p.x0 = x0; } P.piers.push({ x: p.x0, y: p.y - 90, pad: p, gate: g }); }
   return P;
 }
+// EVERY FLOWN PART ITS OWN WAY (Evgeni 2027-01-01: "a bit more variety in the gameplay of the flying ... less like the singularity race in everywhere"): only the wave keeps
+// posts on its walls. The ship flies over and under blocks (its walls go in steps, cells of 60), the ufo through gaps between two strips, the swing round things that float.
+const CELL = 60;
+function obstacles(P, E) {
+  const saws = [], mines = [], gaps = [], seg = m => { const a = P.path.findIndex(q => q.mode === m); let b = a; while (b < P.path.length && P.path[b].mode === m) b++; return [P.path[a].x, P.path[b - 1].x]; };
+  { const [a, b] = seg("ship"), x0 = Math.ceil((a + 130) / CELL) * CELL, x1 = Math.floor((b - 120) / CELL) * CELL, decks = P.pads.filter(p => p.land && p.x0 > a && p.x1 < b); E.steps = [x0, x1];
+    for (const [key, d] of [["lo", -1], ["hi", 1]]) { const f = E[key], v = new Map(), cell = k => { if (v.has(k)) return v.get(k); let y = d < 0 ? 1e9 : -1e9; for (let u = 0; u <= CELL; u += 5) y = d < 0 ? Math.min(y, f(k * CELL + u)) : Math.max(y, f(k * CELL + u)); const p = decks.find(q => q.dir === -d && q.x1 > k * CELL && q.x0 < (k + 1) * CELL); if (p) y = p.y; v.set(k, y); return y; };
+      E[key] = x => x < x0 || x >= x1 ? f(x) : cell(Math.floor(x / CELL));
+      for (let k = x0 / CELL; k <= x1 / CELL; k++) { const u = E[key](k * CELL - 1), w = E[key](k * CELL + 1), h = Math.abs(u - w); if (h < 16) continue; const s = (w - u) * -d > 0 ? 1 : -1, tip = d < 0 ? Math.max(u, w) : Math.min(u, w); for (let y = 9; y < h; y += 14) saws.push(BP.saw(k * CELL + s * 9, tip + d * y, 8)); } } }
+  const span = (x, d, w) => { let y = -d * 1e9; for (let u = -w; u <= w; u += 6) y = d > 0 ? Math.max(y, E.room.hi(x + u)) : Math.min(y, E.room.lo(x + u)); return y + d * 15; };
+  { const [a, b] = seg("ufo"), far = (x, more = 0) => { const u = Math.max(0, Math.min(1, (x - a - 20) / 170, (b - 60 + more - x) / 170)); return 78 * u * u * (3 - 2 * u); }, lo = E.lo, hi = E.hi; E.lo = x => lo(x) - far(x); E.hi = x => hi(x) + 1.5 * far(x, 450); for (let i = 0, x = a + 250; x < b - 150; x += 2 * PERIOD * P.speedNow * (311.58 / P.speedNow), i++) { const top = span(x, 1, 40) + 30, bot = span(x, -1, 40) - 30, hw = 17; gaps.push({ x, top, bot, hw, i }); for (const [y, d, w] of [[top, 1, E.hi(x)], [bot, -1, E.lo(x)]]) for (let v = 9; v < (w - y) * d + 10; v += 15) for (const s of [-1, 1]) saws.push(BP.saw(x + s * 8, y + d * v, 9)); } }
+  { const [a, b] = seg("swing"), all = []; for (let x = a + 190; x < b - 130; x += 12) for (let y = E.lo(x) - 10; y < E.hi(x) + 10; y += 12) { let room = 1e9; for (let u = -84; u <= 84; u += 7) { const lo = E.room.lo(x + u) - 15, hi = E.room.hi(x + u) + 15, dy = y > hi ? y - hi : y < lo ? lo - y : 0; room = Math.min(room, Math.hypot(u, dy)); if (!dy) room = Math.min(room, Math.abs(u) > 0 ? room : 0); } const r = Math.min(38, room - 16); if (r >= 15 && Math.min(y - E.lo(x), E.hi(x) - y) > r + 4) all.push({ x, y, r }); }
+    all.sort((p, q) => q.r - p.r || p.x - q.x); for (const m of all) if (!mines.some(q => Math.hypot(q.x - m.x, q.y - m.y) < q.r + m.r + 84)) mines.push(m); for (const m of mines) saws.push(BP.saw(m.x, m.y, m.r)); }
+  return { saws, mines, gaps };
+}
 // everything he can touch. No lid where none is drawn: only where he flies or may fall upwards
 function solid(P) {
   const E = BP.edges(P, ROOM), E0 = E.lo, xB = b => P.path[Math.min(P.path.length - 1, P.tickOf(b))].x, x17 = xB(17), FLY = ["ship", "ufo", "wave", "swing"], n = Math.ceil(P.path[P.path.length - 1].x / 20) + 2, need = new Uint8Array(n), mark = (a, b) => { for (let i = Math.max(0, Math.floor(a / 20)); i < n && i * 20 <= b; i++) need[i] = 1; };
   // nothing that kills is in the picture before he has said what a spike is: until then the floor lies under it
   E.lo = x => { const u = Math.max(0, Math.min(1, (x - x17 + 330) / 330)); return E0(x) - 84 * (1 - u * u * (3 - 2 * u)); };
   let was = -1e9; for (const q of P.path) if ((FLY.includes(q.mode) || q.grav < 0) && q.x > was + 15) { mark(q.x - 260, q.x + 330); was = q.x; } for (const p of P.pads) if (p.dir < 0) mark(p.x0 - 200, p.x1 + 200);
-  const lid = x => !!need[Math.max(0, Math.min(n - 1, Math.round(x / 20)))], R = BP.solids(GD, P, E, { ...SOLID, free: (x, y) => !(y > E.hi(x) - 60 && y > E.lo(x) + 90 && !lid(x)) }); // (a held button may carry him through the two talking chapters: saws in the open there would only be in the way)
-  const quiet = R.guards.filter(g => g.x < xB(64) || g.x > xB(286) || P.gates.some(q => q.kind === "big" && g.x > q.x && g.x < q.x + 240)), objects = R.objects.filter(q => !(q.id === BP.SAW && quiet.some(g => Math.abs(g.x - q.x) < 0.6 && Math.abs(g.y - q.y) < 0.6))); return { ...R, objects, guards: R.guards.filter(g => !quiet.includes(g)), E, lid };
+  mark(xB(222), xB(258)); // while he shows off there is no frame: the roof goes all the way
+  const lid = x => !!need[Math.max(0, Math.min(n - 1, Math.round(x / 20)))], X = obstacles(P, E), P2 = Object.assign(Object.create(P), { objs: P.objs.concat(X.saws), halls: P.halls.filter(q => P.path.some(u => u.x > q.x0 && u.x < q.x1 && u.mode === "wave")) }), R = BP.solids(GD, P2, E, { ...SOLID, free: (x, y) => !(y > E.hi(x) - 60 && y > E.lo(x) + 90 && !lid(x)) }); // (a held button may carry him through the two talking chapters: saws in the open there would only be in the way)
+  const quiet = R.guards.filter(g => g.x < xB(64) || g.x > xB(286) || P.gates.some(q => q.kind === "big" && g.x > q.x && g.x < q.x + 240)), objects = R.objects.filter(q => !(q.id === BP.SAW && quiet.some(g => Math.abs(g.x - q.x) < 0.6 && Math.abs(g.y - q.y) < 0.6))); return { ...R, mines: X.mines, gaps: X.gaps, objects, guards: R.guards.filter(g => !quiet.includes(g)), E, lid };
 }
 module.exports = { solid, layout, ROOM, SOLID, SONG, SONG_FROM, PERIOD, T0, Y0, B, PARTS, ENDB };
 if (require.main === module) {
