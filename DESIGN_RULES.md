@@ -212,6 +212,7 @@ without a burst in a numbered level (the depth lab has one).
 | Mode and speed changes sit on the beat of the song's own section change (Evgeni 2026-12-23; the full Hellgate had 42 of 48 off) | `tools/beatmarks.js`, brief `exactMarks` (no lead before a big hit, tools/beatshift.js on the finished layout, then the hand's round) |
 | No gravity portals in a swing; its line is wide and covers the screen (Evgeni 2026-12-23) | `GEN.smoothswing` gravity off, `swingAmp`, `zoom` |
 | Flying sections are made of phrases that differ, with more holds and releases; a wave slides only where a block forces it; one swing portal at a join; an imperfect hand survives every spot (Evgeni 2026-12-23) | `tools/flybench.js` WANT, `tests/flybench.js` |
+| In the ship, wave and swing the path itself says when to click: no taps that only keep the player in the air; harder = tighter at the turn, not more clicks (Evgeni 2027-01-02, "fake CPS") | `tools/flybench.js` `own` (16% at most), typebuild seed score, `tools/ratejudge.js` SPAM |
 
 - No stretch without play: a press gap over the tier's cap (normal 1.5 s), an empty section edge over 0.4 s (0.7 before 2026-12-05) or 1.2 s with no click across a join is a hard reject in typebuild; his "could start here" marks are where play is missing, not music cuts (Evgeni 2026-12-02). Check: tools/clickdensity.js GAP / JOIN.
 - An upside-down stretch in a mode that does not flip by a click lasts 1.5 s+, or there are no gravity portals at all (Evgeni 2026-12-02: "no need to portal"). Check: rules.js short flip.

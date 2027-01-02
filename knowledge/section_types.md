@@ -812,6 +812,7 @@ Evgeni: "(not for generation - lets mark those somehow, just explanation for now
 `knowledge/layout_sections_added.json` is an explanation of an idea, not a section type: the board shows it with 📖 and the note
 "explanation only, not generated", it gets no 🎲 generator and typebuild never picks it (typebuild builds only from
 tools/sectiongen.js GEN keys). `tools/designs.js layout --apply` keeps the flag and keeps sections only the repo has. Marked so
+- **A dash only where the flight to it is told** (2027-01-02): a swing or ship that has to hang in the air to meet its dash orb gets a third to half of its clicks as the player's own rhythm. `dashOr` (tools/sectiongen.js) flies such a part again without one and keeps the better. Hard, seeds 1-8: 6 of 8 without a fault each, dashes in 2 of 8 swings and none of the ships (open: a ship phrase that leads INTO the orb, off a pillar). `dashes: n` in a brief = the odds, kept as asked.
 far: `dash` (the four cube dash patterns above) and `my-mx0r2s2c` "wave dashes".
 **Wave dashes** (50 x 15, after dual): two places the wave cannot fly (it would need very high cps) and must dash through a hole.
 The first is taken from a release (easier). The second is harder: you hold into a hold, then must release and hold again after
@@ -1876,6 +1877,16 @@ gameplays reappears".
 - **A mini or faster stretch lasts 2.4 s**, over two or three phrases, at least one in a ship of 100+ columns. The portals stand where phrases
   start, so a phrase keeps one speed. **No gravity portals** in either unless asked (`gravGates`).
 - A ship that keeps to one height (under 3.8 rows) is drawn again. Test: `node tests/flyphrases.js`.
+
+**The path says when to click (2027-01-02).** Evgeni on GDLM 141: "a lot of spam ... just some forced way to make a path", while in Deadlocked and Theory of Everything "the path is much more defined". An input is the player's own rhythm
+when over ~60% of the time between its neighbours is free; 41% of an easy swing's were.
+- **Swing:** a flip every 64-90 ticks (was 20-38); sooner only where waiting would leave the band. **Ship:** 36-60 ticks between a hold and a release. Taps that only keep the player in the air decide nothing.
+- **Wave:** each wall keeps close to the corner it makes (`legAir`: the wall's air as a share of the two legs that meet there, 0.3-0.39). Corridors under 0.62 rows fell back to the old wave.
+- **But not only walls (same day, Evgeni on the new Hellgate: "you basically just fly in the middle and click a bit ... very repetitive"; "I like those transitioning orbs ... dashes, inside the flying, jumping into them"):**
+  a clear corridor alone is rolling hills. From Hard up the ship and the swing have a `dash` phrase: an orb on the flight, held straight or aslant down a narrow shaft for 10-13 columns
+  (`o.dashes` = its odds; 14-18 columns read as dead time and were never picked), and the ship's spires and windows stand in walls drawn further back so that there are things to fly round.
+  typebuild marks a flying part down by 90 when it has neither a dash nor three structures. Pillars in the swing's halls (`o.pillars: 90`) are off: between them half the flips were the player's own.
+- Harder = tighter walls at the input, not more inputs. Measured by `flybench` `own` (16% at most). `o.defined: 0` = the old pieces.
 
 **Portals inside a flying part (2026-12-23).** A speed, size or gravity portal in a wide room could be flown past (g261). `tools/gatecatch.js`
 puts hidden copies (key 135) above and below it up to the walls, and keeps them only while the route clears; tools/handround.js runs it on

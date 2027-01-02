@@ -648,7 +648,7 @@ const MEMO = (() => { const m = new Map(), crypto = require("crypto"); let dir =
   // a cached check from before checks kept the route's inputs (the seed plan, the click-spam score) counts as missing
   const fresh = v => !(v && v.ok && !v.inputs);
   return { has: k => { if (m.has(k)) return fresh(m.get(k)); if (!dir || !fs.existsSync(f(k))) return false; try { const t0 = Date.now(), v = JSON.parse(fs.readFileSync(f(k), "utf8")); PROF.add("cache load", Date.now() - t0); m.set(k, v); return fresh(v); } catch (e) { return false; } }, get: k => { if (!m.has(k) && dir) try { m.set(k, JSON.parse(fs.readFileSync(f(k), "utf8"))); } catch (e) {} return m.get(k); },
-    set: (k, v) => { m.set(k, v); if (dir && v && v.why !== "check crashed") try { fs.writeFileSync(f(k), JSON.stringify(v)); } catch (e) {} } }; })(), memoKey = z => PROF.time("cache key", () => memoKey0(z)), memoKey0 = z => z.key + "|" + z.speedName + "|" + z.map.length + "x" + z.map[0].length + "|" + require("./layoutcheck.js").hashMap(z.map) + "|" + offKey(z.offsets) + (z.noNatural ? "|cand" : "") + (z.presses || z.ticks ? "|plan1" : "") + "|sk1" + (z.runFloor ? "|rf2." + z.runFloor : "") + (z.runMode ? "|rm" + z.runMode : "") + (z.runRoof != null ? "|rr" + z.runRoof : "");
+    set: (k, v) => { m.set(k, v); if (dir && v && v.why !== "check crashed") try { fs.writeFileSync(f(k), JSON.stringify(v)); } catch (e) {} } }; })(), memoKey = z => PROF.time("cache key", () => memoKey0(z)), memoKey0 = z => z.key + "|" + z.speedName + "|" + z.map.length + "x" + z.map[0].length + "|" + require("./layoutcheck.js").hashMap(z.map) + "|" + offKey(z.offsets) + (z.noNatural ? "|cand" : "") + (z.presses || z.ticks ? "|plan1" : "") + "|sk1" + (z.runFloor ? "|rf2." + z.runFloor : "") + (z.runMode ? "|rm" + z.runMode : "") + (z.runRoof != null ? "|rr" + z.runRoof : "") + ((z.free || []).some(o => o.id === 1704) ? "|ds" + z.free.filter(o => o.id === 1704).map(o => o.x + "," + o.y + "," + o.rot).join(";") : "");
 // the timing knob's nudges in full (was their JSON's length: two different nudges of the same length shared a check); none = 2 as before
 const offKey = o => { const j = JSON.stringify(o || {}); return j === "{}" ? 2 : j; };
 // many section checks at once in child processes (tools/lc_batch.js)
@@ -672,6 +672,11 @@ function checkMany0(zs, jobs) {
 // check at a time and polishMany runs many seeds' steps side by side, a round of checks in parallel (tools/lc_batch.js).
 function* polishSteps(z, sI, seed) {
   let c = yield z;
+  // DEAD BEFORE IT BEGINS: a piece that comes in higher than the section before leaves is raised to by the join (portals on the way up, lib/scenejoin.js); on the check's bare
+  // run-up it hits the piece's own first step. All 8 seeds of GDLM 141's last wave read "no" that way, none was judged, and a wave of 5 ms stood in a medium demon (2027-01-02).
+  // Such a seed is checked from its own floor; the join check solves the way in
+  const RX = ["runFloor", "runMode", "runRoof", "runPost", "runShift"];
+  if (!c.ok && c.dieCol != null && c.dieCol <= 0 && RX.some(k => z[k] != null)) { const own = Object.assign({}, z); for (const k of RX) delete own[k]; const c1 = yield own; if (c1.ok) { z = own; c = c1; console.log(`   s${sI} seed ${seed}: checked from its own floor (the join raises the player to it)`); } }
   let around = c.ok ? OU.outsideMap(z.map, c.route) : 0;
   let lazy = c.ok ? (c.slides || []).reduce((a, q) => a + q.skipped, 0) : 0;
   for (let round = 0; lazy && round < 4; round++) {
@@ -917,9 +922,11 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     // section before was made again (one seed, ~4 s), but only after this section's whole pool had been made, checked and thrown away (~26 s; 5
     // times in GDLM 131's build, 149 of its 513 s). Its trial pieces give the join's length to a few columns, so a clear miss is
     // known before the first seed. What is left is still judged on the real join below. GDLM_EARLYJOIN=0 = off
+    // (never after the real join has spoken: GDLM 141's guess said 13 columns early, the real join 12 late, and the two sent the section before back and forth, each time
+    // with a whole pool made again, ~10 min; 2027-01-02)
     { const mode1 = s.mode === "cube-ud" ? "cube" : s.mode;
       if (process.env.GDLM_EARLYJOIN !== "0" && prev && !pin && s.seed == null && !o.dry && !CORR && brief.localAlign !== false && brief.redoPool !== true && (mode1 !== prev.mode || s.speed !== prevSpeed)
-        && !(o.pins && o.pins[si - 1]) && picked[si - 1] && (early[si - 1] || 0) < 3) { joinFirst();
+        && !(o.pins && o.pins[si - 1]) && picked[si - 1] && !redos[si - 1] && (early[si - 1] || 0) < 3) { joinFirst();
         const late = JG ? col + JG.portalAt - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev : 0;
         if ((late > ALIGN_TOL + EARLY_M || late < -(EXACT ? 2.5 : FLEX) - 0.5 - EARLY_M) && !(late > 0 && prev.map[0].length <= 16)) { early[si - 1] = (early[si - 1] || 0) + 1;
           localPre[si - 1] = Math.max(EXACT ? -16 : 0, preOf(si - 1) + late + 0.5);
@@ -1167,17 +1174,23 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       const nd = c.ok && brief.needs !== false ? PROF.time("seed scores", () => { const nk = "needs1|" + memoKey(z); if (MEMO.has(nk)) return MEMO.get(nk);
         let v = null; try { const r = N_.ofCheck(c, z); v = r ? { n: r.n, total: r.total, list: r.list.filter(q => !q.error).map(q => ({ kind: q.kind, col: q.x == null ? null : +(q.x / 30 - c.x0).toFixed(1) })) } : null; } catch (e) { v = null; }
         if (v) MEMO.set(nk, v); return v; }) : null, needPen = nd ? NEED_PEN * nd.total : 0;
+      // (a piece that comes in higher than the section before leaves is raised to by the join; on the bare run-up floor it runs into its own first step, so it
+      // was neither rated nor judged as flying: every 2x ship of GDLM 141, 2027-01-02. Then it is played from its own floor)
+      const onItsOwn = (z, f, ok) => { const r = f(z); if (ok(r) || !(z.runFloor || z.runMode || z.runRoof != null || z.runPost || z.runShift)) return r; const q = Object.assign({}, z); for (const k of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) delete q[k]; return f(q); };
       // AS HARD AS THE RATING ASKED (brief.rating, tools/ratingplan.js): the seed rated as players would rate a level of it, 120 a step past the first
       // half one; the tier's own "too easy / too hard" and its click ceiling are then left out (a wave at 3 clicks a second is what 9 stars plays like)
-      const rat = c.ok && s.ratingAsk != null ? PROF.time("seed scores", () => { const nk = "rate2|" + memoKey(z); if (MEMO.has(nk)) return MEMO.get(nk); let v = null; try { v = require("./ratesections.js").rateOf(z, s.type); } catch (e) { v = null; } if (v != null) MEMO.set(nk, v); return v; }) : null;
-      const ratePen = rat == null ? 0 : Math.round(120 * Math.max(0, Math.abs(rat - s.ratingAsk) - 0.5));   // (120: over a patch, 80, or a click short; at 40 the calm seed won, 2027-01-01)
-      if (rat != null) console.log(`   s${s.i} seed ${seed}: plays like ${require("../lib/rating.js").stepName(rat)} (${rat.toFixed(1)}), asked ${s.ratingAsk} (-${ratePen})`);
+      const read = c.ok && s.ratingAsk != null ? PROF.time("seed scores", () => { const nk = "rate4|" + memoKey(z); if (MEMO.has(nk)) return MEMO.get(nk); let v = null; try { v = onItsOwn(z, q => require("./ratesections.js").readOf(q, s.type), r => r != null); } catch (e) { v = null; } if (v != null) MEMO.set(nk, v); return v; }) : null;
+      const rat = read && read.felt, want = s.ratingAsk, tightPen = read ? require("./ratesections.js").tightPen(read.ms, ((q) => q >= 0 ? Math.min(want, q) : want)(require("../lib/rating.js").stepOf(brief.rating))) : 0;   // (tighter than any part of a real level of the rating: 60 and up)
+      const ratePen = rat == null ? 0 : tightPen + Math.round(120 * Math.max(0, Math.abs(rat - want) - 0.5));   // (120: over a patch, 80, or a click short; at 40 the calm seed won, 2027-01-01)
+      if (rat != null) console.log(`   s${s.i} seed ${seed}: plays like ${require("../lib/rating.js").stepName(rat)} (${rat.toFixed(1)}), asked ${s.ratingAsk}${tightPen ? `, TIGHTER than real levels of the rating: ${read.ms.toFixed(0)} ms` : ""} (-${ratePen})`);
       if (needPen) console.log(`   s${s.i} seed ${seed}: would need ${nd.total} patch(es): ${Object.entries(nd.n).map(([k, v]) => k + " " + v).join(", ")} (-${needPen})`);
       if (gs) console.log(`   s${s.i} seed ${seed}: genscore ${GS.report(gs)}`);
       // IS IT FUN TO FLY (tools/flybench.js WANT; 2026-12-23, GDLM 130: a swing of 19 one-row ripples won with genscore +9.7, whose
       // "short moves" are a ball's): the piece judged as the bench judges it, soft, 15 a fault
-      const fun = c.ok && /^(smooth(swing|ship)|motifwave)$/.test(s.type) ? PROF.time("seed scores", () => { const nk = "fun1|" + memoKey(z); if (MEMO.has(nk)) return MEMO.get(nk); let v = null; try { const FB = require("./flybench.js"); v = FB.faults(s.mode, FB.judge(z)); } catch (e) { v = null; } if (v) MEMO.set(nk, v); return v; }) : null, funPen = fun ? 15 * fun.length : 0;
-      if (funPen) console.log(`   s${s.i} seed ${seed}: flying: ${fun.join(", ")} (-${funPen})`);
+      // (a ship / swing that only follows its walls: Evgeni 2027-01-02 on the new Hellgate, "you basically just fly in the middle and click a bit": from Hard up one with a dash or three structures to fly round goes first)
+      const plainFly = /^smooth(swing|ship)$/.test(s.type) && z.map[0].length >= 50 && /^(hard|harder|insane|extreme)$/.test(s.tier || "") && !(z.free || []).some(q => q.id === 1704) && (z.isles || []).length < 3;
+      const fun = c.ok && /^(smooth(swing|ship)|motifwave)$/.test(s.type) ? PROF.time("seed scores", () => { const nk = "fun3|" + memoKey(z); if (MEMO.has(nk)) return MEMO.get(nk); let v = null; try { const FB = require("./flybench.js"), q = onItsOwn(z, FB.judge, r => r.ok); v = { l: FB.faults(s.mode, q), own: q.own || 0 }; } catch (e) { v = null; } if (v) MEMO.set(nk, v); return v; }) : null, funPen = fun ? 15 * fun.l.length + Math.round(300 * Math.max(0, fun.own - 0.08)) + (plainFly ? 160 : 0) : 0;   // (300: a path that does not say when to click costs 3 a hundredth past 8%: a seed at 30% loses to one a step off its rating)
+      if (funPen) console.log(`   s${s.i} seed ${seed}: flying: ${fun.l.join(", ")}${fun.own > 0.08 ? `, ${Math.round(100 * fun.own)}% of its inputs are the player's own rhythm` : ""}${plainFly ? ", nothing to fly round and no dash" : ""} (-${funPen})`);
       // MATCHED SEAMS: a way in 3+ rows from where the previous section leaves needs a climb in the join, 15 a row past 2
       const way = c.ok && prev && prev.exitRow != null ? (() => { const q = c.route && c.route.find(q => q[0] >= 1); return q ? Math.abs(Math.round(q[1]) - prev.exitRow) : 0; })() : 0;
       const seam = DOORS && prev && prev.exitRow != null && s.type !== "entrance" && way > DOOR_MISS ? 1000 + 15 * way : 15 * Math.max(0, way - 2);
@@ -1215,7 +1228,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       if (c.ok && !(dead >= 1000 || narrow || emptyC) && score >= GOOD_SCORE) goodN++;
       if (stopGood > 0 && goodN >= stopGood && !pin && s.seed == null) { console.log(`   s${s.i}: ${goodN} good seeds of ${k + 1}: stop (best ${best.seed}, ${best.score})`); break; }
     }
-    if (redoPin[si] && (!best || !best.c.ok)) { console.log(`   s${s.i}: its pick (seed ${redoPin[si].seed}) does not solve at the new lead: the pool again`);
+    if (redoPin[si] && (!best || !best.c.ok || redoPin[si].from != null && best.score < redoPin[si].from - 150)) { console.log(`   s${s.i}: its pick (seed ${redoPin[si].seed}) ${best && best.c.ok ? `scores ${best.score}, was ${redoPin[si].from}` : "does not solve"} at the new lead: the pool again`);
       delete redoPin[si]; secs[si].type = snaps[si].type; restoreTo(snaps[si]); si -= 1; continue sections; }
     // GDLM_TYPEBUILD_JCDUMP=<dir>: the picked piece as made (its run-up fields too), to measure it alone (tools/genedge.js measure)
     if (process.env.GDLM_TYPEBUILD_JCDUMP && best) try { fs.mkdirSync(process.env.GDLM_TYPEBUILD_JCDUMP, { recursive: true }); fs.writeFileSync(path.join(process.env.GDLM_TYPEBUILD_JCDUMP, `s${s.i}.piece.json`), JSON.stringify({ z: best.z, route: best.c.route, gen: best.gen })); } catch (e) {}
@@ -1298,6 +1311,10 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
           const q = snaps[si - 1];
           console.log(`   join before s${s.i}: portal ${Math.abs(late).toFixed(1)} columns ${late > 0 ? "late" : "early"}: s${secs[si - 1].i} made again with its lead ${localPre[si - 1].toFixed(1)}`);
           if (brief.redoPool !== true && picked[si - 1] && !(o.pins && o.pins[si - 1])) redoPin[si - 1] = picked[si - 1];
+          // THIS ONE KEEPS ITS PICK TOO (2027-01-02, GDLM 141's upside-down wave): its pool, ~10 min of waves, was made again after every move, and the new winner came in at
+          // another height, so its join was 12 columns longer or shorter and the portal missed again the other way. The same seed is made at the moved place;
+          // the pool only when it no longer solves or scores far worse. brief.redoPool: true = the pool, as before
+          if (brief.redoPool !== true && best && best.c.ok && !pin && s.seed == null) redoPin[si] = { seed: best.seed, kk: best.kk, tier: best.tier || null, type: s.type, from: best.score, ...(s.music !== false ? { music: s.music } : {}) };
           secs[si - 1].type = redoPin[si - 1] ? redoPin[si - 1].type : q.type; s.type = snaps[si].type; restoreTo(q);
           si -= 2; continue sections; } }
       if (portalHere) preSeen.push(j.portalAt);   // what a join here takes (preLearn)

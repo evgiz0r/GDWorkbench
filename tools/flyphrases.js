@@ -26,6 +26,10 @@ function cut(R, W, menu, opt) { const out = []; let c = 0, last = null; const us
     out.push({ k: m.k, a: c, b: c + n }); used[m.k] = (used[m.k] || 0) + 1; last = m.k; c += n; }
   // (what was left over at the end went to the last phrase: never more than half as long again as its idea is; two of them otherwise)
   const z = out[out.length - 1], m = menu.find(q => q.k === z.k), n = z.b - z.a; if (again && n > m.w[1] * 1.5) { const o2 = menu.filter(q => q.k !== z.k && q.w[0] <= n - m.w[0]).sort((x, y) => (used[x.k] || 0) - (used[y.k] || 0))[0]; if (o2) { const w = Math.min(n - m.w[0], o2.w[1]); z.b = z.b - w; out.push({ k: o2.k, a: z.b, b: W }); } }
+  // never a dash at the end: nothing to press for its whole length right before the join, so those seeds were thrown out as empty ends and every swing picked had none
+  // (GDLM 141, 2027-01-02). It changes places with the phrase before it, or is flown as that one goes on
+  { const i = out.length - 1, d = out[i], p = out[i - 1]; if (d && p && d.k === "dash") { const back = i - 2 >= 0 && out[i - 2].k !== "dash" ? out[i - 2] : null;
+    if (back) { const n = d.b - d.a; out[i] = { k: p.k, a: p.a + n, b: d.b, ...(p.same != null ? { same: p.same } : {}) }; out[i - 1] = { k: "dash", a: p.a, b: p.a + n }; } else { p.b = d.b; out.pop(); } } }
   return out; }
 const at = (ph, c) => ph.find(p => c < p.b) || ph[ph.length - 1];
 
@@ -118,12 +122,26 @@ function targetCost(d) { const T = require("./sectiongen.js").TIERS, k = Object.
 // q = {GD, d: the tier, opts: the widths to try, make(opt) -> {q: the walls, air, w: its world, r: the planned flight in it, pen: what else speaks against it} or null, rate(u) ->
 // {mean, worst}: how often an imperfect hand dies (lib/flyhand.js), want: {mean, worst: what the tier allows, free: worst that costs nothing},
 // secs, to: the tick the flight ends, taps: a swing's clicks (ticks), d0: one fixed width, byCost: false or a page without the score = the walk through `walk` as before}
+// THE PATH SAYS WHEN TO CLICK (Evgeni 2027-01-02 on GDLM 141: "a lot of spam ... some forced way to make a path"; in Deadlocked and Theory of Everything
+// "the path is much more defined"). An input that may move over about 60% of the time between its neighbours (lib/rating.js told < 0.55) is the player's
+// own rhythm, tapped to stay in the air. ownShare(GD, D, w, run, ev, a, b, mode) -> {n, own, share}: how many of a flight's inputs are; `priced` counts
+// it against a width or a try (q.own = its weight, 0 = off), tools/typebuild.js against a seed, tools/flybench.js shows it.
+const OWN_W = +(typeof process !== "undefined" && process.env && process.env.GDLM_OWNW || 3);
+function ownShare(GD, D, w, run, ev, a, b, mode) { const R = typeof require !== "undefined" ? require("../lib/rating.js") : GD.rating; if (!R || !D || !D.measureWindows) return null;
+  const A = D.measureWindows(w, ev, { range: [a, b] }).filter(x => !x.routeBug || x.routeBug !== "double").map(x => [x.tick, x.type[0], x.ms, (run.path[Math.min(x.tick, run.path.length - 1)] || {}).mode]);
+  // (a press on a dash orb is told by the orb, however long it may be taken; so is the release right before it, which the orb's press needs)
+  const dashAt = t => { const p = run.path; for (let k = 0; k < 3; k++) if (p[t + k] && p[t + k].dashing) return true; return false; };
+  const q = A.map((x, i) => [x[3], x[1] === "p" && dashAt(x[0]) || x[1] === "r" && A[i + 1] && A[i + 1][1] === "p" && A[i + 1][0] - x[0] < 40 && dashAt(A[i + 1][0]) ? 1 : R.told(A, i)]).filter(x => x[0] === mode), own = q.filter(x => x[1] < 0.55).length; return { n: q.length, own, share: q.length ? own / q.length : 0 }; }
 function priced(q) { let D = q.GD.scoreV2 ? q.GD : null; if (!D) try { D = require("../lib/difficulty.js"); } catch (e) { D = null; }
   const pr = D && q.byCost !== false && !q.d0, goal = targetCost(q.d), made = pr ? [] : (q.d0 ? [[0, 0]] : q.walk).map(o => ({ o })); let best = null;
   const acts = P => (q.taps || []).map(t => ({ tick: t, x: (P[t] || {}).x || 0, ms: 999, mode: "swing", type: "press", afterSwitchMs: null }));   // (each click of a swing costs its slip)
   if (pr) for (const o of q.opts) { const u = q.make(o); if (!u) continue; const P = u.r.path.slice(0, q.to); u.off = Math.abs(Math.log((D.scoreV2(u.w, P, acts(P), D.flyRoom(u.w, P)).score / q.secs + 1e-4) / goal)) + (u.pen || 0); made.push(u); }
   if (pr) made.sort((a, b) => a.off - b.off);
-  for (const k of made) { const u = "o" in k ? q.make(k.o) : k; if (!u) { if (best) break; continue; } const h = q.rate(u); u.q.hand = { mean: +h.mean.toFixed(3), worst: +h.worst.toFixed(2), air: u.air };
+  // (measured only when its turn comes: the next one in line is the cheapest, and its share can only add; the same order as measuring all of them first, in about half the time)
+  const ownW = q.own ?? OWN_W, top = q.ownTop || 4, lazy = pr && ownW; if (lazy) made.length = Math.min(made.length, top);
+  const next = function* () { if (!lazy) { yield* made; return; } const L = made.slice();
+    while (L.length) { let u; for (;;) { u = L.reduce((a, b) => b.off < a.off ? b : a); if (u.seen) break; u.seen = true; const e = ownShare(q.GD, D, u.w, u.run || u.r, u.ev || q.ev, u.a ?? q.from ?? 0, Math.min(u.b ?? q.to, q.to), q.mode); if (e) { u.q.own = +e.share.toFixed(2); u.off += ownW * e.share; } } L.splice(L.indexOf(u), 1); yield u; } };
+  for (const k of next()) { const u = "o" in k ? q.make(k.o) : k; if (!u) { if (best) break; continue; } const h = q.rate(u); u.q.hand = { mean: +h.mean.toFixed(3), worst: +h.worst.toFixed(2), air: u.air };
     if (h.mean <= q.want.mean && h.worst <= q.want.worst) return u.q; const sc = h.mean + 0.25 * Math.max(0, h.worst - q.want.free); if (!best || sc < best.sc - 0.004) best = { sc, q: u.q }; }
   return best && best.q; }
-module.exports = { cut, at, turnsOf, echo, spotsOf, structures, shapeFor, SHAPES, targetCost, priced };
+module.exports = { cut, at, turnsOf, echo, spotsOf, structures, shapeFor, SHAPES, targetCost, priced, ownShare };

@@ -1,23 +1,23 @@
-Rated 141: 82.4 s, 184 presses, 4 modes
-Layout     2.6/10  balance 0 · modes 10 · transitions 0 · rests 6.5 · flow 10 · variety 10 · pacing 6 · clarity 0 · height 10 · ending 10
-Difficulty Demon (~567546 attempts, tightest 8 ms)
-Fairness   62 unfair spots: wave at block 176, wave at block 205, wave at block 208
+Rated 141: 80.6 s, 214 presses, 7 modes
+Layout     1.3/10  balance 0 · modes 10 · transitions 0 · rests 5.6 · flow 10 · variety 10 · pacing 2 · clarity 0 · height 10 · ending 10
+Difficulty Demon (~126474300090774910 attempts, tightest 4 ms)
+Fairness   109 unfair spots: wave at block 286, wave at block 295, wave at block 298
 Taste      81/100
-Deco       not judged yet; geometry: INTO 9, LONG 9, BARE 32, HALF 128, GLOW 1
-Colour     0 of 10 sections break a colour rule; hues 3 > 3 > 18 > 18 > 3 > 3 > 18 > 18 > 3 > 3
+Deco       not judged yet; geometry: INTO 6, LONG 7, BARE 35, HALF 125, GLOW 1
+Colour     0 of 10 sections break a colour rule; hues 3 > 3 > 18 > 18 > 3 > 3 > 3 > 18 > 3 > 3
 Visual     not reviewed (node tools/visualjudge.js shots <level>)
 Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
 Joints     no joint review (node tools/joints.js <level>)
-Top notes (5 of 231):
-  1. 23.91 s, block 290.4: lazy slide: swing: hold the whole way from here skips 4 presses (to 25.45 s)
-  2. 48.33 s, block 623.6: lazy slide: swing: hold the whole way from here skips 7 presses (to 49.36 s)
-  3. 56.36 s, block 706.9: off-screen gameplay: swing: the player for 0.44 s
-  4. 62.57 s, block 799.6: lazy slide: wave: release the whole way from here skips 3 presses (to 64.31 s)
-  5. 73.26 s, block 943.6: off-screen gameplay: wave: a solid above the view for 0.19 s
-Deco geometry: INTO 9, LONG 9, BARE 32, HALF 128, GLOW 1
+Top notes (5 of 277):
+  1. 47.36 s, block 604.7: lazy slide: wave: hold the whole way from here skips 3 presses (to 48.8 s)
+  2. 56.88 s, block 751.9: lazy slide: swing: hold the whole way from here skips 3 presses (to 57.88 s)
+  3. 69.81 s, block 947.9: lazy slide: spider: edge the whole way from here skips 3 presses (to 70.86 s)
+  4. 17.12 s, block 197.8: uneven piece: a piece at 5.0 clicks/s, the level's typical piece 2.8
+  5. 18.08 s, block 207.7: uneven piece: a piece at 5.0 clicks/s, the level's typical piece 2.8
+Deco geometry: INTO 6, LONG 7, BARE 35, HALF 125, GLOW 1
 3D joint sheets: none
-Secret ways: Rated 141: takes all 37 portals (4 passed that change nothing, are another lane, a stack of cancelling portals or lie over 2 blocks off the route), 0 of 20 orbs/pads untouched; Rated 141: the route stays inside the structures
-View: Rated 141: 2 stretch(es) of gameplay out of GD's view
-   56.36-56.8 s, block 706.9, swing: the player
-   73.26-73.45 s, block 943.6, wave: a solid above the view
+Secret ways: Rated 141: takes all 28 portals (2 passed that change nothing, are another lane, a stack of cancelling portals or lie over 2 blocks off the route), 0 of 13 orbs/pads untouched; Rated 141: 1 stretch(es) flown around the structures
+   above everything, wave, blocks 968.7-977.9
+View: heavy: light lane (measured under 2 min and 500 MB): a third slot beside the long jobs
+Rated 141: the gameplay stays in GD's view
 Deco sheets (2 frames a section): local/visual_judge/gdlm_141_rated_medium_demon_deco/sheet_1.jpg, local/visual_judge/gdlm_141_rated_medium_demon_deco/sheet_2.jpg, local/visual_judge/gdlm_141_rated_medium_demon_deco/sheet_3.jpg, local/visual_judge/gdlm_141_rated_medium_demon_deco/sheet_4.jpg, local/visual_judge/gdlm_141_rated_medium_demon_deco/sheet_5.jpg  -- judge: node tools/visualjudge.js review levels/gdlm_141_rated_medium_demon.gdlvl --sections

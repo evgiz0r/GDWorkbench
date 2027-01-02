@@ -820,14 +820,20 @@ CONCEPT.shipmoves = "a ship section made of moves: weave between pillars, dive a
 // (the real physics a smooth piece is flown in: node's own modules, or in a page the globals it loads, lib/physics.js GD, SceneJoin, PlanReplay)
 function flyDeps() { const w = typeof window !== "undefined" ? window : null; if (w) return w.GD && w.GD.run && w.SceneJoin && w.PlanReplay ? { GD: w.GD, SJ: w.SceneJoin, PR: w.PlanReplay } : null;
   return { GD: require("./io.js").GD, SJ: require("../lib/scenejoin.js"), PR: require("../lib/planreplay.js") }; }
-GEN.smoothswing = o => { const Q = flyDeps(); if (!Q) return null; const { GD, SJ, PR } = Q;
+// A DASH ONLY WHERE THE PATH STILL SAYS WHEN TO CLICK (2027-01-02): a flight that hangs in the air to meet its dash orb (over 16% of its inputs the player's own rhythm, as tools/flybench.js
+// counts it) is flown again without one, and the better defined of the two is kept; o.dashes set = as asked
+function dashOr(o, fly) { const z = fly(o), bad = q => Math.max(0, (q.own ?? 0) - 0.16) + 2 * Math.max(0, ((q.hand || {}).mean ?? 0) - 0.05);   // (or one an imperfect hand dies in)
+  if (!z || o.dashes != null || !(bad(z) > 0) || !z.dashOdds) return z; const q = fly(Object.assign({}, o, { dashes: 0 })); return q && bad(q) < bad(z) ? q : z; }
+GEN.smoothswing = o => dashOr(o, swingOf);
+const swingOf = o => { const Q = flyDeps(); if (!Q) return null; const { GD, SJ, PR } = Q;
   // a seed whose walls or flight don't fit goes on to the next (make() tries only one seed when it has no replayer)
   for (let k = 0; k < 26; k++) { const z = require("./smoothfly.js").make(Object.assign({ speedName: speedName(o.speed), minSweep: k < 12 ? 5.3 : k < 18 ? 4.8 : 0 }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, rng, grid: LS.grid }); if (z) { for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) z[kx] = o[kx]; return z; } }
   return null; };
 CONCEPT.smoothswing = "a swing corridor between smooth curved walls (45-degree and 2:1 slopes), pinching to gates where the reverse / speed portals stand; flown first, walls fitted round the flight";
 // SMOOTH SHIP (Evgeni 2026-12-12: steady-height corridors, more up / down, longer holds and releases, a zoom-out for room):
 // a ship flown along legs in the real physics, the curved corridor fitted round it (tools/smoothship.js)
-GEN.smoothship = o => { const Q = flyDeps(); if (!Q) return null; const { GD, SJ, PR } = Q;
+GEN.smoothship = o => dashOr(o, shipOf);
+const shipOf = o => { const Q = flyDeps(); if (!Q) return null; const { GD, SJ, PR } = Q;
   for (let k = 0; k < 12; k++) { const z = require("./smoothship.js").make(Object.assign({ speedName: speedName(o.speed), minSpan: k < 6 ? 3.8 : 0 }, o, { seed: (o.seed ?? 1) + 1000 * k }), { ctx, clamp, GD, SJ, PR, rng, grid: LS.grid }); if (z) { for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) z[kx] = o[kx]; return z; } }
   return null; };
 CONCEPT.motifwave = "a wave made of phrases on the half beats: open rooms with diamonds to fly round, clean zigzag tubes, mountains, teeth from the roof, slides (tools/wavemotif.js)";
@@ -4041,6 +4047,7 @@ function make(key, opts = {}) {
   if (z && (z.changes || /^step(ball|spider|cube|robot)$/.test(key)) && module.exports.keepGrace) z = module.exports.keepGrace(key, z);   // (a size change inside a click-by-click piece: tools/stepgen.js)
   // (an orb a later pass left a way round, a side way that kills late: tools/closeways.js closes them on the finished piece)
   if (z && opts.closeWays !== false && !opts.draft && typeof window === "undefined" && typeof require === "function") z = require("./closeways.js").closeWays(key, z);
+  if (key === "motifwave") return z;   // (it does not read clearAdd: three more makes gave the same piece each time, 3/4 of a wave pool's time; 2027-01-02)
   if (!z || z.mode !== "wave" || z.dual || opts.waveFloor === false || opts._waveFloor || !z.planOk || typeof window !== "undefined") return z;
   let ms = waveWins(key, z), min = ms && ms.length ? Math.min(...ms) : null; if (min == null || min >= WAVE_FLOOR_MS) return z;
   for (let k = 1; k <= 3; k++) { const add = (+opts.clearAdd || 0) + 0.2 * k, q = make0(key, Object.assign({}, opts, { clearAdd: add, _waveFloor: true }));
@@ -4056,7 +4063,7 @@ function make0(key, opts = {}) {
       if (Math.abs(miss) <= 0.75 || EXIT_AS_FLOWN.has(key)) break; ask = ask - 0.7 * miss; }
     return best; }
   const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
-  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "speedGates", "entry", "exit", "runFloor", "runMode", "runRoof", "runPost", "runShift", "paceMul", "roomAdd", "air", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbs", "orbTaps", "clear", "clearAdd", "zoom", "swingAmp", "drift", "airAdd", "snake", "exitFloor", "exitRoof", "exitEase", "islands", "legs", "gravGates", "phrases", "hand", "slack"]) if (opts[k] != null) o[k] = k === "runMode" ? String(opts[k]) : +opts[k];   // ("exit" was missing until 2026-12-13: every o.exit aim, the ship's too, never reached a generator)
+  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "speedGates", "entry", "exit", "runFloor", "runMode", "runRoof", "runPost", "runShift", "paceMul", "roomAdd", "air", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbs", "orbTaps", "clear", "clearAdd", "zoom", "swingAmp", "drift", "airAdd", "snake", "dashes", "exitFloor", "exitRoof", "exitEase", "islands", "legs", "gravGates", "phrases", "hand", "slack"]) if (opts[k] != null) o[k] = k === "runMode" ? String(opts[k]) : +opts[k];   // ("exit" was missing until 2026-12-13: every o.exit aim, the ship's too, never reached a generator)
   if (Array.isArray(opts.motifs)) o.motifs = opts.motifs.slice(); if (opts.gapRows != null) o.gapRows = +opts.gapRows;   // motifwave (tools/wavemotif.js)
   if (Array.isArray(opts.gateKinds)) o.gateKinds = opts.gateKinds.slice();   // a list of names: +list was NaN, so the brief's gate order never reached smoothship / smoothswing and no piece could be cached (g200, 2026-12-21)
   if (typeof opts.base === "string") o.base = opts.base;   // dual: the section type it is a dual of
