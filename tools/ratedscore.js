@@ -3,6 +3,7 @@
 // node tools/ratedscore.js mains [1,2,...]  -- RobTop's 22 main levels on the routes real GD cleared (only on a computer that has them: local/official_NN.json), numbers only -> knowledge/levels/rated_mains.json.gz
 // node tools/ratedscore.js cleared [--jobs 2] [--ids a,b] [--unrated: only those without a known rating]  -- every community level real GD cleared (knowledge/ladder), rated or not, on its cleared route; what was measured on another route or failed is measured again; packs after every 10
 // node tools/ratedscore.js pack  -- what is measured -> knowledge/levels/rated_cleared.json.gz: cleared levels (+ gd: GD plays to the clear, logged search minutes) and the drawn ones, numbers, names and ids only
+// node tools/ratedscore.js dash [--of 4 --part 0]  -- marks the dash-orb presses in levels measured before that was kept
 // node tools/ratedscore.js one <id> [--cap 90]                                       -- one level, in this process
 //   Each level: a clearing route (ours from knowledge/ladder when there is one, else the solver's, --cap seconds), made into the way a
 //   person plays it (lib/natural.js), then every press with its window and what is going on around it, every flown second with its
@@ -16,7 +17,7 @@ process.env.GDLM_WINPAR = process.env.GDLM_WINPAR || "0";   // one thread a leve
 }
 if (require.main === module && !["one", "pack"].includes(process.argv[2])) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path"), zlib = require("zlib"), cp = require("child_process");
-const ROOT = path.join(__dirname, ".."), OUT = path.join(ROOT, "local", "rated", "scored"), COMM = path.join(ROOT, "local", "community"), K = path.join(ROOT, "knowledge", "ladder");
+const ROOT = path.join(__dirname, ".."), OUT = process.env.GDLM_SCOREDIR || path.join(ROOT, "local", "rated", "scored"), COMM = path.join(ROOT, "local", "community"), K = path.join(ROOT, "knowledge", "ladder");
 const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i < 0 ? d : process.argv[i + 1]; }, r2 = x => x == null ? null : Math.round(x * 100) / 100;
 
 // our own clearing routes of a level, the ones real GD cleared first
@@ -69,7 +70,7 @@ function one(id, cap, file, route, o) {
   let sol = null, from = null, skip = null; 
   for (const ev of route ? [route] : ownRoutes(id)) { for (const e of [ev, asPlan(GD, w, ev)]) if (e && !sol) { const r = GD.run(w, e); if (r.done && !r.dead) { sol = { ok: true, events: e }; from = "ours"; } } if (sol) break; }
   if (!sol && route) return { id, ok: false, stop: { why: "its planned route dies" } };
-  if (!sol) { const r = GD.solveSweep(w, { coarse: true, deadline: Date.now() + cap * 1000 });   // the coarse search first: 4 of the first 5 levels the exact one gave up on, in 1 to 6 s
+  if (!sol) { const r = GD.solveSweep(w, { coarse: process.env.GDLM_COARSE !== "0", deadline: Date.now() + cap * 1000 });   // the coarse search first: 4 of the first 5 levels the exact one gave up on, in 1 to 6 s
     sol = { ok: r.ok, events: r.ok ? r.events : r.trail || [] }; from = "solver"; skip = r.ok ? null : { why: r.why, at: r2(r.dieAt && GD.progressX(r.dieAt) / w.endX) }; }
   const solved = (Date.now() - t0) / 1000, res = { id, from, ok: sol.ok, stop: skip, endX: Math.round(w.endX), solveSecs: r2(solved), layout: GD.layout ? GD.layout(w) : null };
   if (!sol.ok) return res;
@@ -78,14 +79,16 @@ function one(id, cap, file, route, o) {
   const run = GD.run(w, d.events), P = run.path, at = t => P[Math.min(t, P.length - 1)]; if (!run.done) { res.ok = false; res.stop = { why: "the played route dies" }; return res; }
   const seen = new Set(), fl = [], turn = []; for (let t = 1; t < P.length; t++) { const a = P[t - 1], b = P[t]; if (a.mode !== b.mode || a.sp !== b.sp || !!a.mini !== !!b.mini || a.grav !== b.grav || !!a.p2 !== !!b.p2) turn.push([t, b.mode, b.sp, b.mini ? 1 : 0, b.grav, b.p2 ? 1 : 0]); }
   Object.assign(res, { secs: r2(d.seconds), v2: r2(d.logAttempts), parts: d.v2.parts, hidden: d.hiddenTriggers, quick: d.quickRecoveries, start: [P[0].mode, P[0].sp, P[0].mini ? 1 : 0, P[0].grav, P[0].p2 ? 1 : 0], turns: turn.slice(0, 4000),
-    // tick, kind, window ms, mode, sp, upside, mini, dual, ms since a switch to the window's end, late open, bug, held, ms from landing, v2 cost
-    acts: d.actions.map(a => { const s = at(a.tick); return [a.tick, a.type[0], r2(a.ms), a.mode, s.sp, s.grav < 0 ? 1 : 0, s.mini ? 1 : 0, s.p2 ? 1 : 0, r2(a.afterSwitchMs), a.lateOpen ? 1 : 0, a.routeBug || 0, a.held ? 1 : 0, r2(a.recoveryMs), r2(1000 * (a.v2 || 0))]; }),
+    // tick, kind, window ms, mode, sp, upside, mini, dual, ms since a switch to the window's end, late open, bug, held, ms from landing, v2 cost, 1 = it takes a dash orb
+    acts: d.actions.map(a => { const s = at(a.tick); return [a.tick, a.type[0], r2(a.ms), a.mode, s.sp, s.grav < 0 ? 1 : 0, s.mini ? 1 : 0, s.p2 ? 1 : 0, r2(a.afterSwitchMs), a.lateOpen ? 1 : 0, a.routeBug || 0, a.held ? 1 : 0, r2(a.recoveryMs), r2(1000 * (a.v2 || 0))].concat(dashed(P, a.tick, a.type) ? [1] : []); }),
     room: 2,   // 2 = the room in the air sees what moves and leaves one-way blocks out (2027-01-02)
     ev: d.events.map(e => [e.tick, e.type[0]].concat(e.p2 ? [1] : [])),   // the play itself: what is measured along it can be measured again in seconds
     buf: buffers(GD, w, d.events),
     fly: DF.flyRoom(w, P).map(f => [r2(f.t), f.mode, r2(f.slack), r2(f.clearSlack), f.sp, f.n, r2(f.minSlack)]), stray: strayOf(GD, w, d.events), prog: P.filter((_, i) => i % 240 === 0).map(s => r2(GD.progressX(s) / w.endX)), totalSecs: r2((Date.now() - t0) / 1000) });
   return res;
 }
+// does this press take a dash orb: dashing within two ticks of it, not before
+function dashed(P, t, type) { return type[0] !== "r" && P[t] && !P[t].dashing && [1, 2].some(k => P[t + k] && P[t + k].dashing); }
 // every community level a play in real GD has cleared
 function clearedIds() {
   const ids = new Set(); for (const f of fs.readdirSync(path.join(K, "routes"))) { const m = /^c(\d+)\.clear\.json$/.exec(f); if (m) ids.add(+m[1]); }
@@ -102,6 +105,10 @@ function pack() {
 }
 async function main() {
   if (process.argv[2] === "pack") return pack();
+  if (process.argv[2] === "dash") { const { GD, readGdlvl } = require("./io.js"); let n = 0, m = 0, fly = 0;   // mark the dash-orb presses in what was measured before 2027-01-02 (about a second a level)
+    for (const f of fs.readdirSync(OUT)) { const q = JSON.parse(fs.readFileSync(path.join(OUT, f), "utf8")), L0 = path.join(COMM, q.id + ".gdlvl"); if (!q.ok || !q.ev || q.dash || !fs.existsSync(L0) || q.id % +arg("of", 1) !== +arg("part", 0)) continue;
+      try { const L = readGdlvl(L0), w = GD.playWorld(GD.makeWorld(L.level.objects, L.level.header)), P = GD.run(w, q.ev.map(e => ({ tick: e[0], type: e[1] === "p" ? "press" : "release", ...(e[2] ? { p2: true } : {}) }))).path; if (!P[P.length - 1].done) { console.log(q.id, "its play no longer clears"); continue; }
+        for (const a of q.acts) if (dashed(P, a[0], a[1])) { a[14] = 1; m++; if (/ship|wave|swing|ufo/.test(a[3])) fly++; } q.dash = 1; fs.writeFileSync(path.join(OUT, f), JSON.stringify(q)); n++; } catch (e) { console.log(q.id, String(e.message).slice(0, 80)); } } console.log(`${n} levels, ${m} dash-orb presses, ${fly} of them in flight`); return; }
   const cap = +arg("cap", 90); fs.mkdirSync(OUT, { recursive: true });
   if (process.argv[2] === "one") { const id = +process.argv[3], r = one(id, cap); fs.writeFileSync(path.join(OUT, id + ".json"), JSON.stringify(r)); console.log(`${id}: ${r.ok ? `v2 ${r.v2}, ${r.secs} s, ${r.acts.length} inputs (${r.from}, ${r.route})` : `no route: ${JSON.stringify(r.stop)}`} ${r.totalSecs || r.solveSecs} s`); return; }
   if (process.argv[2] === "ours") { const D = path.join(ROOT, "local", "rated", "ours"); fs.mkdirSync(D, { recursive: true });

@@ -80,9 +80,24 @@ judge learned from, guesses committed before the ratings were looked up. Numbers
 - **227 judged: 0.94 stars off, within one 61 %, within two 90 %, rank 0.81**; always saying the middle = 1.74 off. First 121: 0.91, the other 106: 0.97.
 - **253 of 480 dropped out**: no play within the solver's 20 s. Judged of 60, 2 to 9 stars: 39, 38, 44, 30, 32, 17, 12, 15. So the numbers for 7-9 stars rest on few levels, probably the easier ones to solve.
 - Average guess for 2 to 9 stars: 2.9, 3.3, 4.4, 5.0, 5.9, 6.3, 7.8, 8.8. Older levels (id under 60M) read 0.4 to 0.5 too hard, newer ones level.
-- Misses, read from our plays (likely, not proven): one or two short parts decide a whole level (Palermo, 2 stars, guessed 6.2: 24 clicks, two ship parts at the top of the scale); hidden and moving things hardly count
-  (WILL OF THE WISP, alesda: few clicks, 460-800 hiding triggers, guessed 3 stars too easy).
-- This set may be learned from now on; the next blind test needs a new draw (`--name b2`, another `--seed`).
+- Misses, read from our plays: Palermo (2 stars, guessed 6.2: 24 clicks, two ship parts at the top of the scale); WILL OF THE WISP, alesda (few clicks, 460-800 triggers that move or hide things, guessed 3 stars too easy).
+- **Three repairs tried on it the same evening, none helps** (`tools/judgelab.js`, held out ten ways, two to four shuffles):
+  - one hard part must not decide a level: without the hardest part 0.955 against 0.963 on the blind set, and the demons get worse (1.47 against 1.44). Palermo is one level, not a pattern;
+  - count what moves or hides: 0.957 against 0.963 on the blind set; the demons gain 0.06, but a level's id alone (its age) gains them 0.25 and hiding adds nothing on top: it tells old from new, not hard from easy;
+  - learn from the 227: the blind set itself comes out no nearer (0.96 against 0.94) and the demons worse (1.44 against 1.29). So **b1 stays OUT of the learning, a fixed yardstick** for later changes (after many tries on it, draw a new one).
+- **The solver's way is not the main error**: 76 of the levels solved again with the exact search (`GDLM_COARSE=0 GDLM_SCOREDIR=<dir>`), 20 cleared; the two guesses lie 0.28 apart, both about 0.9 off. (Both are our solver's ways; a player's may still differ.)
+- **Reading, measured the same evening** (`tools/readscore.js`, then `tools/judgelab.js --reading`; 497 levels, mean of 4 shuffles, steps off: all / 2-9 stars / demons / blind set; without it 1.077 / 0.992 / 1.444 / 0.962):
+  - blocks and hazards on screen ahead + hazards that move close by within 0.75 s: 1.064 / 0.975 / 1.451 / 0.933. A small gain on the starred levels, none on demons;
+  - **orbs within reach that must be left alone**, a minute: 2-4 stars 0.7, 5-9 stars 2.9, easy and medium demons 8.2, hard and up 13.1. 1.050 / 0.987 / 1.321 / 0.954, and it still adds on top of a level's age (demons 1.180 -> 1.125);
+  - the three together 1.054 / 0.989 / 1.336 / 0.952. Decoration on screen, hazards switched on close by, the player's up and down, jumps of the view, invisible pieces, mirror portals: nothing that holds on the blind set.
+  - Not put in the judge: 1 % nearer on the blind set is too little for measuring every level (and every seed of ours) a second way. Worth it for demons once there are more rated ones.
+- Every addition leaves the starred levels at 0.93 to 1.0 off. Perhaps much of that is chance in the ratings themselves; a way to measure that is open (e.g. near-copies and remakes of one level with their own ratings).
+
+### How tight the tightest part of a rated level is (2027-01-02)
+`node tools/ratejudge.js tightest` -> knowledge/levels/rated_tightest.json: per level the smallest ms of its 6 s parts (as the judge prints "hand steady to N ms"), 508 community levels (blind set included) + the 22 mains, by rating.
+**Build to the quarter and middle columns, not to 5 % or 10 %**: most of these plays are our solver's, and the 3-4 ms at the low end of 6-star levels are more likely a tight way it took than what the level asks (not checked level by level).
+A press that takes a dash orb in flight counts as told by the orb since the same day (`told` in lib/rating.js, mark a[14]; `tools/ratedscore.js dash` marked the older measurements: 20 of 360 dash-orb presses are in flight, the fit does not move).
+The 22 mains were measured before the mark: their next measuring on the PC adds it.
 
 ### The neutral judge (2027-01-01) -- the last word on how hard a level is
 
@@ -2238,7 +2253,7 @@ outputs after a physics change.
     "All dead" in a two-player part from before 2026-12-30 evening counts for nothing: the flood merged player 2's ways (`FLOOD_P2FINE`, run17.md). The same death counts with more states = ways are merged away, not too few states.
   - **A rhythm level with a button for each player** (`tools/rhythmroute.js c<id> --route <r> --from-tick N --out <r2>`, 2026-12-30): taps and holds of both players every 8 ticks, 60 states, most life (`--item`) first. Project Muse: 7400 ticks
     to the end in 10 min, where the flood stood still at a dual's 3460 steps a second. Test: `node tests/rhythmroute.js`.
-  - Clear in real GD now: 199 different levels on the lists (gauntlets 100 of 225, Top 1s 40 of 47, rated 50 of 57, demon ladder 10 of 16; 233 in all; 2027-01-02; `node tools/laddertally.js` counts them).
+  - Clear in real GD now: 202 different levels on the lists (gauntlets 101 of 225, Top 1s 41 of 47, rated 51 of 57, demon ladder 10 of 16; 236 in all; 2027-01-02; `node tools/laddertally.js` counts them).
     On none of the lists, cleared too: 213862, 341613, 75379535, 76000416, 72282, 214523, 17250385; every community level with a GD clear: 164.
     Some levels kill the first attempt on purpose (a compare on the attempt count): `tools/ladderplay.js --second` plays the route as attempt 2.
   - **Next, in order** (2027-01-01; % = the furthest real GD play, by x; details, route files and commands in that hand-off; `node tools/ladderopen.js` prints the list from the PC's logs):
