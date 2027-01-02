@@ -17,12 +17,14 @@ function main() {
     const { d } = RL.data(level, true); if (!d.ok) { console.log("== not measured:", d.stop && d.stop.why); process.exitCode = 2; return; }
     const r = JU.say(path.basename(level, ".gdlvl"), d, true), b = brief(), P = require("./typebuild.js").plan(b), off = r.step - want, parts = P.secs.map(s => ({ i: s.i, mode: s.mode, a: s.t0, b: s.t1, ask: s.ratingAsk, got: part(d, s.t0, s.t1) }));
     console.log(`== ${b.name}: asked ${R.stepName(want)}, came out ${r.name} (${r.step.toFixed(1)}, ${off >= 0 ? "+" : ""}${off.toFixed(1)} steps)`); for (const p of parts) console.log(`   s${p.i + 1} ${p.mode} ${p.a.toFixed(1)}-${p.b.toFixed(1)} s: asked ${p.ask}, plays ${p.got == null ? "nothing" : p.got.toFixed(1)}`);
+    // a part tighter than any of a real level of this rating is built again whatever the whole came out as (tools/ratesections.js tightest)
+    const tight = require("./ratesections.js").tightParts(d, R.stepOf(brief().rating)), tooTight = p => tight.some(q => Math.min(q.b, p.b) - Math.max(q.a, p.a) > 2); for (const q of tight) console.log(`!! tighter than real levels of this rating: ${q.mode} ${q.a.toFixed(0)}-${q.b.toFixed(0)} s, a hand of ${q.ms} ms (their tightest are ${q.floor} and up)`);
     fs.appendFileSync(path.join(ROOT, "local", "rated", "builds.jsonl"), JSON.stringify({ at: new Date().toISOString(), name: b.name, want, step: +r.step.toFixed(2), parts }) + "\n");
     if (t === tries) break;
     // what the parts do not explain (`rest`: the whole came out easier or harder than its parts) is shared by all of them, then each part's own miss
     const own = parts.filter(p => p.got != null), rest = off - own.reduce((a, p) => a + p.got - p.ask, 0) / Math.max(1, own.length), miss = p => p.got - p.ask + rest;
-    const wrong = Math.abs(off) <= 0.7 ? own.filter(p => Math.abs(p.got - p.ask) > 2) : own.filter(p => Math.sign(miss(p)) === Math.sign(off) && Math.abs(miss(p)) > 0.7); if (!wrong.length) break;
-    b.sections = b.sections || []; P.secs.forEach(q => { if (q.way) (b.sections[q.i] = b.sections[q.i] || {}).way = q.way; }); for (const p of wrong) { const s = b.sections[p.i] = b.sections[p.i] || {}; s.ratingShift = +Math.max(-5, Math.min(5, (s.ratingShift || 0) - 0.8 * miss(p))).toFixed(2); delete s.way; } fs.writeFileSync(f, JSON.stringify(b, null, 1) + "\n"); redo = wrong.map(p => p.i + 1);
+    const wrong = Math.abs(off) <= 0.7 ? own.filter(p => Math.abs(p.got - p.ask) > 2) : own.filter(p => Math.sign(miss(p)) === Math.sign(off) && Math.abs(miss(p)) > 0.7); for (const p of own) if (tooTight(p) && !wrong.includes(p)) wrong.push(p); if (!wrong.length) break;
+    b.sections = b.sections || []; P.secs.forEach(q => { if (q.way) (b.sections[q.i] = b.sections[q.i] || {}).way = q.way; }); for (const p of wrong) { const s = b.sections[p.i] = b.sections[p.i] || {}; s.ratingShift = +Math.max(-5, Math.min(5, (s.ratingShift || 0) - 0.8 * (tooTight(p) ? Math.max(1, miss(p)) : miss(p)))).toFixed(2); delete s.way; } fs.writeFileSync(f, JSON.stringify(b, null, 1) + "\n"); redo = wrong.map(p => p.i + 1);
   }
 }
 module.exports = { part };

@@ -17,8 +17,16 @@ function measured(z, type) { const p = require("./layoutstats.js").playOf(z, typ
 // not interesting if it's only timings"); in the air it is not the clicks a second but a path that does not say when to click (2027-01-02). The judge itself never does that: it only compares.
 let JR = null; function judged(d) { const J = require("../lib/judge.js"), M = JR = JR || JSON.parse(fs.readFileSync(path.join(ROOT, "knowledge", "judge_ref.json"), "utf8")), t0 = d.acts.length ? Math.max(0, d.acts[0][0] / 240 - 0.5) : 0;
   const q = { ...d, acts: d.acts.map(a => [a[0] - t0 * 240, ...a.slice(1)]), fly: (d.fly || []).map(f => [f[0] - t0, ...f.slice(1)]), turns: [], stray: [] }, P = J.judge(q, M).parts.filter(p => !p.empty); if (!P.length) return null;
-  const mean = f => P.reduce((a, p) => a + f(p), 0) / P.length, step = mean(p => p.step); return { step, cps: mean(p => p.cps), lone: mean(p => p.lone), own: P.reduce((a, p) => a + (p.own || 0), 0) / Math.max(1, P.reduce((a, p) => a + (p.air || 0), 0)),
+  const mean = f => P.reduce((a, p) => a + f(p), 0) / P.length, step = mean(p => p.step); return { step, ms: Math.min(...P.map(p => p.ms)), cps: mean(p => p.cps), lone: mean(p => p.lone), own: P.reduce((a, p) => a + (p.own || 0), 0) / Math.max(1, P.reduce((a, p) => a + (p.air || 0), 0)),
     felt: step - mean(p => (/^(ship|wave|swing)$/.test(p.mode) ? 4 * Math.max(0, (p.own || 0) / Math.max(1, p.air) - 0.15) : 4 * Math.max(0, 1 - p.cps / Math.max(0.1, p.usual || 0.1))) + (p.lone > 0.5 && step > 5 ? 0.7 : 0)) }; }
+// TIGHTER THAN REAL LEVELS: the hand spread (ms) under which no part of a level of this step should go. The main levels' tightest six seconds are 42 ms (Stereo Madness)
+// to 20 (Deadlocked), halving every 8.5 steps; this is six tenths of that line, for the one hard spot a level may have (Blast Processing, 18 at 5.5 steps, still passes). GDLM 141's last
+// wave was 5 ms in a medium demon (2027-01-02). knowledge/levels/rated_mains.json.gz; DIFFICULTY.md "Tighter than real levels"
+const tightest = step => 25 * Math.pow(2, -Math.max(0, step) / 8.5);
+const tightPen = (ms, ask) => { const f = tightest(ask); return ms >= f ? 0 : Math.round(60 + 150 * Math.log2(f / Math.max(1, ms))); };
+// the parts of a whole level under its line: [{a, b, mode, ms, floor}]
+function tightParts(d, step) { const J = require("../lib/judge.js"), M = JR = JR || JSON.parse(fs.readFileSync(path.join(ROOT, "knowledge", "judge_ref.json"), "utf8")), f = tightest(step); return J.judge(d, M).parts.filter(p => !p.empty && p.ms < f).map(p => ({ a: p.a, b: p.b, mode: p.mode, ms: +p.ms.toFixed(1), floor: +f.toFixed(1) })); }
+function readOf(z, type) { const d = measured(z, type), q = d.ok ? judged(d) : null; return q && { felt: q.felt, ms: q.ms }; }
 function rateOf(z, type) { const d = measured(z, type), q = d.ok ? judged(d) : null; return q && q.felt; }
 function piece(type, mode, tier, pace, seed, cols, sp, gen) {
   const LS = require("./layoutstats.js"), t0 = Date.now(), row = { type, mode, tier, pace, seed, ...(sp ? { sp } : {}), ...(gen ? { gen: JSON.parse(gen) } : {}) }, log = console.log; console.log = () => {};
@@ -46,5 +54,5 @@ function table() {
     out[type] = C; }
   if (process.argv.includes("--write")) fs.writeFileSync(FILE, JSON.stringify({ about: "tools/ratesections.js table --write: each section generator at each tier and pace -> the rating step a level made of it would get (0 = 2 stars .. 7 = 9 stars, 8 = easy demon .. 12 = extreme demon)", at: new Date().toISOString().slice(0, 10), types: { ...(JSON.parse(fs.readFileSync(FILE, "utf8")).types), ...out } }   /* a type not swept here keeps its numbers */, null, 1) + "\n");
 }
-module.exports = { rateOf, measured, stepF, judged };
+module.exports = { rateOf, readOf, tightest, tightPen, tightParts, measured, stepF, judged };
 if (require.main === module) { const c = process.argv[2]; if (c === "sweep") sweep(); else if (c === "table") table(); else if (c === "piece") { const a = process.argv.slice(3); console.log(JSON.stringify(piece(a[0], a[1], a[2], +a[3], +a[4], +a[5], a[6], a[7]))); } }

@@ -4,7 +4,8 @@
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path"), { GD, readGdlvl } = require("./io.js"), CF = (Object.assign(GD, require("../lib/natural.js")), require("../lib/calmfly.js")), FH = require("../lib/flyhand.js");
-function calm(file, events) { const L = readGdlvl(file), w = GD.playWorld(GD.makeWorld(L.level.objects, L.level.header)), r = GD.run(w, events); if (!r.done || r.dead) return { ok: false, why: "its route dies" };
+const calm = (file, events) => { const L = readGdlvl(file); return calmIn(GD.playWorld(GD.makeWorld(L.level.objects, L.level.header)), events); };
+function calmIn(w, events) { const r = GD.run(w, events); if (!r.done || r.dead) return { ok: false, why: "its route dies" };
   // first the taps in flight that change nothing (a slide to the end, a flutter at a gate): out from the end, as long as an imperfect hand still gets through no worse
   const lives = e => { const q = GD.run(w, e); return q.done && !q.dead ? q : null; }, FLY = /^(ship|wave|swing|ufo)$/, N = r.path.length - 1, hand = (run, e, a, b) => FH.rate(GD, w, run, { mode: r.path[a].mode, events: e, a, b, trials: 20 }).mean;
   let ev = events.slice().sort((a, b) => a.tick - b.tick), gone = 0;
@@ -13,7 +14,7 @@ function calm(file, events) { const L = readGdlvl(file), w = GD.playWorld(GD.mak
     if (hand(run, e, a, b) <= hand(lives(ev), ev, a, b) + 0.02) { ev = e; gone++; } }
   if (gone) events = ev;
   const c = CF.calmAll(GD, w, events, { hand: FH }), q = GD.run(w, c.events); return q.done && !q.dead ? { ok: true, events: c.events, gone, done: c.done, left: c.left } : { ok: false, why: "the calm route dies" }; }
-module.exports = { calm };
+module.exports = { calm, calmIn };
 if (require.main === module) { const f = path.resolve(process.argv[2]), P = f.replace(/\.gdlvl$/, ".planned.json"), R = path.join(__dirname, ".."), rel = "levels/" + path.basename(f),
     // --saved: from the route the build saved (viewer/routes.jsonl), not from <level>.planned.json, which a rebuild leaves as it was for the version before (GDLM 141, 2027-01-02: "its planned route dies")
     saved = process.argv.includes("--saved") ? fs.readFileSync(path.join(R, "viewer", "routes.jsonl"), "utf8").split("\n").filter(l => l.startsWith('{"file":"' + rel + '"')).map(l => JSON.parse(l)).pop() : null,

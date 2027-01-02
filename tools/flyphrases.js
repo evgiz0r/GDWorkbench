@@ -26,6 +26,10 @@ function cut(R, W, menu, opt) { const out = []; let c = 0, last = null; const us
     out.push({ k: m.k, a: c, b: c + n }); used[m.k] = (used[m.k] || 0) + 1; last = m.k; c += n; }
   // (what was left over at the end went to the last phrase: never more than half as long again as its idea is; two of them otherwise)
   const z = out[out.length - 1], m = menu.find(q => q.k === z.k), n = z.b - z.a; if (again && n > m.w[1] * 1.5) { const o2 = menu.filter(q => q.k !== z.k && q.w[0] <= n - m.w[0]).sort((x, y) => (used[x.k] || 0) - (used[y.k] || 0))[0]; if (o2) { const w = Math.min(n - m.w[0], o2.w[1]); z.b = z.b - w; out.push({ k: o2.k, a: z.b, b: W }); } }
+  // never a dash at the end: nothing to press for its whole length right before the join, so those seeds were thrown out as empty ends and every swing picked had none
+  // (GDLM 141, 2027-01-02). It changes places with the phrase before it, or is flown as that one goes on
+  { const i = out.length - 1, d = out[i], p = out[i - 1]; if (d && p && d.k === "dash") { const back = i - 2 >= 0 && out[i - 2].k !== "dash" ? out[i - 2] : null;
+    if (back) { const n = d.b - d.a; out[i] = { k: p.k, a: p.a + n, b: d.b, ...(p.same != null ? { same: p.same } : {}) }; out[i - 1] = { k: "dash", a: p.a, b: p.a + n }; } else { p.b = d.b; out.pop(); } } }
   return out; }
 const at = (ph, c) => ph.find(p => c < p.b) || ph[ph.length - 1];
 
@@ -125,7 +129,9 @@ function targetCost(d) { const T = require("./sectiongen.js").TIERS, k = Object.
 const OWN_W = +(typeof process !== "undefined" && process.env && process.env.GDLM_OWNW || 3);
 function ownShare(GD, D, w, run, ev, a, b, mode) { const R = typeof require !== "undefined" ? require("../lib/rating.js") : GD.rating; if (!R || !D || !D.measureWindows) return null;
   const A = D.measureWindows(w, ev, { range: [a, b] }).filter(x => !x.routeBug || x.routeBug !== "double").map(x => [x.tick, x.type[0], x.ms, (run.path[Math.min(x.tick, run.path.length - 1)] || {}).mode]);
-  const q = A.map((x, i) => [x[3], R.told(A, i)]).filter(x => x[0] === mode), own = q.filter(x => x[1] < 0.55).length; return { n: q.length, own, share: q.length ? own / q.length : 0 }; }
+  // (a press on a dash orb is told by the orb, however long it may be taken)
+  const dashAt = t => { const p = run.path; for (let k = 0; k < 3; k++) if (p[t + k] && p[t + k].dashing) return true; return false; };
+  const q = A.map((x, i) => [x[3], x[1] === "p" && dashAt(x[0]) ? 1 : R.told(A, i)]).filter(x => x[0] === mode), own = q.filter(x => x[1] < 0.55).length; return { n: q.length, own, share: q.length ? own / q.length : 0 }; }
 function priced(q) { let D = q.GD.scoreV2 ? q.GD : null; if (!D) try { D = require("../lib/difficulty.js"); } catch (e) { D = null; }
   const pr = D && q.byCost !== false && !q.d0, goal = targetCost(q.d), made = pr ? [] : (q.d0 ? [[0, 0]] : q.walk).map(o => ({ o })); let best = null;
   const acts = P => (q.taps || []).map(t => ({ tick: t, x: (P[t] || {}).x || 0, ms: 999, mode: "swing", type: "press", afterSwitchMs: null }));   // (each click of a swing costs its slip)

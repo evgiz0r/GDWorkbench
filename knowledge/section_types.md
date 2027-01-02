@@ -1881,6 +1881,10 @@ gameplays reappears".
 when over ~60% of the time between its neighbours is free; 41% of an easy swing's were.
 - **Swing:** a flip every 64-90 ticks (was 20-38); sooner only where waiting would leave the band. **Ship:** 36-60 ticks between a hold and a release. Taps that only keep the player in the air decide nothing.
 - **Wave:** each wall keeps close to the corner it makes (`legAir`: the wall's air as a share of the two legs that meet there, 0.3-0.39). Corridors under 0.62 rows fell back to the old wave.
+- **But not only walls (same day, Evgeni on the new Hellgate: "you basically just fly in the middle and click a bit ... very repetitive"; "I like those transitioning orbs ... dashes, inside the flying, jumping into them"):**
+  a clear corridor alone is rolling hills. From Hard up the ship and the swing have a `dash` phrase: an orb on the flight, held straight or aslant down a narrow shaft for 10-13 columns
+  (`o.dashes` = its odds; 14-18 columns read as dead time and were never picked), and the ship's spires and windows stand in walls drawn further back so that there are things to fly round.
+  typebuild marks a flying part down by 90 when it has neither a dash nor three structures. Pillars in the swing's halls (`o.pillars: 90`) are off: between them half the flips were the player's own.
 - Harder = tighter walls at the input, not more inputs. Measured by `flybench` `own` (16% at most). `o.defined: 0` = the old pieces.
 
 **Portals inside a flying part (2026-12-23).** A speed, size or gravity portal in a wide room could be flown past (g261). `tools/gatecatch.js`
