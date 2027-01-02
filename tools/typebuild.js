@@ -917,9 +917,11 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
     // section before was made again (one seed, ~4 s), but only after this section's whole pool had been made, checked and thrown away (~26 s; 5
     // times in GDLM 131's build, 149 of its 513 s). Its trial pieces give the join's length to a few columns, so a clear miss is
     // known before the first seed. What is left is still judged on the real join below. GDLM_EARLYJOIN=0 = off
+    // (never after the real join has spoken: GDLM 141's guess said 13 columns early, the real join 12 late, and the two sent the section before back and forth, each time
+    // with a whole pool made again, ~10 min; 2027-01-02)
     { const mode1 = s.mode === "cube-ud" ? "cube" : s.mode;
       if (process.env.GDLM_EARLYJOIN !== "0" && prev && !pin && s.seed == null && !o.dry && !CORR && brief.localAlign !== false && brief.redoPool !== true && (mode1 !== prev.mode || s.speed !== prevSpeed)
-        && !(o.pins && o.pins[si - 1]) && picked[si - 1] && (early[si - 1] || 0) < 3) { joinFirst();
+        && !(o.pins && o.pins[si - 1]) && picked[si - 1] && !redos[si - 1] && (early[si - 1] || 0) < 3) { joinFirst();
         const late = JG ? col + JG.portalAt - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev : 0;
         if ((late > ALIGN_TOL + EARLY_M || late < -(EXACT ? 2.5 : FLEX) - 0.5 - EARLY_M) && !(late > 0 && prev.map[0].length <= 16)) { early[si - 1] = (early[si - 1] || 0) + 1;
           localPre[si - 1] = Math.max(EXACT ? -16 : 0, preOf(si - 1) + late + 0.5);
@@ -1218,7 +1220,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       if (c.ok && !(dead >= 1000 || narrow || emptyC) && score >= GOOD_SCORE) goodN++;
       if (stopGood > 0 && goodN >= stopGood && !pin && s.seed == null) { console.log(`   s${s.i}: ${goodN} good seeds of ${k + 1}: stop (best ${best.seed}, ${best.score})`); break; }
     }
-    if (redoPin[si] && (!best || !best.c.ok)) { console.log(`   s${s.i}: its pick (seed ${redoPin[si].seed}) does not solve at the new lead: the pool again`);
+    if (redoPin[si] && (!best || !best.c.ok || redoPin[si].from != null && best.score < redoPin[si].from - 150)) { console.log(`   s${s.i}: its pick (seed ${redoPin[si].seed}) ${best && best.c.ok ? `scores ${best.score}, was ${redoPin[si].from}` : "does not solve"} at the new lead: the pool again`);
       delete redoPin[si]; secs[si].type = snaps[si].type; restoreTo(snaps[si]); si -= 1; continue sections; }
     // GDLM_TYPEBUILD_JCDUMP=<dir>: the picked piece as made (its run-up fields too), to measure it alone (tools/genedge.js measure)
     if (process.env.GDLM_TYPEBUILD_JCDUMP && best) try { fs.mkdirSync(process.env.GDLM_TYPEBUILD_JCDUMP, { recursive: true }); fs.writeFileSync(path.join(process.env.GDLM_TYPEBUILD_JCDUMP, `s${s.i}.piece.json`), JSON.stringify({ z: best.z, route: best.c.route, gen: best.gen })); } catch (e) {}
@@ -1301,6 +1303,10 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
           const q = snaps[si - 1];
           console.log(`   join before s${s.i}: portal ${Math.abs(late).toFixed(1)} columns ${late > 0 ? "late" : "early"}: s${secs[si - 1].i} made again with its lead ${localPre[si - 1].toFixed(1)}`);
           if (brief.redoPool !== true && picked[si - 1] && !(o.pins && o.pins[si - 1])) redoPin[si - 1] = picked[si - 1];
+          // THIS ONE KEEPS ITS PICK TOO (2027-01-02, GDLM 141's upside-down wave): its pool, ~10 min of waves, was made again after every move, and the new winner came in at
+          // another height, so its join was 12 columns longer or shorter and the portal missed again the other way. The same seed is made at the moved place;
+          // the pool only when it no longer solves or scores far worse. brief.redoPool: true = the pool, as before
+          if (brief.redoPool !== true && best && best.c.ok && !pin && s.seed == null) redoPin[si] = { seed: best.seed, kk: best.kk, tier: best.tier || null, type: s.type, from: best.score, ...(s.music !== false ? { music: s.music } : {}) };
           secs[si - 1].type = redoPin[si - 1] ? redoPin[si - 1].type : q.type; s.type = snaps[si].type; restoreTo(q);
           si -= 2; continue sections; } }
       if (portalHere) preSeen.push(j.portalAt);   // what a join here takes (preLearn)

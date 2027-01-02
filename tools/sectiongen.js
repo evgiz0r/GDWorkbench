@@ -4041,6 +4041,7 @@ function make(key, opts = {}) {
   if (z && (z.changes || /^step(ball|spider|cube|robot)$/.test(key)) && module.exports.keepGrace) z = module.exports.keepGrace(key, z);   // (a size change inside a click-by-click piece: tools/stepgen.js)
   // (an orb a later pass left a way round, a side way that kills late: tools/closeways.js closes them on the finished piece)
   if (z && opts.closeWays !== false && !opts.draft && typeof window === "undefined" && typeof require === "function") z = require("./closeways.js").closeWays(key, z);
+  if (key === "motifwave") return z;   // (it does not read clearAdd: three more makes gave the same piece each time, 3/4 of a wave pool's time; 2027-01-02)
   if (!z || z.mode !== "wave" || z.dual || opts.waveFloor === false || opts._waveFloor || !z.planOk || typeof window !== "undefined") return z;
   let ms = waveWins(key, z), min = ms && ms.length ? Math.min(...ms) : null; if (min == null || min >= WAVE_FLOOR_MS) return z;
   for (let k = 1; k <= 3; k++) { const add = (+opts.clearAdd || 0) + 0.2 * k, q = make0(key, Object.assign({}, opts, { clearAdd: add, _waveFloor: true }));
