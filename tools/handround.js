@@ -26,6 +26,7 @@ const STEPS = [
   ["curved walls", (s, r) => [T("curvejoin.js"), s, "--route", r, "--write"]],
   ["portal stacks", (s, r) => [T("portalstack.js"), s, "--route", r, "--write"]],
   ["portals caught", (s, r) => [T("gatecatch.js"), s, "--route", r, "--write"]],   // after the stacks: they may move or hide one
+  ["loose hazards", (s, r) => [T("loosehaz.js"), s, "--route", r, "--write"]],   // a saw in a portal's ring, a spike on nothing (GDLM 141, 2027-01-02)
   ["over it again", (s, r) => [T("rideover.js"), s, "--route", r, "--write"]],   // (a fair door opened a roof after the first look: a wave held from its gate rode 6 s over GDLM 130, 2026-12-23)
   ["join clicks again", (s, r) => [T("handpolish.js"), s, "--route", r, "--joins", "1.0"]],   // (portals moved apart leave room for a click the first look had none for: 1.75 s into the lab's cube, 2026-12-23)
   ["bare floors", (s, r) => [T("slidefloor.js"), s, "--route", r, "--write"]],   // flies the route calmly first: what a person's flight lies down on, the mended one never touched (GDLM 141, 2027-01-02)

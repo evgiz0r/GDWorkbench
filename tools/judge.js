@@ -222,6 +222,8 @@ function judge(file, opt = {}) {
   // Evgeni 2027-01-02 on the whole Hellgate: clicks that do nothing (tools/leastclicks.js: the fewest that get him through each part), and all the same: how open, how big the
   // structures, parts that play alike, flying down the middle, portals with an empty way past them (tools/samey.js). opt.same / opt.least === false: without them
   const add = (t, kind, note) => at(Math.min(p.length - 1, Math.round(t * TPS)), kind, note), plain = !level2p(L);
+  // a saw or spike drawn in a portal's ring (tools/loosehaz.js)
+  { let k = 0; const P = sol.events && plain ? GD.run(GD.makeWorld(L.level.objects, L.level.header), sol.events).path : []; for (const q of plain ? require("./loosehaz.js").onPortals(L.level.objects) : []) { while (k < P.length - 1 && P[k].x < q.x) k++; while (k > 0 && P[k].x > q.x) k--; add(k / 240, q.kind, `a hazard (id ${q.id}) sits in a portal's ring: nobody can read it; tools/loosehaz.js takes it out`); } }
   if (plain && opt.same !== false) for (const q of require("./samey.js").samey(L.level, sol.events).notes) add(q.t, q.kind, q.note);
   if (plain && opt.least !== false) { const LC = require("./leastclicks.js"), r = LC.least(GD.playWorld(w), sol.events, null, { cap: 180 }); for (const q of r) { if (LC.tooMany(q)) add(q.t0 / TPS, "void clicks", `${q.void} of the ${q.clicks} clicks in this ${q.mode} do nothing: ${q.least} get him through`); if (q.past) add(q.t1 / TPS, "portal can be passed", "he can fly or jump past this portal and live on"); } }
   // a click in a flight 30 ms early or late that no next input can save (lib/beatplan.js saves): opt.saves === false: without it

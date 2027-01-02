@@ -116,45 +116,57 @@
  "sections": [
   {
    "mode": "cube",
-   "ratingShift": -2.5
+   "ratingShift": -2.5,
+   "way": {
+    "tier": "easy",
+    "pace": 1,
+    "speed": "1x",
+    "step": 5.56
+   }
   },
   {
    "mode": "ship",
-   "ratingShift": -1
+   "ratingShift": 0.01
   },
   {
    "mode": "ball",
-   "ratingShift": 1
+   "ratingShift": 2.12
   },
   {
    "mode": "wave",
-   "ratingShift": 0
+   "ratingShift": 0,
+   "way": {
+    "tier": "extreme",
+    "pace": 1,
+    "speed": "3x",
+    "step": 8.4
+   }
   },
   {
    "mode": "robot",
-   "ratingShift": -4.5
+   "ratingShift": -1.74
   },
   {
    "mode": "cube",
-   "ratingShift": 0.8
+   "ratingShift": 1.44
   },
   {
    "mode": "wave",
    "ud": true,
    "tier": "extreme",
-   "ratingShift": 0.8
+   "ratingShift": 2.34
   },
   {
    "mode": "swing",
-   "ratingShift": -0.5
+   "ratingShift": 1.84
   },
   {
    "mode": "spider",
-   "ratingShift": -1.5
+   "ratingShift": -0.25
   },
   {
    "mode": "wave",
-   "ratingShift": 0.8
+   "ratingShift": 1.68
   }
  ],
  "judgeAim": 8.6,

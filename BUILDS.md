@@ -421,3 +421,9 @@ full loop clears at 95.85 s, rules 0 FAIL (9 min, estimate 4-9).
 ## GDLM 143 Hellgate, round two (2027-01-02)
 - his notes became checks first (tools/leastclicks.js, tools/samey.js), then the planner until they fell silent; the new plan took most of the time: places re-planned one after another because each starts where the last one ended.
 - a full plan in one go: 220 s; the dressed level 20 s; its test 20 s; judge with the new checks not timed on its own.
+
+## GDLM 141 rated medium demon, fourth build, no hand edits (2027-01-02)
+- All by the tools: the first try read 9 stars (its robot, ball, swing and spider far under what was asked), ratebuild made 8 parts harder (102 min, with tests running beside it: three rounds of fitting joins), then parts 1 and 7 again for clicks that do nothing (18 min).
+- Judge 7.5 (real medium demons about 7.2 to 7.6), 5% of the flying clicks the player's own rhythm (v2 28), void clicks 28 -> 14 of 129, no gate to fly past, no part tighter than real levels (last wave 11 ms, v3 had 5).
+- Learned: the hand's round was left out without a word when the saved route was missing (fixed: it takes the shifted route); a pool's own score said nothing of void clicks (now it does); a gate read "closed" because only the planned clicks were moved (now the part is flown anew); pictures found a saw in a portal's ring and two spikes on nothing (tools/loosehaz.js).
+- Open: robot and spider parts stay easier than asked at any seed (0.7 and 3.7 steps for 8.5 and 6.5); the camera step found no plan that keeps the route.

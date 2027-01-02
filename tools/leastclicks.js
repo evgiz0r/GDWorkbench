@@ -6,7 +6,7 @@
 // The checks before this one left out ONE click at a time: of a ball that goes up and comes down again, each click is needed once the other is made, and the
 // pair does nothing. So here everything he could do is played at once: from the plan's state at the start of a stretch, every 50 ms hold / let go / press,
 // states that are the same kept once with the fewest clicks that lead there. Then: least = the fewest clicks with which he comes out alive in the
-// right mode; void = the plan's clicks less that; room = how much of the height he may be at (median, rows of 30); past = a gate he lived past without it.
+// right mode; void = the plan's clicks less that; room = how much of the height he may be at (median, rows of 30); past = a gate he lived past without it (and is behind it: one who missed a speed portal is only late).
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
 const { GD } = require("./io.js"), TPS = 240, B = 30, STEP = 12;
@@ -31,13 +31,17 @@ function least(w, events, parts, o = {}) {
   if (o.part) parts = parts.filter((q, i) => i % o.part[1] === o.part[0]); const S = states(w, events, parts.map(q => Math.max(1, q.t0))), out = [];
   for (const q of parts) { const a = S.get(Math.max(1, q.t0)); if (!a) { out.push({ ...q, lost: true }); continue; } const t1 = Math.min(path.length - 2, q.t1 + 8), gate = cuts.find(c => Math.abs(c - q.t1) < 40), want = path[Math.min(path.length - 1, q.t1 + 4)].mode, was = path[Math.max(0, q.t1 - 6)].mode, mine = pr.filter(t => t >= q.t0 && t < q.t1), high = [];
     let end = null, past = null; const till = gate ? q.t1 + 150 : t1;
-    flood(w, a.s, a.h, till, { ...o, each: (l, t) => { if (t <= t1) { const ys = l.map(z => z.s.y); high.push((Math.max(...ys) - Math.min(...ys)) / B); } if (!end && t >= t1) { const ok = l.filter(z => z.s.mode === want); end = ok.sort((u, v) => u.n - v.n)[0] || {}; } if (gate && !past && t >= q.t1 + 120) past = l.find(z => z.s.mode === was && was !== want) || null; } });
+    flood(w, a.s, a.h, till, { ...o, each: (l, t) => { if (t <= t1) { const ys = l.map(z => z.s.y); high.push((Math.max(...ys) - Math.min(...ys)) / B); } if (!end && t >= t1) { const ok = l.filter(z => z.s.mode === want); end = ok.sort((u, v) => u.n - v.n)[0] || {}; } if (gate && !past && t >= q.t1 + 120) past = l.find(z => z.s.mode === was && was !== want && z.s.x > path[q.t1].x + 60) || null; } });
     high.sort((u, v) => u - v); out.push({ ...q, mode: path[q.t0 + 5].mode, clicks: mine.length, least: end && end.n != null ? end.n : null, void: end && end.n != null ? Math.max(0, mine.length - end.n) : 0, his: end && end.s ? clicks(end) : [], room: +(high[high.length >> 1] || 0).toFixed(1), past: past ? { y: Math.round(past.s.y), x: Math.round(past.s.x), clicks: clicks(past) } : null }); }
   return out;
 }
 // more clicks for nothing than a part may have: one always may (a click to turn round in the air), then a third of them; of a ball or spider, who can only turn, a fifth
 const spare = q => Math.max(1, Math.floor(q.clicks * (["ball", "spider"].includes(q.mode) ? 0.2 : 0.34))), tooMany = q => !q.lost && q.void > spare(q);
-module.exports = { spare, tooMany, least, flood, states, clicks };
+// one generated piece on its own (tools/typebuild.js, every seed): { clicks, least, void, pen }; pen = what the clicks past the spare ones cost the seed (40 and 20 each: it must lose to a seed that asks for
+// its clicks, never to one that dies or is tight)
+function ofPiece(z, type) { const p = require("./layoutstats.js").playOf(z, type), w = GD.playWorld(GD.makeWorld(p.lv.objects, p.lv.header)), q = least(w, p.ev, null, { cap: 450 }).filter(r => !r.lost && r.mode === z.mode).sort((a, b) => b.clicks - a.clicks)[0]; if (!q || q.least == null) return null;
+  return { clicks: q.clicks, least: q.least, void: q.void, pen: tooMany(q) ? 40 + 20 * (q.void - spare(q)) : 0 }; }
+module.exports = { ofPiece, spare, tooMany, least, flood, states, clicks };
 if (require.main === module) {
   const fs = require("fs"), a = process.argv.slice(2), arg = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; }, file = a.find(q => /\.gdlvl$/.test(q)), plan = a.find(q => /\.json$/.test(q)) || file.replace(/\.gdlvl$/, ".planned.json");
   const { level } = require("./io.js").readGdlvl(file), w = GD.playWorld(GD.makeWorld(level.objects, level.header)), ev = JSON.parse(fs.readFileSync(plan, "utf8")).events, cut = (arg("--parts") || "").split(",").filter(Boolean).map(t => Math.round(t * TPS));
