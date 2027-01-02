@@ -1,6 +1,8 @@
 // node tools/ratedscore.js [--jobs 4] [--cap 90] [--only ladder|learn|test] [--steps 2,3,easy] [--ids a,b] [--again]   -- measure the rated levels (tools/ratedlevels.js) as a player meets them
 // node tools/ratedscore.js ours <level.gdlvl> ...  -- levels of ours, on their planned route, the same way -> local/rated/ours/<name>.json
 // node tools/ratedscore.js mains [1,2,...]  -- RobTop's 22 main levels on the routes real GD cleared (only on a computer that has them: local/official_NN.json), numbers only -> knowledge/levels/rated_mains.json.gz
+// node tools/ratedscore.js cleared [--jobs 2] [--ids a,b] [--unrated: only those without a known rating]  -- every community level real GD cleared (knowledge/ladder), rated or not, on its cleared route; what was measured on another route or failed is measured again; packs after every 10
+// node tools/ratedscore.js pack  -- what is measured -> knowledge/levels/rated_cleared.json.gz: cleared levels (+ gd: GD plays to the clear, logged search minutes) and the drawn ones, numbers, names and ids only
 // node tools/ratedscore.js one <id> [--cap 90]                                       -- one level, in this process
 //   Each level: a clearing route (ours from knowledge/ladder when there is one, else the solver's, --cap seconds), made into the way a
 //   person plays it (lib/natural.js), then every press with its window and what is going on around it, every flown second with its
@@ -12,7 +14,7 @@ if (/^(ratedscore|ratesections|ratelevel)\.js$/.test(require("path").basename((r
 process.env.GDLM_ENDGD = process.env.GDLM_ENDGD || "1";
 process.env.GDLM_WINPAR = process.env.GDLM_WINPAR || "0";   // one thread a level: the levels run side by side, and four of them splitting again is half the speed
 }
-if (require.main === module && process.argv[2] !== "one") require("./heavy.js").claim();
+if (require.main === module && !["one", "pack"].includes(process.argv[2])) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path"), zlib = require("zlib"), cp = require("child_process");
 const ROOT = path.join(__dirname, ".."), OUT = path.join(ROOT, "local", "rated", "scored"), COMM = path.join(ROOT, "local", "community"), K = path.join(ROOT, "knowledge", "ladder");
 const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i < 0 ? d : process.argv[i + 1]; }, r2 = x => x == null ? null : Math.round(x * 100) / 100;
@@ -37,14 +39,33 @@ function strayOf(GD, w, events) {
   }
   return at;
 }
+// HOW EARLY A PRESS MAY COME, HELD: a click you can buffer (press before the landing or the orb and hold) asks for no timing on its early side. Evgeni on Claude Slop's hard part, 2027-01-02:
+// "that blue orb timings that you cannot buffer". For each press in a jumping mode: [tick, ms it may come early and be held], tried at 50, 100, 150, 200, 300 ms, the rest of the play as planned.
+function buffers(GD, w, events) {
+  const E = events.filter(e => !e.p2).sort((a, b) => a.tick - b.tick), P = E.filter(e => e.type === "press"), out = [], T = [12, 24, 36, 48, 72], MAX = 72;
+  const m = new Map(); for (const e of E) m.set(e.tick, (m.get(e.tick) || "") + e.type[0]);
+  const ring = [], s = GD.startState(w); let held = false, i = 0, guard = 0;
+  while (!s.dead && !s.done && i < P.length && guard++ < 240 * 500) {
+    ring.push([s.tick, GD.cloneState(s), held]); if (ring.length > MAX + 1) ring.shift();
+    if (P[i].tick === s.tick) {
+      if (!/^(ship|wave|swing|ufo)$/.test(s.mode)) { const prev = i ? E.filter(e => e.tick < s.tick).pop().tick : -1; let ok = 0;
+        for (const e of T) { const r = ring.find(q => q[0] === s.tick - e); if (!r || r[2] || s.tick - e <= prev) break; const c = GD.cloneState(r[1]); let h = true; GD.step(w, c, { press: true, held: true });
+          const end = s.tick + 240; while (c.tick < end && !c.dead && !c.done) { const q = c.tick > s.tick ? m.get(c.tick) : ""; let p = false; if (q) { if (q.includes("r")) h = false; if (q.includes("p")) { p = true; h = true; } } GD.step(w, c, { press: p, held: h }); }
+          if (c.dead) break; ok = e; }
+        out.push([s.tick, Math.round(ok / 0.24)]); }
+      i++; }
+    const q = m.get(s.tick); let p = false; if (q) { if (q.includes("r")) held = false; if (q.includes("p")) { p = true; held = true; } } GD.step(w, s, { press: p, held });
+  }
+  return out;
+}
 // a play recorded in GD takes a spider's press one tick earlier than a plan does (lib/physics.js asGame): the same play as a plan
 function asPlan(GD, w, ev) {
   const r = GD.run(w, ev, { asGame: true }); if (!r.done || r.dead) return null;
   return ev.map(e => (r.path[Math.min(e.tick, r.path.length - 1)] || {}).mode === "spider" && e.type === "press" ? { ...e, tick: e.tick - 1 } : e);
 }
-function one(id, cap, file, route) {
+function one(id, cap, file, route, o) {
   const { GD, readGdlvl } = require("./io.js"), DF = require("../lib/difficulty.js"), t0 = Date.now(), L = file && file.objects ? { level: file } : readGdlvl(file || path.join(COMM, id + ".gdlvl"));
-  const w = GD.playWorld(GD.makeWorld(L.level.objects, L.level.header));
+  const w = GD.playWorld(GD.makeWorld(L.level.objects, L.level.header)); if (o && o.endX) w.endX = o.endX;   // (a level cut off: tools/wallread.js)
   let sol = null, from = null, skip = null; 
   for (const ev of route ? [route] : ownRoutes(id)) { for (const e of [ev, asPlan(GD, w, ev)]) if (e && !sol) { const r = GD.run(w, e); if (r.done && !r.dead) { sol = { ok: true, events: e }; from = "ours"; } } if (sol) break; }
   if (!sol && route) return { id, ok: false, stop: { why: "its planned route dies" } };
@@ -59,10 +80,28 @@ function one(id, cap, file, route) {
   Object.assign(res, { secs: r2(d.seconds), v2: r2(d.logAttempts), parts: d.v2.parts, hidden: d.hiddenTriggers, quick: d.quickRecoveries, start: [P[0].mode, P[0].sp, P[0].mini ? 1 : 0, P[0].grav, P[0].p2 ? 1 : 0], turns: turn.slice(0, 4000),
     // tick, kind, window ms, mode, sp, upside, mini, dual, ms since a switch to the window's end, late open, bug, held, ms from landing, v2 cost
     acts: d.actions.map(a => { const s = at(a.tick); return [a.tick, a.type[0], r2(a.ms), a.mode, s.sp, s.grav < 0 ? 1 : 0, s.mini ? 1 : 0, s.p2 ? 1 : 0, r2(a.afterSwitchMs), a.lateOpen ? 1 : 0, a.routeBug || 0, a.held ? 1 : 0, r2(a.recoveryMs), r2(1000 * (a.v2 || 0))]; }),
+    room: 2,   // 2 = the room in the air sees what moves and leaves one-way blocks out (2027-01-02)
+    ev: d.events.map(e => [e.tick, e.type[0]].concat(e.p2 ? [1] : [])),   // the play itself: what is measured along it can be measured again in seconds
+    buf: buffers(GD, w, d.events),
     fly: DF.flyRoom(w, P).map(f => [r2(f.t), f.mode, r2(f.slack), r2(f.clearSlack), f.sp, f.n, r2(f.minSlack)]), stray: strayOf(GD, w, d.events), prog: P.filter((_, i) => i % 240 === 0).map(s => r2(GD.progressX(s) / w.endX)), totalSecs: r2((Date.now() - t0) / 1000) });
   return res;
 }
+// every community level a play in real GD has cleared
+function clearedIds() {
+  const ids = new Set(); for (const f of fs.readdirSync(path.join(K, "routes"))) { const m = /^c(\d+)\.clear\.json$/.exec(f); if (m) ids.add(+m[1]); }
+  for (const f of fs.readdirSync(path.join(K, "gdruns"))) if (/^\d+\..*gz$/.test(f) && /"outcome":"cleared"/.test(zlib.gunzipSync(fs.readFileSync(path.join(K, "gdruns", f))).toString("utf8", 0, 600))) ids.add(+f.split(".")[0]);
+  return ids;
+}
+const scored = id => { try { return JSON.parse(fs.readFileSync(path.join(OUT, id + ".json"), "utf8")); } catch (e) { return null; } };
+function pack() {
+  const ids = clearedIds(), set = new Map(require("./ratedlevels.js").list().map(r => [r.id, r])), { counts } = require("./ladderlab/clearcounts.js"), rows = [], miss = [];
+  for (const id of new Set([...ids, ...set.keys()])) { const q = scored(id), m = set.get(id), c = ids.has(id); if (!q || !q.ok || c && q.from !== "ours") { if (c) miss.push(id); continue; }
+    const n = c ? counts(id) : null; rows.push({ name: m ? m.name : n && n.name, set: c ? "ladder" : m.set, step: m ? m.step : null, ...q, ...(n ? { gd: { plays: n.plays, searchMin: n.searchMin } } : {}) }); }
+  fs.writeFileSync(path.join(ROOT, "knowledge", "levels", "rated_cleared.json.gz"), zlib.gzipSync(JSON.stringify(rows), { level: 9 }));
+  console.log(`packed ${rows.length} levels (${rows.filter(r => r.set === "ladder").length} of ${ids.size} cleared ones, ${rows.filter(r => r.step === null).length} without a known rating); cleared but not measured: ${miss.length} ${miss.slice(0, 12).join(" ")}`);
+}
 async function main() {
+  if (process.argv[2] === "pack") return pack();
   const cap = +arg("cap", 90); fs.mkdirSync(OUT, { recursive: true });
   if (process.argv[2] === "one") { const id = +process.argv[3], r = one(id, cap); fs.writeFileSync(path.join(OUT, id + ".json"), JSON.stringify(r)); console.log(`${id}: ${r.ok ? `v2 ${r.v2}, ${r.secs} s, ${r.acts.length} inputs (${r.from}, ${r.route})` : `no route: ${JSON.stringify(r.stop)}`} ${r.totalSecs || r.solveSecs} s`); return; }
   if (process.argv[2] === "ours") { const D = path.join(ROOT, "local", "rated", "ours"); fs.mkdirSync(D, { recursive: true });
@@ -72,13 +111,15 @@ async function main() {
       const k = had.findIndex(x => x.n === r.n), row = { n: r.n, name: r.name, ...q }; if (k < 0) had.push(row); else if (q.ok) had[k] = row; fs.writeFileSync(Z, zlib.gzipSync(JSON.stringify(had.sort((a, b) => a.n - b.n)), { level: 9 })); console.log(`${r.n} ${r.name}: ${q.ok ? `v2 ${q.v2}, ${q.secs} s, ${q.acts.length} inputs` : q.stop.why}`); } catch (e) { console.log(r.n, r.name, String(e.message).slice(0, 150)); } } return; }
   const { list } = require("./ratedlevels.js"), only = arg("only"), ids = arg("ids"), steps = arg("steps"), again = process.argv.includes("--again");
   let todo = list().filter(r => (!only || r.set === only) && (!steps || steps.split(",").includes(r.step)) && (!ids || ids.split(",").includes(String(r.id))) && (again || !fs.existsSync(path.join(OUT, r.id + ".json"))) && fs.existsSync(path.join(COMM, r.id + ".gdlvl")));
-  const nth = {}; todo = todo.map(r => [nth[r.set + r.step] = (nth[r.set + r.step] || 0) + 1, r]).sort((a, b) => a[0] - b[0] || a[1].objects - b[1].objects).map(q => q[1]);   // one of every step first
+  if (process.argv[2] === "cleared") { const M = new Map(list().map(r => [r.id, r])), sz = id => { try { return fs.statSync(path.join(COMM, id + ".gdlvl")).size; } catch (e) { return 0; } };   // small files first; a level whose rating is not known has step null, never a guess
+    todo = [...clearedIds()].filter(id => (!ids || ids.split(",").includes(String(id))) && (!process.argv.includes("--unrated") || !M.has(id)) && sz(id) && (again || (q => !q || !q.ok || q.from !== "ours")(scored(id)))).map(id => ({ ...(M.get(id) || { id, name: String(id), step: null }), set: "ladder", objects: sz(id) })).sort((a, b) => a.objects - b.objects); }
+  const nth = {}; if (process.argv[2] !== "cleared") todo = todo.map(r => [nth[r.set + r.step] = (nth[r.set + r.step] || 0) + 1, r]).sort((a, b) => a[0] - b[0] || a[1].objects - b[1].objects).map(q => q[1]);   // one of every step first
   let n = 0, ok = 0; const N = todo.length; console.log(`${N} levels to measure`);
   await Promise.all(Array.from({ length: +arg("jobs", 4) }, async () => { while (todo.length) { const r = todo.shift(); await new Promise(done => {
     const c = cp.spawn(process.execPath, ["--max-old-space-size=3000", __filename, "one", String(r.id), "--cap", String(cap)], { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }); let o = ""; c.stdout.on("data", d => o += d); c.stderr.on("data", d => o += d);
     const k = setTimeout(() => { o += " out of time"; c.kill("SIGKILL"); }, cap * 1000 + 170000);   // a windows measure or a plan that never ends
     c.on("close", code => { clearTimeout(k); n++; if (code !== 0) fs.writeFileSync(path.join(OUT, r.id + ".json"), JSON.stringify({ id: r.id, ok: false, stop: { why: "crash: " + o.trim().split("\n").filter(l => /Error|time/.test(l)).join(" ").slice(0, 200) } })); else if (/: v2/.test(o)) ok++;
-      console.log(`${n}/${N} (${ok} measured) ${r.step} ${r.name}: ${o.trim().split("\n").pop().slice(0, 160)}`); done(); }); }); } }));
+      console.log(`${n}/${N} (${ok} measured) ${r.step} ${r.name}: ${o.trim().split("\n").pop().slice(0, 160)}`); if (process.argv[2] === "cleared" && n % 10 === 0) pack(); done(); }); }); } })); if (process.argv[2] === "cleared") pack();
 }
-module.exports = { one, OUT };
+module.exports = { one, OUT, buffers };
 if (require.main === module) main();
