@@ -2581,4 +2581,13 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const a = go(false, 1); assert(a[2].y === 795 && a[1].y === 795, "the tick of the press: still there"); near(a[3].y, 795 - 4.270, 0.01, "the tick after: down with the roof");
   const b = go(true, 999), i = b.findIndex(q => q.x >= 420); const top = Math.max(...b.slice(i, i + 20).map(q => q.vy)); assert(top <= 0, "no jump as the room goes: " + top); assert(b[i + 20].y < b[i].y - 5, "he falls"); }
 
+{ // an area scale (3008) that names no width squeezes its blocks to lines near the player: one 20 ahead is passed by, where a width of 1 written out leaves it whole (Swaggy 152702190, 13370; GDLM_ASCALEZERO)
+  const go = more => { const w = GD.playWorld(GD.makeWorld([o(1, 420, 15, { 57: "5" }), o(3008, 60, 300, { 51: "5", 222: "450", 235: "1", 243: "1", 263: "1", 264: "1", 538: "-1", ...more }), o(1, 900, 615), end], {})); return GD.run(w, [], { maxTicks: 420 }); };
+  const a = go({}), b = go({ 233: "1" }); const xa = a.path[a.path.length - 1].x, xb = b.path[b.path.length - 1].x; assert(xa > xb + 5, "the squeezed one is met later, or not at all: " + xa + " / " + xb); }
+
+{ // a mini wave a portal turns into a ball 16.5 under the face of a spiked slope dies in that very tick, its new box in the spikes; without the spikes it lives (Yatagarasu 28220417, 6780; GDLM_THORNMODE)
+  const go = id => { const w = GD.playWorld(GD.makeWorld([o(id, 9552 - 9300, 495, {}, { rot: 180 }), o(47, 9585 - 9300, 481), end], {})), s = Object.assign(GD.startState(w), { mode: "wave", mode0: "wave", mini: true, mini0: true, sp: 2, tick: 100, x: 9564.4824 - 9300, y: 489.372, vy: 6.457, grounded: false, floorY: 300, ceilY: 700 });
+    GD.step(w, s, { press: false, held: true }); return [s.mode, !!s.dead]; };
+  assert.deepEqual([go(363), go(289)], [["ball", true], ["ball", false]], "spiked and plain: " + JSON.stringify([go(363), go(289)])); }
+
 console.log("ok");
