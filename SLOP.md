@@ -114,6 +114,17 @@ at 41 s (it is away there now) and the error window was behind a saw's rod (now 
 - Handwritten notes that said the same as a box are gone. tests/slop.js checks every box (`levels/gdlm_140_claude_slop.talk.json`, written by the build): inside the screen, off his way, near him.
 - Trigger count is 16,000 now (1,300 fewer with the captions gone).
 
+## Round eight (Evgeni 2027-01-02, 10:53: "some text jumps maybe too fast in the dialog ... run the judges we have to find issues and play on the pc")
+- **A line stands 0.6 s + 0.27 s a word, 1 s at least, then 0.13 s of nothing.** About 30 of 90 lines had less. Lines made shorter or dropped (96 -> 92), none squeezed. Claude types faster, so the whole line stands longer. tests/slop.js checks it.
+- **Judges** (judge, report, gaps, awkward): a button held for good flew past 5-9 clicks in 13 places, up to 6.5 s. `guards` in lib/beatplan.js now also tries a hold from 30, 60 and 90 ticks before each press, and lets it pass 2 clicks (3 before beat 138);
+  29 saws instead of 11, 6 places left: chapter 1 and the last chapter on purpose, two of 4-5 s in the talking chapters, one of 1 s. `past` may be a function of the beat.
+- Triggers of two groups that had lost their objects are left out (build.js). The judge's "player off the screen" in the spider is not so: pictures at 121.0, 121.3, 124.4 and 124.7 s show him whole.
+- Left as they are: no gravity turns in the first 67 s (the lessons), walked portals, 3 s of quiet at the end for the question and the sign.
+- Real GD, round seven (2027-01-02): cleared first try, 176.8 s; 60 fps from 6 s on, but 48 frames over 20 ms in the first 5.6 s (worst 738 ms: from taking pictures; the same run without them had 8, worst 44 ms. Measure smoothness in a run without pictures). Its pictures showed what the viewer cannot: **GD's progress
+  bar and percentage cover the top row from -140 to +200 units** (EDITOR, VIEW, TRIED were under it). Nothing to read stands there now, and boxes keep off gates and signs too.
+- Real GD, round eight, newest version (PR 1154, 146,573 objects, 29 saws): cleared first try twice, the same path as the simulation; without pictures 10 frames over 20 ms, lowest full second 59 fps. GD's percentage covers no word any more.
+  Left: at 128 and 132 s a chat box lies over the top of a portal he has just gone through.
+
 ## Files
 - `tools/slop/play.js` = the run on the beats (lib/beatplan.js). `--parts 3`, `--vet`; `--windows` measures every press and writes windows.json (chapter 2 draws them), 15 s.
 - `tools/slop/script.js` = every word with its beats. `tools/slop/look.js` = film bars, camera, edges, ledges, chapter changes. `tools/slop/places.js` = the eleven painters (each counts the beats it was written in; `SHIFT` in play.js says how much later in the song it stands now).
