@@ -66,7 +66,10 @@ function rows() {
 const fmt = s => s < 90 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`;
 const range = (lo, hi) => fmt(lo) === fmt(hi) ? fmt(lo) : lo < 90 && hi >= 90 ? `${fmt(lo)}-${fmt(hi)}` : fmt(lo).replace(/ \w+$/, "") + "-" + fmt(hi);
 
+// a search with a time limit of its own (floodroute --secs) ends at once or at its limit: an earlier run of 12 s called every 20 min one a runaway (2027-01-02)
+const limitOf = cmd => { const m = typeof cmd === "string" && /floodroute\.js\b.*\s--secs[ =](\d+)/.exec(cmd); return m ? +m[1] : 0; };
 function estimate(cmd, all) {
+  const cap = limitOf(cmd); if (cap) return { secs: cap, lo: cap, hi: cap, n: 1, mb: null, basis: `its own limit, --secs ${cap}: at most ${fmt(cap)}` };
   const k = typeof cmd === "string" ? key(cmd) : cmd; if (!k.tool) return null;
   all = all || rows();
   const heavyRows = all.filter(r => r.by === "heavy" && r.tool === k.tool && r.ok !== false && r.secs > 0);
