@@ -16,7 +16,7 @@ process.env.GDLM_WINPAR = process.env.GDLM_WINPAR || "0";   // one thread a leve
 }
 if (require.main === module && !["one", "pack"].includes(process.argv[2])) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path"), zlib = require("zlib"), cp = require("child_process");
-const ROOT = path.join(__dirname, ".."), OUT = path.join(ROOT, "local", "rated", "scored"), COMM = path.join(ROOT, "local", "community"), K = path.join(ROOT, "knowledge", "ladder");
+const ROOT = path.join(__dirname, ".."), OUT = process.env.GDLM_SCOREDIR || path.join(ROOT, "local", "rated", "scored"), COMM = path.join(ROOT, "local", "community"), K = path.join(ROOT, "knowledge", "ladder");
 const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i < 0 ? d : process.argv[i + 1]; }, r2 = x => x == null ? null : Math.round(x * 100) / 100;
 
 // our own clearing routes of a level, the ones real GD cleared first
@@ -69,7 +69,7 @@ function one(id, cap, file, route, o) {
   let sol = null, from = null, skip = null; 
   for (const ev of route ? [route] : ownRoutes(id)) { for (const e of [ev, asPlan(GD, w, ev)]) if (e && !sol) { const r = GD.run(w, e); if (r.done && !r.dead) { sol = { ok: true, events: e }; from = "ours"; } } if (sol) break; }
   if (!sol && route) return { id, ok: false, stop: { why: "its planned route dies" } };
-  if (!sol) { const r = GD.solveSweep(w, { coarse: true, deadline: Date.now() + cap * 1000 });   // the coarse search first: 4 of the first 5 levels the exact one gave up on, in 1 to 6 s
+  if (!sol) { const r = GD.solveSweep(w, { coarse: process.env.GDLM_COARSE !== "0", deadline: Date.now() + cap * 1000 });   // the coarse search first: 4 of the first 5 levels the exact one gave up on, in 1 to 6 s
     sol = { ok: r.ok, events: r.ok ? r.events : r.trail || [] }; from = "solver"; skip = r.ok ? null : { why: r.why, at: r2(r.dieAt && GD.progressX(r.dieAt) / w.endX) }; }
   const solved = (Date.now() - t0) / 1000, res = { id, from, ok: sol.ok, stop: skip, endX: Math.round(w.endX), solveSecs: r2(solved), layout: GD.layout ? GD.layout(w) : null };
   if (!sol.ok) return res;
