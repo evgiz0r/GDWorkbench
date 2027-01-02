@@ -92,6 +92,12 @@ judge learned from, guesses committed before the ratings were looked up. Numbers
   - Not put in the judge: 1 % nearer on the blind set is too little for measuring every level (and every seed of ours) a second way. Worth it for demons once there are more rated ones.
 - Every addition leaves the starred levels at 0.93 to 1.0 off. Perhaps much of that is chance in the ratings themselves; a way to measure that is open (e.g. near-copies and remakes of one level with their own ratings).
 
+### How tight the tightest part of a rated level is (2027-01-02)
+`node tools/ratejudge.js tightest` -> knowledge/levels/rated_tightest.json: per level the smallest ms of its 6 s parts (as the judge prints "hand steady to N ms"), 508 community levels (blind set included) + the 22 mains, by rating.
+**Build to the quarter and middle columns, not to 5 % or 10 %**: most of these plays are our solver's, and the 3-4 ms at the low end of 6-star levels are more likely a tight way it took than what the level asks (not checked level by level).
+A press that takes a dash orb in flight counts as told by the orb since the same day (`told` in lib/rating.js, mark a[14]; `tools/ratedscore.js dash` marked the older measurements: 20 of 360 dash-orb presses are in flight, the fit does not move).
+The 22 mains were measured before the mark: their next measuring on the PC adds it.
+
 ### The neutral judge (2027-01-01) -- the last word on how hard a level is
 
 Evgeni: "I want you to be able to judge properly ... a judge would be neutral and see according to other ratings ... maybe not all sections everywhere are exactly
