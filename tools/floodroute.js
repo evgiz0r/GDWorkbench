@@ -16,7 +16,7 @@
 //   --item-min 2:1@21390,2:8@22990: ways with fewer than that many of the item at that x are dropped (a door that opens at 8 pickups, Force #3: ask for each one where it lies).
 //   --item-best 1: item 1 is a life bar (points for each hit, a loss for each miss, death at nothing): of two ways alike the one with more of it stays, and half of those kept are the ones with the
 //      most. For a rhythm game: every way came to a miss with too few points left (Project Muse 31912642, 2026-12-30, 10338).
-//      It measures from where things were BUILT: a stretch a trigger moves (Haunted #2 110398067, x 31690: 540 up) looks outside, every way is dropped; "the last ones: out of the level" says so. The guard goes to 1200 by itself then.
+//      It measures from where things were BUILT: a stretch a trigger moves (Haunted #2 110398067, x 31690: 540 up) looks outside, every way is dropped; "out of the level" among the last ones says so (Yatagarasu 28220417, x 3840: 750 down, 7 floods at one wall). The guard goes to 1200 by itself then.
 //   --avoid 11129:11169:529:569[,...]: ways that bring a player's middle (either one's) into the box x0:x1:y0:y1 are dropped. For a spot where GD kills and the simulation does not know why
 //   (Monday October 26th 151297066, tick 8325: the second player beside a small spike).
 //   --grav 48400:1[,...]: ways not turned that way (1 = upright, -1 = upside down) at that x are dropped. For a turning orb a route can leave out and live on, upside down, till it drifts out
@@ -108,7 +108,7 @@ function flood(GD, w, events, o = {}) {
       const [back, fine, more] = HARD[lvl++], early = snaps[0].t === from && dead - back < from && dead - back > 0 ? start(dead - back) : null;   // before the first tick: from the route again
       if (early && !early.s.dead) snaps.unshift({ t: dead - back, front: PICKS.map(([c, c2]) => ({ s: GD.cloneState(early.s), h: early.h, c, h2: early.h2, c2, ev: null, e0: early.evs, got: taken(early.s, must.map(m => early.s.x > m.x + 40 ? 1 : 0)) })) });
       const snap = snaps.filter(q => q.t <= dead - back).pop() || snaps[0]; g = Math.max(1, Math.round(G0 / fine)); N = Math.round(N0 * more);
-      say(`${dead}: all dead (${[...why].sort((a, b) => b[1] - a[1]).slice(0, 3).map(q => q.join(" x")).join(", ")}; the last ones: ${lastDied()}${inside && inside < 1200 && lastDied() === "out of the level" ? ", so the guard is at " + (inside = 1200) : ""}); again from ${snap.t}, grain ${g}, ${N} states`);
+      say(`${dead}: all dead (${[...why].sort((a, b) => b[1] - a[1]).slice(0, 3).map(q => q.join(" x")).join(", ")}; the last ones: ${lastDied()}${inside && inside < 1200 && lastDied().includes("out of the level") ? ", so the guard is at " + (inside = 1200) : ""}); again from ${snap.t}, grain ${g}, ${N} states`);
       snaps = snaps.filter(q => q.t <= snap.t); front = snap.front.map(q => ({ ...q, s: GD.cloneState(q.s) })); t = snap.t; why = new Map(); continue; }
     if (lvl && t > dead + 200) { lvl = 0; g = G0; N = N0; }
     if (!snaps.length || t - snaps[snaps.length - 1].t >= 100) { snaps.push({ t, front: front.slice(0, 1200).map(q => ({ ...q, s: GD.cloneState(q.s) })) }); if (snaps.length > 13) snaps.shift();

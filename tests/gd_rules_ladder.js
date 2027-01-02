@@ -2564,4 +2564,21 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const w = GD.playWorld(GD.makeWorld([o(1, 235, 75), o(1220, 235, 87, { 129: "1" }), o(1339, 235, 120, {}, { rot: 90, flipY: true }), end], {})), s = Object.assign(GD.startState(w), { mode: "swing", mode0: "swing", sp: 1, grav: -1, tick: 100, x: 204.0, y: 97.112, vy: -6.4, grounded: false, floorY: 0, ceilY: 600 });
   const V = [], D = []; for (let n = 0; n < 4; n++) { GD.step(w, s, { press: false, held: false }); V.push(+s.vy.toFixed(2)); D.push(+(s.y - (90 + (s.x - 220) * 2 + 15 * Math.hypot(1, 2))).toFixed(2)); } assert(!s.dead && V.includes(0) && V[V.indexOf(0) + 1] === 2 && Math.abs(D[V.indexOf(0)]) < 0.02, "on the line: " + V + " / " + D); }
 
+{ // ...and player 2, whose controls (key 199) come back before his own step of that tick (Swaggy 152702190, 9942; GDLM_CTLLATE2)
+  const w = GD.makeWorld([o(286, 200, 45), o(2899, 300, 600, { 199: "1" }), o(2899, 400, 600, { 199: "-1" }), end], {}), go = up => GD.run(w, [{ tick: 270, type: "press" }, { tick: up, type: "release" }], { maxTicks: 420 }).path, on = go(400).findIndex((s, i) => i > 275 && s.p2 && !s.noCtl2),
+    jumped = up => { const p = go(up); return p.slice(on - 2, on + 12).some(s => Math.abs(s.p2.y - p[on - 3].p2.y) > 5); }; assert(on > 275, "his controls come back: " + on); const a = [2, 1].map(d => jumped(on - d));
+  assert.deepEqual(a, [false, true], "let go in the very tick: player 2 jumps; one before: not"); }
+
+{ // an upright robot dies with the low corner of a ceiling slope that climbs away ahead nearer its middle than 0.86 of its half; a cube does not (Plasma Pulse Finale 38655495, 9674; GDLM_ROBOTCORNER)
+  const w = GD.playWorld(GD.makeWorld([o(1747, 235, 265, {}, { rot: 180 }), o(1, 900, 615), end], {})), go = (mode, y) => { const s = Object.assign(GD.startState(w), { mode, mode0: mode, sp: 1, tick: 100, x: 212, y, vy: -0.4, grounded: false }); for (let n = 0; n < 5; n++) GD.step(w, s, { press: false, held: false }); return !!s.dead; };
+  assert.deepEqual([go("robot", 241), go("robot", 232), go("cube", 241)], [true, false, false], "the robot, near: " + [go("robot", 241), go("robot", 232), go("cube", 241)]); }
+
+{ // a room (floor, roof, H blocks) a toggle orb starts downwards has gone its first step by the tick after the press, and its roof takes the cube down with it however fast it comes; where the room vanishes under a
+  // held button he falls and does not jump (Swaggy 152702190, 11728, 12707, 12950; GDLM_RINGSOON, GDLM_HEADPRESSMAX, GDLM_ROOMGONE)
+  const room = []; for (let x = 15; x < 900; x += 30) room.push(o(207, x, 765, { 57: "4" }), o(207, x, 825, { 57: "4" }), o(1859, x, 765, { 57: "4" }), o(1859, x, 825, { 57: "4" }));
+  const go = (gone, hold) => { const w = GD.playWorld(GD.makeWorld([...room, o(1594, 330, 795, { 36: "1", 51: "9", 56: "1" }), o(901, 330, 15, { 57: "9", 62: "1", 51: "4", 28: "0", 29: "-150", 10: "1", 30: "12", 85: "2" }), ...(gone ? [o(1049, 420, 900, { 51: "4" })] : []), end], {}));
+    const s = Object.assign(GD.startState(w), { sp: 1, tick: 100, x: 310, y: 795, vy: 0, grounded: true }), r = []; for (let n = 0; n < 160; n++) { GD.step(w, s, { press: n === 2, held: n >= 2 && n < 2 + hold }); r.push({ x: s.x, y: s.y, vy: s.vy }); } return r; };
+  const a = go(false, 1); assert(a[2].y === 795 && a[1].y === 795, "the tick of the press: still there"); near(a[3].y, 795 - 4.270, 0.01, "the tick after: down with the roof");
+  const b = go(true, 999), i = b.findIndex(q => q.x >= 420); const top = Math.max(...b.slice(i, i + 20).map(q => q.vy)); assert(top <= 0, "no jump as the room goes: " + top); assert(b[i + 20].y < b[i].y - 5, "he falls"); }
+
 console.log("ok");
