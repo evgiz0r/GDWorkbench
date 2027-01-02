@@ -118,12 +118,21 @@ function targetCost(d) { const T = require("./sectiongen.js").TIERS, k = Object.
 // q = {GD, d: the tier, opts: the widths to try, make(opt) -> {q: the walls, air, w: its world, r: the planned flight in it, pen: what else speaks against it} or null, rate(u) ->
 // {mean, worst}: how often an imperfect hand dies (lib/flyhand.js), want: {mean, worst: what the tier allows, free: worst that costs nothing},
 // secs, to: the tick the flight ends, taps: a swing's clicks (ticks), d0: one fixed width, byCost: false or a page without the score = the walk through `walk` as before}
+// THE PATH SAYS WHEN TO CLICK (Evgeni 2027-01-02 on GDLM 141: "a lot of spam ... some forced way to make a path"; in Deadlocked and Theory of Everything
+// "the path is much more defined"). An input that may move over about 60% of the time between its neighbours (lib/rating.js told < 0.55) is the player's
+// own rhythm, tapped to stay in the air. ownShare(GD, D, w, run, ev, a, b, mode) -> {n, own, share}: how many of a flight's inputs are; `priced` counts
+// it against a width or a try (q.own = its weight, 0 = off), tools/typebuild.js against a seed, tools/flybench.js shows it.
+const OWN_W = +(typeof process !== "undefined" && process.env && process.env.GDLM_OWNW || 3);
+function ownShare(GD, D, w, run, ev, a, b, mode) { const R = typeof require !== "undefined" ? require("../lib/rating.js") : GD.rating; if (!R || !D || !D.measureWindows) return null;
+  const A = D.measureWindows(w, ev, { range: [a, b] }).filter(x => !x.routeBug || x.routeBug !== "double").map(x => [x.tick, x.type[0], x.ms, (run.path[Math.min(x.tick, run.path.length - 1)] || {}).mode]);
+  const q = A.map((x, i) => [x[3], R.told(A, i)]).filter(x => x[0] === mode), own = q.filter(x => x[1] < 0.55).length; return { n: q.length, own, share: q.length ? own / q.length : 0 }; }
 function priced(q) { let D = q.GD.scoreV2 ? q.GD : null; if (!D) try { D = require("../lib/difficulty.js"); } catch (e) { D = null; }
   const pr = D && q.byCost !== false && !q.d0, goal = targetCost(q.d), made = pr ? [] : (q.d0 ? [[0, 0]] : q.walk).map(o => ({ o })); let best = null;
   const acts = P => (q.taps || []).map(t => ({ tick: t, x: (P[t] || {}).x || 0, ms: 999, mode: "swing", type: "press", afterSwitchMs: null }));   // (each click of a swing costs its slip)
   if (pr) for (const o of q.opts) { const u = q.make(o); if (!u) continue; const P = u.r.path.slice(0, q.to); u.off = Math.abs(Math.log((D.scoreV2(u.w, P, acts(P), D.flyRoom(u.w, P)).score / q.secs + 1e-4) / goal)) + (u.pen || 0); made.push(u); }
   if (pr) made.sort((a, b) => a.off - b.off);
+  const ownW = q.own ?? OWN_W; if (pr && ownW) { const top = q.ownTop || 4; for (const u of made.slice(0, top)) { const e = ownShare(q.GD, D, u.w, u.run || u.r, u.ev || q.ev, u.a ?? q.from ?? 0, Math.min(u.b ?? q.to, q.to), q.mode); if (e) { u.q.own = +e.share.toFixed(2); u.off += ownW * e.share; } } made.length = Math.min(made.length, top); made.sort((a, b) => a.off - b.off); }
   for (const k of made) { const u = "o" in k ? q.make(k.o) : k; if (!u) { if (best) break; continue; } const h = q.rate(u); u.q.hand = { mean: +h.mean.toFixed(3), worst: +h.worst.toFixed(2), air: u.air };
     if (h.mean <= q.want.mean && h.worst <= q.want.worst) return u.q; const sc = h.mean + 0.25 * Math.max(0, h.worst - q.want.free); if (!best || sc < best.sc - 0.004) best = { sc, q: u.q }; }
   return best && best.q; }
-module.exports = { cut, at, turnsOf, echo, spotsOf, structures, shapeFor, SHAPES, targetCost, priced };
+module.exports = { cut, at, turnsOf, echo, spotsOf, structures, shapeFor, SHAPES, targetCost, priced, ownShare };

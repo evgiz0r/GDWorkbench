@@ -14,10 +14,11 @@ function measured(z, type) { const p = require("./layoutstats.js").playOf(z, typ
   const A = d.acts, a = A[0][0] / 240 - 0.5, b = A[A.length - 1][0] / 240 + 0.5; d.fly = d.fly.filter(f => f[0] > a - 1 && f[0] < b); d.secs = +(b - a).toFixed(1); return d; }
 // what the neutral judge (lib/judge.js) says a level made of it plays like; `felt` = for choosing: a piece that clicks slower than such levels do, or
 // hangs on one tight click, feels easier to a person than it measures (Evgeni 2027-01-01 on the first medium demon: "the CPS is pretty low ... it's
-// not interesting if it's only timings"). The judge itself never does that: it only compares.
+// not interesting if it's only timings"); in the air it is not the clicks a second but a path that does not say when to click (2027-01-02). The judge itself never does that: it only compares.
 let JR = null; function judged(d) { const J = require("../lib/judge.js"), M = JR = JR || JSON.parse(fs.readFileSync(path.join(ROOT, "knowledge", "judge_ref.json"), "utf8")), t0 = d.acts.length ? Math.max(0, d.acts[0][0] / 240 - 0.5) : 0;
   const q = { ...d, acts: d.acts.map(a => [a[0] - t0 * 240, ...a.slice(1)]), fly: (d.fly || []).map(f => [f[0] - t0, ...f.slice(1)]), turns: [], stray: [] }, P = J.judge(q, M).parts.filter(p => !p.empty); if (!P.length) return null;
-  const mean = f => P.reduce((a, p) => a + f(p), 0) / P.length, step = mean(p => p.step); return { step, cps: mean(p => p.cps), lone: mean(p => p.lone), felt: step - mean(p => 4 * Math.max(0, 1 - p.cps / Math.max(0.1, p.usual || 0.1)) + (p.lone > 0.5 && step > 5 ? 0.7 : 0)) }; }
+  const mean = f => P.reduce((a, p) => a + f(p), 0) / P.length, step = mean(p => p.step); return { step, cps: mean(p => p.cps), lone: mean(p => p.lone), own: P.reduce((a, p) => a + (p.own || 0), 0) / Math.max(1, P.reduce((a, p) => a + (p.air || 0), 0)),
+    felt: step - mean(p => (/^(ship|wave|swing)$/.test(p.mode) ? 4 * Math.max(0, (p.own || 0) / Math.max(1, p.air) - 0.15) : 4 * Math.max(0, 1 - p.cps / Math.max(0.1, p.usual || 0.1))) + (p.lone > 0.5 && step > 5 ? 0.7 : 0)) }; }
 function rateOf(z, type) { const d = measured(z, type), q = d.ok ? judged(d) : null; return q && q.felt; }
 function piece(type, mode, tier, pace, seed, cols, sp, gen) {
   const LS = require("./layoutstats.js"), t0 = Date.now(), row = { type, mode, tier, pace, seed, ...(sp ? { sp } : {}), ...(gen ? { gen: JSON.parse(gen) } : {}) }, log = console.log; console.log = () => {};
@@ -40,10 +41,10 @@ const rated = j => `${R.stepName(stepF(j.f))} (${stepF(j.f).toFixed(1)}), ${j.f.
 function table() {
   const L = lines().filter(r => r.f), med = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; }, out = {};
   for (const type of [...new Set(L.map(r => r.type))]) { const G = {}; for (const r of L.filter(q => q.type === type)) { const k = [r.tier, r.pace, r.sp || r.speed || "1x", r.gen ? JSON.stringify(r.gen) : ""].join("|"); (G[k] = G[k] || []).push(r); };
-    const C = Object.entries(G).map(([k, v]) => { const [tier, pace, speed, gen] = k.split("|"); return { tier, pace: +pace, speed, ...(gen ? { gen: JSON.parse(gen) } : {}), step: +med(v.map(r => r.j.felt)).toFixed(2), cps: +med(v.map(r => r.f.cps)).toFixed(2), ms: Math.round(med(v.map(r => 10 ** -r.f.steady))), n: v.length }; }).sort((a, b) => a.step - b.step);
-    console.log(type); for (const c of C) console.log(`   ${c.step.toFixed(1).padStart(5)}  ${R.stepName(c.step).padEnd(13)} ${c.tier} x${c.pace} at ${c.speed}${c.gen ? " " + JSON.stringify(c.gen) : ""}   ${c.cps} clicks/s, ${c.ms} ms`);
+    const C = Object.entries(G).map(([k, v]) => { const [tier, pace, speed, gen] = k.split("|"); return { tier, pace: +pace, speed, ...(gen ? { gen: JSON.parse(gen) } : {}), step: +med(v.map(r => r.j.felt)).toFixed(2), cps: +med(v.map(r => r.f.cps)).toFixed(2), ms: Math.round(med(v.map(r => 10 ** -r.f.steady))), own: +(v.reduce((a, r) => a + (r.j.own || 0), 0) / v.length).toFixed(2), n: v.length }; }).sort((a, b) => a.step - b.step);
+    console.log(type); for (const c of C) console.log(`   ${c.step.toFixed(1).padStart(5)}  ${R.stepName(c.step).padEnd(13)} ${c.tier} x${c.pace} at ${c.speed}${c.gen ? " " + JSON.stringify(c.gen) : ""}   ${c.cps} clicks/s, ${c.ms} ms, ${Math.round(100 * c.own)}% own rhythm`);
     out[type] = C; }
-  if (process.argv.includes("--write")) fs.writeFileSync(FILE, JSON.stringify({ about: "tools/ratesections.js table --write: each section generator at each tier and pace -> the rating step a level made of it would get (0 = 2 stars .. 7 = 9 stars, 8 = easy demon .. 12 = extreme demon)", at: new Date().toISOString().slice(0, 10), types: out }, null, 1) + "\n");
+  if (process.argv.includes("--write")) fs.writeFileSync(FILE, JSON.stringify({ about: "tools/ratesections.js table --write: each section generator at each tier and pace -> the rating step a level made of it would get (0 = 2 stars .. 7 = 9 stars, 8 = easy demon .. 12 = extreme demon)", at: new Date().toISOString().slice(0, 10), types: { ...(JSON.parse(fs.readFileSync(FILE, "utf8")).types), ...out } }   /* a type not swept here keeps its numbers */, null, 1) + "\n");
 }
 module.exports = { rateOf, measured, stepF, judged };
 if (require.main === module) { const c = process.argv[2]; if (c === "sweep") sweep(); else if (c === "table") table(); else if (c === "piece") { const a = process.argv.slice(3); console.log(JSON.stringify(piece(a[0], a[1], a[2], +a[3], +a[4], +a[5], a[6], a[7]))); } }

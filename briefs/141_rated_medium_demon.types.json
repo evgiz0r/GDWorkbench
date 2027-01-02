@@ -22,7 +22,7 @@
  "exactEnd": true,
  "split": 99,
  "rating": "medium demon",
- "seed": 341,
+ "seed": 414,
  "looks": {
   "calm": "hellgate",
   "drop": "hellgate",
@@ -112,115 +112,50 @@
  "session": "ratings",
  "reuseSong": true,
  "reuseWhy": "three test levels of one song at three ratings, not levels to publish",
- "notes": "2027-01-01: does an asked rating come out (tools/ratingplan.js, DIFFICULTY.md \"Ratings\")",
+ "notes": "2027-01-02, third build: Evgeni on the second: 'a lot of spam ... fake CPS', 'the path is much more defined' in Deadlocked. Flying parts whose walls say when to click (tools/flyphrases.js ownShare), easy parts and one hard spot, seven modes, the quick clicking in ball / spider / waves.",
  "sections": [
   {
    "mode": "cube",
-   "ratingShift": 1.5,
-   "way": {
-    "tier": "hard",
-    "pace": 1.6,
-    "speed": "1x",
-    "step": 9.13
-   }
+   "ratingShift": -1.5
+  },
+  {
+   "mode": "ship",
+   "ratingShift": -1
   },
   {
    "mode": "ball",
-   "ratingShift": 2,
-   "way": {
-    "tier": "extreme",
-    "pace": 1,
-    "speed": "1x",
-    "step": 9.17
-   }
+   "ratingShift": 1
   },
   {
    "mode": "wave",
-   "way": {
-    "tier": "extreme",
-    "pace": 1.6,
-    "speed": "3x",
-    "step": 7.92,
-    "gen": {
-     "gapRows": 1.1
-    }
-   }
+   "ratingShift": 0
   },
   {
-   "mode": "swing",
-   "ratingShift": 1,
-   "way": {
-    "tier": "insane",
-    "pace": 1.6,
-    "speed": "1x",
-    "step": 10.57
-   }
+   "mode": "robot",
+   "ratingShift": -3
   },
   {
    "mode": "cube",
-   "way": {
-    "tier": "extreme",
-    "pace": 1.6,
-    "speed": "3x",
-    "step": 10.18
-   }
+   "ratingShift": 0.8
   },
   {
    "mode": "wave",
    "ud": true,
    "tier": "extreme",
-   "way": {
-    "tier": "extreme",
-    "pace": 1.6,
-    "speed": "3x",
-    "step": 7.92,
-    "gen": {
-     "gapRows": 1.1
-    }
-   }
+   "ratingShift": 0.8
   },
   {
    "mode": "swing",
-   "way": {
-    "tier": "extreme",
-    "pace": 1.6,
-    "speed": "1x",
-    "step": 11.54
-   }
+   "ratingShift": -0.5
+  },
+  {
+   "mode": "spider",
+   "ratingShift": -1.5
   },
   {
    "mode": "wave",
-   "way": {
-    "tier": "extreme",
-    "pace": 1.6,
-    "speed": "3x",
-    "step": 7.92,
-    "gen": {
-     "gapRows": 1.1
-    }
-   }
-  },
-  {
-   "mode": "cube",
-   "way": {
-    "tier": "harder",
-    "pace": 1,
-    "speed": "2x",
-    "step": 9.7
-   }
-  },
-  {
-   "mode": "wave",
-   "way": {
-    "tier": "extreme",
-    "pace": 1.6,
-    "speed": "3x",
-    "step": 7.92,
-    "gen": {
-     "gapRows": 1.1
-    }
-   }
+   "ratingShift": 1.5
   }
  ],
- "judgeAim": 9.8
+ "judgeAim": 8.6
 }

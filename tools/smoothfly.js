@@ -104,9 +104,9 @@ function make(o, X) {
   if (room < 30) return fail(23);
   const A = Math.min(room, (o.swingAmp ?? mix(2.7, 1.7)) * 30), mAmp = Math.max(0, room - A), P1 = o.drift ? o.drift * (0.85 + 0.3 * R()) : R.int(25, 36), ph = R() * 6.283;
   const PH = phr ? require("./flyphrases.js").cut(R, W, [{ k: "sweep", w: [18, 26], odds: 1.2 }, { k: "hall", w: [18, 26], odds: 1.2 }, { k: "flutter", w: [10, 14], odds: mix(0.4, 1.1), first: false }], { again: o.repeat ?? 0.7 }) : null;
-  { let side = R() < 0.5 ? 1 : -1; for (const p of PH || []) { p.A = Math.min(room, p.k === "sweep" ? (o.swingAmp ?? 3.3 + 0.9 * R()) * 30 : p.k === "hall" ? 1e9 : mix(1.7, 1.2) * 30); p.sd = side; if (p.k === "flutter") side = -side;
+  { let side = R() < 0.5 ? 1 : -1; for (const p of PH || []) { p.A = Math.min(room, p.k === "sweep" ? (o.swingAmp ?? 3.3 + 0.9 * R()) * 30 : p.k === "hall" ? 1e9 : (o.defined !== 0 ? mix(2.2, 1.7) : mix(1.7, 1.2)) * 30); p.sd = side; if (p.k === "flutter") side = -side;
       if (p.same != null) { const q = PH[p.same]; p.A = q.A; p.sd = q.sd; p.off = q.a - p.a; }   // a phrase that comes back: as wide, on the same line
-      p.win = p.k === "sweep" ? +(o.snake ?? 0.9) || 2 : p.k === "hall" ? 4 : 2.2; } }
+      p.win = p.k === "sweep" ? +(o.snake ?? 0.9) || 2 : p.k === "hall" ? 4 : o.defined !== 0 ? 1.1 : 2.2; } }
   // (its pair of speed gates stands where a phrase starts, 2.4 s apart at least: a phrase is flown at one speed, and can come back)
   if (PH && gates.length === 2 && !o.gravGates && !o.gateKinds && !o.speedGates) { const at = PH.slice(1).map(p => p.a).filter(c => c > 9 && c < W - 8), need = 2.4 * 311.58 / 30 * ({ "0.5x": 0.807, "2x": 1.243, "3x": 1.502 }[gates[0].speed] || 1), pairs = []; for (const a of at) for (const b of at) if (b - a >= need) pairs.push([a, b, Math.abs(b - a - W * 0.4)]);
     if (pairs.length) { pairs.sort((x, y) => x[2] - y[2]); const [a, b] = R.pick(pairs.slice(0, 3)); gates[0].c = a; gates[1].c = b; } }
@@ -126,7 +126,10 @@ function make(o, X) {
   // does a flip after `wait` ticks keep the turn inside its zone (on the side it heads to)
   const turnOK = (s, wait) => { const t = turnEnd(s, wait); if (!t) return false; const [a, b] = zone(t.c);
     return t.up ? t.y <= Math.min(b, hi0) : t.y >= Math.max(a, lo0); };
-  const quick = PH ? Math.round(mix(38, 20)) : 14;   // no two clicks closer than this (ticks): 0.16 s at easy, 0.1 s at insane; a quicker pair is a stumble, not a flutter
+  const DEF = PH && o.defined !== 0, quick = DEF ? Math.round(mix(90, 64)) : PH ? Math.round(mix(38, 20)) : 14;   // (since 2027-01-02, o.defined: 0 = before: 0.37 s at easy, 0.27 s at extreme. Quicker flips were the player's own rhythm, not the path's: 53% of GDLM 141's, tools/flyphrases.js ownShare)
+  //   // no two clicks closer than this (ticks): 0.16 s at easy, 0.1 s at insane; a quicker pair is a stumble, not a flutter
+  // (a quicker flip only where waiting one more tick takes the turn out of the band: easy seed 2 flew into its roof, tests/smoothfly.js)
+  const leaves = s => { const t = turnEnd(s, 1); return !t || t.y > hi0 || t.y < lo0; };
   let { s } = run(T0); let last = -1e9; const gateDone = new Set(); let forced = -1, hold = -1;   // hold: no free flips till this column
   const AIM = 5, flipGate = g => g.k === "grav" || g.k === "both";   // columns before a gate: the flip that puts the swing's turn (its top or bottom) on the gate is chosen
 
@@ -135,7 +138,7 @@ function make(o, X) {
   const Y = []; let plan = null; const beatT = C.beats && C.beats.length ? C.beats.map(b => Math.round(b.c * 30 / dx0)) : Array.from({ length: 400 }, (_, i) => i * 24);
   const echo = (p, c) => { const src = PH[p.same], g = gates.find(q => !gateDone.has(q)); if (g && g.c - AIM < c + 1) return; p.tried = true; if (src.t0 == null || src.t1 == null) return; const to = Math.min(p.b - 0.5, W - 1, g ? g.c - AIM - 0.3 : 1e9); if (to - c < 0.45 * (p.b - p.a)) return;
     const mk = (q, t) => ({ t, s: clone(q), get y() { return this.s.y; }, get vy() { return this.s.vy; }, get grav() { return this.s.grav; } });
-    const e = require("./flyphrases.js").echo({ st: mk(s, s.tick - T0), copy: q => mk(q.s, q.t), step: (q, sw) => { GD.step(Wd.w, q.s, { press: !!sw, held: !!sw }); q.t++; return !q.s.dead && q.s.y > lo0 - 6 && q.s.y < hi0 + 6; }, over: q => colOf(q.s) >= to, beats: beatT, Y, ta: src.t0, tb: src.t1, last: last - T0, gap: quick });
+    const e = require("./flyphrases.js").echo({ st: mk(s, s.tick - T0), copy: q => mk(q.s, q.t), step: (q, sw) => { GD.step(Wd.w, q.s, { press: !!sw, held: !!sw }); q.t++; return !q.s.dead && q.s.y > lo0 - 6 && q.s.y < hi0 + 6; }, over: q => colOf(q.s) >= to, beats: beatT, Y, ta: src.t0, tb: src.t1, last: last - T0, gap: DEF ? Math.round(0.65 * quick) : quick });
     if (e && e.off < 1.2) { plan = { set: new Set(e.ticks), end: e.end }; p.off = +e.off.toFixed(2); } };
   while (!s.dead && !s.done && s.tick < endT) {
     const c = colOf(s); if (c > W + 0.5) break;
@@ -168,7 +171,7 @@ function make(o, X) {
     if (PH && c >= 0) { const p = require("./flyphrases.js").at(PH, c); if (p.t0 == null && c >= p.a) { p.t0 = t9; const z = PH[PH.indexOf(p) - 1]; if (z) z.t1 = t9; } if (p.same != null && !p.tried && !plan && c >= hold && c > 1.6 && forced < s.tick) echo(p, c); if (plan && t9 >= plan.end) plan = null; }
     if (plan) press = plan.set.has(t9);
     else if (press || pend || c < hold) { /* the gate's own turn: no other flip */ }
-    else if (c > 1.6 && c < W - 0.3 && !freeze(c) && s.tick - last >= quick) {
+    else if (c > 1.6 && c < W - 0.3 && !freeze(c) && (s.tick - last >= quick || DEF && s.tick - last >= 24 && leaves(s))) {
       // wait one more tick (or through a freeze) if the turn after it still stays in its zone; else flip now. With beats,
       // only flip on a beat unless waiting for the next beat would leave the zone.
       let wait = 1; while (freeze(c + wait * dx0 / 30) && wait < 400) wait++;
@@ -205,7 +208,7 @@ function make(o, X) {
     // THE AIR A HAND NEEDS (lib/flyhand.js): wider till the share of imperfect players that die is the tier's; o.airAdd = a fixed start
     let cw = null; const want = mix(0.006, 0.05), FH = require("../lib/flyhand.js"); if (!PH || !(o.hand ?? 1)) cw = walls(0);
     else { const ev = []; for (const t of taps) ev.push({ tick: t, type: "press" }, { tick: t + 1, type: "release" }); const n = Math.ceil(W * 30 / dx0);
-      cw = require("./flyphrases.js").priced({ GD, d, taps, secs: n / GD.PHYS.TPS, to: T0 + n, byCost: o.byCost !== 0, want: { mean: want, worst: 0.12 + 2 * want, free: 0.2 }, opts: [-6, 0, 6, 13, 21, 30, 40], walk: [0, 5, 10, 16, 23, 31, 40],
+      cw = require("./flyphrases.js").priced({ GD, d, mode: "swing", ev, from: T0, taps, secs: n / GD.PHYS.TPS, to: T0 + n, byCost: o.byCost !== 0, want: { mean: want, worst: 0.12 + 2 * want, free: 0.2 }, opts: [...(DEF && d >= 0.55 ? [-14] : []), -6, 0, 6, 13, 21, 30, 40], walk: [0, 5, 10, 16, 23, 31, 40],
         make: add => { const q = walls(add); if (!q) return null; const zz = { map: q.map, mode: "swing", presses: [], free: q.free }; for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) zz[kx] = o[kx];
           const w2 = GD.makeWorld(PR.level(zz, SJ).objects, header); return { q, air: m + add, w: w2, r: GD.run(w2, ev) }; },
         rate: u => FH.rate(GD, u.w, u.r, { mode: "swing", events: ev, a: T0, b: Math.min(u.r.path.length - 1, T0 + n), trials: 10, every: 60 }) }); }

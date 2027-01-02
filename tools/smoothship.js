@@ -130,19 +130,21 @@ function make(o, X) {
   // fly it (2 rows in half a second) and the number of holds and releases is set by how high the legs are. A gravity gate stands
   // where the next switch is due and turns the ship with no press; a speed gate stands on a turn.
   const flyTurns = () => { const clone = q => GD.cloneState(q), quick = 1 / Math.max(0.6, legsOf / 1.35);
+    // (no switch sooner than GAP after the last but to stay in the band: quicker ones are taps in the air, not the path's; tools/flyphrases.js ownShare)
+    const GAP = o.defined !== 0 ? Math.round(mix(60, 36)) : 6;
     let up = true, on = false, yT = null, phN = null, mid = 0, drift = 1, n = 0, lastT = -99; const lim = y => clamp(y, yMin, yMax);
     // the height the ship turns at if the push turns round after `wait` ticks, and where
     const ext = (q0, wait) => { const q = clone(q0); let pr = on; const st = h => { GD.step(Wd.w, q, { press: h && !pr, held: h }); pr = h; }; for (let k = 0; k < wait && !q.dead; k++) st(up === q.grav > 0); let y = q.y;
       for (let k = 0; k < 260 && !q.dead; k++) { y = up ? Math.max(y, q.y) : Math.min(y, q.y); if (up ? q.vy * 1 < 0 && q.y < y : q.y > y) break; st(!up === q.grav > 0); } return { y, c: colOf(q) }; };
     const next = (cc, from) => { const p = FP.at(PH, cc + 2), K = p.k; if (p !== phN) { phN = p; n = 0; mid = lim(clamp(from, yMin + 50, yMax - 50)); drift = from > (yMin + yMax) / 2 ? -1 : 1; } n++;
       const dir = up ? 1 : -1, roomTo = (up ? yMax - from : from - yMin) / 30;
-      let rows = K === "roll" ? 2.4 + R() * (Math.min(span, 5) - 2.4) : K === "spires" ? mix(2.9, 2.5) + R() * 1.1 : K === "windows" ? 1.4 + R() * 2.2 : (0.9 + R() * 0.4) + (drift === dir ? 0.5 : 0); rows *= quick;
+      let rows = K === "roll" ? 2.4 + R() * (Math.min(span, 5) - 2.4) : K === "spires" ? mix(2.9, 2.5) + R() * 1.1 : K === "windows" ? 1.4 + R() * 2.2 : (0.9 + R() * 0.4) + (drift === dir ? 0.5 : 0); rows *= K === "tunnel" && o.defined !== 0 ? 1.35 : quick;
       if (K === "spires") return lim(mid + dir * rows * 15); return lim(from + dir * Math.min(rows, Math.max(0.7, roomTo)) * 30); };
     // a phrase that comes back is flown as the first one was (FP.echo): from the first gate-free column of it to its end or the next gate
     const Y = []; let plan = null; const beatT = C.beats && C.beats.length ? C.beats.map(b => Math.round(b.c * 30 / dx0)) : Array.from({ length: 400 }, (_, i) => i * 24);
     const echo = (p, cc, t) => { const src = PH[p.same], g = gates.find(q => !gateDone.has(q)); if (g && g.c < cc + 4) return; p.tried = true; if (src.t0 == null || src.t1 == null) return; const to = Math.min(p.b - 0.7, g ? g.c - 3.2 : 1e9); if (to - cc < 0.5 * (p.b - p.a)) return;
       const mk = q => ({ t: 0, s: clone(q), up, on, get y() { return this.s.y; }, get vy() { return this.s.vy; }, get grav() { return this.s.grav; } }), st = mk(s); st.t = t;
-      const e = FP.echo({ st, copy: q => { const z = mk(q.s); z.t = q.t; z.up = q.up; z.on = q.on; return z; }, step: (q, sw) => { if (sw) q.up = !q.up; const h = q.up === q.s.grav > 0; GD.step(Wd.w, q.s, { press: h && !q.on, held: h }); q.on = h; q.t++; return !q.s.dead && q.s.y < yMax + 14 && q.s.y > yMin - 14; }, over: q => colOf(q.s) >= to, beats: beatT, Y, ta: src.t0, tb: src.t1, last: lastT, gap: 12 });
+      const e = FP.echo({ st, copy: q => { const z = mk(q.s); z.t = q.t; z.up = q.up; z.on = q.on; return z; }, step: (q, sw) => { if (sw) q.up = !q.up; const h = q.up === q.s.grav > 0; GD.step(Wd.w, q.s, { press: h && !q.on, held: h }); q.on = h; q.t++; return !q.s.dead && q.s.y < yMax + 14 && q.s.y > yMin - 14; }, over: q => colOf(q.s) >= to, beats: beatT, Y, ta: src.t0, tb: src.t1, last: lastT, gap: Math.max(12, Math.round(0.65 * GAP)) });
       if (e && e.off < 1.1) { plan = { set: new Set(e.ticks), end: e.end }; p.off = +e.off.toFixed(2); } };
     { const [a, b] = [yMax - s.y, s.y - yMin]; up = a > b ? true : false; if (s.y - bLo < 90) up = true; } yT = next(0, s.y); let hold0 = 1;
     while (!s.dead && !s.done && s.tick < endT) { const cc = colOf(s), t = s.tick - T0; if (cc > W + 0.3) break;
@@ -150,7 +152,7 @@ function make(o, X) {
       if (cc >= 0) { const p = FP.at(PH, cc); if (p.t0 == null && cc >= p.a) { p.t0 = t; const z = PH[PH.indexOf(p) - 1]; if (z) z.t1 = t; } if (p.same != null && !p.tried && !plan && cc >= hold0) echo(p, cc, t); }
       if (plan && t >= plan.end) { plan = null; yT = next(cc, ext(s, 0).y); }
       if (plan) { if (plan.set.has(t)) { up = !up; lastT = t; } } else
-      if (cc >= hold0 && t - lastT >= 6) { const past = y => up ? y >= yT : y <= yT, out = y => up ? y > yMax + 12 : y < yMin - 12;
+      if (cc >= hold0 && t - lastT >= 6 && (t - lastT >= GAP || (up ? ext(s, 1).y > yMax + 6 : ext(s, 1).y < yMin - 6))) { const past = y => up ? y >= yT : y <= yT, out = y => up ? y > yMax + 12 : y < yMin - 12;
         const g = gates.find(q => !gateDone.has(q)), flip = g && (g.k === "grav" || g.k === "both");
         if (flip && cc > g.c - 3) { const k = Math.floor(cc) + 2, wk = Math.max(0, Math.round(((k + 0.5) * 30 - 27 - cc * 30) / (s.vx || dx0)));
           if (past(ext(s, wk + 2).y) || out(ext(s, wk + 6).y) || k > g.c + 6) { gateDone.add(g); g.c = k; const q = clone(s); let pr = on; while (!q.dead && colOf(q) < k + 0.1) { const h = hAt(q); GD.step(Wd.w, q, { press: h && !pr, held: h }); held[q.tick - 1 - T0] = h; pr = h; } if (q.dead) return false;
@@ -254,7 +256,7 @@ function make(o, X) {
     const ev = []; for (let t = 0; t < held.length; t++) if (!!held[t] !== !!held[t - 1]) ev.push({ tick: T0 + t, type: held[t] ? "press" : "release" });
     // the corridor as hard as it was asked (tools/flyphrases.js `priced`). Each option: [air, share of the structures that stand from both sides]. A wide one
     // must be worth it: past -14 it is an empty hall (tools/flybench.js `open`)
-    const cw2 = FP.priced({ GD, d, d0: o.hand != null && !+o.hand, secs: held.length / GD.PHYS.TPS, to: T0 + held.length, byCost: o.byCost !== 0, want: { mean: want, worst: 0.3 + want, free: 0.45 },
+    const cw2 = FP.priced({ GD, d, mode: "ship", ev, from: T0, d0: o.hand != null && !+o.hand, secs: held.length / GD.PHYS.TPS, to: T0 + held.length, byCost: o.byCost !== 0, want: { mean: want, worst: 0.3 + want, free: 0.45 },
       opts: [[-100, 1], [-80, 1], [-62, 1], [-46, 1], [-36, 0.8], [-28, 0.4], [-22, 0], [-14, 0], [-6, 0], [4, 0], [15, 0], [32, 0], [50, 0]], walk: [-22, -16, -10, -4, 2, 8, 15, 23, 32].map(a => [a, 0]),
       make: ([add, both]) => { const q = walls(add, both); if (!q) return null; const zz = { map: q.map, mode: "ship", presses: [], free: q.free }; for (const kx of ["runFloor", "runMode", "runRoof", "runPost", "runShift"]) if (o[kx] != null) zz[kx] = o[kx];
         const w2 = GD.makeWorld(PR.level(zz, SJ).objects, header); return { q, air: add, pen: Math.max(0, add + 14) / 30 + (q.gap ? Math.max(0, q.gap.max / 30 - 10.9) : 0), w: w2, r: GD.run(w2, ev) }; },

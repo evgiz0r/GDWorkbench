@@ -1176,8 +1176,8 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       if (gs) console.log(`   s${s.i} seed ${seed}: genscore ${GS.report(gs)}`);
       // IS IT FUN TO FLY (tools/flybench.js WANT; 2026-12-23, GDLM 130: a swing of 19 one-row ripples won with genscore +9.7, whose
       // "short moves" are a ball's): the piece judged as the bench judges it, soft, 15 a fault
-      const fun = c.ok && /^(smooth(swing|ship)|motifwave)$/.test(s.type) ? PROF.time("seed scores", () => { const nk = "fun1|" + memoKey(z); if (MEMO.has(nk)) return MEMO.get(nk); let v = null; try { const FB = require("./flybench.js"); v = FB.faults(s.mode, FB.judge(z)); } catch (e) { v = null; } if (v) MEMO.set(nk, v); return v; }) : null, funPen = fun ? 15 * fun.length : 0;
-      if (funPen) console.log(`   s${s.i} seed ${seed}: flying: ${fun.join(", ")} (-${funPen})`);
+      const fun = c.ok && /^(smooth(swing|ship)|motifwave)$/.test(s.type) ? PROF.time("seed scores", () => { const nk = "fun2|" + memoKey(z); if (MEMO.has(nk)) return MEMO.get(nk); let v = null; try { const FB = require("./flybench.js"), q = FB.judge(z); v = { l: FB.faults(s.mode, q), own: q.own || 0 }; } catch (e) { v = null; } if (v) MEMO.set(nk, v); return v; }) : null, funPen = fun ? 15 * fun.l.length + Math.round(300 * Math.max(0, fun.own - 0.08)) : 0;   // (300: a path that does not say when to click costs 3 a hundredth past 8%: a seed at 30% loses to one a step off its rating)
+      if (funPen) console.log(`   s${s.i} seed ${seed}: flying: ${fun.l.join(", ")}${fun.own > 0.08 ? `, ${Math.round(100 * fun.own)}% of its inputs are the player's own rhythm` : ""} (-${funPen})`);
       // MATCHED SEAMS: a way in 3+ rows from where the previous section leaves needs a climb in the join, 15 a row past 2
       const way = c.ok && prev && prev.exitRow != null ? (() => { const q = c.route && c.route.find(q => q[0] >= 1); return q ? Math.abs(Math.round(q[1]) - prev.exitRow) : 0; })() : 0;
       const seam = DOORS && prev && prev.exitRow != null && s.type !== "entrance" && way > DOOR_MISS ? 1000 + 15 * way : 15 * Math.max(0, way - 2);

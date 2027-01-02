@@ -43,18 +43,20 @@ function judge(z, L) { L = L || level(z); const { run, ev, w, a, b } = L, P = ru
   const ws = win.slice().sort((x, y) => x - y); r.winMin = ws.length ? Math.round(ws[0] * 1000 / TPS) : null; r.winMed = ws.length ? Math.round(ws[ws.length >> 1] * 1000 / TPS) : null;
   // an imperfect hand (lib/flyhand.js): the share that dies in 0.75 s from the route, on average and at the worst spot
   const hr = require("../lib/flyhand.js").rate(GD, w, run, { mode: z.mode, events: ev, a: tick0, b: tick0 + P.length, trials: 16, every: 60 }); r.hand = +hr.mean.toFixed(3); r.handMax = +hr.worst.toFixed(2);
+  // how many of its inputs the path does not ask for (tools/flyphrases.js ownShare; Evgeni 2027-01-02: "spam ... some forced way to make a path"; RobTop's waves 0-2%, ships 9-23%)
+  { const D = require("../lib/difficulty.js"), q = require("./flyphrases.js").ownShare(GD, D, w, run, ev, tick0, tick0 + P.length, z.mode); if (q && q.n) r.own = +q.share.toFixed(2); }
   // two portals of the piece's own mode close together, or a second one it does not need
   const own = L.objs.filter(q => { const d = GD.objInfo(q.id, q); return d && d.kind === "mode" && d.mode === z.mode; }); r.ownPortals = own.length;
   return r; }
 // (numbers from knowledge/levels/play_flow.md, how rated levels fly: a wave turns every 3 blocks and never rides for long, a ship every 2-3;
 // open: rooms between towers count as open, so a ship may be over half in them; hand / handMax: see lib/flyhand.js, one deadly spot is a spike)
 const WANT = {
-  swing: { sweep: [5.2, 99], span: [5, 99], move: [2.4, 99], idle: [0, 1.1], ownPortals: [0, 1], hand: [0, 0.06], handMax: [0, 0.7] },
-  wave: { flat: [0, 0.15], flatS: [0, 0.45], ips: [2, 9], span: [4.5, 99], vary: [0.25, 9], tail: [0, 0.7], ownPortals: [0, 1], hand: [0, 0.1], handMax: [0, 0.7] },
-  ship: { ips: [2, 9], open: [0, 0.6], span: [3.5, 99], vary: [0.25, 9], shape: [0.8, 99], idle: [0, 1.1], flatS: [0, 0.2], ownPortals: [0, 1], hand: [0, 0.1], handMax: [0, 0.7] } };
+  swing: { sweep: [5.2, 99], span: [5, 99], move: [2.4, 99], idle: [0, 1.1], own: [0, 0.16], ownPortals: [0, 1], hand: [0, 0.06], handMax: [0, 0.7] },
+  wave: { flat: [0, 0.15], flatS: [0, 0.45], ips: [2, 9], span: [4.5, 99], vary: [0.25, 9], tail: [0, 0.7], own: [0, 0.16], ownPortals: [0, 1], hand: [0, 0.1], handMax: [0, 0.7] },
+  ship: { ips: [2, 9], open: [0, 0.6], span: [3.5, 99], vary: [0.25, 9], shape: [0.8, 99], idle: [0, 1.1], flatS: [0, 0.2], own: [0, 0.16], ownPortals: [0, 1], hand: [0, 0.1], handMax: [0, 0.7] } };
 const faults = (mode, r) => !r.ok ? ["dies"] : Object.entries(WANT[mode] || {}).filter(([k, [a, b]]) => r[k] != null && (r[k] < a || r[k] > b)).map(([k]) => `${k} ${r[k]}`);
 module.exports = { level, judge, faults, WANT };
-if (process.env.FLYBENCH_CHILD) { process.on("message", q => { let out; const t = Date.now(); try { const z = quiet(() => SG.make(q.type, Object.assign({ cols: q.cols, seed: q.seed, tier: q.tier, speed: q.speed, bpm: q.bpm }, q.opts))); if (!z || !z.map || !z.presses) out = { none: true }; else { const L = level(z), r = judge(z, L);
+if (process.env.FLYBENCH_CHILD) { process.on("message", q => { let out; const t = Date.now(); try { const z = quiet(() => SG.make(q.type, Object.assign({ cols: q.cols, seed: q.seed, tier: q.tier, speed: q.speed, bpm: q.bpm }, q.opts))); if (!z || !z.map || !z.presses) out = { none: true }; else { if (!z.speedName && q.speed !== 1) z.speedName = { 0.807: "0.5x", 1.243: "2x", 1.502: "3x", 1.849: "4x" }[q.speed]; const L = level(z), r = judge(z, L);
       const fake = require("./playpic.js"); out = { r, mode: z.mode, pic: fake.picture([{ objs: L.objs, header: L.header, w: L.w, events: L.ev, a: L.a - 6, b: L.b + 4 }], q.px), extra: { motifs: z.motifs || z.phrases, hand: z.hand, isles: z.isles && z.isles.length, zoom: z.zoom, moves: z.moves } }; } } catch (e) { out = { none: true, err: e.stack.slice(0, 300) }; } process.send(Object.assign(out, { q, ms: Date.now() - t })); }); }
 else if (require.main === module) { const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };
   const types = arg("types", "smoothswing,motifwave,smoothship").split(","), tiers = arg("tiers", "normal,hard").split(","), [s0, s1] = arg("seeds", "1-6").split("-").map(Number), out = arg("out", path.join(__dirname, "..", "local", "flybench")), px = +arg("px", 10), best = +arg("best", 99);
