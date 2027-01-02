@@ -1,5 +1,7 @@
 # SLOP.md -- GDLM 140 "Claude Slop", the level in which Claude explains how it makes a level
 
+**PUBLISHED 2027-01-02, online ID 155018239** (he shared it himself; the version of commit 277f4112, PR 1154, round eight). Install a new version with GD closed and his Share updates the same level.
+
 Evgeni, 2027-01-01 (voice): "This is Claude explaining in the level the workbench, and that I am helping him ... This is how I do timing, this is how I do difficulty. Pretty verbose
 ... I want it to be pretty, in a way like a video in quotes. It's still a gameplay where the user plays ... let me draw you the beats ... in the end you can present the geometry dash
 workbench ... tell your Claude ... a lot of cool effects that you really explain ... add some humor and your own jokes." His name for it: "Maybe Claude Slop? I like the script overall."
