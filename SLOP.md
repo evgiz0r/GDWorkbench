@@ -120,6 +120,8 @@ at 41 s (it is away there now) and the error window was behind a saw's rod (now 
   29 saws instead of 11, 6 places left: chapter 1 and the last chapter on purpose, two of 4-5 s in the talking chapters, one of 1 s. `past` may be a function of the beat.
 - Triggers of two groups that had lost their objects are left out (build.js). The judge's "player off the screen" in the spider is not so: pictures at 121.0, 121.3, 124.4 and 124.7 s show him whole.
 - Left as they are: no gravity turns in the first 67 s (the lessons), walked portals, 3 s of quiet at the end for the question and the sign.
+- Real GD, round seven (2027-01-02): cleared first try, 176.8 s; 60 fps from 6 s on, but 48 frames over 20 ms in the first 5.6 s (worst 738 ms; level or the PC taking pictures: open). Its pictures showed what the viewer cannot: **GD's progress
+  bar and percentage cover the top row from -140 to +200 units** (EDITOR, VIEW, TRIED were under it). Nothing to read stands there now, and boxes keep off gates and signs too.
 
 ## Files
 - `tools/slop/play.js` = the run on the beats (lib/beatplan.js). `--parts 3`, `--vet`; `--windows` measures every press and writes windows.json (chapter 2 draws them), 15 s.
