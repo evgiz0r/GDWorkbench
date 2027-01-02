@@ -84,11 +84,11 @@ node tools/ratejudge.js fit --write        # learn it again after new levels are
 ```
 
 - **Neutral:** it is given the play of a level and nothing else (no brief, no spec, no rating wanted: `node tests/ratejudge.js` checks the source). The builder is corrected by it, never the other way.
-- **What it compares with:** 302 rated levels (2027-01-02) cut into parts of 6 s (knowledge/judge_ref.json): the drawn ones, about 130 we cleared, and RobTop's 22 (`ratedscore.js mains`, on the
+- **What it compares with:** 303 rated levels (2027-01-02) cut into parts of 6 s (knowledge/judge_ref.json): the drawn ones, about 130 we cleared, and RobTop's 22 (`ratedscore.js mains`, on the
   PC; their steps are the faces the game gives them, MAIN_STEP). A part's hardness is learned from the parts of levels of every rating; its name ("plays like a part of 8 stars") comes from lining
   up all parts and all ratings from easiest to hardest. The level is the SHAPE of its parts (10, 30, 50, 70, 90 % and the hardest, and its length), so unevenness counts; its rating is that of the 12 levels
   nearest in shape, averaged with a straight-line fit.
-- **How good:** on levels it never saw 1.19 steps off, rank 0.88 (the whole-level model above: 1.47 and 0.78 on its own 164). It calls Stereo Madness 3 stars, Jumper 6, Theory of Everything 2 9 stars, Clubstep an easy demon. It
+- **How good:** on levels it never saw 1.15 steps off, rank 0.89 (the whole-level model above: 1.47 and 0.78 on its own 164). It calls Stereo Madness 3 stars, Jumper 6, Theory of Everything 2 9 stars, Clubstep an easy demon. It
   pulls to the middle: easy and medium demons come out a step low on average, 2 stars a step high.
 - **Read its number beside what real levels read**, not beside the scale: on levels it never saw, real easy demons read 6.9 on average, medium 7.1, hard 8.7, insane 9.5, extreme 12.0
   (judge_ref.json `test.at`; easy demon = 8, medium = 9). So a build for a medium demon is there at about 8.4, and pushing it to 9 makes a hard one.
@@ -108,6 +108,8 @@ node tools/ratejudge.js fit --write        # learn it again after new levels are
   - **A click you can buffer asks for no timing.** Evgeni beat Claude Slop twice; its hard part is "a spike in difficulty, that blue orb timings that you cannot buffer". Measured (tools/ratedscore.js `buffers`: how early each press may come and be
     held): 23 of its clicks cannot be buffered, 13 of them from 60 to 80 s, 3 in the 40 s before. On 130 rated levels the tightest tenth of the bufferable clicks says nothing about the rating (rank 0.04), of the others 0.66.
     Such clicks no longer count as tight (lib/rating.js FREE_EARLY, 150 ms); held out 1.19 steps off instead of 1.23. To BUILD a spike on purpose: orbs whose early press kills; to take one away: let the orb be met first.
+  - **Clicks within half a second of a change** (mode, speed, gravity, size) go with the rating (rank 0.63) beyond what the judge had: their share is now part of a level's shape (lib/judge.js afterChange), 0.02 to 0.04 steps nearer in each of four
+    ways to split the levels. Small, but it is the first bit of "reading" the judge sees.
   - **Ratings have an age.** Demons from 2013 (id under a million) play 1.5 steps easier than their demon says today; main levels' demons 1.1 too. Levels of 2016-17 play 0.4 harder than their stars.
     Known, but leaving the 2013 levels out of the reference, or counting their demons 0.5 to 1.5 steps lower, brings newer levels no nearer as a whole (1.10-1.13 either way; demons and stars trade), so they stay in.
   - **The shape of a real level** (149 cleared or measured, knowledge/ladder/schemes.json): its hardest 6 s play about 3 steps over its middle part and 6 to 7 over its easiest; from hard demons up it is more even (1.5 over the middle).
