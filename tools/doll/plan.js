@@ -75,6 +75,7 @@ const inside = (F, way) => way.path.every(p => { const air = FLYING.includes(p.m
 const attempt = (P, F, go) => { const m = P.mark(); try { go(); const len = m.len; if (inside(F, { path: P.path.slice(len.path) }) && !P.state().dead) return m; } catch (e) { if (!e.plan) throw e; P.why = e.message; } P.back(m); return null; };
 
 // on foot. u = the way up is up for him: 1 upright, -1 upside down
+// F.like: {pad: 4, ...} makes a move so many times likelier (a place's own way of playing); F.fast: a ball and a spider flip on the half beat where the lane is low
 function foot(P, F, mode, seed, to) {
   let R = rng(seed), part = 0; const bA = Math.ceil(P.beatNow());
   const win = 1 - 0.42 * F.d, q = { base: Y0, win, tail: 0 }, half = () => R() < 0.5, moves = []; let b = P.beatNow(), guard = 0, cur = Math.round((P.on().y - Y0) / B), motif = null;
@@ -82,14 +83,14 @@ function foot(P, F, mode, seed, to) {
   const surf = () => Math.round((P.on().y - Y0) / B), lim = u => u > 0 ? [F.f + 1, F.f + F.h - 4] : [F.f + 4, F.f + F.h - 1];
   while (b < to - 0.6 && guard++ < 90) {
     { const i = Math.floor((b - bA) / 8 + 1e-6); if (i !== part) { part = i; R = rng(seed + 977 * [0, 0, 1, 0][i % 4]); } }
-    const u = P.state().grav, [lo, hi] = lim(u), left = to - b, last = left < 2.6, r0 = surf(); let kind, script, e;
+    const like = m => F.like ? m.map(([k, w]) => [k, w * (F.like[k] ?? 1)]) : m, u = P.state().grav, [lo, hi] = lim(u), left = to - b, last = left < 2.6, r0 = surf(); let kind, script, e;
     const y = (a, z) => { let v = r0 + u * Math.round(a + R() * (z - a)); if (last && u > 0 && mode !== "ball" && mode !== "spider") v = F.ex; return Math.max(lo, Math.min(hi, v)); };
     if (mode === "cube" || mode === "robot") {
       const D = F.d, cube = mode === "cube";
-      kind = u < 0 ? pick(R, [["jump", 5], ["back", 4]]) : pick(R, [["jump", 6], ["fall", 0.8], ["spikes", 2.4], ["yellow", 2.4 + D], ["pink", 0.8], ["red", D * 1.2], ["pad", 1.6], ["over", last || left < 5 ? 0 : 1 + 1.6 * D], ["dash", left < 3 ? 0 : 0.7 + D]]);
+      kind = u < 0 ? pick(R, like([["jump", 5], ["back", 4]])) : pick(R, like([["jump", 6], ["fall", 0.8], ["spikes", 2.4], ["yellow", 2.4 + D], ["pink", 0.8], ["red", D * 1.2], ["pad", 1.6], ["over", last || left < 5 ? 0 : 1 + 1.6 * D], ["dash", left < 3 ? 0 : 0.7 + D]]));
       if (motif && R() < 0.3) kind = motif;
       const hold = cube ? {} : { hold: [0.3, 0.45, 0.6, 0.8][Math.floor(R() * 4)] }, dy = cube ? y(-2.4, 1.4) : y(-2.4, hold.hold > 0.5 ? 2.6 : 1.2);
-      const gap = pick(R, [[1, 0.6 + D * 2], [1.5, 4], [2, 1.6 - D]]);
+      const gap = pick(R, F.fast ? [[1, 6], [1.5, 1]] : [[1, 0.6 + D * 2], [1.5, 4], [2, 1.6 - D]]);
       if (kind === "jump") { script = [[b, "jump", { y: dy, ...hold }]]; e = b + (hold.hold > 0.5 ? Math.max(1.5, gap) : gap); }
       else if (kind === "fall") { script = [[b, "fall", { y: Math.max(lo, r0 - 1 - Math.round(R() * 2)) }]]; e = b + 1; }
       else if (kind === "spikes") { const n = D > 0.35 && half() ? 2 : 1; script = [[b, "jump", { y: r0, spikes: n, ...(cube ? {} : { hold: 0.35 }) }]]; e = b + Math.max(1.5, gap); }
@@ -100,11 +101,11 @@ function foot(P, F, mode, seed, to) {
       else { const c = 0.75, l = pick(R, [[1, 2], [1.5, 1]]); script = [[b, "jump", cube ? {} : { hold: 0.3 }], [b + c, "dash", { hold: l, y: y(-2, 1) }]]; e = b + c + l + 1; }
     } else { // ball and spider: from floor to ceiling and back, over one, two or three beats' worth of furniture
       // (F.sway: the lane itself climbs and sinks by so many rows, a wave every 10 beats, so a long run never goes level)
-      const far = F.sway && !last ? Math.round(F.f + F.h / 2 + F.sway * Math.sin((b - bA) / 10 * 2 * Math.PI) + u * (1.6 + 1.6 * R())) : u > 0 ? Math.min(F.f + F.h - 1, r0 + 3 + Math.round(R() * R() * (F.h - 4))) : last ? F.ex : Math.max(F.f + 1, r0 - 3 - Math.round(R() * R() * (F.h - 4)));
+      const far = F.fast && !last ? (u > 0 ? Math.min(F.f + F.h - 1, r0 + 3 + (R() < 0.35 ? 1 : 0) + (R() < 0.2 ? 2 : 0)) : Math.max(F.f + 1, r0 - 3 - (R() < 0.35 ? 1 : 0) - (R() < 0.2 ? 2 : 0))) : F.sway && !last ? Math.round(F.f + F.h / 2 + F.sway * Math.sin((b - bA) / 10 * 2 * Math.PI) + u * (1.6 + 1.6 * R())) : u > 0 ? Math.min(F.f + F.h - 1, r0 + 3 + Math.round(R() * R() * (F.h - 4))) : last ? F.ex : Math.max(F.f + 1, r0 - 3 - Math.round(R() * R() * (F.h - 4)));
       kind = mode === "ball" && !last && R() < 0.22 + 0.2 * F.d ? "blue" : "jump"; const len = Math.abs(far - r0);
       if (Math.abs(far - r0) < 3) continue;
       if (kind === "blue") { const c = R() < 0.5 ? 0.5 : 0.75, dy = Math.round(R() * 2.4 - 1.2); script = [[b, "jump"], [b + c, "blue", { y: Math.max(lo, Math.min(hi, r0 + dy)) }]]; e = b + c + pick(R, [[0.75, 1], [1.25, 1.4]]); e = Math.ceil(e * 2 - 0.05) / 2; } else { script = [[b, "jump", { y: far }]];
-      e = b + (mode === "ball" ? (len > 5 ? 1.5 : pick(R, [[1, 2 + F.d * 2], [1.5, 2]])) : pick(R, [[0.5, F.d * 2.4], [1, 4], [1.5, 1.4]])); }
+      e = b + (F.fast && len < 5 && R() < 0.65 ? 0.5 : mode === "ball" ? (len > 5 ? 1.5 : pick(R, [[1, 2 + F.d * 2], [1.5, 2]])) : pick(R, [[0.5, F.d * 2.4], [1, 4], [1.5, 1.4]])); }
     }
     if (e > to + 0.05) { e = to; }
     const m = attempt(P, F, () => P.ground(script, e, q)); if (!m) continue;

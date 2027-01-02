@@ -32,6 +32,9 @@
 //   abrupt switch   a press under 0.15 s before a mode change or under 0.25 s after it (official p20)
 //   no rests        under RESTS_MIN breathers (REST s with nothing pressed) a minute ("some places just nothing for few
 //                   seconds"; the mains ~11)
+//   void clicks / portal can be passed      tools/leastclicks.js: the fewest clicks that get him through a part ("some void clicks that you don't need to do")
+//   all open / all one height / small blocks / plays alike / flies the middle / portal looks skippable      tools/samey.js (Evgeni 2027-01-02 on GDLM 143)
+//   cannot be saved      lib/beatplan.js saves: a click in a flight 30 ms off that the next one cannot put right (tight pipes that no hand flies)
 //   word clash      two words over each other on screen (tools/wordclash.js; Evgeni 2027-01-02: "everything I say should be ... the judge finds stuff")
 //   stats: the pieces' clicks/s spread (cpsCv) and window spread (winSd, sd of ln ms), cube / upside-down share, rests a
 //   minute -- report.js turns them into the balance, modes, transitions and rests sub-scores. v7: layout 2.7 (was 6.6).
@@ -44,9 +47,11 @@ const FLY = new Set(["ship", "wave", "swing"]), BANDED = new Set(["ship", "ufo",
 
 function judge(file, opt = {}) {
   const { readGdlvl, GD } = require("./io.js"), S = require("./solutions.js"), O = require("../lib/objects.js");
-  const L = readGdlvl(file), sol = S.get(L.levelStr, true);
+  const L = readGdlvl(file), planned = file.replace(/\.gdlvl$/, ".planned.json");
+  // (a level from a planner has its presses beside it before anything is solved)
+  const sol = S.get(L.levelStr, true) || (planned !== file && fs.existsSync(planned) ? { events: (q => q.events || q)(JSON.parse(fs.readFileSync(planned))) } : null);
   if (!sol || !sol.events) throw new Error("no saved route for " + file + ": node tools/solutions.js " + file);
-  const w = GD.makeWorld(L.level.objects, L.level.header), run = GD.run(w, sol.events), p = run.path, TPS = 240;
+  const w = GD.makeWorld(L.level.objects, L.level.header), run = GD.run(GD.playWorld(w), sol.events), p = run.path, TPS = 240;
   const prog = s => GD.progressX ? GD.progressX(s) : s.x, blk = s => +(prog(s) / 30).toFixed(1), tt = k => +(k / TPS).toFixed(2);
   const presses = sol.events.filter(e => e.type === "press").map(e => e.tick);
   // sections: spans of one mode and speed
@@ -214,12 +219,20 @@ function judge(file, opt = {}) {
   const cpsCv = pcs.length > 1 ? sd(pcs.map(pc => pc.cps)) / (pcs.reduce((a, pc) => a + pc.cps, 0) / pcs.length) : 0;
   const winSd = sd(pieces.filter(pc => pc.win).map(pc => Math.log(pc.win)));
   const stats = { cpsCv: +cpsCv.toFixed(2), winSd: +winSd.toFixed(2), cubeShare: +cubeShare.toFixed(2), upShare: +upShare.toFixed(2), changes: changes.length, walked, restsPerMin: +restsPerMin.toFixed(1), pieces: pcs.length, medCps: +(medCps || 0).toFixed(2), medWin: Math.round(medWin || 0) };
+  // Evgeni 2027-01-02 on the whole Hellgate: clicks that do nothing (tools/leastclicks.js: the fewest that get him through each part), and all the same: how open, how big the
+  // structures, parts that play alike, flying down the middle, portals with an empty way past them (tools/samey.js). opt.same / opt.least === false: without them
+  const add = (t, kind, note) => at(Math.min(p.length - 1, Math.round(t * TPS)), kind, note), plain = !level2p(L);
+  if (plain && opt.same !== false) for (const q of require("./samey.js").samey(L.level, sol.events).notes) add(q.t, q.kind, q.note);
+  if (plain && opt.least !== false) { const LC = require("./leastclicks.js"), r = LC.least(GD.playWorld(w), sol.events, null, { cap: 180 }); for (const q of r) { if (LC.tooMany(q)) add(q.t0 / TPS, "void clicks", `${q.void} of the ${q.clicks} clicks in this ${q.mode} do nothing: ${q.least} get him through`); if (q.past) add(q.t1 / TPS, "portal can be passed", "he can fly or jump past this portal and live on"); } }
+  // a click in a flight 30 ms early or late that no next input can save (lib/beatplan.js saves): opt.saves === false: without it
+  if (plain && opt.saves !== false) for (const q of require("../lib/beatplan.js").saves(GD, L.level.objects, L.level.header, sol.events, { off: 30 })) if (q.early < 30 && q.late < 30) add(q.tick / TPS, "cannot be saved", `a click in this ${q.mode} 30 ms early or late is lost: the next one has under 30 ms to put it right`);
   // a route that stops short judges only what it reached: say so first
   const end = p[p.length - 1];
   if (!end.done || end.dead) notes.push({ t: tt(p.length - 1), x: blk(end), y: Math.round(end.y), kind: "route stops", note: "the saved route dies here on today's physics: notes after this are missing (re-solve: node tools/solutions.js <level>)" });
   notes.sort((a, b) => a.t - b.t);
   return { file, levelCps: +levelCps.toFixed(2), stats, sections: secs.map(s => ({ mode: s.mode, sp: s.sp, t0: tt(s.a), dur: +s.dur.toFixed(1), clicks: s.n })), notes };
 }
+const level2p = L => !!(L.level.header && L.level.header.kA10 === "1");   // (two players: the plan's one path says too little)
 // how alike two corridors are: each floor as its run of plateaus (heights held 3+ columns), compared in order (longest
 // common run / the longer list). Width-free, so the same recipe at another speed or flat length still matches (v4's ship,
 // swing and 3x ship: one recipe, Evgeni: "again same corridor", "same corridor x3")
