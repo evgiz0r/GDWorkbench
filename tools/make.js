@@ -628,6 +628,11 @@ function build(spec, specFile = "spec", opts = {}) {
         if (!added && (!onGround || rows.includes(0))) {
           const had = new Set((spec.objects || []).filter(e => Array.isArray(e) && e[0] === "block").map(e => e[1] + "," + e[2]));
           if (lastC >= c0 - 8) for (let c = lastC + 1; c <= c1; c++) for (const r of onGround ? [0] : rows) if (!had.has(c + "," + r)) { objects.push(toObj(["block", c, r], specFile)); added++; }
+          // A WAVE SLIDES OUT (2027-01-02, GDLM 141: the run-on copied the blocks, not the D tiles on them, so the last 1.5 s were 22 taps in a flat tunnel): the last
+          // column's D tiles run on with its rows; a wave that comes in unarmed gets one on every floor and under every roof of the run-on
+          const isD = e => Array.isArray(e) && e[0] === 1755, dR = [...new Set((spec.objects || []).filter(e => isD(e) && e[1] === lastC).map(e => e[2]))], R9 = new Set(rows);
+          if (!dR.length && arr && arr.mode === "wave") for (const r of rows) { if (!R9.has(r + 1)) dR.push(r + 1); if (!R9.has(r - 1) && r > 0) dR.push(r - 1); }
+          if (added && !onGround && dR.length) { const hadD = new Set((spec.objects || []).filter(isD).map(e => e[1] + "," + e[2])); for (let c = lastC; c <= c1; c++) for (const r of dR) if (!hadD.has(c + "," + r)) objects.push(toObj([1755, c, r, { props: { 129: "3" } }], specFile)); }
           if (added) console.log(`   run-on: ${onGround ? "the floor row under the last roll runs" : `no arrival from a saved route, the last column's ${rows.length} block row(s) run`} on to the end`);
         }
         endX = runX; secsRun = hold;
