@@ -142,6 +142,7 @@ same change.
   (-> knowledge/rating_model.json), `tools/ratesections.js sweep | table --write` (what each generator plays like -> knowledge/rating_recipes.json). Test `node tests/rating.js`.
 - **`tools/blindtest.js draw | guess | compare --name b1`** -- how well the judge guesses levels it never saw: draws fresh starred levels (no ratings in the file), writes its guesses (commit them),
   only then looks the ratings up; refuses a level the judge learned from. Results knowledge/ladder/blind_b1.json, DIFFICULTY.md "The blind test"; test `node tests/blindtest.js`.
+- **`tools/readscore.js`** -- what a player has to read along a rated level's measured play: blocks and hazards ahead, what moves or appears close by, orbs to leave alone, jumps of the view (DIFFICULTY.md "The blind test"); `tools/judgelab.js --reading` tries them in the judge.
 - **`tools/judgelab.js [--seed 1]`** -- would a change make the neutral judge better: variants held out ten ways in seconds, with a level's age as the control (DIFFICULTY.md "The blind test").
 - **`tools/ratejudge.js <level>` -- the neutral judge** (DIFFICULTY.md "The neutral judge", Evgeni 2027-01-01): `lib/judge.js` puts each 6 s of a level beside the parts of 230 rated levels, the main levels among them
   (knowledge/judge_ref.json), and the whole beside the levels of the same shape; it never sees the rating wanted. `fit --write` learns it again; test `node tests/ratejudge.js`. tools/ratebuild.js corrects a build by it.

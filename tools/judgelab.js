@@ -1,4 +1,4 @@
-// node tools/judgelab.js [--seed 1]   -- would this change make the neutral judge better? Variants of what it compares (VAR below: add one line), held out ten ways, in seconds
+// node tools/judgelab.js [--seed 1] [--reading]   -- would this change make the neutral judge better? Variants of what it compares (VAR below: add one line), held out ten ways, in seconds
 //   A gain counts only if it holds over seeds 1 to 4, on the starred levels and the demons. The blind set b1 is judged here too, never learned by lib/judge.js.
 //   "id" is a control: a level's age says nothing about its play, so a feature that gains no more than "id" alone is only telling old from new.
 "use strict";
@@ -9,9 +9,14 @@ const L = old.concat(blind), F = new Map(L.map(l => [l, R.features(l.d)])), G = 
 { let q = SEED * 7919 + 1; const rnd = () => (q = q * 48271 % 2147483647) / 2147483647; for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } }
 // v = the judge's own shape of a level (quantiles of its parts' hardness, hardest at [5], then length, mean, clicks after a change)
 const VAR = { now: v => v, noHardest: v => v.filter((_, j) => j !== 5), hidden: (v, l) => v.concat(F.get(l).hidden || 0), steady: (v, l) => v.concat(F.get(l).steady), id: (v, l) => v.concat(typeof l.id === "number" ? Math.log10(l.id) : 6), hiddenId: (v, l) => v.concat(F.get(l).hidden || 0, typeof l.id === "number" ? Math.log10(l.id) : 6) };
+// what has to be read (tools/readscore.js), one by one: only levels it measured are compared then
+const RD = path.join(ROOT, "local", "rated", "reading"), reads = new Map(L.map(l => { const f = path.join(RD, l.id + ".json"); return [l, fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : null]; })); let LL = L;
+if (process.argv.includes("--reading")) { LL = L.filter(l => reads.get(l) && reads.get(l).ok); for (const k of ["play", "deco", "moved", "popped", "climb", "jumps", "idle", "inv", "mirror"]) VAR["r:" + k] = (v, l) => v.concat(/jumps|idle/.test(k) ? Math.log10(1 + reads.get(l)[k]) : reads.get(l)[k]); VAR["r:all"] = (v, l) => v.concat(["play", "deco", "moved", "popped", "climb", "inv", "mirror"].map(k => reads.get(l)[k]), Math.log10(1 + reads.get(l).jumps), Math.log10(1 + reads.get(l).idle));
+  const pick = (v, l) => v.concat(reads.get(l).play, reads.get(l).moved, Math.log10(1 + reads.get(l).idle)); VAR["r:3"] = pick; VAR["r:3+hid"] = (v, l) => pick(v, l).concat(F.get(l).hidden || 0); VAR["r:3+id"] = (v, l) => pick(v, l).concat(VAR.id([], l)); VAR["r:idle+id"] = (v, l) => VAR["r:idle"](v, l).concat(VAR.id([], l)); VAR["r:play+mv"] = (v, l) => v.concat(reads.get(l).play, reads.get(l).moved);
+  VAR["r:all+id"] = (v, l) => VAR["r:all"](v, l).concat(VAR.id([], l)); }
 const out = {}; for (const k in VAR) out[k] = [];
-for (let g = 0; g < G; g++) { const tr = L.filter((_, i) => i % G !== g), te = L.filter((_, i) => i % G === g), P = T.learn(tr).part, S = new Map(L.map(l => [l, J.shape(l.d, P, l.W)]));
+for (let g = 0; g < G; g++) { const tr = LL.filter((_, i) => i % G !== g), te = LL.filter((_, i) => i % G === g), P = T.learn(tr).part, S = new Map(LL.map(l => [l, J.shape(l.d, P, l.W)]));
   for (const k in VAR) { const vs = tr.map(l => VAR[k](S.get(l), l)), sd = vs[0].map((_, j) => { const u = mean(vs.map(v => v[j])); return Math.sqrt(mean(vs.map(v => (v[j] - u) ** 2))) || 1; }), m = T.ridge(vs, tr.map(l => l.y), 10);
     for (const l of te) { const v = VAR[k](S.get(l), l), N = vs.map((q, t) => [Math.sqrt(q.reduce((s, x, j) => s + ((x - v[j]) / sd[j]) ** 2, 0)), tr[t].y]).sort((a, b) => a[0] - b[0]).slice(0, 12), w = N.map(q => 1 / (0.5 + q[0])); out[k].push([(N.reduce((s, q, i) => s + w[i] * q[1], 0) / w.reduce((a, b) => a + b, 0) + J.lin(m, v)) / 2 - l.y, l]); } } }
-console.log(`${L.length} levels (${blind.length} of the blind set), seed ${SEED}: steps off`);
+console.log(`${LL.length} levels (${LL.filter(l => l.set === "blind").length} of the blind set), seed ${SEED}: steps off`);
 for (const k in out) { const s = f => mean(out[k].filter(x => f(x[1])).map(x => Math.abs(x[0]))).toFixed(3); console.log(`  ${k.padEnd(10)} all ${s(() => 1)}   2-9 stars ${s(l => l.y < 8)}   demons ${s(l => l.y >= 8)}   blind set ${s(l => l.set === "blind")}`); }
