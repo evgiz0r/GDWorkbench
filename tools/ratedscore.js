@@ -1,6 +1,8 @@
 // node tools/ratedscore.js [--jobs 4] [--cap 90] [--only ladder|learn|test] [--steps 2,3,easy] [--ids a,b] [--again]   -- measure the rated levels (tools/ratedlevels.js) as a player meets them
 // node tools/ratedscore.js ours <level.gdlvl> ...  -- levels of ours, on their planned route, the same way -> local/rated/ours/<name>.json
 // node tools/ratedscore.js mains [1,2,...]  -- RobTop's 22 main levels on the routes real GD cleared (only on a computer that has them: local/official_NN.json), numbers only -> knowledge/levels/rated_mains.json.gz
+// node tools/ratedscore.js cleared [--jobs 2] [--ids a,b]  -- every community level real GD cleared (knowledge/ladder), rated or not, on its cleared route; what was measured on another route or failed is measured again; packs after every 10
+// node tools/ratedscore.js pack  -- what is measured -> knowledge/levels/rated_cleared.json.gz: cleared levels (+ gd: GD plays to the clear, logged search minutes) and the drawn ones, numbers, names and ids only
 // node tools/ratedscore.js one <id> [--cap 90]                                       -- one level, in this process
 //   Each level: a clearing route (ours from knowledge/ladder when there is one, else the solver's, --cap seconds), made into the way a
 //   person plays it (lib/natural.js), then every press with its window and what is going on around it, every flown second with its
@@ -12,7 +14,7 @@ if (/^(ratedscore|ratesections|ratelevel)\.js$/.test(require("path").basename((r
 process.env.GDLM_ENDGD = process.env.GDLM_ENDGD || "1";
 process.env.GDLM_WINPAR = process.env.GDLM_WINPAR || "0";   // one thread a level: the levels run side by side, and four of them splitting again is half the speed
 }
-if (require.main === module && process.argv[2] !== "one") require("./heavy.js").claim();
+if (require.main === module && !["one", "pack"].includes(process.argv[2])) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path"), zlib = require("zlib"), cp = require("child_process");
 const ROOT = path.join(__dirname, ".."), OUT = path.join(ROOT, "local", "rated", "scored"), COMM = path.join(ROOT, "local", "community"), K = path.join(ROOT, "knowledge", "ladder");
 const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i < 0 ? d : process.argv[i + 1]; }, r2 = x => x == null ? null : Math.round(x * 100) / 100;
@@ -62,7 +64,22 @@ function one(id, cap, file, route) {
     fly: DF.flyRoom(w, P).map(f => [r2(f.t), f.mode, r2(f.slack), r2(f.clearSlack), f.sp, f.n, r2(f.minSlack)]), stray: strayOf(GD, w, d.events), prog: P.filter((_, i) => i % 240 === 0).map(s => r2(GD.progressX(s) / w.endX)), totalSecs: r2((Date.now() - t0) / 1000) });
   return res;
 }
+// every community level a play in real GD has cleared
+function clearedIds() {
+  const ids = new Set(); for (const f of fs.readdirSync(path.join(K, "routes"))) { const m = /^c(\d+)\.clear\.json$/.exec(f); if (m) ids.add(+m[1]); }
+  for (const f of fs.readdirSync(path.join(K, "gdruns"))) if (/^\d+\..*gz$/.test(f) && /"outcome":"cleared"/.test(zlib.gunzipSync(fs.readFileSync(path.join(K, "gdruns", f))).toString("utf8", 0, 600))) ids.add(+f.split(".")[0]);
+  return ids;
+}
+const scored = id => { try { return JSON.parse(fs.readFileSync(path.join(OUT, id + ".json"), "utf8")); } catch (e) { return null; } };
+function pack() {
+  const ids = clearedIds(), set = new Map(require("./ratedlevels.js").list().map(r => [r.id, r])), { counts } = require("./ladderlab/clearcounts.js"), rows = [], miss = [];
+  for (const id of new Set([...ids, ...set.keys()])) { const q = scored(id), m = set.get(id), c = ids.has(id); if (!q || !q.ok || c && q.from !== "ours") { if (c) miss.push(id); continue; }
+    const n = c ? counts(id) : null; rows.push({ name: m ? m.name : n && n.name, set: c ? "ladder" : m.set, step: m ? m.step : null, ...q, ...(n ? { gd: { plays: n.plays, searchMin: n.searchMin } } : {}) }); }
+  fs.writeFileSync(path.join(ROOT, "knowledge", "levels", "rated_cleared.json.gz"), zlib.gzipSync(JSON.stringify(rows), { level: 9 }));
+  console.log(`packed ${rows.length} levels (${rows.filter(r => r.set === "ladder").length} of ${ids.size} cleared ones, ${rows.filter(r => r.step === null).length} without a known rating); cleared but not measured: ${miss.length} ${miss.slice(0, 12).join(" ")}`);
+}
 async function main() {
+  if (process.argv[2] === "pack") return pack();
   const cap = +arg("cap", 90); fs.mkdirSync(OUT, { recursive: true });
   if (process.argv[2] === "one") { const id = +process.argv[3], r = one(id, cap); fs.writeFileSync(path.join(OUT, id + ".json"), JSON.stringify(r)); console.log(`${id}: ${r.ok ? `v2 ${r.v2}, ${r.secs} s, ${r.acts.length} inputs (${r.from}, ${r.route})` : `no route: ${JSON.stringify(r.stop)}`} ${r.totalSecs || r.solveSecs} s`); return; }
   if (process.argv[2] === "ours") { const D = path.join(ROOT, "local", "rated", "ours"); fs.mkdirSync(D, { recursive: true });
@@ -72,13 +89,15 @@ async function main() {
       const k = had.findIndex(x => x.n === r.n), row = { n: r.n, name: r.name, ...q }; if (k < 0) had.push(row); else if (q.ok) had[k] = row; fs.writeFileSync(Z, zlib.gzipSync(JSON.stringify(had.sort((a, b) => a.n - b.n)), { level: 9 })); console.log(`${r.n} ${r.name}: ${q.ok ? `v2 ${q.v2}, ${q.secs} s, ${q.acts.length} inputs` : q.stop.why}`); } catch (e) { console.log(r.n, r.name, String(e.message).slice(0, 150)); } } return; }
   const { list } = require("./ratedlevels.js"), only = arg("only"), ids = arg("ids"), steps = arg("steps"), again = process.argv.includes("--again");
   let todo = list().filter(r => (!only || r.set === only) && (!steps || steps.split(",").includes(r.step)) && (!ids || ids.split(",").includes(String(r.id))) && (again || !fs.existsSync(path.join(OUT, r.id + ".json"))) && fs.existsSync(path.join(COMM, r.id + ".gdlvl")));
-  const nth = {}; todo = todo.map(r => [nth[r.set + r.step] = (nth[r.set + r.step] || 0) + 1, r]).sort((a, b) => a[0] - b[0] || a[1].objects - b[1].objects).map(q => q[1]);   // one of every step first
+  if (process.argv[2] === "cleared") { const M = new Map(list().map(r => [r.id, r])), sz = id => { try { return fs.statSync(path.join(COMM, id + ".gdlvl")).size; } catch (e) { return 0; } };   // small files first; a level whose rating is not known has step null, never a guess
+    todo = [...clearedIds()].filter(id => (!ids || ids.split(",").includes(String(id))) && sz(id) && (again || (q => !q || !q.ok || q.from !== "ours")(scored(id)))).map(id => ({ ...(M.get(id) || { id, name: String(id), step: null }), set: "ladder", objects: sz(id) })).sort((a, b) => a.objects - b.objects); }
+  const nth = {}; if (process.argv[2] !== "cleared") todo = todo.map(r => [nth[r.set + r.step] = (nth[r.set + r.step] || 0) + 1, r]).sort((a, b) => a[0] - b[0] || a[1].objects - b[1].objects).map(q => q[1]);   // one of every step first
   let n = 0, ok = 0; const N = todo.length; console.log(`${N} levels to measure`);
   await Promise.all(Array.from({ length: +arg("jobs", 4) }, async () => { while (todo.length) { const r = todo.shift(); await new Promise(done => {
     const c = cp.spawn(process.execPath, ["--max-old-space-size=3000", __filename, "one", String(r.id), "--cap", String(cap)], { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }); let o = ""; c.stdout.on("data", d => o += d); c.stderr.on("data", d => o += d);
     const k = setTimeout(() => { o += " out of time"; c.kill("SIGKILL"); }, cap * 1000 + 170000);   // a windows measure or a plan that never ends
     c.on("close", code => { clearTimeout(k); n++; if (code !== 0) fs.writeFileSync(path.join(OUT, r.id + ".json"), JSON.stringify({ id: r.id, ok: false, stop: { why: "crash: " + o.trim().split("\n").filter(l => /Error|time/.test(l)).join(" ").slice(0, 200) } })); else if (/: v2/.test(o)) ok++;
-      console.log(`${n}/${N} (${ok} measured) ${r.step} ${r.name}: ${o.trim().split("\n").pop().slice(0, 160)}`); done(); }); }); } }));
+      console.log(`${n}/${N} (${ok} measured) ${r.step} ${r.name}: ${o.trim().split("\n").pop().slice(0, 160)}`); if (process.argv[2] === "cleared" && n % 10 === 0) pack(); done(); }); }); } })); if (process.argv[2] === "cleared") pack();
 }
 module.exports = { one, OUT };
 if (require.main === module) main();
