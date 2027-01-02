@@ -13,6 +13,7 @@ const ORANGE = "#e8793f", BLUE = "#3f8cff", RED = "#ff3b57", BLACK = "#0b0a0c", 
 // sky: five stops from the bottom up; ink = the body of what kills; top / body / line = a ledge; key = the colour that sweeps in with the chapter
 const PAL = {
   prompt: { sky: ["#3b2330", "#2e2031", "#241d30", "#1c1a2b", "#151624"], ink: "#2a1a20", top: CREAM, body: "#4b474d", line: "#8a848c", key: "#1b1a1d" },
+  trig: { sky: ["#7f9fc0", "#6a8bb0", "#56789f", "#47688e", "#3a587c"], ink: "#1a2436", top: "#ffffff", body: "#35507a", line: "#9cc6f0", key: "#9fd0ff" },
   timing: { sky: ["#0f3240", "#0e2b3b", "#0d2535", "#0c1f2f", "#0b1a29"], ink: "#071019", top: "#f2fbff", body: "#2d6173", line: "#7cc0d0", key: "#1c6f83" },
   diff: { sky: ["#f4f7f4", "#f4f7f4", "#f4f7f4", "#f4f7f4", "#f4f7f4"], ink: "#2a1620", top: "#ffffff", body: "#2f8f5b", line: "#12452b", key: "#1f9d5c" },
   art: { sky: ["#ffd68a", "#ffb07a", "#f98a86", "#c86aa4", "#7a51a8"], ink: "#2b1030", top: "#f3ffd9", body: "#4d8f4a", line: "#234f3a", key: "#fff3df" },
@@ -25,12 +26,12 @@ const PAL = {
 };
 // THE FRAME IS ANOTHER PROGRAM IN EVERY CHAPTER (Evgeni 2027-01-01: "we can change even the interface here and there"): bar = its colour, text = what Claude types, dim / track = the time line
 const UI = {
-  prompt: { bar: "#0b0a0c", text: CREAM, dim: "#c9c2c9", track: "#4a464c", edge: "#3a363c" }, timing: { bar: "#04141b", text: "#e9fbff", dim: "#8fd0de", track: "#1d4a58", edge: "#2f93a8" }, diff: { bar: "#ffffff", text: "#1c2a22", dim: "#3f6b50", track: "#b9cdc0", edge: "#1f7a48" },
+  prompt: { bar: "#0b0a0c", text: CREAM, dim: "#c9c2c9", track: "#4a464c", edge: "#3a363c" }, trig: { bar: "#18253a", text: "#ffffff", dim: "#b5d2f0", track: "#3d5677", edge: "#7fb4e8" }, timing: { bar: "#04141b", text: "#e9fbff", dim: "#8fd0de", track: "#1d4a58", edge: "#2f93a8" }, diff: { bar: "#ffffff", text: "#1c2a22", dim: "#3f6b50", track: "#b9cdc0", edge: "#1f7a48" },
   art: { bar: "#fff3df", text: "#3a1b38", dim: "#7a4a6a", track: "#e0c6b0", edge: "#c98a6a" }, beat: { bar: "#07031a", text: "#8ff5ff", dim: "#a77bff", track: "#3a1f6a", edge: "#7a2fd0" }, solver: { bar: "#0d2a5c", text: "#ffffff", dim: "#a9d0ff", track: "#2f5fa8", edge: "#a9d0ff" },
   notes: { bar: "#fffdf6", text: "#2a2430", dim: "#7d7686", track: "#d6cdbd", edge: "#d0c5b0" }, show: { bar: "#0b0a0c", text: CREAM, dim: "#c9c2c9", track: "#4a464c", edge: "#3a363c" }, all: { bar: "#1c0d36", text: "#fff3c8", dim: "#ffc46b", track: "#5a3a7a", edge: "#ffb02e" }, yours: { bar: "#0b0a0c", text: CREAM, dim: "#c9c2c9", track: "#4a464c", edge: "#3a363c" } };
 // and what he runs on comes in another way in every chapter
-const COMES = { prompt: "type", timing: "drop", diff: "slide", art: "stroke", beat: "jump", solver: "wire", notes: "paper", show: "rise", yours: "type" };
-const ZOOMS = [[0, Z], [228, 0.56], [230.9, Z]];
+const COMES = { prompt: "type", trig: "lift", timing: "drop", diff: "slide", art: "stroke", beat: "jump", solver: "wire", notes: "paper", show: "rise", yours: "type" };
+const ZOOMS = [[0, Z], [292, 0.56], [294.9, Z]];
 const hash = (a, b = 0, c = 0) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); };
 
 function dress(L, opt = {}) {
@@ -46,7 +47,7 @@ function dress(L, opt = {}) {
   const camK = new Map(), camC = x => { const k = Math.round(Math.max(0, Math.min(xEnd, x)) / 20); let v = camK.get(k); if (v == null) camK.set(k, v = camF(k * 20)); return v; };
 
   // ---- what kills: dark, with a red rim
-  const hotAt = X => { const b = bAt(X); return !["diff", "notes"].includes(nameAt(X)) || b > 89.2 && b < 93.4; }, HOT = "#f02848", PALE = "#ffe1e4";
+  const hotAt = X => { const b = bAt(X); return !["diff", "notes"].includes(nameAt(X)) || b > 154.2 && b < 157.4; }, HOT = "#f02848", PALE = "#ffe1e4";
   const shape = (pts, name, o) => { const S = PAL[name], [l, r, t] = pts, M = [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2], hw = Math.hypot(r[0] - l[0], r[1] - l[1]) / 2, h = Math.hypot(t[0] - M[0], t[1] - M[1]) || 1, k = o.rim ?? 2.4;
     const A = (u, v) => [M[0] + u * (r[0] - l[0]) / 2 + v * (t[0] - M[0]), M[1] + u * (r[1] - l[1]) / 2 + v * (t[1] - M[1])];
     const hot = hotAt(pts[2][0]), tri = (k, col, z) => poly([A(-1 - k / hw, 0), A(1 + k / hw, 0), A(0, 1 + 2 * k / h)], col, "B2", z, o.g); if (k) { if (hot) tri(k + 2.2, BLACK, o.zo); tri(k, hot ? PALE : RED, o.zo + 1); } tri(0, hot ? HOT : S.ink, o.zo + 2); if (o.face) poly([A(0.05, 0.1), A(0.55, 0.1), A(0.03, 0.72)], mix(S.ink, RED, 0.42), "B2", o.zo + 2, o.g); };
@@ -77,6 +78,7 @@ function dress(L, opt = {}) {
     for (let j = 0; j < n; j++) { const a = p.x0 + j * w, b = a + w; if (!on((a + b) / 2)) continue; const g1 = live ? c.group() : null, g = [dip, g1], how = name === "all" ? ["drop", "jump", "stroke", "rise", "slide"][Math.floor(5 * hash(i, 3))] : chat ? "type" : COMES[name]; if (!j) tailG = g1; const bx = (x0, v0, x2, v1, col, zo, q) => rect(x0, Math.min(y(v0), y(v1)), x2, Math.max(y(v0), y(v1)), col, "B2", zo, q || g);
       if (live) { const x = Math.max(4, a - AHEAD), come = (dx, dy, secs, ease, fade = 0.03) => { al(-16, g1, 0, 0); mv(-14, g1, -dx, -dy, 0, 0); al(x, g1, 1, fade); mv(x, g1, dx, dy, secs, ease); };
         if (how === "type") come(0, 0.01, 0, 0, 0); else if (how === "drop") come(0, -d * 95, 0.4, 9); else if (how === "slide") come(0, (j % 2 ? 1 : -1) * 46, 0.2, 3); else if (how === "stroke") come(64, -d * 6, 0.24, 3, 0.16); else if (how === "jump") come(0, d * 90, 0.42, 18); else if (how === "paper") come(46, -d * 30, 0.3, 18, 0.1);
+        else if (how === "lift") come(0, d * 120, 0.34, 3);
         else if (how === "rise") come(30, d * 70, 0.45, 12, 0.16);
         else if (how === "wire") { const wg = c.group(), W = (x0, y0, x1, y1) => bar(x0, y0, x1, y1, 1.8, "#ffffff", "B2", 60, [dip, wg]); W(a, y(0), b, y(0)); W(a, y(t), b, y(t)); W(a, y(0), a, y(t)); W(b, y(0), b, y(t)); W(a, y(t), b, y(0)); al(-16, wg, 0, 0); al(x, wg, 1, 0); al(-16, g1, 0, 0); al(x + 130, g1, 1, 0.12); } }
       const e0 = j ? 0.3 : 2.6, e1 = j === n - 1 ? 2.6 : 0.3, body = chat ? BLUE : S.body, line = chat ? "#123a7a" : S.line;
@@ -106,6 +108,8 @@ function dress(L, opt = {}) {
     const HAND = {
       // a mouse pointer on the spot, with the ring of a click
       prompt: (q, up, g) => { const x = q.x + 2, y = q.y + up * 20, P0 = [[0, 0], [0, 25], [6, 19.5], [10, 28], [14.5, 26], [10.5, 17.5], [18, 17.5]], f = (k, o) => P0.map(([a, b]) => [x + a * k - o, y + up * b * k - up * o]); const M = [[0, 0], [0, 25], [18, 17.5]], t = (m, col, zo) => poly(up > 0 ? m : m.slice().reverse(), col, "B2", zo, g); void f; t([[x - 3, y - up * 6], [x - 3, y + up * 32], [x + 25, y + up * 19.5]], BLACK, 78); bar(x + 6, y + up * 17, x + 12.5, y + up * 29, 9.5, BLACK, "B2", 78, g); t(M.map(([a, b]) => [x + a, y + up * b]), G, 80); bar(x + 6, y + up * 17, x + 12, y + up * 27.5, 4.6, G, "B2", 80, g); },
+      // a key to press, with its arrow
+      trig: (q, up, g) => { const y = q.y + up * 36, R = (a, col, zo) => rect(q.x - a, y - a, q.x + a, y + a, col, "B2", zo, g); R(15, BLACK, 78); R(12.5, G, 79); R(9.5, "#12301f", 80); for (const e of [-1, 1]) bar(q.x + e * 6, y + up * 3, q.x, y - up * 4, 3.6, G, "B2", 81, g); },
       // the cell he has to be in, selected
       diff: (q, up, g) => { const r = 20; for (const [a, b, e, f] of [[-r, -r, r, -r], [r, -r, r, r], [r, r, -r, r], [-r, r, -r, -r]]) two(q.x + a, q.y + b, q.x + e, q.y + f, 3, g); rect(q.x + r - 5.5, q.y - r - 5.5, q.x + r + 5.5, q.y - r + 5.5, BLACK, "B2", 81, g); rect(q.x + r - 3.5, q.y - r - 3.5, q.x + r + 3.5, q.y - r + 3.5, G, "B2", 82, g); },
       // X marks the spot, two strokes of the brush
@@ -130,7 +134,7 @@ function dress(L, opt = {}) {
       i = e + 1; } }
 
   // ---- spikes, saws, posts
-  for (const s of P.spikes) { if (!on(s.x)) continue; const d = s.dir, h = s.small ? 15 : 31, g = c.group(), x = Math.max(6, s.x - AHEAD - 8); shape([[s.x - 14.5, s.y], [s.x + 14.5, s.y], [s.x, s.y + d * h]], nameAt(s.x), { zo: 50, g, rim: 3 }); PLACES.inside(Q, nameAt(s.x), hotAt(s.x), s.x, s.y, d, h, g); PLACES.mount(Q, nameAt(s.x), palAt(s.x), hotAt(s.x), s.x, s.y, d, h, g, Math.round(s.x / 30)); const up = ["beat", "show", "all"].includes(nameAt(s.x)) ? [d * 70, 0.4, 18] : nameAt(s.x) === "timing" ? [-d * 90, 0.4, 9] : [d * 24, 0.2, 3]; al(-16, g, 0, 0); mv(-14, g, 0, -up[0], 0, 0); al(x, g, 1, 0.03); mv(x, g, 0, up[0], up[1], up[2]); }
+  for (const s of P.spikes) { if (!on(s.x)) continue; const d = s.dir, h = s.small ? 15 : 31, g = c.group(), x = Math.max(6, s.x - AHEAD - 8); shape([[s.x - 14.5, s.y], [s.x + 14.5, s.y], [s.x, s.y + d * h]], nameAt(s.x), { zo: 50, g, rim: 3 }); PLACES.inside(Q, nameAt(s.x), hotAt(s.x), s.x, s.y, d, h, g); PLACES.mount(Q, nameAt(s.x), palAt(s.x), hotAt(s.x), s.x, s.y, d, h, g, Math.round(s.x / 30)); const up = ["beat", "show", "all"].includes(nameAt(s.x)) ? [d * 70, 0.4, 18] : nameAt(s.x) === "timing" ? [-d * 90, 0.4, 9] : nameAt(s.x) === "trig" ? [d * 60, 0.3, 3] : [d * 24, 0.2, 3]; al(-16, g, 0, 0); mv(-14, g, 0, -up[0], 0, 0); al(x, g, 1, 0.03); mv(x, g, 0, up[0], up[1], up[2]); }
   const star = (x, y, r, S, z, zo, g) => { for (let i = 0; i < 4; i++) Q.put(211, x, y, { ch: Q.C(S), z, zo, s: r * 1.42 / 30, rot: i * 22.5, groups: g }); };
   for (const q of L.guards) { if (!on(q.x)) continue; const S = palAt(q.x), up = q.y > yAt(q.x), far = up ? (L.lid(q.x) ? E.hi(q.x) + 8 : q.y) : E.lo(q.x) - 8, sp = c.group(), hub = c.group(), r = q.r + 4; if (Math.abs(far - q.y) > 4) { rect(q.x - 4, Math.min(q.y, far), q.x + 4, Math.max(q.y, far), RED, "B3", 59); rect(q.x - 2, Math.min(q.y, far), q.x + 2, Math.max(q.y, far), S.ink, "B3", 60); }
     Q.put(211, q.x, q.y, { groups: [hub], props: { 135: "1" } }); { const hot = hotAt(q.x); if (hot) star(q.x, q.y, r + 5, BLACK, "B2", 69, [sp]); star(q.x, q.y, r + 2.8, hot ? PALE : RED, "B2", 70, [sp]); star(q.x, q.y, r, hot ? HOT : S.ink, "B2", 71, [sp]); } poly([[q.x, q.y + 8], [q.x + 8, q.y], [q.x, q.y - 8], [q.x - 8, q.y]], hotAt(q.x) ? "#7a0a24" : RED, "B2", 72, [sp]);
@@ -195,10 +199,11 @@ function dress(L, opt = {}) {
     // the top row: what program this is
     if (!i) g2[1] = c.group(); const T = HYY, strip = (col, line) => { R(-720, TOP + 44, 720, TOP + 76, col, 9); R(-720, TOP + 74, 720, TOP + 300, col, 9); if (line) R(-720, TOP + 43, 720, TOP + 44.6, line, 10); };
     if (n === "prompt" || n === "yours") { strip("#26232a"); ["#ff5f57", "#febc2e", "#28c840"].forEach((q, j) => D(-358 + j * 15, T, 8, q)); P2("CLAUDE SLOP", -300, T, 9.5, "#a59ea8"); }
+    else if (n === "trig") { strip("#2c4160"); [["BUILD", -358, 1], ["EDIT", -290], ["DELETE", -232]].forEach(([q, u, on]) => { const w = q.length * 9 + 6; R(u - 4, T - 7.5, u + w, T + 7.5, on ? "#5fe36a" : "#4a678f", 11); P2(q, u + 2, T, 9, on ? "#0d2a12" : "#dbeaff"); }); P2("EDITOR", 212, T, 9.5, "#b5d2f0"); P2("GROUP 7", 290, T, 9.5, "#ffd23d"); }
     else if (n === "timing") { strip("#0a2a36"); D(-352, T, 16, "#3df0c0"); poly([[X - 355, Y + T + 4], [X - 347.5, Y + T], [X - 355, Y + T - 4]], "#04141b", "T3", 13, g2); P2("PROMISES", -334, T, 9.5, "#bff6ff"); P2("128 BPM", -238, T, 9.5, "#5fa5b6"); for (let k = 0; k < 20; k++) { const v = 2 + 7 * hash(k, 77); R(206 + k * 8, T - v / 1.3, 210.5 + k * 8, T + v / 1.3, k < 8 ? "#3df0c0" : "#2f6573", 12); } }
     else if (n === "diff") { strip("#1f7a48"); P2("SLOP.XLS", -358, T, 9.5, "#ffffff"); ["FILE", "EDIT", "VIEW", "PAIN"].forEach((q, j) => P2(q, [-262, -208, 214, 268][j], T, 9, "#bfe6cf")); R(-328.5, TOP + 2, -327.3, TOP + 43, "#b9cdc0"); }
     else if (n === "art") { strip("#f3d9bd", "#c98a6a"); ["#ff5a6e", "#ff8a3d", "#ffd23d", "#5fd06a", "#3fb4ff", "#6a5bff", "#b25cf0", "#ff6fd0", "#ffffff", "#3a1b38"].forEach((q, j) => { R(-360 + j * 19, T - 7, -345 + j * 19, T + 7, "#7a4a3a", 11); R(-358.5 + j * 19, T - 5.5, -346.5 + j * 19, T + 5.5, q, 12); }); [4, 7, 10, 13].forEach((w, j) => D(204 + j * 17, T, w, "#3a1b38")); // the file name, as everybody's file names go
-      [["UNTITLED", 96.5], ["FINAL", 104.8], ["FINAL 2", 111.5], ["FINAL V3", 117], ["REAL FINAL", 122.5]].forEach(([q, u], j, all) => { const ng = c.group(), nm = g2.slice(); g2.push(ng); P2(q, 276, T, 9.5, "#7a4a6a"); g2.length = nm.length; if (j) { al(-16, ng, 0, 0); al(xB(u), ng, 1, 0); } if (all[j + 1]) al(xB(all[j + 1][1]), ng, 0, 0); }); }
+      [["UNTITLED", 160.5], ["FINAL", 168.8], ["FINAL 2", 175.5], ["FINAL V3", 181], ["REAL FINAL", 186.5]].forEach(([q, u], j, all) => { const ng = c.group(), nm = g2.slice(); g2.push(ng); P2(q, 276, T, 9.5, "#7a4a6a"); g2.length = nm.length; if (j) { al(-16, ng, 0, 0); al(xB(u), ng, 1, 0); } if (all[j + 1]) al(xB(all[j + 1][1]), ng, 0, 0); }); }
     else if (n === "beat") { strip("#140a30", "#7a2fd0"); for (let k = 0; k < 25; k++) R(-360 + k * 8, T - 5, -355 + k * 8, T + 5, HEAT5[Math.floor(k / 25 * 5)], 11); for (let k = 0; k < 20; k++) R(206 + k * 8, T - 5, 211 + k * 8, T + 5, k < 17 ? HEAT5[Math.floor(k / 20 * 5)] : "#2c1a52", 11); }
     else if (n === "solver") { R(-368, TOP + 43.5, 368, TOP + 44.7, "#a9d0ff"); P2("TEST LAB", -358, T, 9.5, "#ffffff"); P2("SCALE 1:1", -250, T, 9, "#a9d0ff"); P2("TRIED BY CLAUDE", 222, T, 9, "#a9d0ff"); for (const u of [-262, -160, 208]) R(u, TOP + 44, u + 1.2, TOP + 300, "#a9d0ff"); }
     else if (n === "notes") { strip("#e9e3d6", "#c9bfae"); [["FONT", -358], ["SIZE", -292], ["BOLD", -226]].forEach(([q, u]) => { R(u - 4, T - 7.5, u + 52, T + 7.5, "#fffdf6", 11); P2(q, u + 4, T, 9, "#6a6472"); }); P2("51 COMMENTS", 222, T, 9.5, "#2f6fe8"); D(210, T, 9, "#2f6fe8"); }
@@ -211,12 +216,12 @@ function dress(L, opt = {}) {
     for (let i = 0, k = 0; i < n; i += step, k++) { const q = c.group(), s = str.slice(i, i + step), x = c.xAt(t0 + k * dt) + 1; if (s.trim()) { [...s].forEach((ch, j) => { if (ch !== " ") words(ch, fx(bx + (i + j) * adv * h + h / 3), fy(TY + (bad ? 5 * Math.sin((i + j) * 2.1) : 0)), bad ? h * (0.8 + 0.5 * hash(i + j)) : h, bad ? BADC[(i + j) % 5] : U.text, "T3", 24, [...T, q], "clean", bad ? { rot: 16 * (hash(i + j, 3) - 0.5) } : big ? { outline: Q.C(BLACK), ow: 0.5 } : {}); }); al(-16, q, 0, 0); al(x, q, 1, 0); } mv(x, cur, Math.min(step, n - i) * adv * h, 0, 0, 0); }
     rect(fx(bx - 1), fy(TY - 11), fx(bx + 8), fy(TY + 11), ORANGE, "T3", 25, [...T, cur]); for (let t = t0 + n / step * dt + 0.3, k = 0; t < P.beatT(Math.min(b1, ENDB)) - 0.1; t += 0.3, k++) al(c.xAt(t), cur, k % 2 ? 1 : 0, 0); };
   LINES.forEach(say);
-  // the time line: ten chapters, filling up
-  const LINEC = ["#e8793f", "#2fd0b0", "#2fbf6a", "#ff8a5c", "#a06bff", "#4f9dff", "#e0a83a", "#ff5fb0", "#ffb02e", "#e8793f"], X0 = -190, X1 = 352, ly = BOT - 13, tx = b => X0 + (X1 - X0) * b / PARTS[PARTS.length - 1][2]; PARTS.forEach(([name, a, b], i) => { slab(tx(a) + 1.5, ly - 2.8, tx(b) - 1.5, ly + 2.8, cTrack, 10, FB); const g = c.group(), T = `${i + 1} ${TITLES[i]}`, h = 10.5; words(T, fx(-352 + ((T.length - 1) * 0.92 * h + h * 0.67) / 2), fy(ly), h, "#c9c2c9", "T3", 12, [...FB, g], "clean", { ch: cDim }); if (i) { al(-16, g, 0, 0); al(xB(a), g, 1, 0.1); } if (i < PARTS.length - 1) al(xB(b) - 2, g, 0, 0); void name;
+  // the time line: eleven chapters, filling up
+  const LINEC = ["#e8793f", "#5aa9f0", "#2fd0b0", "#2fbf6a", "#ff8a5c", "#a06bff", "#4f9dff", "#e0a83a", "#ff5fb0", "#ffb02e", "#e8793f"], X0 = -190, X1 = 352, ly = BOT - 13, tx = b => X0 + (X1 - X0) * b / PARTS[PARTS.length - 1][2]; PARTS.forEach(([name, a, b], i) => { slab(tx(a) + 1.5, ly - 2.8, tx(b) - 1.5, ly + 2.8, cTrack, 10, FB); const g = c.group(), T = `${i + 1} ${TITLES[i]}`, h = 10.5; words(T, fx(-352 + ((T.length - 1) * 0.92 * h + h * 0.67) / 2), fy(ly), h, "#c9c2c9", "T3", 12, [...FB, g], "clean", { ch: cDim }); if (i) { al(-16, g, 0, 0); al(xB(a), g, 1, 0.1); } if (i < PARTS.length - 1) al(xB(b) - 2, g, 0, 0); void name;
     const m = Math.round((b - a) / 4); for (let k = 0; k < m; k++) { const u = a + k * (b - a) / m, v = a + (k + 1) * (b - a) / m, q = c.group(); rect(fx(tx(u) + (k ? 0 : 1.5)), fy(ly - 2.8), fx(tx(v) - (k === m - 1 ? 1.5 : 0)), fy(ly + 2.8), LINEC[i], "T3", 11, [...FB, q]); rect(fx(tx(u) + (k ? 0 : 1.5)), fy(ly + 0.9), fx(tx(v) - (k === m - 1 ? 1.5 : 0)), fy(ly + 2.6), mix(LINEC[i], "#ffffff", 0.45), "T3", 12, [...FB, q]); al(-16, q, 0, 0); al(xB(Math.min(ENDB, v)), q, 1, 0); } });
   { const g = c.group(); disk(fx(X0), fy(ly), 19, 19, BLACK, "T3", 13, [...FB, g]); disk(fx(X0), fy(ly), 16, 16, CREAM, "T3", 14, [...FB, g]); PLACES.face(Q, "claude", fx(X0), fy(ly + 0.6), 4.6, "T3", 15, [...FB, g]); let was = 0; for (let b = 0; b < ENDB; b += 8) { const e = Math.min(ENDB, b + 8), x = b ? xB(b) : 3; mv(x, g, tx(e) - tx(was), 0, +(P.beatT(e) - Math.max(0, P.beatT(b) * (b ? 1 : 0))).toFixed(3), 0); was = e; } }
 
-  const A = { Q, c, trg, K, FX, out, P, E, L, xB, bAt, xEnd, camC, yAt, layer, stage, vis, on, al, mv, sec, tint, PAL, HX, HY, TOP, BOT, OFF, mix, hash, rng, words, shape, PERIOD, T0, ENDB, WHOLE, ORANGE, BLUE, RED, BLACK, CREAM };
+  const A = { Q, c, trg, K, FX, out, P, E, L, CUR, AHEAD, LINES, xB, bAt, xEnd, camC, yAt, layer, stage, vis, on, al, mv, sec, tint, PAL, HX, HY, TOP, BOT, OFF, mix, hash, rng, words, shape, PERIOD, T0, ENDB, WHOLE, ORANGE, BLUE, RED, BLACK, CREAM };
   PLACES.paint(A);
 
   // ---- THE CHAPTER CHANGES: a sheet in the new colour sweeps through behind him, under it the picture changes
