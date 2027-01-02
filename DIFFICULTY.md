@@ -1746,6 +1746,22 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
 | Split #1 | 90459731 | 80.1% | search? (capped) |
 | Split #5 | 90475473 | 23.2% | search? (capped) |
 
+- **What the cleared levels say about difficulty** (Evgeni 2027-01-02: "not just solving, but the point is to understand"; `knowledge/levels/rated_cleared.json.gz`, the first 50 cleared levels with a known rating, on the routes real GD cleared; rank correlation
+  with the rating, `tools/ratedcompare.js`): the window that the tightest 10 % of the presses fall under 0.86 (medians: 2-5 stars 204 ms, 6-9 stars 154, easy demon 133, medium demon and up 83), the hardest 5 s (each press counted (40 ms / window)^2, at most 1) 0.79, score v2 0.72,
+  the median window 0.70, presses under 50 ms a second 0.57, the narrow end of the flying room 0.57, presses a second 0.42. **Logged search minutes and GD plays: about 0** -- hard for the solver is not hard for a person, so never use them as difficulty.
+  A small, uneven sample (20 easy demons, 10 above). The search's own count per second (ways alive and dead, `knowledge/ladder/ways/<id>.json`, tools/floodroute.js) is new and not compared yet.
+- **Look before you search longer** (Evgeni 2027-01-02: "there are showcases ... look at YouTube ... some kind of a reasoning process guides it more. So we are not stuck days upon days on small parts"). The rule: a level
+  that stops at the same place twice is looked at in a showcase before any longer search. `tools/showcase.js`:
+  1. Find a video of this very level and creator, best one with clicks (`python -m yt_dlp "ytsearch5:<name> w/ clicks"`); `node tools/showcase.js <url> --over` shows the whole of it. One from 2022 or before is GD 2.1: check a physics question on a newer one.
+  2. Line it up: `--route <id> <route.json>` prints our mode, size and two-player changes with their times; find two of them in the video.
+  3. `--at <s> --for 2 --fps 20..30` from 2 s before the stop: write down in plain words where he is, which way up, which orb, pad or portal he takes, which he passes by, when he jumps. Then the same seconds of our OWN GD play
+     (the raw log has both players): is it the same movement? That tells search from physics at once.
+  4. Search: the way read off the video as a seed or as `--gate`, `--must`, `--grav`, `--avoid` for `tools/floodroute.js`. If every way dies where he lives, measure him there against an orb or block of known height (1080p: about 3.2 pixels a unit,
+     `--wide` at full size): the thing he stands on, or does not, is the physics that is wrong.
+  First use, Plasma Pulse Finale 38655495 (35 minutes, after days of searching): I had ruled out the way the video takes (player 2 becomes a cube), because I thought he had to land behind a small spike; he jumps later and passes behind it. And the
+  cube stood under a roof at 270 where the simulation had 300 (`GDLM_ROBOT270`). Zodiac 52374843: the video showed a wide zigzag where we stopped; today's rules pass it, the stop was an old search's.
+  The next three (5-10 minutes each) were all search, not physics: Imagine a place 143563955 (its star line is a sloping ceiling: low first, then up between it and the mountain), TurnOmori 151247337 and Amethyst 119550490 (our way is the video's
+  up to the stop). **The same name is no proof**: a video of 86417522 was taken for 143563955; give `--id <level id>`, and the tool refuses a video whose description names another.
 - **GLUNGUS from its video** (Evgeni 2026-12-15: "once you have a video or showcase, you can know how to play the level ...
   rather than keeping a solver for 1 million years stuck at some wall"). The method: download the showcase (yt-dlp, into
   local/video/community/, never committed), read the flying stretch's holds off it (`tools/vidholds.py`: the icon's screen y

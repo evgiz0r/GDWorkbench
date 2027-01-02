@@ -1,7 +1,7 @@
 // node tools/ratedscore.js [--jobs 4] [--cap 90] [--only ladder|learn|test] [--steps 2,3,easy] [--ids a,b] [--again]   -- measure the rated levels (tools/ratedlevels.js) as a player meets them
 // node tools/ratedscore.js ours <level.gdlvl> ...  -- levels of ours, on their planned route, the same way -> local/rated/ours/<name>.json
 // node tools/ratedscore.js mains [1,2,...]  -- RobTop's 22 main levels on the routes real GD cleared (only on a computer that has them: local/official_NN.json), numbers only -> knowledge/levels/rated_mains.json.gz
-// node tools/ratedscore.js cleared [--jobs 2] [--ids a,b]  -- every community level real GD cleared (knowledge/ladder), rated or not, on its cleared route; what was measured on another route or failed is measured again; packs after every 10
+// node tools/ratedscore.js cleared [--jobs 2] [--ids a,b] [--unrated: only those without a known rating]  -- every community level real GD cleared (knowledge/ladder), rated or not, on its cleared route; what was measured on another route or failed is measured again; packs after every 10
 // node tools/ratedscore.js pack  -- what is measured -> knowledge/levels/rated_cleared.json.gz: cleared levels (+ gd: GD plays to the clear, logged search minutes) and the drawn ones, numbers, names and ids only
 // node tools/ratedscore.js one <id> [--cap 90]                                       -- one level, in this process
 //   Each level: a clearing route (ours from knowledge/ladder when there is one, else the solver's, --cap seconds), made into the way a
@@ -90,7 +90,7 @@ async function main() {
   const { list } = require("./ratedlevels.js"), only = arg("only"), ids = arg("ids"), steps = arg("steps"), again = process.argv.includes("--again");
   let todo = list().filter(r => (!only || r.set === only) && (!steps || steps.split(",").includes(r.step)) && (!ids || ids.split(",").includes(String(r.id))) && (again || !fs.existsSync(path.join(OUT, r.id + ".json"))) && fs.existsSync(path.join(COMM, r.id + ".gdlvl")));
   if (process.argv[2] === "cleared") { const M = new Map(list().map(r => [r.id, r])), sz = id => { try { return fs.statSync(path.join(COMM, id + ".gdlvl")).size; } catch (e) { return 0; } };   // small files first; a level whose rating is not known has step null, never a guess
-    todo = [...clearedIds()].filter(id => (!ids || ids.split(",").includes(String(id))) && sz(id) && (again || (q => !q || !q.ok || q.from !== "ours")(scored(id)))).map(id => ({ ...(M.get(id) || { id, name: String(id), step: null }), set: "ladder", objects: sz(id) })).sort((a, b) => a.objects - b.objects); }
+    todo = [...clearedIds()].filter(id => (!ids || ids.split(",").includes(String(id))) && (!process.argv.includes("--unrated") || !M.has(id)) && sz(id) && (again || (q => !q || !q.ok || q.from !== "ours")(scored(id)))).map(id => ({ ...(M.get(id) || { id, name: String(id), step: null }), set: "ladder", objects: sz(id) })).sort((a, b) => a.objects - b.objects); }
   const nth = {}; if (process.argv[2] !== "cleared") todo = todo.map(r => [nth[r.set + r.step] = (nth[r.set + r.step] || 0) + 1, r]).sort((a, b) => a[0] - b[0] || a[1].objects - b[1].objects).map(q => q[1]);   // one of every step first
   let n = 0, ok = 0; const N = todo.length; console.log(`${N} levels to measure`);
   await Promise.all(Array.from({ length: +arg("jobs", 4) }, async () => { while (todo.length) { const r = todo.shift(); await new Promise(done => {

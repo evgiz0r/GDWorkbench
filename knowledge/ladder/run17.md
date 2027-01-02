@@ -984,3 +984,7 @@ No search and no GD play of this thread is left running on Home, nothing is queu
 - On ONE sighting each, so first suspects if something new breaks: TAPRIDE, EDGELIFT, WEDGEOVER, DKEEP, WAVELOWEND, WAVECOUNT, UNDERIT, WAVEBLOCKEND, WAVEINUNDER, EDGEDEEP, PUSHTEN.
 
 **For Evgeni's page "Hardest levels we solved"** (`link:hardest`): Firework, Tidal Wave and Society are cleared former Top 1s; this thread has not changed the page.
+- **Play 366, Yatagarasu 28220417 (run18cr): 74.5 % in GD (31205; 15.9 before).** An upside-down UFO put on a falling 45-degree slope from 0.987 short (UFONEAR) and kept on it over the joint (UFOJOINT); with them the simulation dies on GD's tick.
+- **Plasma Pulse Finale, out of LEFT (2027-01-02), by its showcase** (MaWkisg4vlg 2021, qI1QF9o_J2g 2024; DIFFICULTY.md "Look before you search longer"): player 2 takes the turned cube portal at 14413, jumps off the roof at 14530, off the ledge at 14700, late off the block at 14895, passes BEHIND the spike at 14983 and goes back to the roof, which he leaves with player 1's second blue orb. The roof is at 270 (ROBOT270). The lines above about "both players robots" are wrong. `keep/lp_38655495.json` is past it (9955).
+- Death #3 43537990: 65.1 % in the simulation (16262; 26.9 before), out of time, no wall.
+- Recheck name b286, against b285. Next free: play 367, run name run18cs.
