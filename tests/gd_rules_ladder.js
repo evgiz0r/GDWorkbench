@@ -986,6 +986,10 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const w = GD.playWorld(GD.makeWorld([o(1049, -300, 900, { 51: "17" }), o(1594, 100, 300, { 36: "1", 51: "17", 56: "1" }), o(747, 100, 300, { 36: "1", 54: "-180", 57: "17", 350: "1" }), o(11, 100, 120), end], {}));
   const s = Object.assign(GD.startState(w), { mode: "cube", grounded: false, x: 90, y: 300, vy: 5 }); s.off = { 17: true }; const ring = w.items.find(b => b.o.id === 1594).i; let at = null; for (let n = 0; n < 8 && at === null; n++) { GD.step(w, s, { press: n === 1, held: n > 0 }); if (s.used.includes(ring)) at = [s.y, s.grav]; }
   assert(at && Math.abs(at[0] - 120) < 0.01 && at[1] === -1, "turned in the tick of the teleport: " + JSON.stringify(at)); }
+{ // ... and a size portal there makes him big on that tick (Amethyst 119550490 in GD, play 384, 9231; GDLM_RINGTELESIZE)
+  const w = GD.playWorld(GD.makeWorld([o(1049, -300, 900, { 51: "17" }), o(1594, 100, 300, { 36: "1", 51: "17", 56: "1" }), o(747, 100, 300, { 36: "1", 54: "-180", 57: "17", 350: "1" }), o(99, 100, 120), end], {}));
+  const s = Object.assign(GD.startState(w), { mode: "cube", mini: true, grounded: false, x: 90, y: 300, vy: 5 }); s.off = { 17: true }; const ring = w.items.find(b => b.o.id === 1594).i; let at = null; for (let n = 0; n < 8 && at === null; n++) { GD.step(w, s, { press: n === 1, held: n > 0 }); if (s.used.includes(ring)) at = [s.y, !!s.mini]; }
+  assert(at && Math.abs(at[0] - 120) < 0.01 && at[1] === false, "big in the tick of the teleport: " + JSON.stringify(at)); }
 { // a cube coming up under the low end of a ceiling slope that falls the way it runs dies there (Haunted #2 110398067, 11051; GDLM_HEADEND)
   const w = GD.playWorld(GD.makeWorld([o(1744, 100, 315, {}, { flipY: true }), o(1, 145, 315), end], {})), b = w.items.find(b => b.kind === "slope"); assert(b.ceil && b.down > 0 && b.x1 === 130);
   const s = Object.assign(GD.startState(w), { mode: "cube", grounded: false, x: 134, y: 280, vy: 8 }); for (let n = 0; n < 6 && !s.dead; n++) GD.step(w, s, { press: false, held: false }); assert(s.dead && s.why === "slope", "dead: " + s.why);
@@ -2171,6 +2175,19 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const w = GD.playWorld(GD.makeWorld([o(1, 90, 15), o(1, 120, 15), o(1, 150, 15), o(1, 180, 15), o(1, 210, 15), o(1339, 255, 45, {}, { flipX: true }), end], { startMode: "spider" })), s = GD.startState(w); Object.assign(s, { mode: "spider", x: 100, y: 43.5, vy: 0, grounded: true });
   let n = 0; while (!s.dead && n++ < 200) GD.step(w, s, { press: false, held: false }); assert(s.dead && s.why === "slope" && s.x + 4.5 > 225 && s.x < 223, `${s.dead} ${s.why} ${s.x}`); }
 
+{ // ... and an upside-down one under a roof flush with the peak (Plasma Pulse Finale 38655495 in GD, play 379, 19279; GDLM_SLOPEBACKUD)
+  const w = GD.playWorld(GD.makeWorld([o(1, 90, 105), o(1, 120, 105), o(1, 150, 105), o(1, 180, 105), o(1, 210, 105), o(1, 240, 105), o(1, 270, 105), o(1, 300, 105), o(1339, 240, 60, {}, { rot: 90 }), end], { startMode: "spider" })), s = GD.startState(w);
+  Object.assign(s, { mode: "spider", mini: true, grav: -1, x: 100, y: 81.9, vy: 0, grounded: true }); let n = 0; while (!s.dead && n++ < 200) GD.step(w, s, { press: false, held: false }); assert(s.dead && s.why === "slope" && s.x + 4.5 > 225 && s.x < 223, `${s.dead} ${s.why} ${s.x} ${s.y}`); }
+{ // a press let go on the tick a portal takes him out of the wave takes no orb on the next, as one still held takes none (Amethyst 119550490 in GD, play 380, 6422-6423; GDLM_WAVEKEEP)
+  const w = GD.playWorld(GD.makeWorld([o(111, 200, 105), o(141, 200, 115), end], { startMode: "wave" }));
+  const go = late => { const s = GD.startState(w); Object.assign(s, { mode: "wave", x: 150, y: 90, vy: 0 }); let held = false, n = 0, was = "wave", left = -1;
+    while (n++ < 60 && !s.dead) { const press = !held && left < 0 && s.x > 165; if (press) held = true; if (s.mode !== "wave" && left < 0) left = late; else if (left > 0) left--; if (left === 0) held = false; GD.step(w, s, { press, held }); if (/orb/.test(s.act || "")) return true; } return false; };
+  assert(!go(0) && !go(9), "orb taken"); }
+{ // a thin block standing out before a ceiling slope's low end catches the upside-down cube riding down it (Plasma Pulse Finale 38655495 in GD, play 388, 28367; GDLM_LOWBLOCK)
+  const w = GD.playWorld(GD.makeWorld([o(1, 15, 225), o(1, 45, 225), o(1, 75, 225), { ...o(666, 105, 180), rot: -90 }, { ...o(475, 119.3, 165), rot: -90 }, end], {})), b = w.items.find(b => b.kind === "slope"), q = w.items.find(q => q.o.id === 475);
+  assert(b.ceil && b.down > 0 && q.x0 < b.x1 - 1 && q.y0 === b.y0, JSON.stringify([b.ceil, b.down, b.x0, b.x1, b.y0, b.y1, q.x0, q.x1, q.y0]));
+  const s = Object.assign(GD.startState(w), { mode: "cube", grav: -1, grounded: true, x: 60, y: 195, vy: 0 }); let last = s.y, at = null; for (let n = 0; n < 60 && !s.dead && at === null; n++) { last = s.y; GD.step(w, s, { press: false, held: false }); if (s.y === b.y0 - 15) at = [s.x, last - s.y]; }
+  assert(at && at[1] > 8, "caught at once: " + JSON.stringify([at, s.y, s.why])); }
 { // a lock to the player's x gives the group his last step: a step further where his speed halves (Haunted #2 110398067 in GD, 22946; GDLM_LOCKSTEPX)
   const w = GD.playWorld(GD.makeWorld([o(1, 300, 15, { 57: "7" }), o(901, 60, 400, { 51: "7", 10: "10", 58: "1", 28: "0", 29: "0" }), o(1935, 120, 400, { 120: "0.5" }), end], {})), s = GD.startState(w); let n = 0, a = null, x1 = 0;
   while (n++ < 260 && !s.dead) { const x = s.x; GD.step(w, s, { press: false, held: false }); if (a === null && s.lockAt && Object.keys(s.lockAt).length) a = x1; x1 = x; }
