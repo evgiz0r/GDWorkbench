@@ -140,6 +140,9 @@ same change.
   (-> knowledge/rating_model.json), `tools/ratesections.js sweep | table --write` (what each generator plays like -> knowledge/rating_recipes.json). Test `node tests/rating.js`.
 - **`tools/ratejudge.js <level>` -- the neutral judge** (DIFFICULTY.md "The neutral judge", Evgeni 2027-01-01): `lib/judge.js` puts each 6 s of a level beside the parts of 230 rated levels, the main levels among them
   (knowledge/judge_ref.json), and the whole beside the levels of the same shape; it never sees the rating wanted. `fit --write` learns it again; test `node tests/ratejudge.js`. tools/ratebuild.js corrects a build by it.
+- **`tools/levelscheme.js <id | name> | all [--write]`** -- the difficulty scheme of a level we cleared: its sections with their hardness, its hardest places and clicks and why, beside its public rating; DETOUR? = a part far over the
+  rating, likely not the way meant (Evgeni 2027-01-02: "the point is to understand"; DIFFICULTY.md "What the cleared levels teach"). Test `node tests/levelscheme.js`. `tools/ratedcompare.js`: what goes with the rating, in seconds.
+- **`tools/wallread.js <id> <route.json>`** -- a route that stops: does its last part play harder than players say the level is (the wrong way: watch a showcase, `tools/showcase.js`) or not (search on)? Test `node tests/wallread.js`.
 - `tools/ratingdoc.js`: writes the tables of DIFFICULTY.md "Ratings" again from knowledge/rating_model.json, rating_recipes.json and our_ratings.json (after ratedfit / ratesections / ratelevel --keep); test `node tests/rating.js`.
 - `tests/playend.js`: where the play ends (tools/signplay.js `playEndOf`, used by make.js for the end sign and the level's end): a bare wave tunnel counts to its last slope.
 - `lib/difficulty.js` -- difficulty score from a solution: the human route (one tap per jump), per-input
