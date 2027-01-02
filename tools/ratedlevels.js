@@ -9,7 +9,7 @@
 //   of 13 steps, 2 to 9 stars and the five demon kinds ("draw"), half to learn from and half never looked at while fitting ("test").
 //   Other people's levels stay in local/; only ids, names and ratings are in git.
 const fs = require("fs"), path = require("path"), zlib = require("zlib"), cp = require("child_process"), readline = require("readline");
-const ROOT = path.join(__dirname, ".."), DIR = path.join(ROOT, "local", "rated"), COMM = path.join(ROOT, "local", "community"), SET = path.join(ROOT, "knowledge", "levels", "rated_set.json");
+const ROOT = path.join(__dirname, ".."), DIR = path.join(ROOT, "local", "rated"), COMM = path.join(ROOT, "local", "community"), SET = process.env.GDLM_RATEDSET || path.join(ROOT, "knowledge", "levels", "rated_set.json");   // (another set: tools/blindtest.js)
 const HF = "https://huggingface.co/datasets/yusp48/geometry-dash-levels/resolve/main/";
 const SRC = [{ k: "2026", meta: "2026_50k_rated_nodata/2026_50k_rated_nodata.jsonl", shard: i => `2026_50k_rated/levels-v2-${String(i).padStart(5, "0")}.jsonl`, n: 39 },
   { k: "2024", meta: "2024_300k_nodata/2024_300k_nodata.jsonl", shard: i => `2024_300k/levels-v1-${String(i).padStart(5, "0")}.jsonl`, n: 66 }];
@@ -62,5 +62,5 @@ async function main() {
     await Promise.all(Array.from({ length: +arg("jobs", 4) }, async () => { while (todo.length && want.size) await one(todo.shift()); }));
   } else console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n"));
 }
-module.exports = { STEPS, SET, list: () => JSON.parse(fs.readFileSync(SET, "utf8")).levels };
+module.exports = { STEPS, SET, SRC, DIR, rating, lines, list: () => JSON.parse(fs.readFileSync(SET, "utf8")).levels };
 if (require.main === module) main();
