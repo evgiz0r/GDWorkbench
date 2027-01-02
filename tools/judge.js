@@ -51,7 +51,7 @@ function judge(file, opt = {}) {
   // (a level from a planner has its presses beside it before anything is solved)
   const sol = S.get(L.levelStr, true) || (planned !== file && fs.existsSync(planned) ? { events: (q => q.events || q)(JSON.parse(fs.readFileSync(planned))) } : null);
   if (!sol || !sol.events) throw new Error("no saved route for " + file + ": node tools/solutions.js " + file);
-  const w = GD.makeWorld(L.level.objects, L.level.header), run = GD.run(w, sol.events), p = run.path, TPS = 240;
+  const w = GD.makeWorld(L.level.objects, L.level.header), run = GD.run(GD.playWorld(w), sol.events), p = run.path, TPS = 240;
   const prog = s => GD.progressX ? GD.progressX(s) : s.x, blk = s => +(prog(s) / 30).toFixed(1), tt = k => +(k / TPS).toFixed(2);
   const presses = sol.events.filter(e => e.type === "press").map(e => e.tick);
   // sections: spans of one mode and speed
@@ -223,7 +223,7 @@ function judge(file, opt = {}) {
   // structures, parts that play alike, flying down the middle, portals with an empty way past them (tools/samey.js). opt.same / opt.least === false: without them
   const add = (t, kind, note) => at(Math.min(p.length - 1, Math.round(t * TPS)), kind, note), plain = !level2p(L);
   if (plain && opt.same !== false) for (const q of require("./samey.js").samey(L.level, sol.events).notes) add(q.t, q.kind, q.note);
-  if (plain && opt.least !== false) { const LC = require("./leastclicks.js"), r = LC.least(w, sol.events, null, { cap: 180 }); for (const q of r) { if (LC.tooMany(q)) add(q.t0 / TPS, "void clicks", `${q.void} of the ${q.clicks} clicks in this ${q.mode} do nothing: ${q.least} get him through`); if (q.past) add(q.t1 / TPS, "portal can be passed", "he can fly or jump past this portal and live on"); } }
+  if (plain && opt.least !== false) { const LC = require("./leastclicks.js"), r = LC.least(GD.playWorld(w), sol.events, null, { cap: 180 }); for (const q of r) { if (LC.tooMany(q)) add(q.t0 / TPS, "void clicks", `${q.void} of the ${q.clicks} clicks in this ${q.mode} do nothing: ${q.least} get him through`); if (q.past) add(q.t1 / TPS, "portal can be passed", "he can fly or jump past this portal and live on"); } }
   // a click in a flight 30 ms early or late that no next input can save (lib/beatplan.js saves): opt.saves === false: without it
   if (plain && opt.saves !== false) for (const q of require("../lib/beatplan.js").saves(GD, L.level.objects, L.level.header, sol.events, { off: 30 })) if (q.early < 30 && q.late < 30) add(q.tick / TPS, "cannot be saved", `a click in this ${q.mode} 30 ms early or late is lost: the next one has under 30 ms to put it right`);
   // a route that stops short judges only what it reached: say so first
