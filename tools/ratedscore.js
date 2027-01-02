@@ -39,6 +39,25 @@ function strayOf(GD, w, events) {
   }
   return at;
 }
+// HOW EARLY A PRESS MAY COME, HELD: a click you can buffer (press before the landing or the orb and hold) asks for no timing on its early side. Evgeni on Claude Slop's hard part, 2027-01-02:
+// "that blue orb timings that you cannot buffer". For each press in a jumping mode: [tick, ms it may come early and be held], tried at 50, 100, 150, 200, 300 ms, the rest of the play as planned.
+function buffers(GD, w, events) {
+  const E = events.filter(e => !e.p2).sort((a, b) => a.tick - b.tick), P = E.filter(e => e.type === "press"), out = [], T = [12, 24, 36, 48, 72], MAX = 72;
+  const m = new Map(); for (const e of E) m.set(e.tick, (m.get(e.tick) || "") + e.type[0]);
+  const ring = [], s = GD.startState(w); let held = false, i = 0, guard = 0;
+  while (!s.dead && !s.done && i < P.length && guard++ < 240 * 500) {
+    ring.push([s.tick, GD.cloneState(s), held]); if (ring.length > MAX + 1) ring.shift();
+    if (P[i].tick === s.tick) {
+      if (!/^(ship|wave|swing|ufo)$/.test(s.mode)) { const prev = i ? E.filter(e => e.tick < s.tick).pop().tick : -1; let ok = 0;
+        for (const e of T) { const r = ring.find(q => q[0] === s.tick - e); if (!r || r[2] || s.tick - e <= prev) break; const c = GD.cloneState(r[1]); let h = true; GD.step(w, c, { press: true, held: true });
+          const end = s.tick + 240; while (c.tick < end && !c.dead && !c.done) { const q = c.tick > s.tick ? m.get(c.tick) : ""; let p = false; if (q) { if (q.includes("r")) h = false; if (q.includes("p")) { p = true; h = true; } } GD.step(w, c, { press: p, held: h }); }
+          if (c.dead) break; ok = e; }
+        out.push([s.tick, Math.round(ok / 0.24)]); }
+      i++; }
+    const q = m.get(s.tick); let p = false; if (q) { if (q.includes("r")) held = false; if (q.includes("p")) { p = true; held = true; } } GD.step(w, s, { press: p, held });
+  }
+  return out;
+}
 // a play recorded in GD takes a spider's press one tick earlier than a plan does (lib/physics.js asGame): the same play as a plan
 function asPlan(GD, w, ev) {
   const r = GD.run(w, ev, { asGame: true }); if (!r.done || r.dead) return null;
@@ -63,6 +82,7 @@ function one(id, cap, file, route, o) {
     acts: d.actions.map(a => { const s = at(a.tick); return [a.tick, a.type[0], r2(a.ms), a.mode, s.sp, s.grav < 0 ? 1 : 0, s.mini ? 1 : 0, s.p2 ? 1 : 0, r2(a.afterSwitchMs), a.lateOpen ? 1 : 0, a.routeBug || 0, a.held ? 1 : 0, r2(a.recoveryMs), r2(1000 * (a.v2 || 0))]; }),
     room: 2,   // 2 = the room in the air sees what moves and leaves one-way blocks out (2027-01-02)
     ev: d.events.map(e => [e.tick, e.type[0]].concat(e.p2 ? [1] : [])),   // the play itself: what is measured along it can be measured again in seconds
+    buf: buffers(GD, w, d.events),
     fly: DF.flyRoom(w, P).map(f => [r2(f.t), f.mode, r2(f.slack), r2(f.clearSlack), f.sp, f.n, r2(f.minSlack)]), stray: strayOf(GD, w, d.events), prog: P.filter((_, i) => i % 240 === 0).map(s => r2(GD.progressX(s) / w.endX)), totalSecs: r2((Date.now() - t0) / 1000) });
   return res;
 }
@@ -101,5 +121,5 @@ async function main() {
     c.on("close", code => { clearTimeout(k); n++; if (code !== 0) fs.writeFileSync(path.join(OUT, r.id + ".json"), JSON.stringify({ id: r.id, ok: false, stop: { why: "crash: " + o.trim().split("\n").filter(l => /Error|time/.test(l)).join(" ").slice(0, 200) } })); else if (/: v2/.test(o)) ok++;
       console.log(`${n}/${N} (${ok} measured) ${r.step} ${r.name}: ${o.trim().split("\n").pop().slice(0, 160)}`); if (process.argv[2] === "cleared" && n % 10 === 0) pack(); done(); }); }); } })); if (process.argv[2] === "cleared") pack();
 }
-module.exports = { one, OUT };
+module.exports = { one, OUT, buffers };
 if (require.main === module) main();
