@@ -6,6 +6,8 @@
 // A route: "C0,3 >2 j5,3 x". Places are column,row from the top left (whole number = middle of a cell). The first token is the mode and where it starts
 // (C cube S ship @ ball U ufo W wave R robot X spider G swing); then  >x run  jx,y[@apex] jump  fx,y fall or flip  /x,y straight  ~x,y soft
 // |x,y at once (spider)  tx,y jump cut (a bug)  =M change of mode  .n wait  $ take the next coin  x dies there.  Several routes = attempts, one after the other.
+// In a finished level of any kind, no look file needed: node tools/gdmini.js add <level.gdlvl> --name spider --box x0,y0,x1,y1 --out <new.gdlvl> [--t from,to]
+// (or into(file, R, list)); node tools/gdmini.js list = all of them. It starts a moment before the player is there.
 // Everything is one speed in columns. Test: node tests/gdmini.js (no route goes through what it should not).
 "use strict";
 const GS = require("./gdsketch.js");
@@ -95,5 +97,33 @@ function run(D, m, q, t0, t1, g) {
     c = S.length ? [S[S.length - 1].x1, S[S.length - 1].y1] : c; al(u, IC[md].on, 0, a.dead ? 0 : 0.05); if (a.dead) { const [x, y] = q.at(...c); bang(u, x, y, LIME, 2.3); } t = u + GAP; });
   return { from: t0, to: t, speed: sp, attempts: runs.length };
 }
-module.exports = { MINIS, parse, trace, place, run };
-if (require.main === module) for (const m of Object.values(MINIS)) console.log(m.name.padEnd(18), m.rows[0].length + "x" + m.rows.length, m.run.map(r => parse(r).len.toFixed(0)).join("+") + " columns", m.run.join("  |  ").slice(0, 110));
+// ---- in any finished level, with no look file (Evgeni 2027-01-02: "we want to patch them any tool, not just local fixes")
+// the brush place and run ask for, over a plain conceptkit kit
+function brush(k) {
+  const { K, FX } = k, hub = (x, y, ...gs) => { const h = k.group(); k.put(K.obj(211, x, y, { groups: [h, ...gs.flat()], props: { 135: "1" } })); return h; };
+  return { k, X: x => x, sgn: () => 1, rect: k.rect, bar: k.bar, disk: k.disk, poly: k.poly, tri: k.tri, al: k.al, mv: k.mv, hub, spin: (t, g, h, deg, d, e = 0) => k.at(t, K.rotate(0, g, deg, d, { centre: h, ease: e })), shrink: (t, g, h, sx, sy, d, e = 0) => k.at(t, FX.T.scale(0, g, sx, sy, d, { centre: h, ease: e })) };
+}
+// adds them to R = io.readGdlvl(file): list = [{ name, box: [x0, y0, x1, y1], from, to, layer ("B3"), frame (true), pal }]. With no times it starts a moment before he
+// is there and plays until the window is behind him. Deco only: nothing he can touch changes. -> [what plays when]
+function into(file, R, list) {
+  const P = require("./sceneview.js").prepare(file), CK = require("./conceptkit.js"), { K } = CK.kit({ path: P.path }), L = R.level, used = new Set(), gs = new Set([0]);
+  if (P.path.some((s, i) => i && s.x < P.path[i - 1].x - 1) || L.objects.some(o => o.id === 2900)) throw new Error("gdmini: this level turns or teleports back: place the small level from its look file (place, run), where the brush knows the turns");
+  for (const o of L.objects) { const p = o.props || {}; for (const q of [21, 22, 23, 50]) if (p[q]) used.add(+p[q]); for (const q of [57, 51, 71]) for (const g of String(p[q] || "").split(".")) gs.add(+g || 0); }
+  const str = R.levelStr.slice(0, R.levelStr.indexOf(";")); for (const m of str.matchAll(/(?:^|[_|,])6_(\d+)(?=_|\||,)/g)) used.add(+m[1]);
+  const room = (set, from, to, n, what) => { for (let c = from; c + n <= to; c++) { let i = 0; while (i < n && !set.has(c + i)) i++; if (i === n) return c; c += i; } throw new Error(`gdmini: no ${n} free ${what} in a row`); }, ch0 = room(used, 60, 960, 20 + 8 * list.length, "colours"), group0 = room(gs, 1, 9900, 60 * list.length, "groups");
+  const k = CK.kit({ path: P.path, ch0, group0, header: str }), D = brush(k), out = [], end = P.endT;
+  for (const q of list) { const m = MINIS[q.name]; if (!m) throw new Error("gdmini: no small level named " + q.name + " (node tools/gdmini.js list)"); const [x0, y0, x1, y1] = q.box, z = q.layer || "B3", g = k.group(), t0 = q.from ?? Math.max(0.3, P.tOfX(x0) - 0.15), t1 = Math.min(end, q.to ?? P.tOfX(x1 + 150)); if (!(t1 - t0 > 0.5)) throw new Error(`gdmini: ${q.name} has only ${(t1 - t0).toFixed(2)} s to play`);
+    if (q.frame !== false) { D.rect(x0 - 4, y0 - 4, x1 + 4, y1 + 4, INK, z, 0, g); }
+    const v = run(D, m, place(D, m, x0, y0, x1, y1, z, 1, g, { pal: q.pal }), t0, t1, g); out.push({ name: q.name, from: t0, to: v.to, attempts: v.attempts }); }
+  if (k.group() > group0 + 60 * list.length) throw new Error("gdmini: used more groups than were free");
+  const h = k.header(), defs = {}; for (const e of (/kS38,([^,]*)/.exec(h) || ["", ""])[1].split("|")) { const f = {}, a = e.split("_"); for (let i = 0; i + 1 < a.length; i += 2) f[a[i]] = a[i + 1]; if (+f[6] >= ch0 && +f[6] < 1000) defs[+f[6]] = { rgb: [+f[1], +f[2], +f[3]], opacity: +f[7], blend: f[5] === "1" }; }
+  const H = L.header; if (typeof H === "string") L.header = K.channels(H, defs); else H.kS38 = /kS38,([^,]*)/.exec(K.channels("kS38," + (H.kS38 || ""), defs))[1];
+  L.objects.push(...k.out, ...k.trg); return out;
+}
+module.exports = { MINIS, parse, trace, place, run, brush, into };
+if (require.main === module) {
+  const a = process.argv.slice(2), opt = n => { const i = a.indexOf("--" + n); return i < 0 ? undefined : a[i + 1]; }, num = s => s && s.split(",").map(Number);
+  if (a[0] === "list") for (const m of Object.values(MINIS)) console.log(m.name.padEnd(18), [...new Set(m.run.flatMap(r => { const q = parse(r); return [q.mode, ...q.segs.filter(s => s.to).map(s => s.to)]; }))].map(c => MODE[c]).join(", "));
+  else if (a[0] === "add" && a[1] && opt("name") && opt("box") && opt("out")) { const io = require("./io.js"), R = io.readGdlvl(a[1]), t = num(opt("t")) || []; for (const q of into(a[1], R, [{ name: opt("name"), box: num(opt("box")), from: t[0], to: t[1], layer: opt("layer") }])) console.log(`${q.name}: plays ${q.from.toFixed(2)}-${q.to.toFixed(2)} s, ${q.attempts} run(s)`); io.writeGdlvl(opt("out"), R.rec, R.level); console.log("wrote " + opt("out")); }
+  else console.log("node tools/gdmini.js list | add <level.gdlvl> --name <n> --box x0,y0,x1,y1 --out <new.gdlvl> [--t from,to] [--layer B3]");
+}

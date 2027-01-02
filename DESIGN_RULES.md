@@ -125,6 +125,7 @@ without a burst in a numbered level (the depth lab has one).
 | rule | check |
 |---|---|
 | Every word in a level is a designed sign (mounted, plate + frame, one type scale, eases in, out of the play) | `tools/levelsigns.js` (builds them), `tools/loosetext.js` LOOSE (no plate behind the words; rules.js "text") |
+| Two words never lie over each other in view, drawn lettering and GD text alike (2027-01-02) | `tools/wordclash.js` CLASH (rules.js "word clash") |
 | A sign stays readable for 1.5 s + 0.55 s a word and rides with the camera | levelsigns.js `readHold`, `tools/loosetext.js` SHORT |
 | Words sit above their plate's layer (GD sorts z only inside one sprite sheet: plate on B2, words on B1) | `tools/textcover.js` |
 | No text under GD's "Attempt N" at the start | rules.js "attempt counter" |

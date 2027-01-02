@@ -982,6 +982,10 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const w = GD.playWorld(GD.makeWorld([o(1049, -300, 900, { 51: "17" }), o(1594, 100, 300, { 36: "1", 51: "17", 56: "1" }), o(747, 100, 300, { 36: "1", 54: "-180", 57: "17", 350: "1" }), end], {}));
   const s = Object.assign(GD.startState(w), { mode: "cube", grounded: false, x: 90, y: 300, vy: 5 }); s.off = { 17: true }; const ring = w.items.find(b => b.o.id === 1594).i; let at = null; for (let n = 0; n < 8 && at === null; n++) { GD.step(w, s, { press: n === 1, held: n > 0 }); if (s.used.includes(ring)) at = [n, s.y]; }
   assert(at && Math.abs(at[1] - 120) < 0.01, "in the tick it takes the orb: " + JSON.stringify(at)); }
+{ // ... and a gravity portal at its exit, after it in the level's order, turns him on that same tick (Plasma Pulse Finale 38655495, 19233; GDLM_RINGTELEGRAV)
+  const w = GD.playWorld(GD.makeWorld([o(1049, -300, 900, { 51: "17" }), o(1594, 100, 300, { 36: "1", 51: "17", 56: "1" }), o(747, 100, 300, { 36: "1", 54: "-180", 57: "17", 350: "1" }), o(11, 100, 120), end], {}));
+  const s = Object.assign(GD.startState(w), { mode: "cube", grounded: false, x: 90, y: 300, vy: 5 }); s.off = { 17: true }; const ring = w.items.find(b => b.o.id === 1594).i; let at = null; for (let n = 0; n < 8 && at === null; n++) { GD.step(w, s, { press: n === 1, held: n > 0 }); if (s.used.includes(ring)) at = [s.y, s.grav]; }
+  assert(at && Math.abs(at[0] - 120) < 0.01 && at[1] === -1, "turned in the tick of the teleport: " + JSON.stringify(at)); }
 { // a cube coming up under the low end of a ceiling slope that falls the way it runs dies there (Haunted #2 110398067, 11051; GDLM_HEADEND)
   const w = GD.playWorld(GD.makeWorld([o(1744, 100, 315, {}, { flipY: true }), o(1, 145, 315), end], {})), b = w.items.find(b => b.kind === "slope"); assert(b.ceil && b.down > 0 && b.x1 === 130);
   const s = Object.assign(GD.startState(w), { mode: "cube", grounded: false, x: 134, y: 280, vy: 8 }); for (let n = 0; n < 6 && !s.dead; n++) GD.step(w, s, { press: false, held: false }); assert(s.dead && s.why === "slope", "dead: " + s.why);
@@ -1376,6 +1380,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // ... a UFO too, a mini one over its cap of 9.4 (Strange #3 99230232, 9208; GDLM_LIFTUFO)
   const objs = [o(111, 60, 45), o(101, 75, 45), o(901, 150, 300, { 51: "5", 28: "0", 29: "150", 10: "0.2", 30: "0" })]; for (let x = 15; x < 900; x += 30) objs.push(o(1, x, -15, { 57: "5" }));
   const p = run(objs, []).path, fast = p.filter((s, i) => i && s.mode === "ufo" && s.mini && s.vy > 10 && s.vy < p[i - 1].vy && p[i - 1].vy - s.vy < 0.2); assert(fast.length > 5, "it slows by its own fall only: " + fast.length); }
+{ // ... and a cube takes it with him into a ship portal (Death #3 43537990, 20205-20215; GDLM_LIFTCUBE)
+  const objs = [o(13, 240, 388), o(901, 150, 300, { 51: "5", 28: "0", 29: "300", 10: "0.2", 30: "0" })]; for (let x = 15; x < 900; x += 30) objs.push(o(1, x, -15, { 57: "5" }));
+  const p = run(objs, []).path, i = p.findIndex(s => s.mode === "ship"); assert(i > 0 && p[i].vy > 8.3, "in over the cap: " + (i > 0 && p[i].vy)); near(p[i + 1].vy - p[i].vy, -0.103, 0.002, "slower by its own fall only"); }
 { // a spider pad that takes a spider whose button is still down (its press long spent) lets that hold turn it once more at its next real landing; with no pad it stays (CHAOTIC 151677971, 22188-22339; GDLM_PADAGAIN)
   const go = pad => { const objs = [o(1331, 60, 45)]; for (let x = 315; x < 800; x += 30) objs.push(o(1, x, 105)); for (let x = 795; x < 1800; x += 30) objs.push(o(1, x, 165));
     objs.push(pad ? o(3005, 600, 2) : o(11, 600, 45));   // the pad, or a gravity portal, takes it up from the ground
@@ -1884,6 +1891,9 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // the spider's search goes past a hazard block (3610) to the block behind it, not back to a roof only his back is under (Treasure #3 116662608, 19684; GDLM_SPIDERDMG)
   const w = GD.makeWorld([o(1, 85, 165), o(1, 100, 405), o(3610, 100, 375), end], {}), s = Object.assign(GD.startState(w), { x: 106, y: 13.5, vy: 0, mode: "spider", grav: 1, grounded: true });
   GD.step(w, s, { press: true, held: true }); near(s.y, 390 - 13.5, 0.6, "under the block at 390, into the hazard"); }
+{ // ... nor is a landing on the band's own roof inside such a block given up for a roof only his back is under (Imagine a place 143563955, 17334; GDLM_SPIDERDMGBAND)
+  const w = GD.makeWorld([o(1, 85, 165), o(3610, 100, 255), end], {}), s = Object.assign(GD.startState(w), { x: 106, y: 13.5, vy: 0, mode: "spider", grav: 1, grounded: true, floorY: 0, ceilY: 270 });
+  GD.step(w, s, { press: true, held: true }); near(s.y, 270 - 13.5, 0.6, "to the band's roof, into the hazard"); }
 { // Treasure #3's two pointed roofs (116662608 in GD, 20757-20824), a mini ball at 4x: set level with a peak he comes 3.25 under and thrown off (GDLM_BALLTIPMINI); onto a roof from before its
   // tip, not under it (GDLM_ONROOF); turned over on it he starts from rest and is thrown off the end by the whole ride (GDLM_BALLTURN)
   const sl = (x, y, rot) => o(1744, x, y, {}, { rot }), w = GD.makeWorld([sl(410, 345.17, 0), sl(455, 330.17, 90), sl(395, 300.17, 270), sl(560, 375.17, 0), sl(605, 360.17, 90), sl(545, 330.17, 270),
@@ -2181,9 +2191,13 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const go = mini => { const at = f => run([o(13, 60, 45), ...(mini ? [o(101, 75, 45)] : []), o(2069, 330, 45, { 128: "14", 129: "30", 149: f })]).path, a = at("20"), b = at("0"), i = a.findIndex((s, k) => k > 60 && b[k] && s.vy !== b[k].vy); return a[i].vy - b[i].vy; };
   near(go(true) / go(false), 1.25, 0.02, "mini against full size"); }
 
-{ // a lock to the player's x that fires on the level's first tick goes with him as a later one does: the same way off him (142831332 in GD, 9215; GDLM_LOCKSTEPX)
+{ // a lock to the player's x that fires on the level's first tick goes with him as a later one does, from where he stands then (Amethyst 119550490, watched in GD 2027-01-02; 142831332, 9215; GDLM_LOCKSTEPX, GDLM_LOCKFIRST)
   const off = x => { const w = GD.makeWorld([o(901, x, 300, { 51: "5", 28: "0", 29: "0", 10: "60", 58: "1" }), o(1, x + 400, 500, { 57: "5" }), end], {}), s = GD.run(w, []).path.find(q => q.x > 300); return GD.posedObjects(w, s).find(q => q.o.y === 500).o.x - x - 400 - s.x; };
-  const a = off(0), t = off(150); assert(Math.abs(a - (t + 150)) < 1.4 && a > 1, "carried from the first tick: " + a + ", later: " + (t + 150)); }
+  const a = off(0), t = off(150); assert(Math.abs(a - (t + 150)) < 1.4 && Math.abs(a) < 1e-6, "carried from the first tick: " + a + ", later: " + (t + 150)); }
+{ // the press of a toggle orb that calls a stop trigger stops a lock to his x before that tick's step (Amethyst 119550490, 4764; GDLM_ORBSTOP)
+  const go = orb => { const w = GD.playWorld(GD.makeWorld([o(901, -40, 300, { 51: "5", 57: "6", 28: "0", 29: "0", 10: "60", 58: "1" }), o(1616, -20, 320, { 51: "6", 57: "7", 62: "1" }), o(1594, 300, 40, { 51: "7", 56: "1" }), o(1, 400, 500, { 57: "5" }), end], {}));
+    const p = GD.run(w, [{ tick: 225, type: "press" }, { tick: 230, type: "release" }]).path, i = p.findIndex(q => q.stopped), last = p[i + 20]; assert(i > 0, "the orb stops it"); return [GD.posedObjects(w, last).find(q => q.o.y === 500).o.x - 400, p[i - 1].x, p[i - 1].x - p[i - 2].x]; };
+  const [at, x, st] = go(); near(at, x - 2 * st, 0.01, "left where he was before the tick of the press"); }
 
 { // a robot does not jump on a press let go in the air before he lands, as a ball, spider and UFO do not (Water #3 81764520 in GD, 28275; GDLM_ROBOTLET)
   const land = run([o(745, 90, 45), o(1, 300, 75), o(1, 330, 75), o(1, 360, 75)], [{ tick: 120, type: "press" }, { tick: 150, type: "release" }]).path, t = land.findIndex((s, i) => i > 160 && s.grounded && !land[i - 1].grounded) + 1; assert(t > 160, "he lands");
@@ -2603,5 +2617,25 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const w = GD.playWorld(GD.makeWorld([o(665, 228.8, 74.12, {}, { flipX: true }), o(665, 258.8, 44.12, {}, { flipX: true }), o(1, 900, 615), end], {})), s = Object.assign(GD.startState(w), { mode: "ufo", mode0: "ufo", sp: 0, grav: -1, tick: 100, x: 245.01, y: 80.611, vy: -6.613, grounded: false, floorY: 0, ceilY: 300 });
   const D = [], V = []; for (let n = 0; n < 7; n++) { GD.step(w, s, { press: n === 0, held: true }); D.push(+(s.y - (59.12 - (s.x - 243.8)) - 15 * Math.SQRT2).toFixed(2)); V.push(s.vy); }
   assert(!s.dead && V[0] === 0 && D.every(d => Math.abs(d) < 0.03), "on the line from the flap on, over the joint: " + D + " / " + V); }
+
+{ // a saw scaled and flipped both ways is an ordinary circle in a level with "Fix Radius Collision" (Imagine a place 143563955, 16465; GDLM_RNEGFIX)
+  const go = fix => { const w = GD.playWorld(GD.makeWorld([o(3611, 400, 60, { 4: "1", 5: "1", 128: "2.5", 129: "2.5" }, { flipX: true, flipY: true }), end], fix ? "kA39,1" : {})), s = GD.startState(w); while (!s.dead && !s.done && s.x < 700) GD.step(w, s, { press: false, held: false }); return [s.dead, Math.hypot(400 - s.x, 60 - s.y)]; };
+  const [dead, d] = go(true); assert(dead && d > 50 && d <= 52.5, "dead as his half and its radius, 52.5, meet: " + [dead, d]); }
+{ // a falling mini ball that meets the point where a falling ceiling slope and a rising floor slope start, its middle under the point: along the ceiling slope's line drawn on before it, its own speed kept (Yatagarasu 28220417, 38399; GDLM_BALLTIPFORE)
+  const w = GD.playWorld(GD.makeWorld([o(665, 415, 285, {}, { rot: 270 }), o(665, 415, 315, {}, { rot: 270, flipX: true }), end], {})), c = w.items.find(z => z.kind === "slope" && z.ceil), f = w.items.find(z => z.kind === "slope" && !z.ceil);
+  assert(c.down > 0 && f.up > 0 && c.y1 === 300 && f.y0 === 300 && c.x0 === 400 && f.x0 === 400, "a point at 400, 300: " + JSON.stringify([c.down, f.up, c.x0, c.y1]));
+  const s = Object.assign(GD.startState(w), { mode: "ball", mode0: "ball", grav: 1, mini: true, sp: 3, grounded: false, tick: 100, x: 389.4, y: 301.03, vy: -7.443 }), x0 = s.x; GD.step(w, s, { press: false, held: false });
+  near(s.y, 300 + (400 - s.x) - 9 * Math.SQRT2, 0.03, "9 / cos under the line drawn on"); near(s.vy, -7.572, 0.01, "its own speed"); const y = s.y, x = s.x; GD.step(w, s, { press: false, held: false }); near(s.y - y, -(s.x - x), 0.01, "down along it"); }
+{ // player 2, made while player 1 rides a ceiling slope down, has only ridden it since: where it ends he has no more than the least throw, 0.4 of player 1's (Yatagarasu 28220417, 38377; GDLM_P2SLOPETIME)
+  const objs = []; for (let i = 0; i < 2; i++) objs.push(o(1338, 415 + 30 * i, 585 - 30 * i, {}, { rot: 270 }));
+  const w = GD.playWorld(GD.makeWorld([...objs, o(286, 470, 530), end], {})), c = w.items.filter(z => z.kind === "slope"); assert(c.every(z => z.ceil && z.down > 0), "ceiling slopes that fall: " + JSON.stringify(c.slice(0, 1).map(z => [z.ceil, z.down, z.up])));
+  const s = Object.assign(GD.startState(w), { mode: "ball", mode0: "ball", grav: 1, sp: 3, grounded: false, wasHeld: true, tick: 100, x: 412, y: 570, vy: 0 }); let off = null;
+  for (let n = 0; n < 60 && !s.dead && !off; n++) { const v = s.vy; GD.step(w, s, { press: n === 0, held: true }); if (s.vy < v - 0.5) off = [s.vy, s.p2.vy]; }
+  assert(off && off[0] < -7 && off[1] > -6, "player 1 at the slope's throw, player 2 no faster than he falls: " + off); }
+
+{ // a robot's hover that a gravity portal has stopped is only paused: a pad lets it go on at the pad's speed for the ticks that were left, 67 in all (Plasma Pulse Finale 38655495, 13736-13816; GDLM_HOVERREST)
+  const w = GD.playWorld(GD.makeWorld([o(35, 400, 300), end], {})), go = hovL => { const s = Object.assign(GD.startState(w), { mode: "robot", mode0: "robot", grav: 1, sp: 1, grounded: false, tick: 100, x: 375, y: 312, vy: -2, hover: 67, robotLet: false, wasHeld: true, hovL }); let n = 0, v = 0;
+    for (let k = 0; k < 80; k++) { GD.step(w, s, { press: false, held: true }); if (s.act === "yellow pad") v = s.vy; else if (v && s.vy === v) n++; else if (v) break; } assert(v > 10, "the pad throws him: " + v); return n; };
+  assert.deepStrictEqual([go(undefined), go(41)], [0, 26]); }
 
 console.log("ok");

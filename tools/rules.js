@@ -49,6 +49,7 @@
 //   pattern edge   a structure's pattern motif touching its outline, outside a block cell, over the lines, or blocks left bare (tools/patcheck.js; Evgeni 2026-12-12)
 //   structure motion  windows where the structures' visible changes cover under all their deco once (DULL) or nothing on them moves (STATIC; tools/structmotion.js; Evgeni 2026-12-12, 12-14)
 //   sign clear      a sign (text + its plate) partly off the view, or under other deco (tools/signclear.js; Evgeni 2026-11-30)
+//   word clash      two words over each other while he plays, GD's own text and drawn lettering alike (tools/wordclash.js; 2027-01-02)
 //   ship edge      a ship stretch's spike on a cliff edge / slope end, floor or roof (tools/shipedge.js; Evgeni 2026-12-01)
 //   portal taken   the route rides past one of the level's own mode / gravity portals (tools/portaltaken.js; Evgeni 2026-12-01)
 //   end fall        the player falls off the last platform before GD ends the level (last object + 35), or it ends 6 s+ late (tools/endfall.js)
@@ -201,7 +202,7 @@ function collect(file, opts) {
   // what the player sees (DESIGN_RULES.md, 2026-11-30): black / empty / still endings, loose or short text, effects before their
   // beat, the HUD off screen or drifting, a hidden player's death with nothing shown. Each runs the level as the viewer draws it
   // (tools/sceneview.js: the saved route, the viewer's, the planned presses, else a ghost)
-  for (const [name, tool] of [["ending", "endscene"], ["end fall", "endfall"], ["empty views", "emptyview"], ["text", "loosetext"], ["beat early", "beatearly"], ["music first", "musicfirst"], ["hud", "hudcheck"], ["death", "deathvis"], ["sign clear", "signclear"], ["sign during play", "signplay"], ["spike top", "spiketop"], ["checkpoint visible", "markvis"], ["island motion", "islandmotion"], ["grow pulse", "growpulse"]])
+  for (const [name, tool] of [["ending", "endscene"], ["end fall", "endfall"], ["empty views", "emptyview"], ["text", "loosetext"], ["beat early", "beatearly"], ["music first", "musicfirst"], ["hud", "hudcheck"], ["death", "deathvis"], ["sign clear", "signclear"], ["word clash", "wordclash"], ["sign during play", "signplay"], ["spike top", "spiketop"], ["checkpoint visible", "markvis"], ["island motion", "islandmotion"], ["grow pulse", "growpulse"]])
     rule(name, () => { const r = require("./" + tool + ".js").check(file); add(name, r.skipped ? [] : r.issues); });
   // 3D blocks, 3D hazards (Evgeni 2026-12-03: "if 3d structures we need to make sure spike and hazards also bit of 3d")
   rule("hazard 3d", () => { const r = require("./hazard3d.js").check(require("./io.js").readGdlvl(file).level);

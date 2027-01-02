@@ -35,6 +35,7 @@
 //   void clicks / portal can be passed      tools/leastclicks.js: the fewest clicks that get him through a part ("some void clicks that you don't need to do")
 //   all open / all one height / small blocks / plays alike / flies the middle / portal looks skippable      tools/samey.js (Evgeni 2027-01-02 on GDLM 143)
 //   cannot be saved      lib/beatplan.js saves: a click in a flight 30 ms off that the next one cannot put right (tight pipes that no hand flies)
+//   word clash      two words over each other on screen (tools/wordclash.js; Evgeni 2027-01-02: "everything I say should be ... the judge finds stuff")
 //   stats: the pieces' clicks/s spread (cpsCv) and window spread (winSd, sd of ln ms), cube / upside-down share, rests a
 //   minute -- report.js turns them into the balance, modes, transitions and rests sub-scores. v7: layout 2.7 (was 6.6).
 "use strict";
@@ -248,6 +249,8 @@ if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : undefined; };
   if (!a[0]) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
   const r = judge(a[0], { secWins: a.includes("--wins") });   // --wins: every section's press windows (ms) to stderr
+  // what is seen, not only what is played: words over each other (here and in rules.js, not in judge(): the builders call that by the hundred on bare layouts)
+  try { const wc = require("./wordclash.js").check(a[0]); wc.hits.forEach((h, i) => r.notes.push({ t: +h.t.toFixed(2), x: h.x, kind: "word clash", note: wc.issues[i].replace("CLASH: ", "") })); r.notes.sort((m, n) => m.t - n.t); } catch (e) { console.error("word clash: not checked, " + e.message); }
   if (a.includes("--json")) { console.log(JSON.stringify(r, null, 1)); process.exit(0); }
   console.log(`${path.basename(a[0])}: ${r.notes.length} notes (level ${r.levelCps} clicks/s)`);
   for (const n of r.notes) console.log(`  ${String(n.t).padStart(6)} s  block ${String(n.x).padStart(6)}  ${n.kind.padEnd(14)} ${n.note}`);

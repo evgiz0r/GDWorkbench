@@ -158,6 +158,10 @@ One play of a level FILE in the real game, nothing installed, nothing saved. Rea
   away from the pictures. A 167 s level takes about 190 s from start to finish. Test without GD: `node tests/playtest.js`.
   *It is the scratch script of the plays below, tidied up: its test passes, but this version itself has not launched GD yet.*
 - **Main levels:** `node tools/mainsplay.js` (its own waiting and records in knowledge/mains/). It does not stop when a person comes back.
+- **A hitch: the level or the PC?** (2027-01-02, GDLM 143 Hellgate, three plays) Play it again without pictures: a slow frame that does not
+  come back at the same level second is the PC's. Hellgate's 149 / 117 ms at 19.26 / 19.46 s (play 1) and 266 ms at 185.23 s (play 3) never
+  came back: both fell in the second Windows' Xbox Game Bar started or its Spotify / Edge widgets woke. Start `tools/whoran.ps1 <out>` beside
+  the play to see who used the CPU each second. Play logs of our levels: `node tools/ladderlab/ourplay.js <lvl> <events> <log> --out knowledge/labs/<name>.tsv.gz`.
 - **Play from a fresh worktree, not the main checkout** (that one is often behind and holds other sessions' uncommitted work):
   `git worktree add --detach <scratch>/wt origin/main`, then `node tools/link_local.js` inside it. **To remove it, unlink `local` first**
   (`cmd //c rmdir "$(cygpath -w <scratch>/wt/local)"`, check it is gone, then `git worktree remove --force`): `local` is a link to the

@@ -69,6 +69,8 @@ not after it:
   penalty -- soft: a level may break it with a stated reason, not silently), sweep every existing
   level and the structure library for other instances, and make `compose`/`make.js` avoid it in new
   levels. Reply with the rule and how many other spots it found, not only "fixed".
+  Said again 2027-01-02 (Evgeni: "it's no point doing local fixes. Everything I say should be, as always, the judge finds
+  stuff ... patch them any tool"): a flaw WE find (a GD run's picture, a frame sheet) gets the same: the check first, then the fix.
 - **When stuck, study bigger, and own the level.** (The user, 2026-11-23: "if we are stuck we
   need to make bigger studies and experiments. and own our level.") When the same kind of note keeps
   coming back, or our levels stay below the official ones on a measured axis (QUALITY.md), stop
