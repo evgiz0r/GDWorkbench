@@ -73,6 +73,16 @@ How each of our section generators plays, easiest and hardest way measured, and 
 Our own levels on their planned routes: 121 hellgate full 8 stars, 123 turning tower 7 stars, 138 rainbow road 6 stars, 140 claude slop 6 stars, 133 friends 5 stars, 132 castle 5 stars, 89 tower of faces 5 stars, 122 canvas run 5 stars, 131 flow lab 5 stars, 137 breakout 5 stars, 139 shapeshift 5 stars, 134 cube run 5 stars, 126 desktop chaos 5 stars, rainbow road 5 stars, 136 house of cards 4 stars, snow games 4 stars, 121 night slalom 3 stars, 90 cat and tv 2 stars.
 <!-- /ratings tables -->
 
+### The blind test (2027-01-02): 480 fresh starred levels, guesses saved first
+Evgeni: "how are we with predicting difficulty ... a lot of bunch starred levels ... without knowing their difficulty beforehand". `tools/blindtest.js`, set b1: 60 levels of each rating 2-9 stars, no main levels, none the
+judge learned from, guesses committed before the ratings were looked up. Numbers in knowledge/ladder/blind_b1.json.
+- **227 judged: 0.94 stars off, within one 61 %, within two 90 %, rank 0.81**; always saying the middle = 1.74 off. First 121: 0.91, the other 106: 0.97.
+- **253 of 480 dropped out**: no play within the solver's 20 s. Judged of 60, 2 to 9 stars: 39, 38, 44, 30, 32, 17, 12, 15. So the numbers for 7-9 stars rest on few levels, probably the easier ones to solve.
+- Average guess for 2 to 9 stars: 2.9, 3.3, 4.4, 5.0, 5.9, 6.3, 7.8, 8.8. Older levels (id under 60M) read 0.4 to 0.5 too hard, newer ones level.
+- Misses, read from our plays (likely, not proven): one or two short parts decide a whole level (Palermo, 2 stars, guessed 6.2: 24 clicks, two ship parts at the top of the scale); hidden and moving things hardly count
+  (WILL OF THE WISP, alesda: few clicks, 460-800 hiding triggers, guessed 3 stars too easy).
+- This set may be learned from now on; the next blind test needs a new draw (`--name b2`, another `--seed`).
+
 ### The neutral judge (2027-01-01) -- the last word on how hard a level is
 
 Evgeni: "I want you to be able to judge properly ... a judge would be neutral and see according to other ratings ... maybe not all sections everywhere are exactly
