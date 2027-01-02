@@ -1,86 +1,94 @@
 // tools/slop/play.js -- the PLAY of GDLM 140 "Claude Slop" (tools/slop/build.js draws it): Claude builds the level while he plays it and explains each step
-// (Evgeni 2027-01-01). 146 s of Promises (KabukiTunes, NG 678497, 128 BPM) from its bar 24: 15 s quiet, 30 s build, six parts of 15 s, quiet again.
+// (Evgeni 2027-01-01). 176 s of Promises (KabukiTunes, NG 678497, 128 BPM) from its bar 8: 15 s beat, 30 s quiet, 30 s build, 90 s loud, quiet again.
 //   node tools/slop/play.js [--parts [3,4]] [--vet]      plays it (or each chapter alone) and says where the plan breaks; --vet = skips and timing windows
 "use strict";
 const { GD } = require("../io.js"), BP = require("../../lib/beatplan.js");
-const SONG = 678497, PERIOD = 0.46875, T0 = 0.25, SONG_FROM = 0.05 + 96 * PERIOD - T0, Y0 = 300, B = 30;
-const PARTS = [["prompt", 0, 32], ["timing", 32, 64], ["diff", 64, 96], ["art", 96, 128], ["beat", 128, 160], ["solver", 160, 192], ["notes", 192, 224], ["show", 224, 256], ["all", 256, 288], ["yours", 288, 305]], ENDB = 303.5;
+const SONG = 678497, PERIOD = 0.46875, T0 = 0.25, SONG_FROM = 0.05 + 32 * PERIOD - T0, Y0 = 300, B = 30;
+const PARTS = [["prompt", 0, 32], ["trig", 32, 80], ["timing", 80, 112], ["diff", 112, 160], ["art", 160, 192], ["beat", 192, 224], ["solver", 224, 256], ["notes", 256, 288], ["show", 288, 336], ["all", 336, 360], ["yours", 360, 377]], ENDB = 375.5;
+// a chapter that was written for another place in the song keeps its own count of beats: SHIFT = how much later it stands now (places.js draws with the same)
+const SHIFT = { prompt: 0, trig: 0, timing: 48, diff: 0, art: 64, beat: 64, solver: 64, notes: 64, show: 64, all: 80, yours: 72 };
 const ROOM = { ms: { wave: 84, ship: 90, swing: 116, ufo: 96 }, slack: { swing: { reach: 55, slack: 18 }, wave: { reach: 34, slack: 10 } }, decks: true };
-const SOLID = { thorns: { halls: true, stalk: 7, gap: 116, out: 24, deck: 300 }, guards: { past: 3 } };
+const SOLID = { thorns: { halls: true, stalk: 7, gap: 116, out: 24, deck: 300 }, guards: { past: b => b < 138 ? 3 : 2, early: [30, 60, 90] } };
 
 function layout(o = {}) {
   const from = o.only ? PARTS[o.only][1] : 0, P = BP.plan({ GD, period: PERIOD, t0: T0 - Math.max(0, from - 4) * PERIOD, y: Y0 + 15, speed: "1x", mode: "cube", name: "slop" }), S = () => P.state();
   const floor = () => { const s = S(), on = P.on(); return on && s.grounded ? on.y : Math.round((s.y - s.grav * 15 - Y0) / B) * B + Y0; };
-  const G = (script, end, q = {}) => { P.ground(script, end, Object.assign({ base: floor() }, q)); };
+  let D = 0;                                                                     // the shift of the chapter being played
+  const G = (script, end, q = {}) => { P.ground(script.map(([b, ...k]) => [b + D, ...k]), end + D, Object.assign({ base: floor() }, q)); };
+  const gate = (kind, b, q = {}) => P.gate(kind, b + D, q.slide ? { ...q, slide: q.slide + D } : q), upTo = b => P.upTo(P.tickOf(b + D)), zig = (script, q) => P.wave(script.map(([b, ...k]) => [b + D, ...k]), q);
   const roof = (rows, secs = 0.5, after = -40) => { const x = S().x; P.pad(x + after, x + secs * P.speedNow, floor() + S().grav * rows * B, -S().grav, { b: P.beatNow(), roof: true }); };
-  const line = (way, q = {}, y = S().y) => Object.assign({ way: way.map(([b, r]) => [b, y + r * B]), tol: 26, amp: 210, gap: 0.5, cost: 0.6 }, q, q.lands ? { lands: q.lands.map(([a, c, r, gap = 64]) => [a, c, y + r * B + (S().grav < 0 ? 15 - gap : -15), gap]) } : {});
-  const fly = (kind, b1, way, q) => P.fly(kind, b1, line(way, q));
+  const line = (way, q = {}, y = S().y) => Object.assign({ way: way.map(([b, r]) => [b + D, y + r * B]), tol: 26, amp: 210, gap: 0.5, cost: 0.6 }, q, q.lands ? { lands: q.lands.map(([a, c, r, gap = 64]) => [a + D, c + D, y + r * B + (S().grav < 0 ? 15 - gap : -15), gap]) } : {});
+  const fly = (kind, b1, way, q) => P.fly(kind, b1 + D, line(way, q));
   const SECTIONS = [() => {
     // ---- 1 THE PROMPT. The bubbles of the chat are what he runs on; then the first block and the first spike
     G([[5, "jump", { y: 1 }], [8.5, "jump", { y: 2 }], [11.25, "jump", { y: 2 }], [14, "jump", { y: 1 }], [17, "jump", { y: 2 }], [18.5, "jump", { y: 3 }], [22, "jump", { y: 3, spikes: 1 }], [24, "jump", { y: 4 }], [25.5, "jump", { y: 4, spikes: 1 }], [27, "jump", { y: 5 }], [28.5, "fall", { y: 3 }], [30, "jump", { y: 3, spikes: 1 }]], 32);
+  }, () => {
+    // ---- 2 TRIGGERS (Evgeni 2027-01-02: "a chapter about you moving stuff ... literally drawing the triggers"). Easy jumps, so there is time to look
+    G([[33.5, "jump", { y: 1 }], [35, "jump", { y: 2 }], [36.5, "jump", { y: 2, spikes: 1 }], [38, "jump", { y: 3 }], [39.5, "fall", { y: 1 }], [41, "jump", { y: 1, spikes: 1 }], [42.5, "jump", { y: 2 }], [44, "jump", { y: 3 }], [45.5, "pad", { y: 6 }], [47.5, "fall", { y: 4 }], [49, "jump", { y: 4, spikes: 1 }],
+      [50.5, "jump"], [51, "yellow", { y: 6 }], [52.5, "fall", { y: 4 }], [54, "jump", { y: 5 }], [55.5, "jump", { y: 5, spikes: 1 }], [57, "jump", { y: 6 }], [58.5, "fall", { y: 4 }], [60, "jump", { y: 4, spikes: 1 }], [61.5, "jump", { y: 5 }], [63, "jump", { y: 6 }], [64.5, "jump", { y: 6, spikes: 1 }],
+      [66, "jump"], [66.5, "pink", { y: 7 }], [68, "fall", { y: 5 }], [69.5, "jump", { y: 5, spikes: 1 }], [71, "pad", { y: 8 }], [73, "fall", { y: 6 }], [74.5, "jump", { y: 6, spikes: 1 }], [76, "jump", { y: 7 }], [77, "jump"], [77.5, "yellow", { y: 8 }], [79, "fall", { y: 6 }]], 80);
   }, () => {
     // ---- 2 TIMING. Every press on a beat, every window drawn
     G([[33, "jump", { y: 1 }], [34, "jump", { y: 2 }], [36, "jump", { y: 2, spikes: 1 }], [38, "jump", { y: 3 }], [39, "fall", { y: 1 }], [40, "jump", { y: 2 }], [41, "jump", { y: 3 }], [42, "jump", { y: 3, spikes: 1 }], [44, "jump", { y: 3, spikes: 2 }], [46, "jump", { y: 4 }], [47, "fall", { y: 2 }],
       [48, "jump", { y: 3 }], [49, "jump", { y: 4 }], [50, "jump", { y: 4, spikes: 1 }], [52, "jump", { y: 4, spikes: 2 }], [53.5, "jump"], [54, "yellow", { y: 6 }], [55.25, "fall", { y: 4 }], [56, "jump", { y: 4, spikes: 1 }], [57.5, "jump", { y: 5 }], [58.5, "jump", { y: 6 }], [60, "pad", { y: 9 }], [61.5, "fall", { y: 7 }], [62.5, "jump", { y: 7, spikes: 1 }]], 64);
   }, () => {
-    // ---- 3 DIFFICULTY. One figure three times: easy, normal, hard. Then nothing at all happens, very loudly
-    G([[65, "jump", { y: 1 }], [67, "jump", { y: 2 }], [69, "jump", { y: 2, spikes: 1 }], [71, "fall", { y: 0 }],
-      [73, "jump", { y: 1 }], [74, "jump", { y: 2 }], [75, "jump", { y: 2, spikes: 1 }], [76.5, "jump", { y: 3 }], [77.5, "jump", { y: 3, spikes: 2 }], [79, "fall", { y: 1 }],
-      [80, "jump", { y: 1, spikes: 2 }], [81.5, "jump"], [82, "yellow", { y: 3 }], [83.5, "jump", { y: 3, spikes: 2 }],
-      // and this one means it: twice as fast, triple spikes, orbs in a row (Evgeni 2027-01-01: "the insane is not really insane"). First a flat run with the gate on it, so the speed
-      // does not jump at him (the same day: "it just jumps too fast"), and when the song goes silent at 93 it was all a joke
-      [84.9, "2x"], [86.25, "jump", { y: 3, spikes: 3 }], [87.5, "jump"], [88, "yellow"], [88.5, "blue", { y: 9 }], [89.75, "jump", { y: 9, spikes: 3 }], [91, "jump"], [91.5, "blue", { y: 5 }], [92.75, "1x"], [94.25, "jump", { y: 5, spikes: 1 }]], 96);
+    // ---- 4 DIFFICULTY. One figure three times: easy, normal, hard, and more of hard. Then insane, which means it (Evgeni 2027-01-01: "the insane is not really insane"; 01-02: longer):
+    // a flat run with the gate on it first, then twice as fast, triple spikes, orbs in a row. When the song goes silent at 157 it was all a joke
+    G([[113, "jump", { y: 1 }], [115, "jump", { y: 2 }], [117, "jump", { y: 2, spikes: 1 }], [119, "fall", { y: 0 }],
+      [121, "jump", { y: 1 }], [122, "jump", { y: 2 }], [123, "jump", { y: 2, spikes: 1 }], [124.5, "jump", { y: 3 }], [125.5, "jump", { y: 3, spikes: 2 }], [127, "fall", { y: 1 }],
+      [128, "jump", { y: 1, spikes: 2 }], [129.5, "jump"], [130, "yellow", { y: 3 }], [131.5, "jump", { y: 3, spikes: 2 }], [133, "jump", { y: 4 }], [134, "jump"], [134.5, "pink", { y: 5 }], [136, "jump", { y: 5, spikes: 2 }],
+      [138.4, "2x"], [139.75, "jump", { y: 5, spikes: 3 }], [141, "jump"], [141.5, "yellow"], [142, "blue", { y: 11 }], [143.25, "jump", { y: 11, spikes: 3 }], [144.5, "jump"], [145, "blue", { y: 7 }], [146.25, "jump", { y: 7, spikes: 2 }], [147.5, "jump"], [148, "dash", { hold: 0.75, y: 6 }],
+      [150.25, "jump", { y: 6, spikes: 3 }], [151.5, "jump"], [152, "yellow"], [152.5, "blue", { y: 12 }], [153.75, "jump", { y: 12, spikes: 3 }], [155, "jump"], [155.5, "blue", { y: 8 }], [156.75, "1x"], [158.25, "jump", { y: 8, spikes: 1 }]], 160);
   }, () => {
     // ---- 4 ART. The drop: the same hands, in a picture that paints itself
     G([[96, "bigpad", { y: 4 }], [98, "jump", { y: 5 }], [99, "jump", { y: 6 }], [100, "jump", { y: 6, spikes: 1 }], [101.5, "jump"], [102, "yellow", { y: 8 }], [103.25, "fall", { y: 6 }], [104, "jump", { y: 6, spikes: 2 }], [105.5, "jump"], [106, "pink", { y: 7 }], [108, "jump", { y: 8 }], [109, "fall", { y: 6 }],
       [110, "jump"], [110.5, "blue", { y: 10 }], [112, "jump", { y: 10, spikes: 1 }], [113.5, "jump"], [114, "blue", { y: 5 }], [115.25, "jump", { y: 6 }], [116.25, "pad", { y: 9 }], [118, "jump", { y: 9, spikes: 1 }], [119.5, "fall", { y: 7 }], [120.5, "jump"], [121, "dash", { hold: 1.5, y: 7 }], [123.5, "jump", { y: 8 }], [124.5, "jump", { y: 8, spikes: 1 }], [126, "jump", { y: 9 }]], 128);
   }, () => {
     // ---- 5 THE BEAT, DRAWN. A ship between towers that are the song, then the wave
-    P.gate("ship", 128);
+    gate("ship", 128);
     fly("ship", 145, [[128, 0], [130, 2.5], [132, 1], [134.5, 1.8], [136, 0], [137.2, 0], [138.5, 0.5], [140.5, 2.6], [143, 0.4], [145, 1.4]], { lands: [[136, 137.2, 0, 100]], endV: 1, quiet: 0.5 });
-    P.gate("wave", 145);
-    P.wave([[145.5, "d"], [146.5, "u"], [147.5, "d"], [148.5, "u"], [149, "d"], [150, "u"], [151, "d"], [152, "s"], [153, "u"], [154, "d"], [154.5, "u"], [155, "d"], [156, "u"], [157, "d"], [157.5, "u"], [158, "d"], [160, "s"]], { release: true });
+    gate("wave", 145);
+    zig([[145.5, "d"], [146.5, "u"], [147.5, "d"], [148.5, "u"], [149, "d"], [150, "u"], [151, "d"], [152, "s"], [153, "u"], [154, "d"], [154.5, "u"], [155, "d"], [156, "u"], [157, "d"], [157.5, "u"], [158, "d"], [160, "s"]], { release: true });
     for (const p of P.pads) if (p.slide) P.halls.push({ x0: p.x0 - 90, x1: p.x1 + 50, reach: 95 });
   }, () => {
     // ---- 6 CLAUDE PLAYS IT FIRST. A ball among its own dead runs, then a robot between honest spikes
     if (!o.only) P.setOn(P.pads[P.pads.length - 1]);
-    P.gate("ball", 160); roof(4); P.upTo(P.tickOf(160.25));
+    gate("ball", 160); roof(4); upTo(160.25);
     G([[161.5, "jump", { y: 4 }], [162.5, "jump", { y: 1 }], [163.5, "jump", { y: 4 }], [164.5, "fall", { y: 6 }], [165.5, "jump", { y: 2 }], [166.5, "jump", { y: 5 }], [167.5, "jump"], [168, "yellow", { y: 2 }], [169.5, "jump", { y: 6 }], [170.5, "jump", { y: 3 }], [171.5, "jump", { y: 7 }], [172.5, "fall", { y: 8 }], [173.5, "jump", { y: 4 }]], 175.5);
-    P.gate("robot", 175.5);
+    gate("robot", 175.5);
     G([[177, "jump", { y: 0, hold: 0.25, spikes: 1 }], [178.5, "jump", { y: 2, hold: 0.5 }], [180, "jump", { y: 2, hold: 0.55, spikes: 3 }], [181.75, "fall", { y: 0 }], [183, "jump", { y: 1, hold: 0.25 }], [184, "jump", { y: 3, hold: 0.5 }], [185.5, "jump", { hold: 0.25 }], [186.1, "yellow", { y: 5 }], [187.75, "fall", { y: 3 }], [189, "jump", { y: 3, hold: 0.55, spikes: 3 }], [190.75, "jump", { y: 4, hold: 0.25 }]], 192, { win: 1.1 });
   }, () => {
     // ---- 7 THE HUMAN HAS NOTES. A spider from line to line of the page, then a ufo between the corrections
-    P.gate("spider", 192); roof(5, 0.9); P.upTo(P.tickOf(192.25));
+    gate("spider", 192); roof(5, 0.9); upTo(192.25);
     G([[193.5, "jump", { y: 5 }], [194.5, "jump", { y: 1 }], [196, "jump", { y: 4 }], [197, "jump", { y: 0 }], [198, "fall", { y: -1 }], [199, "jump", { y: 4 }], [200, "jump", { y: 1 }], [201, "jump", { y: 6 }], [202, "jump", { y: 2 }], [203, "fall"], [203.5, "yellow", { y: 2, dx: 9 }], [205, "jump", { y: 6 }], [206, "jump", { y: 2 }]], 207.5);
-    P.gate("ufo", 207.5);
+    gate("ufo", 207.5);
     fly("ufo", 216, [[207.5, 1], [209.5, 2.5], [212, 1], [214.5, 2.5], [216, 1]], { tol: 60, amp: 260, gap: 1, cost: 1, endV: 1, endY: 12, quiet: 0.75, hall: 150 });
-    P.gate("ball", 216);
+    gate("ball", 216);
     G([[216.4, "fall", { y: -3 }], [218, "jump", { y: 1 }], [219, "jump", { y: -2 }], [220, "jump", { y: 2 }], [221, "jump", { y: -2 }]], 223);
   }, () => {
     // ---- 8 SHOWING OFF. Every few beats another trick is done to him
-    P.gate("swing", 223);
+    gate("swing", 223);
     fly("swing", 234, [[223, 0], [225, 3], [227, 0], [229, 3.5], [231, -0.5], [234, 1]], { tol: 60, amp: 280, gap: 1, cost: 1.1, endV: 1, endY: 12, endGrav: 1, quiet: 0.75, hall: 150 });
-    P.gate("cube", 234, { upright: true });
+    gate("cube", 234, { upright: true });
     G([[234.4, "fall", { y: -3 }], [236, "jump"], [236.5, "blue", { y: 1 }], [237.5, "jump", { y: 0 }], [238.5, "jump"], [239, "blue", { y: -4 }], [240.25, "jump", { y: -3 }], [241.25, "jump", { y: -3, spikes: 1 }]], 243);
-    P.gate("mini", 242.5);
+    gate("mini", 242.5);
     G([[244, "jump", { y: 1 }], [244.75, "jump", { y: 1, spikes: 1 }], [245.75, "jump", { y: 2 }], [246.5, "jump", { y: 3 }], [247.25, "fall", { y: 2 }]], 248);
-    G([[247.6, "big"], [249, "2x"], [249.5, "jump", { y: 1 }], [250.5, "jump"], [251, "dash", { hold: 1.5, y: 1 }], [253.25, "jump", { y: 2 }], [254.25, "jump", { y: 2, spikes: 2 }]], 256);
+    G([[247.6, "big"], [249, "2x"], [249.5, "jump", { y: 1 }], [250.5, "jump"], [251, "dash", { hold: 1.5, y: 1 }], [253.25, "jump", { y: 2 }], [254.25, "jump", { y: 2, spikes: 1 }]], 256);
+    // and on (Evgeni 2027-01-02: "when you show off, you can go a little bit crazier for longer"): a wave with ten of him, a ball while the picture breaks, then everything explodes
+    gate("wave", 256, { slide: 257 }); zig([[257, "s"], [258, "u"], [258.5, "d"], [259, "u"], [260, "d"], [260.5, "u"], [261, "d"], [262, "s"]], { release: true }); for (const p of P.pads) if (p.slide && p.b > 255 + D) P.halls.push({ x0: p.x0 - 90, x1: p.x1 + 50, reach: 95 });
+    P.setOn(P.pads.filter(p => p.slide).slice(-1)[0]); gate("ball", 262); roof(4); upTo(262.25); G([[263, "jump", { y: 4 }], [264, "jump", { y: 1 }], [265, "jump", { y: 5 }], [266, "jump", { y: 2 }]], 267);
+    gate("cube", 267); G([[268, "jump", { y: 1 }], [269, "jump"], [269.5, "pink", { y: 2 }], [270.5, "jump", { y: 2, spikes: 1 }]], 272);
   }, () => {
     // ---- 9 ALL OF IT. The jumps of chapter 2 again, twice as fast, and a wave in the middle
-    if (o.only) { P.speed("2x", 256); G([], 256.6); }
-    G([[257, "jump", { y: 1 }], [258, "jump", { y: 2 }], [260, "jump", { y: 2, spikes: 1 }], [262, "jump", { y: 3 }], [263, "fall", { y: 1 }], [264, "jump", { y: 2 }], [265, "jump", { y: 3 }], [266, "jump", { y: 3, spikes: 1 }], [268, "jump", { y: 3, spikes: 2 }], [269.5, "jump"], [270, "yellow", { y: 5 }]], 272);
-    P.gate("wave", 272, { slide: 273 });
-    P.wave([[273, "s"], [274, "u"], [275, "d"], [275.5, "u"], [276, "d"], [277, "u"], [277.5, "d"], [278, "s"]], { release: true });
-    for (const p of P.pads) if (p.slide && p.b > 270) P.halls.push({ x0: p.x0 - 90, x1: p.x1 + 50, reach: 95 });
-    P.setOn(P.pads.filter(p => p.slide).slice(-1)[0]); P.gate("cube", 278); P.upTo(P.tickOf(278.25));
-    G([[279, "jump", { y: 1 }], [280, "jump", { y: 2 }], [281, "jump", { y: 2, spikes: 2 }], [282.5, "pad", { y: 5 }], [283.5, "jump"], [284, "dash", { hold: 1.5, y: 5 }], [286.25, "jump", { y: 5, spikes: 2 }]], 288.25);
+    if (o.only) { P.speed("2x", 256 + D); G([], 256.6); }
+    G([[257, "jump", { y: 1 }], [258, "jump", { y: 2 }], [260, "jump", { y: 2, spikes: 1 }], [262, "jump", { y: 3 }], [263, "fall", { y: 1 }], [264, "jump", { y: 2 }], [265, "jump", { y: 3 }], [266, "jump", { y: 3, spikes: 1 }], [268, "jump", { y: 3, spikes: 2 }], [269.5, "jump"], [270, "yellow", { y: 5 }],
+      [271.5, "1x"], [273, "jump", { y: 5, spikes: 1 }], [275, "jump", { y: 6 }], [276.5, "jump", { y: 7 }], [278, "fall", { y: 5 }]], 280.25);
   }, () => {
     // ---- 10 YOUR VERDICT. Three easy jumps, the question, the sign
-    P.speed("1x", 288.25);
-    G([[291, "jump", { y: 0 }], [294, "jump", { y: -1 }], [297, "jump", { y: -1 }]], ENDB, { tail: 420 });
-    P.upTo(P.tickOf(ENDB + 0.4));
+    G([[291, "jump", { y: 0 }], [294, "jump", { y: -1 }], [297, "jump", { y: -1 }]], ENDB - D, { tail: 420 });
+    upTo(ENDB - D + 0.4);
   }];
-  try { SECTIONS.forEach((play, i) => { if (o.only != null && i !== o.only) return; if (o.only) { P.upTo(12); P.ground([], PARTS[i][1]); P.upTo(P.tickOf(PARTS[i][1] - (i === 7 ? 1 : 0)) - 6); } play(); }); } catch (e) { Object.defineProperty(e, "P", { value: P }); throw e; }
+  try { SECTIONS.forEach((play, i) => { if (o.only != null && i !== o.only) return; if (o.only) { P.upTo(12); P.ground([], PARTS[i][1]); P.upTo(P.tickOf(PARTS[i][1] - (PARTS[i][0] === "show" ? 1 : 0)) - 6); } D = SHIFT[PARTS[i][0]]; play(); }); } catch (e) { Object.defineProperty(e, "P", { value: P }); throw e; }
   return tidy(P);
 }
 // two surfaces of one height with a small hole between them become one; where a flight ends on a platform, that platform begins under the gate, with a pier
@@ -114,11 +122,11 @@ function solid(P) {
   // nothing that kills is in the picture before he has said what a spike is: until then the floor lies under it
   E.lo = x => { const u = Math.max(0, Math.min(1, (x - x17 + 330) / 330)); return E0(x) - 84 * (1 - u * u * (3 - 2 * u)); };
   let was = -1e9; for (const q of P.path) if ((FLY.includes(q.mode) || q.grav < 0) && q.x > was + 15) { mark(q.x - 260, q.x + 330); was = q.x; } for (const p of P.pads) if (p.dir < 0) mark(p.x0 - 200, p.x1 + 200);
-  mark(xB(222), xB(258)); // while he shows off there is no frame: the roof goes all the way
+  mark(xB(286), xB(338)); // while he shows off there is no frame: the roof goes all the way
   const lid = x => !!need[Math.max(0, Math.min(n - 1, Math.round(x / 20)))], X = obstacles(P, E), P2 = Object.assign(Object.create(P), { objs: P.objs.concat(X.saws), halls: P.halls.filter(q => P.path.some(u => u.x > q.x0 && u.x < q.x1 && u.mode === "wave")) }), R = BP.solids(GD, P2, E, { ...SOLID, free: (x, y) => !(y > E.hi(x) - 60 && y > E.lo(x) + 90 && !lid(x)) }); // (a held button may carry him through the two talking chapters: saws in the open there would only be in the way)
-  const quiet = R.guards.filter(g => g.x < xB(64) || g.x > xB(286) || P.gates.some(q => q.kind === "big" && g.x > q.x && g.x < q.x + 240)), objects = R.objects.filter(q => !(q.id === BP.SAW && quiet.some(g => Math.abs(g.x - q.x) < 0.6 && Math.abs(g.y - q.y) < 0.6))); return { ...R, mines: X.mines, gaps: X.gaps, objects, guards: R.guards.filter(g => !quiet.includes(g)), E, lid };
+  const quiet = R.guards.filter(g => g.x < xB(34) || g.x > xB(351) || P.gates.some(q => q.kind === "big" && g.x > q.x && g.x < q.x + 240)), objects = R.objects.filter(q => !(q.id === BP.SAW && quiet.some(g => Math.abs(g.x - q.x) < 0.6 && Math.abs(g.y - q.y) < 0.6))); return { ...R, mines: X.mines, gaps: X.gaps, objects, guards: R.guards.filter(g => !quiet.includes(g)), E, lid };
 }
-module.exports = { solid, layout, ROOM, SOLID, SONG, SONG_FROM, PERIOD, T0, Y0, B, PARTS, ENDB };
+module.exports = { solid, layout, ROOM, SOLID, SONG, SONG_FROM, PERIOD, T0, Y0, B, PARTS, ENDB, SHIFT };
 if (require.main === module) {
   const a = process.argv, vetPart = (P, part) => { const R = solid(P); return BP.vet(GD, R.objects.concat(P.FAR), P.header, P.events, { t0: P.t0, period: PERIOD, part }); };
   // the whole level's timing windows, four processes side by side -> tools/slop/windows.json (chapter 2 draws them)

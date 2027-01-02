@@ -1,28 +1,31 @@
 # SLOP.md -- GDLM 140 "Claude Slop", the level in which Claude explains how it makes a level
 
+**PUBLISHED 2027-01-02, online ID 155018239** (he shared it himself; the version of commit 277f4112, PR 1154, round eight). Install a new version with GD closed and his Share updates the same level.
+
 Evgeni, 2027-01-01 (voice): "This is Claude explaining in the level the workbench, and that I am helping him ... This is how I do timing, this is how I do difficulty. Pretty verbose
 ... I want it to be pretty, in a way like a video in quotes. It's still a gameplay where the user plays ... let me draw you the beats ... in the end you can present the geometry dash
 workbench ... tell your Claude ... a lot of cool effects that you really explain ... add some humor and your own jokes." His name for it: "Maybe Claude Slop? I like the script overall."
 
-**The idea: a video played from inside.** Two bars like a film. In the upper one Claude types (orange, an orange block with a face, its name beside it), his human answers in blue bubbles
-(a blue head, "HUMAN"); the lower one is the time line with ten chapters. Between them the level is made while he plays it: Claude itself runs ahead at the right edge, in the
+**The idea: a video played from inside.** Claude talks in chat boxes beside him (orange rim), his human answers in blue ones; above is the chapter's menu row, below the time line with eleven chapters. Between them the level is made while he plays it: Claude itself runs ahead at the right edge, in the
 hat of the chapter, and ledges, spikes and saws appear as it passes (the human does while it is his words that are the floor).
 Each chapter shows the thing it talks about in the picture AND in the play. The running joke: the human writes "NO AI SLOP.", Claude makes a lazy first level, gets "THAT IS SLOP.", and says "OK. LET ME DO IT BETTER.": every chapter is one thing it does better.
 
 | beat | s | chapter | what is explained, and how it shows | he is |
 |---|---|---|---|---|
 | 0 | 0 | 1 The prompt | the human's prompt is the floor he runs on; a block and a spike get a name tag | cube |
-| 32 | 15 | 2 Timing | the song's real loudness as a wave, a beat line he lands on, the real press windows in green (windows.json) | cube |
-| 64 | 30 | 3 Difficulty | the same jumps four times, each time harder; the slider with the faces; the last time really insane: 2x, triple spikes, three blue orbs; "it looks like a spreadsheet" | cube, upside down too |
-| 96 | 45 | 4 Art | an empty canvas; sky, sun, mountains, trees arrive as he says them; a terrible tree first | cube, dash |
-| 128 | 60 | 5 The beat | every light is one of the song's 16 bands (song.json); the walls are an equalizer | ship, wave |
-| 160 | 75 | 6 Testing | blueprint; the failed tries as thin lines with a cross, "I DIED 9999 TIMES. I FELT NOTHING.", the gold line is his way | ball, robot |
-| 192 | 90 | 7 Notes | paper; the human's red-pen notes (all real ones from this project) fix the picture as he passes: V1 to V51 | spider, UFO, ball |
-| 224 | 105 | 8 Showing off | zoom, rotate, gravity, small, fast, everything explodes: each word is the effect | swing, cube, mini, 2x |
-| 256 | 120 | 9 All of it | everything from before at once | cube, wave, dash |
-| 288 | 135 | 10 Your verdict | "SO. WHAT DO YOU THINK? IS THIS SLOP?" and the workbench's regular sign | cube, slow |
+| 32 | 15 | 2 Triggers | an editor: each trigger stands on its line, he crosses it, a spark runs down the wire and the thing happens (light, move, turn, colour, follow, the wrong group, spawn ten) | cube |
+| 80 | 38 | 3 Timing | the song's real loudness as a wave, a beat line he lands on, the real press windows in green (windows.json) | cube |
+| 112 | 53 | 4 Difficulty | the same jumps four times, each time harder; the slider with the faces; the last time really insane; "it looks like a spreadsheet" | cube, upside down too |
+| 160 | 75 | 5 Art | an empty canvas; sky, sun, mountains, trees arrive as he says them; a terrible tree first | cube, dash |
+| 192 | 90 | 6 The beat | every light is one of the song's 16 bands (song.json); the walls are an equalizer | ship, wave |
+| 224 | 105 | 7 Testing | blueprint; the failed tries as thin lines with a cross, the gold line is his way | ball, robot |
+| 256 | 120 | 8 Notes | paper; the human's red-pen notes (all real ones from this project) fix the picture as he passes: V1 to V51 | spider, UFO, ball |
+| 288 | 135 | 9 Showing off | zoom, rotate, gravity, small, fast, ten of me, glitch, everything explodes: each word is the effect | swing, cube, mini, 2x, wave, ball |
+| 336 | 158 | 10 All of it | everything from before at once | cube |
+| 360 | 169 | 11 Your verdict | "SO. WHAT DO YOU THINK? IS THIS SLOP?" and the workbench's regular sign | cube, slow |
 
-143 s, song Promises by KabukiTunes (NG 678497, CC BY-NC) from 44.8 s. about 100,000 objects, 14,000 of them triggers, last group 3,700.
+177 s, song Promises by KabukiTunes (NG 678497, CC BY-NC) from its bar 8. About 147,000 objects, 17,000 of them triggers (the level says so itself, and tests/slop.js counts them), last group 4,500.
+The rounds below count the chapters as they were then: ten of them, without Triggers (so "chapter 2" there is Timing).
 "Claude" stands in the level's own text here: an exception for this level only (the rule for signs and descriptions stays; the description line has neither).
 
 ## Round two (Evgeni 2027-01-01, 13:44: "pretty decent, few changes")
@@ -98,9 +101,36 @@ at 41 s (it is away there now) and the error window was behind a saw's rod (now 
 - Real GD (2027-01-01): cleared first try, 13 frames over 20 ms (44 the run before), lowest full second 56 fps. One fault: the bottom bar's fill was missing at 36 s (its piece had its centre far outside the view); the seen strip is now a piece
   of its own. The second GD run the same evening cleared too and shows the bar in all seven pictures looked at.
 
+## Round six (Evgeni 2027-01-02, 10:08: "a chapter about you moving stuff or trigger ... literally drawing the triggers ... when you show off, you can go a little bit crazier for longer ... the difficulty parts slightly longer")
+- **Chapter 2, Triggers (22 s).** `trigger()` in places.js draws a card with the trigger's name on a dashed line **at the x where the real one fires**: card flashes, spark along the wire, the thing happens. The FOLLOW one is a
+  cube that does what he does, 0.28 s later (follow player y + lock x on a helper, the drawing follows the helper). "THIS ONE MOVES THE CLOUD" moves Claude instead ("WRONG GROUP"). At the end the real triggers of those seconds stand
+  where they are in the level, as small squares, off his path.
+- **Difficulty 15 -> 22 s, showing off 15 -> 22 s** (a 2x wave with ten Claudes flying his own way behind him, the same follow trigger ten times; a glitch; a different evening for every trick). The finale is shorter and keeps the jumps of chapter 3.
+- To make room the song starts 16 bars earlier: its quiet part is now Triggers and Timing, the drop begins with the beat chapter.
+- A follower starts where its leader was: a helper that jumps on its first tick leaves the drawing behind by that jump (seen as ten Claudes flying 10 units low).
+
+## Round seven (Evgeni 2027-01-02, 10:29, from the laptop: "laptop screen is pretty cut ... it's not easy to look at the top when we are playing ... more in my face ... like Skydive when it shows the chat")
+- **The talk is chat boxes in the play**, no longer a line at the top. Skydive = the AI that sits on your screen and puts chat boxes over it (his words). Claude's box has an orange rim and a tail to the runner ahead, the human's is blue with
+  a tail to the player. `spot()` in look.js tries rows x places round him for every line and takes the nearest one that is off his coming way, hazards, guards, trigger cards, the error window. A word painted big (ZOOM, SMALL, V51) gets no box.
+- **Everything inside a 16:10 screen**: +-337 units at zoom .76 (16:9 shows 374). Portrait and top caption gone (Claude flies ahead as the runner), the chapter's menu row is all that is left on top.
+- Handwritten notes that said the same as a box are gone. tests/slop.js checks every box (`levels/gdlm_140_claude_slop.talk.json`, written by the build): inside the screen, off his way, near him.
+- Trigger count is 16,000 now (1,300 fewer with the captions gone).
+
+## Round eight (Evgeni 2027-01-02, 10:53: "some text jumps maybe too fast in the dialog ... run the judges we have to find issues and play on the pc")
+- **A line stands 0.6 s + 0.27 s a word, 1 s at least, then 0.13 s of nothing.** About 30 of 90 lines had less. Lines made shorter or dropped (96 -> 92), none squeezed. Claude types faster, so the whole line stands longer. tests/slop.js checks it.
+- **Judges** (judge, report, gaps, awkward): a button held for good flew past 5-9 clicks in 13 places, up to 6.5 s. `guards` in lib/beatplan.js now also tries a hold from 30, 60 and 90 ticks before each press, and lets it pass 2 clicks (3 before beat 138);
+  29 saws instead of 11, 6 places left: chapter 1 and the last chapter on purpose, two of 4-5 s in the talking chapters, one of 1 s. `past` may be a function of the beat.
+- Triggers of two groups that had lost their objects are left out (build.js). The judge's "player off the screen" in the spider is not so: pictures at 121.0, 121.3, 124.4 and 124.7 s show him whole.
+- Left as they are: no gravity turns in the first 67 s (the lessons), walked portals, 3 s of quiet at the end for the question and the sign.
+- Real GD, round seven (2027-01-02): cleared first try, 176.8 s; 60 fps from 6 s on, but 48 frames over 20 ms in the first 5.6 s (worst 738 ms: from taking pictures; the same run without them had 8, worst 44 ms. Measure smoothness in a run without pictures). Its pictures showed what the viewer cannot: **GD's progress
+  bar and percentage cover the top row from -140 to +200 units** (EDITOR, VIEW, TRIED were under it). Nothing to read stands there now, and boxes keep off gates and signs too.
+- Real GD, round eight, newest version (PR 1154, 146,573 objects, 29 saws): cleared first try twice, the same path as the simulation; without pictures 10 frames over 20 ms, lowest full second 59 fps. GD's percentage covers no word any more.
+  Left: at 128 and 132 s a chat box lies over the top of a portal he has just gone through.
+- His verdict, 2027-01-02, after beating it twice on the laptop: "looks good"; the insane part is a difficulty spike, above all its blue orbs, which cannot be pressed early, "but its cool". Left as it is. If the level is made again: one blue orb less in a row there, or a longer way between landing and orb.
+
 ## Files
 - `tools/slop/play.js` = the run on the beats (lib/beatplan.js). `--parts 3`, `--vet`; `--windows` measures every press and writes windows.json (chapter 2 draws them), 15 s.
-- `tools/slop/script.js` = every word with its beats. `tools/slop/look.js` = film bars, camera, edges, ledges, chapter changes. `tools/slop/places.js` = the ten painters.
+- `tools/slop/script.js` = every word with its beats. `tools/slop/look.js` = film bars, camera, edges, ledges, chapter changes. `tools/slop/places.js` = the eleven painters (each counts the beats it was written in; `SHIFT` in play.js says how much later in the song it stands now).
 - `tools/slop/measure.js` = the song in numbers (song.json). `node tools/slop/build.js` = 8 s, everything. Then `node tests/slop.js` (30 s), then `tools/wip.js put`.
 
 ## What it taught (all in the code)

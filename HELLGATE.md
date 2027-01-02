@@ -536,3 +536,19 @@ His notes in one line each, and what answers them now (level and shared tool):
 - Left as is: the speed arrow at 13 s fills its two-row gap (its ends touch the blocks); 1.7 s with no click out of the ship at 211 s (the ship is let go there), holding lives 2.0-2.3 s past a few clicks at 44.5 and 199.6 s (then
   dies), two hops in the second wave that a tap can kill.
 - **2026-12-24, the last ways round the play closed** (`orbneed.js --all`, `slides.js`: 1 orb and 2 lazy slides -> 0): a spike on the one free block before the step at block 73 (a plain jump landed there and went past the orb at 6.8 s), a spike at block 515 (the spider's edge ride at 44-46 s), two spikes on the points of the spires at 2333 and 2347 (the ship let go at 203-205 s). No click, window or gate moved. GD run 15 cleared on the first attempt (60 fps); its pictures showed the spire spikes balancing on the points, so they sit half a row lower now, over the slopes.
+
+## From nothing, 2027-01-02: GDLM 143 (tools/hell/)
+
+Evgeni: "go for the full level again, and with all the latest shit we learned, transitions inside sections, much more vibrant, hellish theme according to the music. In a way we are traveling
+through hell, deco-wise. I don't want to reuse the things we had." So nothing of GDLM 44 / 120 / 121 is in it; those stay as they are.
+
+- **What it is:** the whole song (343707, 231 s), 347 presses, 45 parts in thirteen places cut on the song: the gate (beat 0), the river of souls (16), the bones (68), the forge (100, the drop), the burning
+  city (132, the main drop), the storm (171), the ice (227, calm), the dark with the eye (288, silence), the fair (300), the volcano (360), the climb (392, the build), the bang (457 = 190.19 s), home (500). Play ends at
+  beat 550, the gate slams on the last hit (551.7).
+- **Files:** `tools/hell/play.js` (the plan; `--fresh 8.3,8.4` plans those parts again, a whole plan takes 2-3 min, `--check`), `places.js` (colours, walls, ledges, what stands behind, per place), `look.js` (everything they share: camera,
+  hazards, gates, the song's lights, the big moments), `build.js` (`--route`: 30 s in all). Seeds in `specs/143_hellgate.json`. Test `node tests/hell.js` (15 s). `HELLSEEDS=<file>` plans on a copy.
+- **How it was planned:** tools/mixplan.js with `deep: true` (made for it): a place's later part is asked when an earlier one fails, parts like an earlier one cost, moments fit the tempo, `told` (below).
+- **Numbers:** tightest press 100 ms; none can be left out; no gate unfair; flying inputs that are only his own rhythm 29% -> 1% (half-beat wave legs never twice in a row, a ship waits a beat between two changes); a button
+  held down plays at most five clicks for him (2.4 s, at 94 s). 168,000 objects, 18,000 triggers.
+- **Open:** real GD on the PC (asked 2027-01-02: cleared or where it dies, and the frame rate); Evgeni's verdict.
+- **tools/report.js says "off-screen gameplay" here:** it does not follow this level's camera; tools/gdframe.js and the pictures do.

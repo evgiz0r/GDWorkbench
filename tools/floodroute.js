@@ -101,6 +101,9 @@ function flood(GD, w, events, o = {}) {
   const span = L => { const Y = L.filter(q => q.s.p2).map(q => [q.s.y, q.s.p2.y].sort((a, b) => a - b)); return Y.length ? "; lower player " + [Math.min(...Y.map(y => y[0])), Math.max(...Y.map(y => y[0]))].map(v => v.toFixed(1)).join("..") + ", upper " + [Math.min(...Y.map(y => y[1])), Math.max(...Y.map(y => y[1]))].map(v => v.toFixed(1)).join("..") : ""; };   // (--trace in a dual: how high each of the two can be)
   const lastDied = () => [...why].filter(([k, v]) => v > (why0.get(k) || 0)).map(q => q[0]).slice(0, 3).join(", ") || "nothing";
   let N = N0, cap = Infinity, slow = false, late = 0; g = G0;
+  // one row per second of the level: ways stepped, ways that died, the fewest alive on a tick, and how far apart in height the living are (player 2's too in a dual). Few live = a hard spot. Gone over again = counted anew
+  const ways = new Map(), sumOf = m => { let n = 0; for (const v of m.values()) n += v; return n; }, count = (t, died, L) => { if (!L.length) return; const k = Math.floor(t / 240), o = ways.get(k) || { s: k, n: 0, died: 0, min: 1e9, spread: 0, ticks: 0 }; let a = 1e9, b = -1e9, c = 1e9, d = -1e9;
+    for (const q of L) { const y = q.s.y; if (y < a) a = y; if (y > b) b = y; if (q.s.p2) { const z = q.s.p2.y; if (z < c) c = z; if (z > d) d = z; } } o.n += L.length + died; o.died += died; o.min = Math.min(o.min, L.length); o.ticks++; o.spread += b - a; if (d >= c) o.spread2 = (o.spread2 || 0) + d - c; ways.set(k, o); };
   while (front.length || lvl <= HARD.length) {
     if (Date.now() - t0 > secs * 1000) { late = front.length; break; }
     if (!front.length) {   // a dead end
@@ -109,7 +112,7 @@ function flood(GD, w, events, o = {}) {
       if (early && !early.s.dead) snaps.unshift({ t: dead - back, front: PICKS.map(([c, c2]) => ({ s: GD.cloneState(early.s), h: early.h, c, h2: early.h2, c2, ev: null, e0: early.evs, got: taken(early.s, must.map(m => early.s.x > m.x + 40 ? 1 : 0)) })) });
       const snap = snaps.filter(q => q.t <= dead - back).pop() || snaps[0]; g = Math.max(1, Math.round(G0 / fine)); N = Math.round(N0 * more);
       say(`${dead}: all dead (${[...why].sort((a, b) => b[1] - a[1]).slice(0, 3).map(q => q.join(" x")).join(", ")}; the last ones: ${lastDied()}${inside && inside < 1200 && lastDied().includes("out of the level") ? ", so the guard is at " + (inside = 1200) : ""}); again from ${snap.t}, grain ${g}, ${N} states`);
-      snaps = snaps.filter(q => q.t <= snap.t); front = snap.front.map(q => ({ ...q, s: GD.cloneState(q.s) })); t = snap.t; why = new Map(); continue; }
+      snaps = snaps.filter(q => q.t <= snap.t); front = snap.front.map(q => ({ ...q, s: GD.cloneState(q.s) })); t = snap.t; why = new Map(); for (const k of ways.keys()) if (k >= Math.floor(t / 240)) ways.delete(k); continue; }
     if (lvl && t > dead + 200) { lvl = 0; g = G0; N = N0; }
     if (!snaps.length || t - snaps[snaps.length - 1].t >= 100) { snaps.push({ t, front: front.slice(0, 1200).map(q => ({ ...q, s: GD.cloneState(q.s) })) }); if (snaps.length > 13) snaps.shift();
       const mb = () => Math.round(process.memoryUsage().heapUsed / 1e6); let m = mb(); if (m > 1300) { gc(); m = mb(); }   // what is not collected yet does not count
@@ -129,7 +132,7 @@ function flood(GD, w, events, o = {}) {
         const n = { s: z, h, c, h2, c2, ev, e0, got }, k = key(n) + (must.length ? "/" + got : "") + (itMin.length ? "/" + JSON.stringify(z.it || 0) : ""); const o1 = nx.get(k); if (!o1 || hiOf(n) > hiOf(o1) || hiOf(n) === hiOf(o1) && CALM && o1.ev && (ev ? ev.n : 0) < o1.ev.n) nx.set(k, n); } }
     if (done) break; if (cut) { if (process.memoryUsage().heapUsed > 1.2e9) { snaps = snaps.slice(-3); gc(); } slow = true; cap = Math.max(40, Math.min(cap, nx.size) >> 1); say(t + ": a slow level, " + cap + " states from here"); }
     else if (slow && cap < N && Date.now() - t1 < 800) { cap = Math.ceil(cap * 1.05); if (cap >= N) { slow = false; cap = Infinity; } }   // quick again: more states again, else one slow spot starves the rest (Force #3, 2026-12-29: 47 left)
-    t += g; front = [...nx.values()];
+    t += g; front = [...nx.values()]; count(t - 1, sumOf(why) - sumOf(why0), front);
     if (o.trace && t >= o.trace[0] && t <= o.trace[1]) say(`trace ${t}: ${front.length} ways; ${front.slice(0, 3).map(q => [q.s.x.toFixed(2), q.s.y.toFixed(2), "vy", q.s.vy, "g" + q.s.grav, q.h ? "held" : "", q.c ? "changes" : "", q.s.act || "", q.s.p2 ? "& " + q.s.p2.y.toFixed(1) + " vy " + q.s.p2.vy.toFixed(1) + " g" + q.s.p2.grav : ""].filter(Boolean).join(" ")).join(" | ")}${span(front)}; died ${JSON.stringify([...why])}`);
     const K = Math.min(N, cap); if (front.length > K) { for (let i = 0; i < front.length - 1; i++) { const j = i + Math.floor(rnd() * (front.length - i)), z = front[i]; front[i] = front[j]; front[j] = z; } if (hi !== null) { front.sort((a, b) => hiOf(b) - hiOf(a)); const top = front.slice(0, K >> 1), rest = front.slice(K >> 1); front = top.concat(SHARE ? evenShare(rest, K - top.length) : rest.slice(0, K - top.length)); }
       else front = SHARE ? evenShare(front, K) : front.slice(0, K); }
@@ -155,7 +158,14 @@ function flood(GD, w, events, o = {}) {
   }
   function evs(q) { const L = []; for (let c = q.ev; c; c = c.p) L.push(c.p2 ? { tick: c.t, type: c.h ? "press" : "release", p2: true } : { tick: c.t, type: c.h ? "press" : "release" }); return q.e0.concat(L.reverse()); }
   const out = evs(done || best), r = GD.run(w, out, { asGame: true }), e = r.path[r.path.length - 1];
-  return { events: out, tick: (done || best).s.tick, ends: r.path.length - 1, x: (done || best).s.x, done: !!done && !!r.done && !r.dead, late, why: done ? "" : (late ? `OUT OF TIME, ${late} ways still going, no wall; died so far: ` : "") + [...why].sort((a, b) => b[1] - a[1]).slice(0, 5).map(q => q.join(" x")).join(", "), path: r.path, end: e };
+  const rows = [...ways.values()].map(o => ({ s: o.s, n: o.n, died: o.died, min: o.min, spread: +(o.spread / o.ticks).toFixed(1), ...(o.spread2 != null ? { spread2: +(o.spread2 / o.ticks).toFixed(1) } : {}), ...(o.ticks < 200 ? { ticks: o.ticks } : {}) })).sort((a, b) => a.s - b.s);
+  return { ways: rows, grain: G0, states: N0, events: out, tick: (done || best).s.tick, ends: r.path.length - 1, x: (done || best).s.x, done: !!done && !!r.done && !r.dead, late, why: done ? "" : (late ? `OUT OF TIME, ${late} ways still going, no wall; died so far: ` : "") + [...why].sort((a, b) => b[1] - a[1]).slice(0, 5).map(q => q.join(" x")).join(", "), path: r.path, end: e };
+}
+// the search's own measure of how hard each second is, beside the routes: knowledge/ladder/ways/<id>.json, a later search's seconds over an earlier one's (numbers only); the last second before a stop is not counted
+function saveWays(name, z) {
+  const id = (/(\d{3,})/.exec(String(name)) || [])[1]; if (!id || !z.ways.length) return; const D = path.join(__dirname, "..", "knowledge", "ladder", "ways"), f = path.join(D, id + ".json"); fs.mkdirSync(D, { recursive: true });
+  let had = []; try { had = JSON.parse(fs.readFileSync(f, "utf8")).rows; } catch (e) { /* the first */ } const M = new Map(had.map(r => [r.s, r])); for (const r of z.ways) if (z.done || r.s < Math.floor(z.tick / 240) - 1) M.set(r.s, { ...r, g: z.grain, N: z.states });
+  if (M.size) fs.writeFileSync(f, `{"id":${id},"clears":${!!z.done},"rows":[\n` + [...M.values()].sort((a, b) => a.s - b.s).map(r => JSON.stringify(r)).join(",\n") + "\n]}\n");
 }
 // the last portals before a route's end when none of them was touched (two places or more): the x of the first, else null. A route that is out of the level
 function slipped(w, path) {
@@ -192,6 +202,6 @@ if (require.main === module) {
   console.log(`${a[0]}: the route ends at tick ${end0}, ${pct(r0.path[end0].x)} (${r0.done && !r0.dead ? "clears" : r0.why}); on from ${from}`);
   const z = floodOn(GD, w, ev, { from, join, states: +val("--states", 3000), grain: +val("--grain", 4), secs: +val("--secs", 240), seed: +val("--seed", 1), inside: +val("--inside", 0), trace: val("--trace") ? String(val("--trace")).split(":").map(Number) : null, itemBest: val("--item-best"), gates: String(val("--gate", "")).split(",").filter(Boolean).map(q => { const [x0, x1, y0, y1] = q.split(":").map(Number); return { x0, x1, y0, y1 }; }), must: String(val("--must", "")).split(",").filter(Boolean).map(Number), grav: String(val("--grav", "")).split(",").filter(Boolean).map(q => q.split(":").map(Number)), avoid: String(val("--avoid", "")).split(",").filter(Boolean).map(q => q.split(":").map(Number)), itemMin: String(val("--item-min", "")).split(",").filter(Boolean).map(q => { const m = /^(\d+):(\d+)@(\d+)$/.exec(q); return { item: +m[1], n: +m[2], x: +m[3] }; }), itemMax: Object.fromEntries(String(val("--item-max", "")).split(",").filter(Boolean).map(q => { const m = /^(\d+):(\d+)(?:@(\d+))?$/.exec(q); return [m[1], [+m[2], m[3] ? +m[3] : Infinity]]; })), onLine: s => console.log(s), onBest: save });
   const out1 = z.path.findIndex((s, i) => outBy(w, s) > 500 && outBy(w, z.path[Math.min(i + 100, z.path.length - 1)]) > 500); if (out1 > 0) console.log(`!! OUT OF THE LEVEL at tick ${out1}, x ${z.path[out1].x.toFixed(0)}, ${pct(z.path[out1].x)}: what comes after is worth little (--inside 500)`);
-  save(z.events); const sk = GD.skipCheck(w, z.path, z.events);
+  save(z.events); saveWays(a[0], z); const sk = GD.skipCheck(w, z.path, z.events);
   console.log(`${z.done ? "CLEARS" : "stops"} at tick ${z.tick} (replayed: ${z.ends}), ${pct(z.x)}${z.done ? "" : ": " + z.why}${sk && !sk.ok ? "; passes by: " + (sk.skipped || sk.why) : ""} -> ${path.relative(ROOT, out)}`);
 }

@@ -28,6 +28,7 @@ function learn(T) {
   for (let c = 0, i = 0, k = 1; k < 40; k++) { while (i < H.length - 1 && c + H[i][1] < k / 40 * all) c += H[i++][1]; at.push([r3(H[i][0]), r3(Math.max(0, smooth(k / 40)))]); }
   // clicks a second of each mode at each rating: the middle one of the parts of levels up to two steps away, never falling as the rating rises
   const usual = {}; for (const m of J.MODES) { const q = T.flatMap(l => l.W.filter(w => w.mode === m).map(w => [l.y, w.x.cps])); let last = 0; usual[m] = R.STEPS.map((_, s) => { const c = q.filter(x => Math.abs(x[0] - s) <= 2).map(x => x[1]).sort((a, b) => a - b); if (c.length >= 8) last = Math.max(last, J.qn(c, 0.5)); return r3(last); }); }
+  for (let i = 1; i < at.length; i++) at[i][1] = Math.max(at[i][1], at[i - 1][1]);   // (a few hundred levels leave a dip of a hundredth of a step: a harder part never reads lower)
   return { part, sd, usual, scale: at, whole: ridge(V, T.map(l => l.y), 10), levels: T.map((l, i) => ({ id: l.id, name: l.name, y: l.y, v: V[i].map(r3) })) };
 }
 const mean = a => a.reduce((s, x) => s + x, 0) / Math.max(1, a.length);
@@ -58,5 +59,5 @@ function say(name, d, full) {
   if (air) console.log(`  path: ${Math.round(100 * j.own)}% of the ship / wave / swing inputs are the player's own rhythm, not told by the path (Clubstep 5, Theory of Everything 2 10, Deadlocked 11)${j.own > 0.18 ? "  <- SPAM: the path is not defined" : ""}`);
   const B = j.parts.filter(p => !p.empty), slow = B.filter(p => p.cps < 0.85 * p.usual), one = B.filter(p => p.lone > 0.5); console.log(`  clicking: ${slow.length} of ${B.length} parts click slower than such levels do; ${one.length} hang on one tight click (in real demons about half do, below them four in ten)`); return j;
 }
-module.exports = { say, ref, learn, levels, FILE };
+module.exports = { say, ref, learn, levels, FILE, MAIN_STEP };
 if (require.main === module) { const a = process.argv.slice(2).filter(x => !x.startsWith("--")); if (a[0] === "fit") fit(); else for (const f of a) { const { d } = require("./ratelevel.js").data(path.resolve(f), process.argv.includes("--again")); if (!d.ok) console.log(f + ": not measured, " + (d.stop && d.stop.why)); else say(path.basename(f, ".gdlvl"), d, a.length < 4); } }

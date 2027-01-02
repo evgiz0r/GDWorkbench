@@ -85,11 +85,11 @@ node tools/ratejudge.js fit --write        # learn it again after new levels are
 ```
 
 - **Neutral:** it is given the play of a level and nothing else (no brief, no spec, no rating wanted: `node tests/ratejudge.js` checks the source). The builder is corrected by it, never the other way.
-- **What it compares with:** 230 rated levels cut into 2,840 parts of 6 s (knowledge/judge_ref.json): the drawn ones, about 130 we cleared, and RobTop's 22 (`ratedscore.js mains`, on the
+- **What it compares with:** 303 rated levels (2027-01-02) cut into parts of 6 s (knowledge/judge_ref.json): the drawn ones, about 130 we cleared, and RobTop's 22 (`ratedscore.js mains`, on the
   PC; their steps are the faces the game gives them, MAIN_STEP). A part's hardness is learned from the parts of levels of every rating; its name ("plays like a part of 8 stars") comes from lining
   up all parts and all ratings from easiest to hardest. The level is the SHAPE of its parts (10, 30, 50, 70, 90 % and the hardest, and its length), so unevenness counts; its rating is that of the 12 levels
   nearest in shape, averaged with a straight-line fit.
-- **How good:** on levels it never saw 1.28 steps off, rank 0.85 (the whole-level model above: 1.47 and 0.78 on its own 164). It calls Stereo Madness 3 stars, Jumper 6, Theory of Everything 2 9 stars, Clubstep an easy demon. It
+- **How good:** on levels it never saw 1.15 steps off, rank 0.89 (the whole-level model above: 1.47 and 0.78 on its own 164). It calls Stereo Madness 3 stars, Jumper 6, Theory of Everything 2 9 stars, Clubstep an easy demon. It
   pulls to the middle: easy and medium demons come out a step low on average, 2 stars a step high.
 - **Read its number beside what real levels read**, not beside the scale: on levels it never saw, real easy demons read 6.9 on average, medium 7.1, hard 8.7, insane 9.5, extreme 12.0
   (judge_ref.json `test.at`; easy demon = 8, medium = 9). So a build for a medium demon is there at about 8.4, and pushing it to 9 makes a hard one.
@@ -106,6 +106,28 @@ node tools/ratejudge.js fit --write        # learn it again after new levels are
   phrase choice pays for it, `tools/flybench.js` fails a piece over 16%, and typebuild marks down a seed over 8%. Before / after, by tier: swing easy 41 -> 0%, hard 8 -> 0, extreme 13 -> 0; wave 19 / 15 / 8 -> 8 / 5 / 4; ship 23 / 24 / 37 ->
   3 / 13 / 5. What did it: fewer inputs (a swing flip every 64-90 ticks, a ship switch every 36-60, but for what keeps it in the band), tighter walls right where the input is, and a wave's corner close to the line it turns from
   (knowledge/section_types.md "The path says when to click"). The recipes are measured again and `felt` no longer pays clicks a second in the air.
+- **What the cleared levels teach (2027-01-02).** Evgeni: "not just solving, but the point is to understand ... where the difficulty comes from ... the loop with the judge". `node tools/levelscheme.js <id | all --write>` = the
+  scheme of a cleared level (sections, hardest places, clicks that decide it, DETOUR? where our route looks harder than the level's own way). Over the cleared rated levels:
+  - What goes with the public rating (rank): the steadiness a hand needs 0.85-0.88, clicks a second 0.82, the tightest tenth of the clicks 0.80, the busiest 3 s 0.75, room in the air 0.70, upside down 0.67; length only 0.35.
+    The tightest tenth: about 200 ms at 2-5 stars, 155 at 6-9 stars, 135 in easy demons, 85 from medium up. How long the solver searched or how often GD killed our route: about 0. Hard for the solver is not hard for a person.
+  - **A click you can buffer asks for no timing.** Evgeni beat Claude Slop twice; its hard part is "a spike in difficulty, that blue orb timings that you cannot buffer". Measured (tools/ratedscore.js `buffers`: how early each press may come and be
+    held): 23 of its clicks cannot be buffered, 13 of them from 60 to 80 s, 3 in the 40 s before. On 130 rated levels the tightest tenth of the bufferable clicks says nothing about the rating (rank 0.04), of the others 0.66.
+    Such clicks no longer count as tight (lib/rating.js FREE_EARLY, 150 ms); held out 1.19 steps off instead of 1.23. To BUILD a spike on purpose: orbs whose early press kills; to take one away: let the orb be met first.
+  - **Clicks within half a second of a change** (mode, speed, gravity, size) go with the rating (rank 0.63) beyond what the judge had: their share is now part of a level's shape (lib/judge.js afterChange), 0.02 to 0.04 steps nearer in each of four
+    ways to split the levels. Small, but it is the first bit of "reading" the judge sees.
+  - **Ratings have an age.** Demons from 2013 (id under a million) play 1.5 steps easier than their demon says today; main levels' demons 1.1 too. Levels of 2016-17 play 0.4 harder than their stars.
+    Known, but leaving the 2013 levels out of the reference, or counting their demons 0.5 to 1.5 steps lower, brings newer levels no nearer as a whole (1.10-1.13 either way; demons and stars trade), so they stay in.
+  - **The shape of a real level** (149 cleared or measured, knowledge/ladder/schemes.json): its hardest 6 s play about 3 steps over its middle part and 6 to 7 over its easiest; from hard demons up it is more even (1.5 over the middle).
+    The hardest place is as often in the first third as in the last: a real level does not save it for the end. For their share of the time, balls hold the hardest place most often (1.4 to 1.9 times), and in easy and medium demons the ship hardly ever (0.2).
+  - One brutal spot in a calm level was NOT the reason for the misses: whole-level measures of it added to the judge made unseen levels no nearer.
+  - **Evgeni's own deaths** (124 full tries, counted on his PC by tools/mydeaths.js, the numbers stay there; corrected twice on 2027-01-02, 82 % was a count of fewer builds): the judge's points are where he died 75 % of the time
+    (chance 50), clicks alone 67 %; main levels 87 % (14 deaths), online 91 % (11), our own 72 % and there no better than clicks alone (70 %); practice tries are chance. What it misses: inputs in quick succession (Two Moons Rising's wave), clicks
+    with plenty of time that came late or never (reading, rhythm), and a second way through a level (HouseAdventure: tries that flew another way than the measured route are left out).
+    Tried for the first: inputs that come before the last one's own room is over, whole level and the busiest 5 s, all modes and flight alone. It says nothing about what the judge gets wrong on 160 rated levels (rank with the misses 0.01 to 0.07), so it is not in:
+    clicks a second already carries it there, and a solver's route wobbles in the air, which hides it. Worth trying again on routes flown in GD.
+    Tried for the second (302 levels): how much the gap between ground clicks changes, how often it repeats, long pauses, how many different gaps: all 0.00 to 0.09 with the misses, so clicks alone do not show reading or rhythm. It needs what is SEEN (how long
+    before the click its orb, spike or landing is on screen) and the song, not the timing of the clicks.
+  - A reading far above the rating can be our own mistake: GhostTown (5 stars) read as an extreme demon because one-way blocks and pieces that had moved away were measured as walls (fixed: GDLM_ROOMDYN). Look at the play before blaming the level.
 - **Against Evgeni's word:** GDLM 141 v1, asked as a medium demon: he says insane, only the wave near medium. The judge: easy demon, its waves medium to hard demon, 8 of the other parts 7 stars to easy demon,
   and 4 of 13 parts hanging on ONE tight click ("it's only timings"). So the builder (not the judge) counts a part that clicks slower than such levels do, or hangs on one click, as easier (`felt`, tools/ratesections.js).
 - **A cube does not get past about 2 clicks a second** (orb chains, gravity and pace 2.2 tried, 1.8-2.2), in real demons neither (1.5-2.3): a demon's speed comes from waves, balls, swings and spiders.
@@ -1748,6 +1770,22 @@ Batch 2 (`local/demons/run12b`, 22 gauntlets with touch triggers, cap 15 min; 18
 | Split #1 | 90459731 | 80.1% | search? (capped) |
 | Split #5 | 90475473 | 23.2% | search? (capped) |
 
+- **What the cleared levels say about difficulty** (Evgeni 2027-01-02: "not just solving, but the point is to understand"; `knowledge/levels/rated_cleared.json.gz`, the first 50 cleared levels with a known rating, on the routes real GD cleared; rank correlation
+  with the rating, `tools/ratedcompare.js`): the window that the tightest 10 % of the presses fall under 0.86 (medians: 2-5 stars 204 ms, 6-9 stars 154, easy demon 133, medium demon and up 83), the hardest 5 s (each press counted (40 ms / window)^2, at most 1) 0.79, score v2 0.72,
+  the median window 0.70, presses under 50 ms a second 0.57, the narrow end of the flying room 0.57, presses a second 0.42. **Logged search minutes and GD plays: about 0** -- hard for the solver is not hard for a person, so never use them as difficulty.
+  A small, uneven sample (20 easy demons, 10 above). The search's own count per second (ways alive and dead, `knowledge/ladder/ways/<id>.json`, tools/floodroute.js) is new and not compared yet.
+- **Look before you search longer** (Evgeni 2027-01-02: "there are showcases ... look at YouTube ... some kind of a reasoning process guides it more. So we are not stuck days upon days on small parts"). The rule: a level
+  that stops at the same place twice is looked at in a showcase before any longer search. `tools/showcase.js`:
+  1. Find a video of this very level and creator, best one with clicks (`python -m yt_dlp "ytsearch5:<name> w/ clicks"`); `node tools/showcase.js <url> --over` shows the whole of it. One from 2022 or before is GD 2.1: check a physics question on a newer one.
+  2. Line it up: `--route <id> <route.json>` prints our mode, size and two-player changes with their times; find two of them in the video.
+  3. `--at <s> --for 2 --fps 20..30` from 2 s before the stop: write down in plain words where he is, which way up, which orb, pad or portal he takes, which he passes by, when he jumps. Then the same seconds of our OWN GD play
+     (the raw log has both players): is it the same movement? That tells search from physics at once.
+  4. Search: the way read off the video as a seed or as `--gate`, `--must`, `--grav`, `--avoid` for `tools/floodroute.js`. If every way dies where he lives, measure him there against an orb or block of known height (1080p: about 3.2 pixels a unit,
+     `--wide` at full size): the thing he stands on, or does not, is the physics that is wrong.
+  First use, Plasma Pulse Finale 38655495 (35 minutes, after days of searching): I had ruled out the way the video takes (player 2 becomes a cube), because I thought he had to land behind a small spike; he jumps later and passes behind it. And the
+  cube stood under a roof at 270 where the simulation had 300 (`GDLM_ROBOT270`). Zodiac 52374843: the video showed a wide zigzag where we stopped; today's rules pass it, the stop was an old search's.
+  The next three (5-10 minutes each) were all search, not physics: Imagine a place 143563955 (its star line is a sloping ceiling: low first, then up between it and the mountain), TurnOmori 151247337 and Amethyst 119550490 (our way is the video's
+  up to the stop). **The same name is no proof**: a video of 86417522 was taken for 143563955; give `--id <level id>`, and the tool refuses a video whose description names another.
 - **GLUNGUS from its video** (Evgeni 2026-12-15: "once you have a video or showcase, you can know how to play the level ...
   rather than keeping a solver for 1 million years stuck at some wall"). The method: download the showcase (yt-dlp, into
   local/video/community/, never committed), read the flying stretch's holds off it (`tools/vidholds.py`: the icon's screen y
@@ -2183,7 +2221,7 @@ outputs after a physics change.
     "All dead" in a two-player part from before 2026-12-30 evening counts for nothing: the flood merged player 2's ways (`FLOOD_P2FINE`, run17.md). The same death counts with more states = ways are merged away, not too few states.
   - **A rhythm level with a button for each player** (`tools/rhythmroute.js c<id> --route <r> --from-tick N --out <r2>`, 2026-12-30): taps and holds of both players every 8 ticks, 60 states, most life (`--item`) first. Project Muse: 7400 ticks
     to the end in 10 min, where the flood stood still at a dual's 3460 steps a second. Test: `node tests/rhythmroute.js`.
-  - Clear in real GD now: 198 different levels on the lists (gauntlets 100 of 225, Top 1s 40 of 47, rated 49 of 57, demon ladder 10 of 16; 232 in all; 2027-01-02; `node tools/laddertally.js` counts them).
+  - Clear in real GD now: 199 different levels on the lists (gauntlets 100 of 225, Top 1s 40 of 47, rated 50 of 57, demon ladder 10 of 16; 233 in all; 2027-01-02; `node tools/laddertally.js` counts them).
     On none of the lists, cleared too: 213862, 341613, 75379535, 76000416, 72282, 214523, 17250385; every community level with a GD clear: 164.
     Some levels kill the first attempt on purpose (a compare on the attempt count): `tools/ladderplay.js --second` plays the route as attempt 2.
   - **Next, in order** (2027-01-01; % = the furthest real GD play, by x; details, route files and commands in that hand-off; `node tools/ladderopen.js` prints the list from the PC's logs):
