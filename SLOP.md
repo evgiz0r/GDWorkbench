@@ -126,6 +126,7 @@ at 41 s (it is away there now) and the error window was behind a saw's rod (now 
   bar and percentage cover the top row from -140 to +200 units** (EDITOR, VIEW, TRIED were under it). Nothing to read stands there now, and boxes keep off gates and signs too.
 - Real GD, round eight, newest version (PR 1154, 146,573 objects, 29 saws): cleared first try twice, the same path as the simulation; without pictures 10 frames over 20 ms, lowest full second 59 fps. GD's percentage covers no word any more.
   Left: at 128 and 132 s a chat box lies over the top of a portal he has just gone through.
+- His verdict, 2027-01-02, after beating it twice on the laptop: "looks good"; the insane part is a difficulty spike, above all its blue orbs, which cannot be pressed early, "but its cool". Left as it is. If the level is made again: one blue orb less in a row there, or a longer way between landing and orb.
 
 ## Files
 - `tools/slop/play.js` = the run on the beats (lib/beatplan.js). `--parts 3`, `--vet`; `--windows` measures every press and writes windows.json (chapter 2 draws them), 15 s.
