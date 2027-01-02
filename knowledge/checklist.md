@@ -1426,3 +1426,10 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - **The sign at the end stands where the player has already been, whole inside the picture** (GDLM 143 in real GD: with the camera stopped he ran into it and it covered him). `signature.js overlay` `dx` is measured 1.5 s before the end: where the camera stops, a small one (40). tests/hell.js.
 - **A gate that opens never leaves a flat cut across his way** (GDLM 143: half a portal above, half below looked like a missing strip). Open it left and right. Not caught by a tool yet.
 - **A flash keeps the place's own colour** (GDLM 143's bang: plain white hid the gate and looked broken). tests/hell.js.
+- **Clicks that do nothing come in pairs** (Evgeni 2027-01-02, GDLM 143's ball): leaving out one at a time finds none. tools/leastclicks.js, judge "void clicks".
+- **Tight and open in turn; big structures, not only ledges** (same verdict: "way too open", "blocks across the whole level"). tools/samey.js "all open", "all one height", "small blocks".
+- **Two parts in one mode play differently** (room, speed, clicks a second, how far up and down): another background is not another part. tools/samey.js "plays alike".
+- **A flight goes somewhere:** round pillars, through pipes, up shafts; never down the middle of a hall with a click on the beat. tools/samey.js "flies the middle".
+- **A portal after a flight fills the passage from wall to wall**, so nobody wonders whether it can be skipped. tools/samey.js "portal looks skippable", tools/leastclicks.js "portal can be passed".
+- **In a narrow flight a click a little off can be put right by the next one.** lib/beatplan.js `saves`, judge "cannot be saved".
+- **The wall that kills is the wall that is drawn**, to the tip. lib/beatplan.js `straight`; tools/airhaz.js.

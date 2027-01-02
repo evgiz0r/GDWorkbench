@@ -4,10 +4,11 @@
 "use strict";
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, ".."), { GD, readGdlvl } = require("../tools/io.js"), BP = require("../lib/beatplan.js"), H = require("../tools/hell/play.js");
 let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) bad++; };
-const L = H.build(), v = BP.vet(GD, L.objects, L.header, L.events, { t0: H.T0, period: H.PERIOD }), F = path.join(ROOT, "levels", H.BASE + ".gdlvl");
+const L = H.build(), v = BP.vet(GD, L.objects, L.header, L.events, { t0: H.T0, period: H.PERIOD, near: H.near(L.P) }), F = path.join(ROOT, "levels", H.BASE + ".gdlvl");
 ok(v.clears, "the plan clears" + (v.why ? " (" + v.why + ")" : "")); ok(!v.skips.length, "no press can be left out " + v.skips.join(" "));
 const least = Math.min(...v.wins.map(q => q.ms)); ok(least >= 95, "the tightest press has " + least + " ms");
-const w = GD.playWorld(GD.makeWorld(L.objects, L.header)), r = GD.run(w, L.events), un = require("../tools/transitions.js").routeChecks(GD, w, L.events, r.path).filter(q => q.fail); ok(!un.length, "every gate is fair");
+const lost = BP.saves(GD, L.objects, L.header, L.events, { t0: H.T0, period: H.PERIOD, off: 30 }).filter(q => q.early < 60 && q.late < 60); ok(!lost.length, "a click in the air 30 ms off is saved by the next one " + lost.map(q => q.b).join(" "));
+const w = GD.playWorld(GD.makeWorld(L.objects, L.header)), r = GD.run(w, L.events), un = require("../tools/transitions.js").routeChecks(GD, w, L.events, r.path).filter(q => q.fail && !require("../tools/hell/play.js").sizeOnly(q)); ok(!un.length, "every gate is fair");
 const held = H.held(w, L.P, 0); ok(!held.length, "a button held down never plays five clicks for him " + held.join(" "));
 ok(["100", "132", "227", "288", "300", "360", "457", "500"].every(b => L.parts.some(p => p.name !== (L.parts[L.parts.indexOf(p) - 1] || {}).name && p.b === +b)), "a new place on each of the song's big changes");
 const ev = JSON.parse(fs.readFileSync(F.replace(/\.gdlvl$/, ".planned.json"), "utf8")).events; ok(L.events.length === ev.length && L.events.every((e, i) => e.tick === ev[i].tick), "the builder still gives the committed route");

@@ -164,6 +164,9 @@ without a burst in a numbered level (the depth lab has one).
 
 | rule | check |
 |---|---|
+| Every click is needed, counted by the fewest that get through a part, not one at a time (Evgeni 2027-01-02, GDLM 143) | tools/leastclicks.js (judge "void clicks") |
+| Tight and open in turn, big structures, parts of one mode that play differently, flights that go somewhere, portals that fill the passage (same day) | tools/samey.js (judge) |
+| In a narrow flight the next click can put right one that came 45 ms early or late | lib/beatplan.js `saves` (judge "cannot be saved") |
 | Every orb is needed, in every mode: no line of 0-2 plain taps gets past it (Evgeni 2026-12-21: two green ball orbs "redundant") | `tools/orbneed.js --all`, needs.js `orbskip`, stepgen `orbNeed`, and once more on the finished piece: `tools/closeways.js` (also closes side ways that kill late) |
 | Reverse play and back inside every mode, a gravity portal pair in most sections, waves too (Evgeni 2026-12-21: "a bit more reverse portals and back during all game modes") | `tools/gravplay.js`; brief `design.counts.portal`, section `gen.reverseWave` / `gen.gateKinds` |
 | At most ~3 of the same concept in a row inside a section (Evgeni 2026-12-17 on prison escape's ship: "I don't want to have nine of these in a row. Max three of the same concept"). A soft spread, not a hard cap: after ~3 repeats of one idea (a gate, a door column, a jump pattern) the section changes concept, or the part is split into sections that do different things | no check yet |
