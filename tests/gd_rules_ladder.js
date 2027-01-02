@@ -2491,4 +2491,65 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const w = GD.playWorld(GD.makeWorld([o(747, 420, 200, { 54: "35" }), ...[375, 405, 435, 465].map(x => o(1, x, 255)), end], {})), s = Object.assign(GD.startState(w), { mode: "ship", mode0: "ship", grav: 1, sp: 1, grounded: false, tick: 100, x: 398, y: 197, vy: 0.6 }); let n = 0;
   while (!/teleport/.test(s.act || "") && n++ < 60) GD.step(w, s, { press: false, held: true }); assert(n < 60, "teleported"); near(s.y, 225, 1e-3, "under the roof: " + s.y); near(s.vy, 0, 1e-3, "stopped: " + s.vy); }
 
+{ // a full-size wave on D blocks riding down a 2:1 slope stays on its line, steeper than its own way (Slaughterhouse 27690100, 16543; GDLM_WAVESTEEP)
+  const w = GD.playWorld(GD.makeWorld([o(1748, 415, 200, {}, { rot: 90 }), o(1755, 415, 215), o(1755, 415, 185), end], {})), q = w.items.find(z => z.kind === "slope"); assert(!q.ceil && q.up < 0 && q.rise === 2, "a falling 2:1: " + [q.ceil, q.up, q.rise]);
+  const off = 5 * Math.sqrt(5), line = x => q.y1 - 2 * (x - q.x0) + off, s = Object.assign(GD.startState(w), { mode: "wave", mode0: "wave", grav: 1, sp: 1, tick: 100, x: 404, y: line(404), vy: -5.77, grounded: true, onSlope: true, slopeRise: -2, slopeI: q.i, dArm: 2 });
+  for (let n = 0; n < 8; n++) { GD.step(w, s, { press: false, held: false }); assert(!s.dead, s.why); near(s.y, line(s.x), 0.02, "on the line: " + s.y); } }
+
+{ // ... and one a portal makes a spider on that line is set level with the foot on the next tick, then falls on at the slope's speed (Plasma Pulse Finale 38655495, 4165; GDLM_DNSPIDER)
+  const w = GD.playWorld(GD.makeWorld([o(1339, 230, 135, {}, { flipX: true }), o(1331, 308, 120), end], {})), q = w.items.find(z => z.kind === "slope");
+  const s = Object.assign(GD.startState(w), { mode: "cube", mode0: "cube", grav: 1, sp: 1, tick: 100, x: 215, y: q.y1 - (215 - q.x0) * 0.5 + 15 * Math.hypot(1, 0.5) + 1, vy: -3 }); let n = 0; const go = () => GD.step(w, s, { press: false, held: false });
+  while (s.mode !== "spider" && n++ < 90) go(); assert(s.mode === "spider" && s.x > q.x1 && s.y > q.y0 + 0.5, "past the slope's end: " + [s.mode, s.x, s.y]); go(); near(s.y, q.y0, 1e-6, "level with the foot: " + s.y); near(s.vy, 0, 1e-6, "held"); go(); near(s.vy, -2.597, 0.02, "the slope's speed: " + s.vy); }
+
+{ // a ship let go that still flies up keeps its own speed up a steeper climbing slope and moves on by it past the top (Slaughterhouse 27690100, 11844-11863; GDLM_SHIPCOAST)
+  const w = GD.playWorld(GD.makeWorld([o(1339, 400, 130, {}, { rot: 90, flipY: true }), end], {})), q = w.items.find(z => z.kind === "slope"); assert(!q.ceil && q.up > 0 && q.rise === 2, "a climbing 2:1: " + [q.ceil, q.up, q.rise]);
+  const s = Object.assign(GD.startState(w), { mode: "ship", mode0: "ship", grav: 1, sp: 1, tick: 100, x: q.x0 + 12, y: q.y0 + 2 * 3 + 20, vy: 7.5 }); let on = 0, top = 0, last = 0, n = 0;
+  while (n++ < 40 && !s.dead) { const y = s.y; GD.step(w, s, { press: false, held: false }); if (s.onSlope) { on++; last = s.vy; assert(s.vy > 5, "its own speed: " + s.vy); } else if (on) { top = s.y - y; break; } }
+  assert(on > 3, "rode it: " + on); assert(!s.dead, s.why); near(top, (last - 0.1) * 0.225, 0.02, "moved on by it: " + top); assert(s.vy >= last - 0.2, "not slowed: " + s.vy); }
+
+{ // an upright swing is set on a block from 9 deep, as a cube is; its head is not (Happy Land 151163186, 6058; GDLM_SWINGSNAP)
+  const w = GD.playWorld(GD.makeWorld([o(1, 415, 105), end], {})), at = (y, vy) => { const s = Object.assign(GD.startState(w), { mode: "swing", mode0: "swing", grav: 1, sp: 1, tick: 100, x: 385.2, y, vy }); GD.step(w, s, { press: false, held: false }); return s; };
+  near(at(120 - 9 + 15, -0.1).y, 135, 0.01, "on the block"); assert(at(90 + 9 - 15, 0.5).y > 83.9, "not under it"); }
+
+{ // a mini cube turned upright by a gravity portal the tick before goes down a 2:1 ceiling slope, not up the floor slope that starts at the same corner (Yatagarasu 28220417, 2143; GDLM_MINITURNDOWN)
+  const w = GD.playWorld(GD.makeWorld([o(1339, 430, 150, {}, { rot: 90, flipX: true, flipY: true }), end], {})), q = w.items.find(z => z.kind === "slope"); assert(q.ceil && q.down > 0 && q.rise === 2, "a ceiling 2:1 that falls: " + [q.ceil, q.down, q.rise]);
+  const s = Object.assign(GD.startState(w), { mode: "cube", mode0: "cube", grav: 1, mini: true, sp: 1, tick: 100, x: q.x0 - 9.1, y: q.y1 - 1.4, vy: 2.656, act: "gravity portal (normal)" }); const y = []; let on = true;
+  for (let n = 0; n < 4; n++) { GD.step(w, s, { press: false, held: false }); y.push(s.y); } assert(!s.dead, s.why); const px = s.x; near(s.y, q.y1 - 2 * (px - q.x0) - 9 * Math.sqrt(5), 0.05, "9 / cos under its line: " + y); assert(s.vy < -2, "going down: " + s.vy); }
+
+{ // a still camera whose object never moves is the centre of an area trigger about the camera too (Swaggy 152702190, 7818; GDLM_AREASTILL)
+  const objs = [o(35, 60, 2), o(1914, 20, 600, { 71: "9", 10: "0" }), o(1764, 500, 230, { 57: "9" }), o(3006, 90, 300, { 51: "5", 222: "300", 239: "-60", 241: "1", 262: "1", 263: "1", 264: "1", 276: "1", 283: "1", 538: "-3" })];
+  for (let x = 105; x < 1200; x += 30) objs.push(o(1, x, 75, { 57: "5" }));
+  const w = GD.makeWorld([...objs, end], {}), s = GD.run(w, []).path.find(s => s.x > 300), tile = GD.posedObjects(w, s).find(q => q.o.x === 405); near((75 - tile.o.y) / 60 * 300, 95, 3, "from 500, where the camera looks"); }
+
+{ // a cube split in two under a still camera has no floor or roof of its own (Swaggy 152702190, 8171; GDLM_DUALSTILL)
+  const low = c => Math.min(...run([...(c ? [o(1914, 20, 300, { 71: "9", 10: "0" }), o(1764, 90, 600, { 57: "9" })] : []), o(747, 60, 45, { 54: "600" }), o(286, 120, 600), o(1, 900, 6000)]).path.slice(60, 160).map(q => q.y));
+  near(low(false), 465, 1, "the dual's floor: 450"); assert(low(true) < 440, "no floor: " + low(true)); }
+
+{ // a falling swing just under two slopes' peak and past it is set level with it for a tick, then thrown off (TurnOmori 151247337, 2482; GDLM_SWINGTIP)
+  const w = GD.playWorld(GD.makeWorld([o(1338, 405, 45), o(1338, 435, 45, {}, { flipX: true }), end], {})), s = Object.assign(GD.startState(w), { mode: "swing", mode0: "swing", grav: 1, sp: 1, tick: 100, x: 432.2, y: 75.4, vy: -7.95 }); GD.step(w, s, { press: false, held: false });
+  near(s.y, 75, 0.01, "level with the peak"); assert(s.vy === 0, "at rest: " + s.vy); GD.step(w, s, { press: false, held: false }); assert(s.vy > 1.5, "thrown: " + s.vy); }
+
+{ // an upright swing meets a falling ceiling slope 15 / cos under its line while it still rises, and goes down it at -2; it turns to the slope's angle as it goes (TurnOmori 151247337, 2515-2530; GDLM_SWINGUNDER, GDLM_SHIPSLOPETURN)
+  const w = GD.playWorld(GD.makeWorld([...[0, 1, 2].map(k => o(1338, 405 + 30 * k, 285 - 30 * k, {}, { rot: 0, flipY: true })), end], {})), q = w.items.find(z => z.kind === "slope"); assert(q.ceil && q.down > 0 && q.rise === 1, "it falls ahead");
+  const line = x => q.y1 - (x - q.x0), s = Object.assign(GD.startState(w), { mode: "swing", mode0: "swing", grav: 1, sp: 1, tick: 100, x: 396, y: line(396) - 21.21 - 6, vy: 1 }); let on = 0, rot = 0, vy = 0;
+  for (let n = 0; n < 24; n++) { const r = s.rot; GD.step(w, s, { press: false, held: false }); const d = line(s.x) - s.y; assert(d > 21.2, "not nearer than 15 / cos: " + d); if (d < 21.22) { if (!on) vy = s.vy; else rot = (s.rot - r) / (45 - r); on++; } }
+  assert(on > 10, "on it: " + on); near(vy, -2, 0.1, "at -2"); near(rot, 0.0772, 0.001, "its share of the turn"); }
+
+{ // an upside-down swing that moves away more slowly than a ceiling slope falls is on it at vy 0; as a cube it starts level, at 180 (TurnOmori 151247337, 2619, 2921; GDLM_SWINGUDHOLD, GDLM_SWINGLEVEL)
+  const w = GD.playWorld(GD.makeWorld([...[0, 1, 2].map(k => o(1338, 405 + 30 * k, 285 - 30 * k, {}, { rot: 0, flipY: true })), o(12, 440, 200), end], {})), q = w.items.find(z => z.kind === "slope"), line = x => q.y1 - (x - q.x0);
+  const s = Object.assign(GD.startState(w), { mode: "swing", mode0: "swing", grav: -1, sp: 1, tick: 100, x: 410, y: line(410) - 21.21, vy: -1.2, rot: 45 }); for (let n = 0; n < 3; n++) GD.step(w, s, { press: false, held: false }); assert(s.vy === 0, "vy 0 on it: " + s.vy); near(line(s.x) - s.y, 21.21, 0.02, "on it");
+  let n = 0; while (s.mode !== "cube" && n++ < 60) GD.step(w, s, { press: false, held: false }); assert(s.mode === "cube" && Math.abs(s.rot - 180) < 8, "level: " + s.mode + " " + s.rot); }
+
+{ // an upside-down cube on a ceiling slope that falls ahead, turned upright by a gravity portal, stays on the line that tick, leaves at the slope's launch and turns slowly the other way (TurnOmori 151247337, 2923; GDLM_PORTALOFF)
+  const w = GD.playWorld(GD.makeWorld([...[0, 1, 2, 3].map(k => o(1338, 405 + 30 * k, 285 - 30 * k, {}, { rot: 0, flipY: true })), o(10, 470, 200), end], {})), q = w.items.find(z => z.kind === "slope"), line = x => q.y1 - (x - q.x0);
+  const s = Object.assign(GD.startState(w), { grav: -1, sp: 1, tick: 100, x: 410, y: line(410) - 21.21, vy: 0 }); let n = 0; while (s.grav < 0 && n++ < 80) GD.step(w, s, { press: false, held: false });
+  assert(s.grav === 1, "turned"); near(line(s.x) - s.y, 21.21, 0.03, "on the line"); assert(s.vy < -6, "launched: " + s.vy); const r = s.rot; GD.step(w, s, { press: false, held: false }); near(s.rot - r, -0.8654, 0.001, "half a turn's pace back"); }
+
+{ // a cube's turn in the air goes by the strength a gravity trigger has set (152554545, 151677971; GDLM_SPINGRAV)
+  const w = GD.playWorld(GD.makeWorld([end], {})), s = Object.assign(GD.startState(w), { sp: 1, tick: 100, x: 400, y: 300, vy: 0.5, gmod: 0.5 }); GD.step(w, s, { press: false, held: false }); const r = s.rot; GD.step(w, s, { press: false, held: false }); near(Math.abs(s.rot - r), 0.8654, 0.001, "half the gravity, half the turn"); }
+
+{ // a teleport trigger (3022) takes a wave out of its flying band into a ship portal far over it (keep it moving 152388952, x 16695; GDLM_TRIGBAND)
+  const w = GD.playWorld(GD.makeWorld([o(3022, 400, 50, { 51: "7", 36: "1" }), o(1764, 400, 1500, { 57: "7" }), o(13, 400, 1520), o(1, 400, 1900), end], {})), s = Object.assign(GD.startState(w), { mode: "wave", mode0: "wave", sp: 1, tick: 100, x: 396, y: 100, vy: 0, floorY: 0, ceilY: 300 });
+  for (let n = 0; n < 6; n++) GD.step(w, s, { press: false, held: false }); assert(!s.dead && s.mode === "ship" && s.y > 1400, "a ship up there: " + s.mode + " " + s.y + " " + s.why); }
+
 console.log("ok");

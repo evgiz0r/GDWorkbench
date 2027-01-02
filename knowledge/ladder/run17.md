@@ -921,7 +921,26 @@ No search and no GD play of this thread is left running on Home, nothing is queu
 4. **Spider #1 131860273** (a free-mode dual, sim 15.3 %, never far in GD).
 5. Gauntlets never solved (125 of 225 open): `tools/floodladder.js`.
 
-**Next free:** play 351, run name run18ci; recheck name b276, against b275 (`tools/ladderlab/reg2.sh`).
+- **Play 345: purple guy 152693010 CLEARED in real GD (run18ch, 14762 ticks, 261 inputs; 3rd logged play; at least 65 min of search), no lasting parting.**
+- WAVESTEEP (from play 344) in the simulation; Slaughterhouse searched again from 16450: a complete route, `sh2_27690100.json`, play 351.
+- **Play 351: Slaughterhouse 27690100, a former Top 1, CLEARED in real GD (run18ci).** Open partings from 11862 (a ship, 1.49), all heal.
+- **Play 346, Imagine a place 143563955: 54.6 % (13232; 7.5 before), with the simulation.** Open, healing: 2077 (a cube 0.17 over a falling 1:4 slope, its left end just met: GD lands it a tick later), 9538 (a ball under a turned 1:2 ceiling slope, 0.6).
+- **Play 347, Plasma Pulse Finale 38655495: 14.3 % (4270).** DNSPIDER (4165); with it the simulation dies on GD's tick.
+- SHIPCOAST (Slaughterhouse 11855, 11862): a ship let go keeps its own speed up a slope.
+- **Play 348, Swaggy 152702190: 36.7 % (8180; 12.1 before).** The cube of a dual begun under a still camera fell past its floor: DUALSTILL; AREASTILL (7819). With them no parting, dead on GD's tick.
+- **Play 349, Happy Land 151163186: 37.7 % (6059).** SWINGSNAP (6058). Open: 1880 (a ball 1.26), 3902-3907 (a spider), 5332 (a swing at an orb turn), all heal; GD's spike 8 (-90 degrees, y-scale 6.654) kills at 6058 where the unturned box is 3 short of it (the turned one is not), ours 5 ticks later in the wall.
+- **Play 350, Yatagarasu 28220417: died at 2158.** MINITURNDOWN (2143). With it dead on GD's tick.
+- b276 against b275 (WAVESTEEP): 907 plays, none worse, 847 the same ending, 553 never part, mains 44 of 44.
+
+- **b277 (the six rules after WAVESTEEP) against b276: two were too wide.** SHIPCOAST: a let-go ship keeps its speed on a climbing slope only above some 5 (9 rides at 5.37 and more, 19 at 4.715 and less at 0). AREASTILL: not in the first 0.8 s of attempt 1, when GD's camera is parked (lost in a dream 146197533 dies on tick 1). Both mended, pushed together with the next ones.
+- **Play 352 (run18ci): TurnOmori 151247337 36.2 %** (5499, on the simulation's tick; 27 before). From it SWINGTIP, SWINGUNDER, SWINGUDHOLD, SHIPSLOPETURN, SWINGLEVEL, PORTALOFF, SPINGRAV: 35 partings to 7.
+- **Play 353 (run18cj): keep it moving 152388952 48.0 %** (11608, as in the simulation with TRIGBAND; 31.5 before). Its search had stopped at 45.7 %: a wave flies 800 through nothing to a teleport trigger (3022) that puts it in a ship portal 1500 over its band. The simulation pressed it back to the roof (TRIGBAND), and the search's guard `outBy` took the void for a way out of the level (now: not before a 3022).
+- **Play 354 (run18cj): Treasure #2 113352688 32.6 %** (8775, as in the simulation; 24.9 before).
+- Swaggy 152702190 searched on with AREASTILL and DUALSTILL: 85.6 % in the simulation (`sw1_152702190.json`), 2000 ways still going.
+- **b278 (14 rules) against b276: 915 plays, none worse**, 854 the same ending, 557 never part, mains 44 of 44. TRIGBAND after it: only the 107 plays of levels with a 3022 again (b279, the others copied from b278): first wrong for two levels with a spider and no band (133405788, 145226559), so only with a band; then 917 plays, none worse.
+- SWINGUNDER ended our own GDLM design themes at block 489.9 (a swing rising under a ceiling slope: what the rule is about); its route mended with `tools/routefix.js`.
+
+**Next free:** play 355, run name run18ck; recheck name b280, against b279 (`tools/ladderlab/reg2.sh`).
 
 **Commands** (`local/ladder/run18/` is scratch on Home, not in git):
 - play: `sh local/ladder/run18/pl.sh <id> "<name>" <route in $K, no .json> <play n> <run name> [--attempts N]` (waits by itself for GD closed, the PC idle 3 min and no heavy job; prints the first parting). Society takes `--attempts 4`, Haunted #2 `GDLM_RSEED=5`.
