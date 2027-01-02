@@ -2436,4 +2436,18 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     const s = Object.assign(GD.startState(w), { mode: "wave", mode0: "wave", mini: true, mini0: true, grav: -1, sp: 4, grounded: false, tick: 100, x: x - 2.398, y: y + 4.8, vy: -9.6 }); GD.step(w, s, { press: false, held: true }); near(s.y, y, 0.01); return s.dead; };
   assert(go(1.27), "1.27 deep: dead"); assert(!go(0.9), "0.9 deep: alive"); }
 
+{ // of two teleport portals on one spot the first in the level's order takes him, though its group is switched or moved (Digital Descent 37456092, 24424; GDLM_TPWALK)
+  const go = swap => { const a = o(747, 415, 105, { 54: "310", 57: "359" }, { rot: 90, groups: [359] }), b = o(747, 415, 105, { 54: "370" }, { rot: 90 });
+    const w = GD.playWorld(GD.makeWorld([...(swap ? [b, a] : [a, b]), { id: 1049, x: 5000, y: 15, props: { 51: "359" } }, end], {}));
+    const s = Object.assign(GD.startState(w), { mode: "cube", mode0: "cube", mini: true, mini0: true, grav: 1, sp: 3, grounded: false, tick: 100, x: 413, y: 116, vy: -15 }); GD.step(w, s, { press: false, held: false }); return s.y; };
+  near(go(false), 415, 1e-3, "the switched one first: " + go(false)); near(go(true), 475, 1e-3, "the plain one first"); }
+
+{ // a saw beside him is measured to the corner of his box, level with him too: a small one does nothing from the side until its middle is at his edge; under or over him it has its whole radius (our sawlab, saw 188; GDLM_SAWCORNER)
+  const go = (sx, sy) => { const w = GD.playWorld(GD.makeWorld([o(188, 600, 200), end], {})), s = Object.assign(GD.startState(w), { mode: "ship", mode0: "ship", grav: 1, sp: 1, grounded: false, tick: 100, x: 600 - sx - 1.298, y: 200 - sy, vy: 0 }); GD.step(w, s, { press: false, held: false }); return s.dead; };
+  assert(!go(15.8, 0), "15.8 straight ahead: alive"); assert(go(14.5, 0), "14.5: dead"); assert(go(0, 27.3), "27.3 above him: dead"); assert(!go(0, 28.5), "28.5: alive"); assert(go(22, 22), "past the corner: dead"); assert(!go(22, 3), "as far beside him, level: alive"); }
+{ // a saw that circles a saw that itself circles a third one stays as far from it as it was drawn (Digital Descent 37456092, 26446; GDLM_CENTRETURN)
+  const w = GD.playWorld(GD.makeWorld([o(187, 2000, 300, { 57: "3" }), o(187, 2100, 300, { 57: "1.2" }), o(188, 2160, 300, { 57: "1.4" }), { id: 1346, x: 40, y: 900, props: { 51: "1", 71: "3", 10: "10", 69: "5" } }, { id: 1346, x: 40, y: 930, props: { 51: "4", 71: "2", 10: "10", 69: "20" } }, end], {})), p = GD.run(w, [], {}).path, s = p[300];
+  const m = new Map(GD.posedObjects(w, s).map(z => [z.o.id + "/" + (z.o.props[57] || ""), z.o])), a = m.get("187/1.2"), b = m.get("188/1.4"); assert(a && b && Math.hypot(a.x - 2100, a.y - 300) > 20, "it turns");
+  near(Math.hypot(a.x - b.x, a.y - b.y), 60, 1e-6, "its distance: " + Math.hypot(a.x - b.x, a.y - b.y)); near(Math.hypot(a.x - 2000, a.y - 300), 100, 1e-6); }
+
 console.log("ok");
