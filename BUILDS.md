@@ -418,3 +418,6 @@ full loop clears at 95.85 s, rules 0 FAIL (9 min, estimate 4-9).
 - what cost the time: every wave was made four times over (fixed in sectiongen `make`); two parts kept moving each other for five rounds of 10 min (fixed in typebuild: a part keeps its pick); fast ships were never rated because their run-up killed them (fixed: `onItsOwn`).
 - what broke: planned.json stayed the old version's after a rebuild (flycalm `--saved`); a rise of 6 rows into the last wave let nothing in (scenejoin: a portal every 4 rows); the way into the upside-down wave was GD's bare ground (hand edit, genissues "play on the bare ground").
 - next time: read `bandride --route` with the calm route, not the build's own; keep the good build aside before one part is made again.
+## GDLM 143 Hellgate, round two (2027-01-02)
+- his notes became checks first (tools/leastclicks.js, tools/samey.js), then the planner until they fell silent; the new plan took most of the time: places re-planned one after another because each starts where the last one ended.
+- a full plan in one go: 220 s; the dressed level 20 s; its test 20 s; judge with the new checks not timed on its own.
