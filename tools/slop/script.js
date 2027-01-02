@@ -10,7 +10,7 @@ const LINES = [
   [2.3, 6, H, "MAKE ME A LEVEL."], [7.6, 10.8, C, "HI. I AM CLAUDE."], [11.1, 13.7, C, "EASY. WATCH."], [14, 17, C, "THIS IS A BLOCK."], [17.3, 21.9, C, "THIS IS A SPIKE. DO NOT DIE HERE."], [22.4, 24.9, C, "DONE. YOUR LEVEL."], [25.1, 27.7, H, "THAT IS SLOP."], [28, 31.9, C, "OK. LET ME DO IT BETTER."],
   // 2 triggers (Evgeni 2027-01-02: "do we miss something about triggers? ... a chapter about you moving stuff ... literally drawing the triggers ... explaining how you do it")
   [32.3, 34.8, H, "NOTHING EVEN MOVES."], [35, 38.6, C, "THAT NEEDS A TRIGGER."], [39, 43.4, C, "YOU PASS IT. IT DOES SOMETHING."], [44, 47, C, "THIS ONE MOVES."], [47.4, 50.5, C, "THIS ONE TURNS."], [50.8, 54, C, "THIS ONE PAINTS."], [54.4, 58, C, "THIS ONE COPIES YOU."], [58.3, 61.6, C, "THIS ONE MOVES THE CLOUD."], [61.8, 63.8, C, "WRONG GROUP."],
-  [64, 67.3, C, "THIS ONE STARTS TEN MORE."], [67.5, 70, H, "HOW MANY ARE THERE?"], [70.2, 72.8, C, "17000. I COUNTED."], [73, 75.8, C, "ALL PLACED BY HAND."], [75.95, 78.1, C, "I HAVE NO HANDS."], [78.2, 80.5, H, "IT HAS NO BEAT."],
+  [64, 67.3, C, "THIS ONE STARTS TEN MORE."], [67.5, 70, H, "HOW MANY ARE THERE?"], [70.2, 72.8, C, "16000. I COUNTED."], [73, 75.8, C, "ALL PLACED BY HAND."], [75.95, 78.1, C, "I HAVE NO HANDS."], [78.2, 80.5, H, "IT HAS NO BEAT."],
   // 3 timing
   ...sh(48, [[32.6, 37.4, C, "OK. NOW I LISTEN TO THE SONG."], [37.8, 42.2, C, "EVERY LINE IS A BEAT. JUMP ON IT."], [43, 48, C, "GREEN IS WHEN YOU CAN PRESS."], [50.5, 54, C, "THIS ONE IS SMALLER. SORRY."], [54.6, 59.6, C, "I CALL IT 133 MS. YOU CALL IT SKILL."], [61, 64.2, H, "TOO EASY."]]),
   // 4 difficulty
