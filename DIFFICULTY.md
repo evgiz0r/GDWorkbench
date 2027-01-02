@@ -84,11 +84,11 @@ node tools/ratejudge.js fit --write        # learn it again after new levels are
 ```
 
 - **Neutral:** it is given the play of a level and nothing else (no brief, no spec, no rating wanted: `node tests/ratejudge.js` checks the source). The builder is corrected by it, never the other way.
-- **What it compares with:** 230 rated levels cut into 2,840 parts of 6 s (knowledge/judge_ref.json): the drawn ones, about 130 we cleared, and RobTop's 22 (`ratedscore.js mains`, on the
+- **What it compares with:** 258 rated levels (2027-01-02) cut into parts of 6 s (knowledge/judge_ref.json): the drawn ones, about 130 we cleared, and RobTop's 22 (`ratedscore.js mains`, on the
   PC; their steps are the faces the game gives them, MAIN_STEP). A part's hardness is learned from the parts of levels of every rating; its name ("plays like a part of 8 stars") comes from lining
   up all parts and all ratings from easiest to hardest. The level is the SHAPE of its parts (10, 30, 50, 70, 90 % and the hardest, and its length), so unevenness counts; its rating is that of the 12 levels
   nearest in shape, averaged with a straight-line fit.
-- **How good:** on levels it never saw 1.28 steps off, rank 0.85 (the whole-level model above: 1.47 and 0.78 on its own 164). It calls Stereo Madness 3 stars, Jumper 6, Theory of Everything 2 9 stars, Clubstep an easy demon. It
+- **How good:** on levels it never saw 1.22 steps off, rank 0.88 (the whole-level model above: 1.47 and 0.78 on its own 164). It calls Stereo Madness 3 stars, Jumper 6, Theory of Everything 2 9 stars, Clubstep an easy demon. It
   pulls to the middle: easy and medium demons come out a step low on average, 2 stars a step high.
 - **Read its number beside what real levels read**, not beside the scale: on levels it never saw, real easy demons read 6.9 on average, medium 7.1, hard 8.7, insane 9.5, extreme 12.0
   (judge_ref.json `test.at`; easy demon = 8, medium = 9). So a build for a medium demon is there at about 8.4, and pushing it to 9 makes a hard one.
@@ -109,6 +109,9 @@ node tools/ratejudge.js fit --write        # learn it again after new levels are
     held): 23 of its clicks cannot be buffered, 13 of them from 60 to 80 s, 3 in the 40 s before. On 130 rated levels the tightest tenth of the bufferable clicks says nothing about the rating (rank 0.04), of the others 0.66.
     Such clicks no longer count as tight (lib/rating.js FREE_EARLY, 150 ms); held out 1.19 steps off instead of 1.23. To BUILD a spike on purpose: orbs whose early press kills; to take one away: let the orb be met first.
   - **Ratings have an age.** Demons from 2013 (id under a million) play 1.5 steps easier than their demon says today; main levels' demons 1.1 too. Levels of 2016-17 play 0.4 harder than their stars.
+    Known, but leaving the 2013 levels out of the reference, or counting their demons 0.5 to 1.5 steps lower, brings newer levels no nearer as a whole (1.10-1.13 either way; demons and stars trade), so they stay in.
+  - **The shape of a real level** (149 cleared or measured, knowledge/ladder/schemes.json): its hardest 6 s play about 3 steps over its middle part and 6 to 7 over its easiest; from hard demons up it is more even (1.5 over the middle).
+    The hardest place is as often in the first third as in the last: a real level does not save it for the end. For their share of the time, balls hold the hardest place most often (1.4 to 1.9 times), and in easy and medium demons the ship hardly ever (0.2).
   - One brutal spot in a calm level was NOT the reason for the misses: whole-level measures of it added to the judge made unseen levels no nearer.
   - **Evgeni's own deaths** (124 full tries, counted on his PC by tools/mydeaths.js, the numbers stay there; corrected twice on 2027-01-02, 82 % was a count of fewer builds): the judge's points are where he died 75 % of the time
     (chance 50), clicks alone 67 %; main levels 87 % (14 deaths), online 91 % (11), our own 72 % and there no better than clicks alone (70 %); practice tries are chance. What it misses: inputs in quick succession (Two Moons Rising's wave), clicks
