@@ -1183,6 +1183,10 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       const rat = read && read.felt, want = s.ratingAsk, tightPen = read ? require("./ratesections.js").tightPen(read.ms, ((q) => q >= 0 ? Math.min(want, q) : want)(require("../lib/rating.js").stepOf(brief.rating))) : 0;   // (tighter than any part of a real level of the rating: 60 and up)
       const ratePen = rat == null ? 0 : tightPen + Math.round(120 * Math.max(0, Math.abs(rat - want) - 0.5));   // (120: over a patch, 80, or a click short; at 40 the calm seed won, 2027-01-01)
       if (rat != null) console.log(`   s${s.i} seed ${seed}: plays like ${require("../lib/rating.js").stepName(rat)} (${rat.toFixed(1)}), asked ${s.ratingAsk}${tightPen ? `, TIGHTER than real levels of the rating: ${read.ms.toFixed(0)} ms` : ""} (-${ratePen})`);
+      // CLICKS THAT DO NOTHING (Evgeni 2027-01-02: "some void clicks that you don't need to do ... we need to see how we miss those, as we have a judge"): the fewest clicks that get through this piece
+      // (tools/leastclicks.js); a seed with more to spare than a part may have loses to one that asks for its clicks
+      const idle = c.ok && !z.dual && brief.voidClicks !== false ? PROF.time("seed scores", () => { const nk = "void1|" + memoKey(z); if (MEMO.has(nk)) return MEMO.get(nk); let v = null; try { v = onItsOwn(z, q => require("./leastclicks.js").ofPiece(q, s.type), r => r != null); } catch (e) { v = null; } if (v) MEMO.set(nk, v); return v; }) : null, voidPen = idle ? idle.pen : 0;
+      if (voidPen) console.log(`   s${s.i} seed ${seed}: ${idle.void} of its ${idle.clicks} clicks do nothing (-${voidPen})`);
       if (needPen) console.log(`   s${s.i} seed ${seed}: would need ${nd.total} patch(es): ${Object.entries(nd.n).map(([k, v]) => k + " " + v).join(", ")} (-${needPen})`);
       if (gs) console.log(`   s${s.i} seed ${seed}: genscore ${GS.report(gs)}`);
       // IS IT FUN TO FLY (tools/flybench.js WANT; 2026-12-23, GDLM 130: a swing of 19 one-row ripples won with genscore +9.7, whose
@@ -1205,7 +1209,7 @@ let build = function build(brief, o = {}) { BRIEF_SECS = brief.sections || BRIEF
       // (the join shifts the player by a tick or two): under 25 ms it loses to every seed that has a real window
       const hair = c.ok && c.tight && c.tight[0] && c.tight[0].ms < 25 ? 2500 : 0;
       if (hair) console.log(`   s${s.i} seed ${seed}: a click only ${c.tight[0].ms} ms wide (-${hair})`);
-      const score = c.ok ? -funPen - seam - seamOut + 100 + Math.round(gs.score) - hug.penalty - rideP - Math.round((s.mode === "wave" ? 180 : 60) * ff.share) - open - (rat != null ? ratePen : under + over) + c.presses - Math.round(30 * empty) - dead - narrow - emptyC - sparse - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor * Math.max(1, paceAsk) - cpsOf(c)) * (paceAsk > 1 ? PACE_W : 20)) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * (rat != null ? 0 : 30)) - (rat == null && c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - hair - Math.round(around * 300) - needPen : -1;
+      const score = c.ok ? -voidPen - funPen - seam - seamOut + 100 + Math.round(gs.score) - hug.penalty - rideP - Math.round((s.mode === "wave" ? 180 : 60) * ff.share) - open - (rat != null ? ratePen : under + over) + c.presses - Math.round(30 * empty) - dead - narrow - emptyC - sparse - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor * Math.max(1, paceAsk) - cpsOf(c)) * (paceAsk > 1 ? PACE_W : 20)) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * (rat != null ? 0 : 30)) - (rat == null && c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - hair - Math.round(around * 300) - needPen : -1;
       if (around > 0.05) console.log(`   s${s.i} seed ${seed}: the solve flies around the structure for ${Math.round(around * 100)}% of the way`);
       console.log(`   s${s.i} ${s.type} seed ${seed}: ` + (c.ok ? `solves, ${c.presses} presses, ${c.label}${c.tight[0] ? ", tightest " + c.tight[0].ms + " ms" : ""}` : `no (${c.why} at col ${c.dieCol})`));
       // WHY SEEDS ARE THROWN (Evgeni 2026-12-01: "if the generation is bad and we keep thowing it will not converge if we dont
@@ -2376,10 +2380,11 @@ if (require.main === module) {
     // {"skip": ["camera"]}; a --section rebuild runs it too, on the whole level (~40 s for 94 s of level)
     if (brief.handRound !== false) try {
       const L0 = require("./io.js").readGdlvl(path.join(ROOT, lv)), sv = require("./solutions.js").get(L0.levelStr);
-      if (sv && sv.events) { const rf = path.join(ROOT, "local", "tmp", PB + ".handround.json"); fs.mkdirSync(path.dirname(rf), { recursive: true }); fs.writeFileSync(rf, shifted ? fs.readFileSync(shiftRoute, "utf8") : JSON.stringify({ events: sv.events }));
+      if (shifted || sv && sv.events) { const rf = path.join(ROOT, "local", "tmp", PB + ".handround.json");   // (shifted: its route is at hand, saved or not; GDLM 141 went without the whole round on a missing saved one, 2027-01-02)
+        fs.mkdirSync(path.dirname(rf), { recursive: true }); fs.writeFileSync(rf, shifted ? fs.readFileSync(shiftRoute, "utf8") : JSON.stringify({ events: sv.events }));
         const skip = ((brief.handRound || {}).skip || []).concat(brief.camera === false ? ["camera"] : []), hr = run(["--stack-size=30000", "tools/handround.js", brief.out, "--route", rf, "--write", ...(skip.length ? ["--skip", skip.join(",")] : [])], "the hand's round");
         if (hr.status === 0 && /^[1-9]\d* step\(s\) kept/m.test(hr.stdout || "")) { remake("make again after the hand's round"); shifted = false; } }
-      else console.log("   the hand's round: no saved route, left out"); } catch (e) { console.log("   the hand's round failed: " + e.message.slice(0, 160)); }
+      else console.log("!! the hand's round: no saved route, left out: run tools/handround.js yourself"); } catch (e) { console.log("   the hand's round failed: " + e.message.slice(0, 160)); }
     if (shifted) remake("make again on the marks");
     // THE LEVEL FIRST, THE JUDGE AFTER (Evgeni 2026-12-02, "what takes so long": the checks were ~8 of a 93 min build, run before
     // anyone could see the level): it goes into the viewer (wip put, the live folder) the moment make is done, every build, and
