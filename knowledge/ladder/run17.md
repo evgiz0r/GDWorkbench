@@ -958,11 +958,13 @@ No search and no GD play of this thread is left running on Home, nothing is queu
 - Plasma Pulse Finale's likely way, both players robots: player 1 touches the pad at 14523 at x ~14531, the one at 14643 at its front edge (14628), so player 2 is turned upside down high enough to stand under the block at 14670-14700 and jump off it (not touching the pad at 14703); then player 1's blue orbs at 14955 and 15165 turn both. `local/ladder/run18/pair7.js` gets player 2 to y 164 there (`pair5.js`: through the third pad, a saw at 14801).
 - **Play 363, Swaggy (run18cp): 68.9 % again by GD's count, but tick 15302 (14009 before).** The sim drifted 2 ahead at 13370: an area scale with no width written (ASCALEZERO). Exact to the death since.
 - **Play 364, Yatagarasu (run18cp): 15.9 % in GD** (6780, before 2958). A mini ball dies on a spiked slope in the tick the portal makes it one (THORNMODE). Open: 5454-5520, a wave made a UFO by a turned portal (-11 degrees) over the top of a 2:1 slope: GD puts it on the slope's line (457.16) and throws it (6.648, then 465.0); the sim stands it on the block at 450. It meets GD again by itself.
-- Plasma Pulse Finale: `pair9.js` (finer, player 2 kept high) brings him to y 164 under the block at 14677 (165 is needed); still not on it.
+- Plasma Pulse Finale: `pair9.js` (finer, player 2 kept high) brings him to y 164 under the block at 14677 (165 is needed); still not on it. `pair10.js`: player 1 cannot touch the first pad later than x ~14538, a block over it holds him at y 114; so the two-robot way is about half a unit short. LEFT; a new idea is needed (player 2 as a cube lands there, but then the blue orbs at 14955 and 15165 turn player 1 alone).
 
 **b285 (ASCALEZERO, THORNMODE) against b284: 927 plays, none worse, 866 end as in GD, 563 never part, mains 44 of 44.**
 
-**Next free:** play 366, run name run18cr (365 Swaggy, run18cq, is queued); recheck name b286, against b285 (`tools/ladderlab/reg2.sh`).
+- **Play 365, Swaggy 152702190 (run18cq): CLEARED in GD**, 7th play, at least 89 min of search. Small partings left: 17469 (1.09, heals by itself).
+
+**Next free:** play 367, run name run18cs (366 Yatagarasu, run18cr, is queued); recheck name b286, against b285 (`tools/ladderlab/reg2.sh`).
 
 **Commands** (`local/ladder/run18/` is scratch on Home, not in git):
 - play: `sh local/ladder/run18/pl.sh <id> "<name>" <route in $K, no .json> <play n> <run name> [--attempts N]` (waits by itself for GD closed, the PC idle 3 min and no heavy job; prints the first parting). Society takes `--attempts 4`, Haunted #2 `GDLM_RSEED=5`.
