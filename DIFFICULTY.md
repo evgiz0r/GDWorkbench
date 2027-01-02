@@ -84,11 +84,11 @@ node tools/ratejudge.js fit --write        # learn it again after new levels are
 ```
 
 - **Neutral:** it is given the play of a level and nothing else (no brief, no spec, no rating wanted: `node tests/ratejudge.js` checks the source). The builder is corrected by it, never the other way.
-- **What it compares with:** 258 rated levels (2027-01-02) cut into parts of 6 s (knowledge/judge_ref.json): the drawn ones, about 130 we cleared, and RobTop's 22 (`ratedscore.js mains`, on the
+- **What it compares with:** 302 rated levels (2027-01-02) cut into parts of 6 s (knowledge/judge_ref.json): the drawn ones, about 130 we cleared, and RobTop's 22 (`ratedscore.js mains`, on the
   PC; their steps are the faces the game gives them, MAIN_STEP). A part's hardness is learned from the parts of levels of every rating; its name ("plays like a part of 8 stars") comes from lining
   up all parts and all ratings from easiest to hardest. The level is the SHAPE of its parts (10, 30, 50, 70, 90 % and the hardest, and its length), so unevenness counts; its rating is that of the 12 levels
   nearest in shape, averaged with a straight-line fit.
-- **How good:** on levels it never saw 1.22 steps off, rank 0.88 (the whole-level model above: 1.47 and 0.78 on its own 164). It calls Stereo Madness 3 stars, Jumper 6, Theory of Everything 2 9 stars, Clubstep an easy demon. It
+- **How good:** on levels it never saw 1.19 steps off, rank 0.88 (the whole-level model above: 1.47 and 0.78 on its own 164). It calls Stereo Madness 3 stars, Jumper 6, Theory of Everything 2 9 stars, Clubstep an easy demon. It
   pulls to the middle: easy and medium demons come out a step low on average, 2 stars a step high.
 - **Read its number beside what real levels read**, not beside the scale: on levels it never saw, real easy demons read 6.9 on average, medium 7.1, hard 8.7, insane 9.5, extreme 12.0
   (judge_ref.json `test.at`; easy demon = 8, medium = 9). So a build for a medium demon is there at about 8.4, and pushing it to 9 makes a hard one.
@@ -118,6 +118,8 @@ node tools/ratejudge.js fit --write        # learn it again after new levels are
     with plenty of time that came late or never (reading, rhythm), and a second way through a level (HouseAdventure: tries that flew another way than the measured route are left out).
     Tried for the first: inputs that come before the last one's own room is over, whole level and the busiest 5 s, all modes and flight alone. It says nothing about what the judge gets wrong on 160 rated levels (rank with the misses 0.01 to 0.07), so it is not in:
     clicks a second already carries it there, and a solver's route wobbles in the air, which hides it. Worth trying again on routes flown in GD.
+    Tried for the second (302 levels): how much the gap between ground clicks changes, how often it repeats, long pauses, how many different gaps: all 0.00 to 0.09 with the misses, so clicks alone do not show reading or rhythm. It needs what is SEEN (how long
+    before the click its orb, spike or landing is on screen) and the song, not the timing of the clicks.
   - A reading far above the rating can be our own mistake: GhostTown (5 stars) read as an extreme demon because one-way blocks and pieces that had moved away were measured as walls (fixed: GDLM_ROOMDYN). Look at the play before blaming the level.
 - **Next (open, 2027-01-02): make the builder fly defined paths.** (1) put `own` (lib/judge.js parts) into typebuild's seed score for smoothswing / smoothship / motifwave, so seeds whose clicks are the player's own rhythm lose; (2) swing first (53%): narrower
   gates and corridors that turn where the click is, fewer clicks; wave: corners instead of long lines tapped level; (3) tools/ratesections.js recipes were measured with the old pricing and `felt` rewards clicks a second in the air: sweep again, drop that;
