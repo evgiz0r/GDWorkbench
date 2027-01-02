@@ -1,5 +1,6 @@
 // node tools/ratejudge.js <level.gdlvl> [...]   -- THE NEUTRAL JUDGE (lib/judge.js): each part put beside the parts of real rated levels, the whole beside
 //   the rated levels of the same shape. It reads the level file and its planned route only; a brief, a spec or a wanted rating it never opens.
+// node tools/ratejudge.js tightest              -- how tight the tightest part of a rated level is, by rating -> knowledge/levels/rated_tightest.json
 // node tools/ratejudge.js fit [--write]         -- learn it from local/rated/scored/* and the main levels (knowledge/levels/rated_mains.json.gz), test it
 //   on levels left out, -> knowledge/judge_ref.json (numbers, ids and names only). Test: node tests/ratejudge.js
 "use strict";
@@ -43,6 +44,14 @@ function fit() {
   if (process.argv.includes("--write")) fs.writeFileSync(FILE, JSON.stringify({ reads: off.map(([p, y]) => [y, Math.round(p * 10) / 10]), about: "tools/ratejudge.js fit --write: what the neutral judge compares with (lib/judge.js)", at: new Date().toISOString().slice(0, 10), test, ...M, levels: undefined }).replace(/}$/, "") + ",\"levels\":[\n" + M.levels.map(l => JSON.stringify(l)).join(",\n") + "\n]}\n");
   return { M, off };
 }
+// how tight the tightest 6 s part of a level is (the spread of clicks, ms, one try in a hundred through it allows), by rating: a line for what we build. The blind set counts here: nothing is learned
+function tightest() {
+  const B = path.join(ROOT, "knowledge", "ladder", "blind_b1.json"), L = levels(), seen = new Set(L.map(l => l.id)), by = {}, add = (k, W) => { const v = W.filter(w => !w.empty).map(w => 10 ** -w.x.steady); if (v.length) (by[k] = by[k] || []).push(Math.min(...v)); };
+  for (const l of L) if (l.set !== "main") add(R.STEPS[l.y], l.W); else add("main levels", l.W);
+  for (const l of JSON.parse(fs.readFileSync(B, "utf8")).levels) { const f = path.join(ROOT, "local", "rated", "scored", l.id + ".json"); if (l.guess != null && !seen.has(l.id) && fs.existsSync(f)) add(R.STEPS[l.step], J.parts(JSON.parse(fs.readFileSync(f, "utf8")))); }
+  const out = {}; for (const k of [...R.STEPS, "main levels"]) if (by[k]) { const v = by[k].sort((a, b) => a - b), q = p => Math.round(J.qn(v, p) * 10) / 10; out[k] = { levels: v.length, p5: q(0.05), p10: q(0.1), p25: q(0.25), p50: q(0.5) }; console.log(`${k.padEnd(12)} ${String(v.length).padStart(3)} levels   5% ${q(0.05)}   10% ${q(0.1)}   25% ${q(0.25)}   middle ${q(0.5)} ms`); }
+  fs.writeFileSync(path.join(ROOT, "knowledge", "levels", "rated_tightest.json"), JSON.stringify({ about: "tools/ratejudge.js tightest: the smallest ms of each rated level's 6 s parts (as ratejudge prints 'hand steady to N ms'), by rating; percentiles over levels", by: out }, null, 1) + "\n");
+}
 let REF = null; const ref = () => REF = REF || JSON.parse(fs.readFileSync(FILE, "utf8"));
 // parts that follow each other in one mode and play alike, as one
 function runs(P) { const o = []; for (const p of P) { const q = o[o.length - 1]; if (q && q.mode === p.mode && !p.empty && !q.empty && Math.abs(q.step - p.step) < 1.5) { const n = q.n; q.step = (q.step * n + p.step) / (n + 1); q.cps = (q.cps * n + p.cps) / (n + 1); q.ms = Math.min(q.ms, p.ms); q.lone = Math.max(q.lone, p.lone); q.b = p.b; q.n++; } else o.push({ ...p, n: 1 }); } return o; }
@@ -60,4 +69,4 @@ function say(name, d, full) {
   const B = j.parts.filter(p => !p.empty), slow = B.filter(p => p.cps < 0.85 * p.usual), one = B.filter(p => p.lone > 0.5); console.log(`  clicking: ${slow.length} of ${B.length} parts click slower than such levels do; ${one.length} hang on one tight click (in real demons about half do, below them four in ten)`); return j;
 }
 module.exports = { ridge, say, ref, learn, levels, FILE, MAIN_STEP };
-if (require.main === module) { const a = process.argv.slice(2).filter(x => !x.startsWith("--")); if (a[0] === "fit") fit(); else for (const f of a) { const { d } = require("./ratelevel.js").data(path.resolve(f), process.argv.includes("--again")); if (!d.ok) console.log(f + ": not measured, " + (d.stop && d.stop.why)); else say(path.basename(f, ".gdlvl"), d, a.length < 4); } }
+if (require.main === module) { const a = process.argv.slice(2).filter(x => !x.startsWith("--")); if (a[0] === "tightest") tightest(); else if (a[0] === "fit") fit(); else for (const f of a) { const { d } = require("./ratelevel.js").data(path.resolve(f), process.argv.includes("--again")); if (!d.ok) console.log(f + ": not measured, " + (d.stop && d.stop.why)); else say(path.basename(f, ".gdlvl"), d, a.length < 4); } }
