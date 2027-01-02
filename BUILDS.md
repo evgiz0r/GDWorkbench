@@ -411,3 +411,7 @@ full loop clears at 95.85 s, rules 0 FAIL (9 min, estimate 4-9).
 - made with tools/hell/ on tools/mixplan.js (HELLGATE.md "From nothing, 2027-01-02"); a plan of 231 s in 2-3 min, the dressed level in 8 s.
 - what slowed it: levels past x 60,000 hung the planner (lib/beatplan.js `FAR`), vet() played every try from the start (now from a snapshot), edgecentre.js stepped 168,000 objects of deco (15 min -> 88 s).
 - what the checks found after it looked finished: one long hold that played for him, and 29% spam in the air. Run `tools/gaps.js round` and `tools/ratejudge.js` on the bare plan, before the look.
+
+## GDLM 143 Hellgate, round two (2027-01-02)
+- his notes became checks first (tools/leastclicks.js, tools/samey.js), then the planner until they fell silent; the new plan took most of the time: places re-planned one after another because each starts where the last one ended.
+- a full plan in one go: 220 s; the dressed level 20 s; its test 20 s; judge with the new checks not timed on its own.

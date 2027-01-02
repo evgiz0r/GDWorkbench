@@ -542,7 +542,7 @@ His notes in one line each, and what answers them now (level and shared tool):
 Evgeni: "go for the full level again, and with all the latest shit we learned, transitions inside sections, much more vibrant, hellish theme according to the music. In a way we are traveling
 through hell, deco-wise. I don't want to reuse the things we had." So nothing of GDLM 44 / 120 / 121 is in it; those stay as they are.
 
-- **What it is:** the whole song (343707, 231 s), 347 presses, 45 parts in thirteen places cut on the song: the gate (beat 0), the river of souls (16), the bones (68), the forge (100, the drop), the burning
+- **What it is:** the whole song (343707, 231 s), 347 presses in round one (353 now), 45 parts in thirteen places cut on the song: the gate (beat 0), the river of souls (16), the bones (68), the forge (100, the drop), the burning
   city (132, the main drop), the storm (171), the ice (227, calm), the dark with the eye (288, silence), the fair (300), the volcano (360), the climb (392, the build), the bang (457 = 190.19 s), home (500). Play ends at
   beat 550, the gate slams on the last hit (551.7).
 - **Files:** `tools/hell/play.js` (the plan; `--fresh 8.3,8.4` plans those parts again, a whole plan takes 2-3 min, `--check`), `places.js` (colours, walls, ledges, what stands behind, per place), `look.js` (everything they share: camera,
@@ -550,5 +550,26 @@ through hell, deco-wise. I don't want to reuse the things we had." So nothing of
 - **How it was planned:** tools/mixplan.js with `deep: true` (made for it): a place's later part is asked when an earlier one fails, parts like an earlier one cost, moments fit the tempo, `told` (below).
 - **Numbers:** tightest press 100 ms; none can be left out; no gate unfair; flying inputs that are only his own rhythm 29% -> 1% (half-beat wave legs never twice in a row, a ship waits a beat between two changes); a button
   held down plays at most five clicks for him (2.4 s, at 94 s). 168,000 objects, 18,000 triggers.
-- **Open:** real GD on the PC (asked 2027-01-02: cleared or where it dies, and the frame rate); Evgeni's verdict.
+- **Real GD, 2027-01-02:** cleared on the first try and again in the picture run; median 60 fps with its 170,000 objects, load 0.75 s. Two hitches in run 1 only (19.26 s 149 ms, 19.46 s 117 ms), none there in run 2.
+- **From the game's pictures (same day, look only):** the gates open left and right, not top and bottom (the cut across his way looked like a missing strip); the bang's flash is gold, not white; the sign at the end
+  stands where he has already passed (it covered him and ran off the screen); the forge's hammers sink into the sky (they looked like platforms); the dark's spikes have a brighter edge.
+- **Open:** Evgeni's verdict on round two (below).
 - **tools/report.js says "off-screen gameplay" here:** it does not follow this level's camera; tools/gdframe.js and the pictures do.
+
+### Round two, 2027-01-02 (his verdict 14:35 UTC: every note became a tool)
+
+He liked the orbs that change the mode and the dashes in the flights. Against, and what catches each now, in `tools/judge.js` for every level:
+
+| his note | why nothing had caught it | the check | what makes it better (tools/mixplan.js, lib/beatplan.js, tools/mixsafe.js) |
+|---|---|---|---|
+| void clicks, the ball at every entrance | the judge left out ONE click at a time; the ball's come in pairs | `tools/leastclicks.js`: fewest clicks per part ("void clicks"): 92 of 347, now 48 of 353 | a part with too many is sent back while planning |
+| ship and swing: fly in the middle, click a bit | nothing measured it | `tools/samey.js` "flies the middle": 11 flights, now 4 | flights are made of figures (slalom, shaft, tunnel, cave, deck), with their own walls |
+| the same blocks, no bigger structures | -- | "small blocks": 0 of 136 ledges were 6+ rows tall, now 30% of 119 | `mass: true`: ledges are towers in the place's own masonry |
+| too open, never claustrophobic | -- | "all open": wall to wall 9.6 rows and 7% tight, now 6.9 and 35% | `space: vast / low / tight`, pipes, zoom by part |
+| some portals look skippable | they were not, but up to 6 rows stood empty beside them | "portal looks skippable", and "portal can be passed" when one really is | gates drawn from wall to wall, the walls' mouth closes on them |
+| the gameplay is similar in every section | -- | "plays alike": 77% of the pairs of parts in one mode, now 38% (levels he liked 0-62%) | each place has its own moves (`like`), speed, size and room |
+
+- **Tight pipes are fair:** `lib/beatplan.js` `saves`: a click 45 ms early or late, and the next one still has 67+ ms (mostly 150+) to put it right. `vet` with the rest of the plan as it stands says 17 ms there: no hand plays on
+  like that, so pass `near` for narrow flights. Judge note "cannot be saved".
+- **What kills is the line one sees:** the drawing took the walls in pieces of 30 and cut off the thinnest tips, the hitbox did not. `BP.straight(E, WALL)` makes both the same line (never more rock than planned).
+- **A new plan:** `--fresh`, 3-4 min when it goes through; a place that finds no way is usually a part with no gate after it that must end standing (two cubes in a row after hops): give the last one another mode.
