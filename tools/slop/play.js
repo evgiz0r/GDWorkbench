@@ -8,7 +8,7 @@ const PARTS = [["prompt", 0, 32], ["trig", 32, 80], ["timing", 80, 112], ["diff"
 // a chapter that was written for another place in the song keeps its own count of beats: SHIFT = how much later it stands now (places.js draws with the same)
 const SHIFT = { prompt: 0, trig: 0, timing: 48, diff: 0, art: 64, beat: 64, solver: 64, notes: 64, show: 64, all: 80, yours: 72 };
 const ROOM = { ms: { wave: 84, ship: 90, swing: 116, ufo: 96 }, slack: { swing: { reach: 55, slack: 18 }, wave: { reach: 34, slack: 10 } }, decks: true };
-const SOLID = { thorns: { halls: true, stalk: 7, gap: 116, out: 24, deck: 300 }, guards: { past: 3 } };
+const SOLID = { thorns: { halls: true, stalk: 7, gap: 116, out: 24, deck: 300 }, guards: { past: b => b < 138 ? 3 : 2, early: [30, 60, 90] } };
 
 function layout(o = {}) {
   const from = o.only ? PARTS[o.only][1] : 0, P = BP.plan({ GD, period: PERIOD, t0: T0 - Math.max(0, from - 4) * PERIOD, y: Y0 + 15, speed: "1x", mode: "cube", name: "slop" }), S = () => P.state();
@@ -124,7 +124,7 @@ function solid(P) {
   let was = -1e9; for (const q of P.path) if ((FLY.includes(q.mode) || q.grav < 0) && q.x > was + 15) { mark(q.x - 260, q.x + 330); was = q.x; } for (const p of P.pads) if (p.dir < 0) mark(p.x0 - 200, p.x1 + 200);
   mark(xB(286), xB(338)); // while he shows off there is no frame: the roof goes all the way
   const lid = x => !!need[Math.max(0, Math.min(n - 1, Math.round(x / 20)))], X = obstacles(P, E), P2 = Object.assign(Object.create(P), { objs: P.objs.concat(X.saws), halls: P.halls.filter(q => P.path.some(u => u.x > q.x0 && u.x < q.x1 && u.mode === "wave")) }), R = BP.solids(GD, P2, E, { ...SOLID, free: (x, y) => !(y > E.hi(x) - 60 && y > E.lo(x) + 90 && !lid(x)) }); // (a held button may carry him through the two talking chapters: saws in the open there would only be in the way)
-  const quiet = R.guards.filter(g => g.x < xB(112) || g.x > xB(351) || P.gates.some(q => q.kind === "big" && g.x > q.x && g.x < q.x + 240)), objects = R.objects.filter(q => !(q.id === BP.SAW && quiet.some(g => Math.abs(g.x - q.x) < 0.6 && Math.abs(g.y - q.y) < 0.6))); return { ...R, mines: X.mines, gaps: X.gaps, objects, guards: R.guards.filter(g => !quiet.includes(g)), E, lid };
+  const quiet = R.guards.filter(g => g.x < xB(34) || g.x > xB(351) || P.gates.some(q => q.kind === "big" && g.x > q.x && g.x < q.x + 240)), objects = R.objects.filter(q => !(q.id === BP.SAW && quiet.some(g => Math.abs(g.x - q.x) < 0.6 && Math.abs(g.y - q.y) < 0.6))); return { ...R, mines: X.mines, gaps: X.gaps, objects, guards: R.guards.filter(g => !quiet.includes(g)), E, lid };
 }
 module.exports = { solid, layout, ROOM, SOLID, SONG, SONG_FROM, PERIOD, T0, Y0, B, PARTS, ENDB, SHIFT };
 if (require.main === module) {
