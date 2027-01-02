@@ -900,6 +900,13 @@ No search and no GD play is left running on Home, and nothing is queued. 185 on 
 - **Plays 333-337 (run18cf; `sm_<id>.json`, short floods from each level's saved route):** Slaughterhouse 27690100 51.7 % (9982; 12.8 before; UDWAVEUP, after it the same death a tick late in ours: a wave 0.2 into a slope's tip), keep it moving 152388952 31.5 % (7093, as in the simulation), Treasure #2 113352688 24.9 % (7148, as in the simulation), Crystal drops 152750722 14.6 % (2944; PEAKPUSH; 27.0 before on another route), Leisure 149517742 7.7 % (1352; HIGHTIPFALL; 14.7 before on another route).
 - **Recheck b273 (HIGHTIPFALL, UDWAVEUP, PEAKPUSH):** 900 plays, none worse, 840 end as in GD, 544 never part, main levels 44 of 44.
 - **Plays 338-340 (run18cg):** purple guy 152693010 52.3 % (7882) and TurnOmori 151247337 27 % (4284), both as in the simulation; Death #3 43537990 33.6 % (9208), parting at 1549 (a jump snap after a slope).
+- **Play 341, Zodiac 52374843 (run18cg): 7.2 % in GD (4461; 6.4 before).** GROWTIPCUBE and DASHSTALELEG; with them no parting, ours dies a tick sooner (a wave into a 45-degree ceiling slope: 0.17 of its corner in, alive in GD). Death #3's 1549: SLOPEMEM, it dies on GD's tick with it.
+- **Plays 342, 343 (run18cg):** Amethyst 119550490 16.9 % by the simulation (4779; CUBEHELDT, RINGPAD, on GD's tick with them), Cycles 2k26 151919974 14.2 % (6808, as in the simulation; 7.9 before).
+- **Slaughterhouse's parting at 8300 (play 335's log): TPROOF.** Its 9799 (a teleport a trigger fires comes a tick later in ours, the same height after) is open and heals.
+- **Recheck b275 against b273 (SLOPEMEM, GROWTIPCUBE, DASHSTALELEG, CUBEHELDT, RINGPAD, TPROOF):** 906 plays, none worse, 846 the same ending, 553 never part (544), mains 44 of 44. (b274 had SLOPEMEM on every slope: two plays worse, so only 1:2 slopes keep the memory.)
+- **Play 344, Slaughterhouse (run18ch): 99.4 % in GD (16611).** Parts at 16543, a full-size wave on a falling 2:1 slope with D blocks: GD keeps it on the slope.
+- TurnOmori's 20 min flood: 33.5 % (5499), still going.
+- **COMPLETE ROUTES (2027-01-02's long floods, `local/ladder/run18/long.sh`, 20 min, grain 1, 2000 states): Slaughterhouse 27690100 `lg_27690100.json` (16727) and purple guy 152693010 `lg_152693010.json` (14518); plays 344 and 345, run18ch.**
   Ours now dies on GD's tick.
 
 ## Hand-off 2027-01-02
@@ -914,7 +921,7 @@ No search and no GD play of this thread is left running on Home, nothing is queu
 4. **Spider #1 131860273** (a free-mode dual, sim 15.3 %, never far in GD).
 5. Gauntlets never solved (125 of 225 open): `tools/floodladder.js`.
 
-**Next free:** play 338, run name run18cg; recheck name b274, against b273 (`tools/ladderlab/reg2.sh`).
+**Next free:** play 351, run name run18ci; recheck name b276, against b275 (`tools/ladderlab/reg2.sh`).
 
 **Commands** (`local/ladder/run18/` is scratch on Home, not in git):
 - play: `sh local/ladder/run18/pl.sh <id> "<name>" <route in $K, no .json> <play n> <run name> [--attempts N]` (waits by itself for GD closed, the PC idle 3 min and no heavy job; prints the first parting). Society takes `--attempts 4`, Haunted #2 `GDLM_RSEED=5`.

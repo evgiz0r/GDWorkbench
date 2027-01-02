@@ -2466,4 +2466,29 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     Object.assign(s, { x: 398, y: 314.8, vy: -2, grounded: false }); GD.step(w, s, { press: false, held: false }); const b = GD.posedObjects(w, s).map(z => z.o).find(z => z.id === 1338); return { s, top: b ? b.y + 15 : q.y1 }; };
   const a = go(20), b = go(0); near(a.s.y, a.top + 15, 0.01, "level with it: " + a.s.y + " " + a.top); near(a.s.vy, 1, 1e-6); assert(a.top > 300.005, "it moves: " + a.top); assert(b.s.y < 314.8 && b.s.vy < 0, "a still one: " + b.s.y); }
 
+{ // a cube that rides a slope from a block to its end and is thrown off there is snapped, where he lands, against the block from before the slope (Death #3 43537990, 1549; GDLM_SLOPEMEM)
+  const go = () => { const w = GD.playWorld(GD.makeWorld([o(1, 1815, 585), o(1, 1845, 585), o(1748, 1890, 615), o(1, 1935, 615), o(1, 1965, 615), end], {})), q = w.items.find(z => z.kind === "slope"); assert(!q.ceil && q.up > 0 && q.x1 === 1920 && q.y1 === 630);
+    const s = Object.assign(GD.startState(w), { mode: "cube", mode0: "cube", grav: 1, sp: 1, grounded: false, tick: 100, x: 1835.6, y: 616, vy: -2 }); let most = 0, n = 0, slope = false;
+    while (s.x < 1970 && n++ < 200) { const x = s.x; GD.step(w, s, { press: false, held: false }); assert(!s.dead, s.why); slope = slope || s.onSlope; if (s.x - x > most) most = s.x - x; } assert(slope, "it rides the slope"); return most; };
+  near(go(), 2.298, 0.01, "1 further on landing"); }
+
+{ // a cube grown past the end of the slope it has just come off is set level with the peak, its speed kept; one from another slope is left alone (Zodiac 52374843, 4304; GDLM_GROWTIPCUBE)
+  const go = mine => { const w = GD.playWorld(GD.makeWorld([o(1339, 4935, 240, {}, { rot: 90, flipY: true }), end], {})), q = w.items.find(z => z.kind === "slope"); assert(!q.ceil && q.up > 0 && q.rise === 2 && q.y1 === 270);
+    const s = Object.assign(GD.startState(w), { mode: "cube", mode0: "cube", grav: 1, sp: 1, grounded: false, tick: 100, x: 4940.73, y: 271.589, vy: 8.944, slopeI: mine ? q.i : -5 }); GD.step(w, s, { press: false, held: true }); assert(!s.dead, s.why); return s; };
+  const a = go(true), b = go(false); near(a.y, 285, 1e-3, "level with the peak: " + a.y); assert(a.vy > 8, "its speed kept: " + a.vy); assert(b.y < 275, "another slope: " + b.y); }
+
+{ // the angle an old dash ended at does not come back when a robot is made a cube (Zodiac 52374843, 4302; GDLM_DASHSTALELEG)
+  const w = GD.playWorld(GD.makeWorld([...[0, 1, 2, 3].map(k => o(1, 385 + 30 * k, 85)), o(12, 430, 130), end], {})), s = Object.assign(GD.startState(w), { mode: "robot", mode0: "robot", grav: 1, sp: 1, grounded: true, tick: 100, x: 385, y: 115, vy: 0, rot: 0, dashTurn: 400.000001 }); let n = 0;
+  while (s.mode !== "cube" && n++ < 60) GD.step(w, s, { press: false, held: false }); assert.strictEqual(s.mode, "cube"); assert(Math.abs(s.rot) < 5, "level: " + s.rot); }
+
+{ // a cube on the ground whose press goes to a toggle orb jumps at the full speed of a held button, and the pads that orb switches on by the trigger it calls throw him on that very tick (Amethyst 119550490, 4771; GDLM_CUBEHELDT, GDLM_RINGPAD)
+  const go = pads => { const objs = []; for (let x = 15; x < 900; x += 30) objs.push(o(1, x, 75));
+    const w = GD.playWorld(GD.makeWorld([...objs, o(1594, 400, 105, { 51: "172", 504: "1" }), { id: 1049, x: 30, y: 600, props: { 51: "171", 56: "0" } }, { id: 1049, x: 5000, y: 600, props: { 51: "171", 56: "1", 57: "172", 62: "1" } }, ...(pads ? [o(140, 400, 93, { 57: "171", 32: "2" })] : []), end], {}));
+    const s = Object.assign(GD.startState(w), { mode: "cube", mode0: "cube", grav: 1, sp: 1, grounded: true, x: 20, y: 105, vy: 0 }); while (s.x < 398) GD.step(w, s, { press: false, held: false }); assert(!s.dead, s.why); const y = s.y; GD.step(w, s, { press: true, held: true }); return { s, up: s.y - y }; };
+  const a = go(false), b = go(true); near(a.up, a.s.vy * 0.225, 1e-3, "the full jump: " + a.up); assert(a.s.vy > 11.1, "no gravity yet: " + a.s.vy); near(b.up, a.up, 1e-3, "the same step: " + b.up); assert(b.s.act.includes("pad") && b.s.vy < a.s.vy - 0.5, "the pad at once: " + b.s.act + " " + b.s.vy); }
+
+{ // a ship a teleport portal puts 10 deep in a roof, clear of it where it came from, is set under the roof in the same tick (Slaughterhouse 27690100, 8300; GDLM_TPROOF)
+  const w = GD.playWorld(GD.makeWorld([o(747, 420, 200, { 54: "35" }), ...[375, 405, 435, 465].map(x => o(1, x, 255)), end], {})), s = Object.assign(GD.startState(w), { mode: "ship", mode0: "ship", grav: 1, sp: 1, grounded: false, tick: 100, x: 398, y: 197, vy: 0.6 }); let n = 0;
+  while (!/teleport/.test(s.act || "") && n++ < 60) GD.step(w, s, { press: false, held: true }); assert(n < 60, "teleported"); near(s.y, 225, 1e-3, "under the roof: " + s.y); near(s.vy, 0, 1e-3, "stopped: " + s.vy); }
+
 console.log("ok");
