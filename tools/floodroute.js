@@ -56,14 +56,16 @@ function evenShare(front, K) {
   for (let i = 0; i < front.length && keep.size < K; i++) keep.add(i);
   return [...keep].map(i => front[i]);
 }
-// how far a player is above or below all the level has around his x (0 = inside; a stretch with nothing at all counts as inside)
-const spans = new WeakMap();
+// how far a player is above or below all the level has around his x (0 = inside; a stretch with nothing at all counts as inside, and so do the 1500 before a teleport trigger (3022) met by its x:
+// keep it moving 152388952 flies 800 through nothing, 1500 under the room that trigger puts him in, and the guard ended the search there, 2027-01-02)
+const spans = new WeakMap(), teles = new WeakMap();
 function outBy(w, s) {
   const worldXY = require("./io.js").GD.worldXY;
   let S = spans.get(w); const C = 120;
   if (!S) { S = new Map(); spans.set(w, S); for (const q of w.items) if (q.x0 !== undefined && q.x1 - q.x0 < 3000 && ["solid", "slope", "hazard", "orb", "pad", "mode", "gravity", "size", "teleport", "speed", "dual", "solo"].includes(q.kind))
     for (let c = Math.floor((q.x0 - 300) / C); c <= Math.floor((q.x1 + 300) / C); c++) { const a = S.get(c); if (!a) S.set(c, [q.y0, q.y1]); else { if (q.y0 < a[0]) a[0] = q.y0; if (q.y1 > a[1]) a[1] = q.y1; } } }
-  const z = worldXY ? worldXY(s) : s, X = z.x === undefined ? z[0] : z.x, Y = z.y === undefined ? z[1] : z.y, a = S.get(Math.floor(X / C)); return a ? Math.max(0, a[0] - Y, Y - a[1]) : 0;   // (turned gameplay: the world's place)
+  let Q = teles.get(w); if (!Q) { Q = (w.trig && w.trig.list || []).filter(q => q.kind === "tp" && !q.spawned && !q.touch && q.x > 0).map(q => q.x); teles.set(w, Q); }
+  const z = worldXY ? worldXY(s) : s, X = z.x === undefined ? z[0] : z.x; if (Q.some(x => x >= X - 30 && x < X + 1500)) return 0; const Y = z.y === undefined ? z[1] : z.y, a = S.get(Math.floor(X / C)); return a ? Math.max(0, a[0] - Y, Y - a[1]) : 0;   // (turned gameplay: the world's place)
 }
 // two ways with the same key are one way to the search: only one goes on
 function wayKey(q, { read = new Map(), hi = null, g = 1, fine = true, two = false } = {}) { const s = q.s, u = s.used || []; return [s.it ? Object.keys(s.it).filter(k => read.has(k) && k !== hi).map(k => Math.min(s.it[k], read.get(k) + 1)).join() : 0, Math.round(s.x / 2), Math.round(s.y / (g === 1 && fine ? 0.25 : 1.5)), Math.round(s.vy * (g === 1 && fine ? 8 : 1.5)), s.grav, s.sp, s.mode, s.mini ? 1 : 0, q.h ? 1 : 0, q.c ? 1 : 0, two ? (q.h2 ? 2 : 0) + (q.c2 ? 1 : 0) : 0, s.grounded ? 1 : 0, u.length, u[u.length - 1], u[u.length - 2], s.p2 ? [Math.round(s.p2.y / (g === 1 && fine && P2FINE ? 0.25 : 2)), s.p2.grav, s.p2.mode, Math.round(s.p2.vy * (g === 1 && fine && P2FINE ? 8 : 1.5)), s.p2.mini ? 1 : 0, s.p2.grounded ? 1 : 0, (s.p2.used || []).length].join() : ""].join(); };
