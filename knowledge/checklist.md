@@ -1434,3 +1434,4 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - **A portal after a flight fills the passage from wall to wall**, so nobody wonders whether it can be skipped. tools/samey.js "portal looks skippable", tools/leastclicks.js "portal can be passed".
 - **In a narrow flight a click a little off can be put right by the next one.** lib/beatplan.js `saves`, judge "cannot be saved".
 - **The wall that kills is the wall that is drawn**, to the tip. lib/beatplan.js `straight`; tools/airhaz.js.
+- **Seen in real GD's pictures, GDLM 143 round two:** a wall pattern thins out towards the seam of two places (stripes cut at full length hung in the dark like a torn edge); what falls away behind him is gone within 0.25 s (half-faded pieces crossed the next wall); speed arrows beside a mode portal stand in its middle. tools/hell/look.js. Not caught by a tool yet.
