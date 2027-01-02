@@ -59,5 +59,5 @@ function say(name, d, full) {
   if (air) console.log(`  path: ${Math.round(100 * j.own)}% of the ship / wave / swing inputs are the player's own rhythm, not told by the path (Clubstep 5, Theory of Everything 2 10, Deadlocked 11)${j.own > 0.18 ? "  <- SPAM: the path is not defined" : ""}`);
   const B = j.parts.filter(p => !p.empty), slow = B.filter(p => p.cps < 0.85 * p.usual), one = B.filter(p => p.lone > 0.5); console.log(`  clicking: ${slow.length} of ${B.length} parts click slower than such levels do; ${one.length} hang on one tight click (in real demons about half do, below them four in ten)`); return j;
 }
-module.exports = { say, ref, learn, levels, FILE, MAIN_STEP };
+module.exports = { ridge, say, ref, learn, levels, FILE, MAIN_STEP };
 if (require.main === module) { const a = process.argv.slice(2).filter(x => !x.startsWith("--")); if (a[0] === "fit") fit(); else for (const f of a) { const { d } = require("./ratelevel.js").data(path.resolve(f), process.argv.includes("--again")); if (!d.ok) console.log(f + ": not measured, " + (d.stop && d.stop.why)); else say(path.basename(f, ".gdlvl"), d, a.length < 4); } }
