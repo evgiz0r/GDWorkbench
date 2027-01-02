@@ -379,6 +379,8 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
 { // a cube's and a ball's band in dual is 270 high (7 of 7 stretches in GD; GDLM_DUAL270=0 = 300 / 240)
   const roof = pre => { const p = run([o(286, 200, 45)].concat(pre), []).path; const q = p.find(z => z.p2 && z.x > 230); assert(q, "in dual"); return q.ceilY - q.floorY; };
   assert.equal(roof([]), 270, "cube"); assert.equal(roof([o(47, 100, 45)]), 270, "ball"); assert.equal(roof([o(13, 100, 45)]), 300, "ship"); }
+{ // ... a robot's too (38655495, 9376, and four more; GDLM_ROBOT270=0 = 300)
+  const p = run([o(745, 100, 45), o(286, 200, 45)], []).path, q = p.find(z => z.p2 && z.x > 230); assert(q && q.mode === "robot" && q.p2.mode === "robot", "two robots"); assert.equal(q.ceilY - q.floorY, 270, "a robot's dual band"); }
 { // ...and a ball's floor comes from that height too: a dual portal at y 420 gives 270..540 (27786218 played for it: the camera rests at 405)
   const q = run([o(47, 100, 45), o(747, 170, 45, { 54: "375" }), o(286, 190, 420)]).path.find(z => z.p2); assert(q, "in dual, high up"); assert.equal(q.floorY, 270, "the ball's dual floor"); }
 
@@ -765,8 +767,10 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
     objs[0] = o(747, 90, 45, { 54: "390" }); const p = run(objs).path, i = p.findIndex((q, k) => k > 60 && q.x > 251 && q.y < p[k - 1].y - 0.01); return p[i].y - p[i - 1].y; };
   near(fall(276), -1.15, 0.01, "1.15 a tick: it goes with the block"); near(fall(360), -0.049, 0.01, "1.5 a tick: left behind"); }
 { // a cube falling beside a steep falling ceiling slope is pushed down along its line and keeps its own speed (151677971, 3006; GDLM_CUBEDOWN)
-  const p = run([o(747, 285, 45, { 54: "225" }), ...[0, 1].map(i => o(1339, 315 + 30 * i, 240 - 60 * i, {}, { rot: 270 }))]).path, i = p.findIndex(q => q.x > 312);
-  for (const k of [i, i + 5, i + 15]) { near(p[k + 1].y - p[k].y, -2.597, 0.003, "down the line"); near(p[k + 1].vy - p[k].vy, -0.216, 0.002, "its own fall"); } }
+  const objs = [o(747, 285, 45, { 54: "225" }), ...[0, 1].map(i => o(1339, 315 + 30 * i, 240 - 60 * i, {}, { rot: 270 }))], hs = []; for (let y = 60; y < 300; y += 20) hs.push(o(1859, 305, y), o(1859, 325, y), o(1859, 345, y));
+  const p = run([...objs, ...hs]).path, i = p.findIndex(q => q.x > 312);
+  for (const k of [i, i + 5, i + 15]) { near(p[k + 1].y - p[k].y, -2.597, 0.003, "down the line"); near(p[k + 1].vy - p[k].vy, -0.216, 0.002, "its own fall"); }
+  const r = run(objs); assert(r.dead && r.why === "slope", "with no H block the slope kills him (38655495, 11446; GDLM_FALLHEAD)"); }
 { // a plank set flush with a falling slope's high end, .05 out of its side, does not catch a robot either (151267978, 9152; GDLM_PLANKSLACK)
   const p = run([o(745, 60, 45), o(747, 100, 45, { 54: "614" }), o(1339, 330, 165, {}, { flipX: true }), o(468, 300.7, 165, {}, { rot: 90 })]).path, i = p.findIndex((q, k) => q.x > 250 && (q.grounded || q.onSlope));
   assert(i > 0 && p[i].onSlope, "on the slope"); near(p[i].y, 180 - (p[i].x - 300) / 2 + 15 * Math.hypot(1, 0.5), 0.05, "on its line"); }
@@ -1085,9 +1089,13 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const p = run([tg(-45, { 51: "15", 56: "1", 57: "14", 62: "1" }), o(1268, -105, 300, { 51: "14" }), tg(-165, { 51: "15" }), wall], []).path, e = p[p.length - 1];
   assert(e.dead && e.x < 80, "the spike is on again: " + e.why + " at " + e.x); }
 { // a robot that lands with the button down and meets a pad in the same tick: the pad's throw falls off at once, the button holds nothing (150410719, 8806; GDLM_PADROBOT)
-  const w = GD.makeWorld([o(140, 300, 2), end], {}), s = Object.assign(GD.startState(w), { x: 265, y: 22, vy: -15, mode: "robot", grounded: false, sp: 2 }), v = [];
+  const w = GD.makeWorld([o(140, 298.4, 2), end], {}), s = Object.assign(GD.startState(w), { x: 265, y: 22, vy: -15, mode: "robot", grounded: false, sp: 2 }), v = [];
   for (let i = 0; i < 30 && !s.dead; i++) { GD.step(w, s, { press: i === 0, held: true }); if (s.vy > 9.5) v.push(s.vy); }
   assert(Math.abs(v[0] - 10.4) < 0.01 && v[2] < v[1] && v[1] < v[0], "the pad's throw loses speed with the button held: " + v.slice(0, 4)); }
+{ // ... but one that stands on the ground and jumps on the tick it meets the pad keeps the pad's speed while the button is down (38655495, 10357-10382; GDLM_PADHOVER)
+  const w = GD.makeWorld([o(35, 300, 2), end], {}), s = Object.assign(GD.startState(w), { x: 271, y: 15, mode: "robot", grounded: true, sp: 2 }), v = [];
+  for (let i = 0; i < 20 && !s.dead; i++) { GD.step(w, s, { press: i === 0, held: true }); v.push(s.vy); }
+  assert(v[0] > 15.9 && v[10] === v[0], "the hover holds the pad's speed: " + v.slice(0, 4)); }
 { // a spike whose group only a touch trigger (1595) switches: gone after the press, deadly without one (40937291, 8739; GDLM_TOUCHDYN)
   const objs = [o(1595, 90, 100, { 51: "52", 82: "2" }), o(8, 700, 15, { 57: "52" })], play = tap => { const w = GD.makeWorld([...objs, end], {}), s = GD.startState(w); for (let i = 0; i < 700 && !s.dead; i++) GD.step(w, s, { press: tap && i === 120, held: tap && i === 120 }); return s; };
   assert(!play(true).dead, "the press switches the spike off"); assert(play(false).dead, "no press: the spike kills"); }
@@ -2589,5 +2597,11 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const go = id => { const w = GD.playWorld(GD.makeWorld([o(id, 9552 - 9300, 495, {}, { rot: 180 }), o(47, 9585 - 9300, 481), end], {})), s = Object.assign(GD.startState(w), { mode: "wave", mode0: "wave", mini: true, mini0: true, sp: 2, tick: 100, x: 9564.4824 - 9300, y: 489.372, vy: 6.457, grounded: false, floorY: 300, ceilY: 700 });
     GD.step(w, s, { press: false, held: true }); return [s.mode, !!s.dead]; };
   assert.deepEqual([go(363), go(289)], [["ball", true], ["ball", false]], "spiked and plain: " + JSON.stringify([go(363), go(289)])); }
+
+{ // an upside-down UFO coming down faster than a 45-degree floor slope falls away is put on its line from a unit short, 1.486 is too far; the button down, it follows the line over the joint to the next slope
+  // (Yatagarasu 28220417, 31197-31204; GDLM_UFONEAR, GDLM_UFOJOINT)
+  const w = GD.playWorld(GD.makeWorld([o(665, 228.8, 74.12, {}, { flipX: true }), o(665, 258.8, 44.12, {}, { flipX: true }), o(1, 900, 615), end], {})), s = Object.assign(GD.startState(w), { mode: "ufo", mode0: "ufo", sp: 0, grav: -1, tick: 100, x: 245.01, y: 80.611, vy: -6.613, grounded: false, floorY: 0, ceilY: 300 });
+  const D = [], V = []; for (let n = 0; n < 7; n++) { GD.step(w, s, { press: n === 0, held: true }); D.push(+(s.y - (59.12 - (s.x - 243.8)) - 15 * Math.SQRT2).toFixed(2)); V.push(s.vy); }
+  assert(!s.dead && V[0] === 0 && D.every(d => Math.abs(d) < 0.03), "on the line from the flap on, over the joint: " + D + " / " + V); }
 
 console.log("ok");

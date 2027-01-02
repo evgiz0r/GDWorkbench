@@ -433,6 +433,7 @@ SECURITY.md; levels HELLGATE.md, TOWERS.md, RELEASE.md, CONCEPTS.md (one doc per
 - **After a physics change:** `tools/gdruns.js` (the plays recorded in real GD), `tools/routecheck.js`, then `tools/routefix.js --all` before solving anything again;
   random towers: `tools/layoutroutes.js`. A change for speed only must print "all paths identical" in `tools/tickhash.js --against <checkout of main>`.
 - **When a search stops twice at one place:** `tools/showcase.js` (a video of the level as a sheet of timed pictures, and our route's changes to line it up) before any longer search; DIFFICULTY.md "Look before you search longer".
+- **Does the judge see where the player dies:** `tools/mydeaths.js read | builds | measure | report` (the player's own deaths in real GD against the judge, beside a plain count of clicks; PC only, all of it stays in local/rated/own/; measure every build before reading the report).
 - **After a generator change:** `tools/gencheck.js`; a flying generator also `tools/flybench.js`, before and after. A solver change: `tools/solvebench.js`, before and after.
 - **On every build before he sees it:** a GAPS round (`tools/gaps.js round`), `tools/judge.js`, `tools/report.js`, `tools/levelbudget.js` (lag). Before a real GD run or a put:
   `tools/edgecentre.js`. A build made only to time or test something runs with `GDLM_WORKBENCH=0`, or it lands in his viewer.
