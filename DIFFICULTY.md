@@ -84,16 +84,26 @@ node tools/ratejudge.js fit --write        # learn it again after new levels are
 ```
 
 - **Neutral:** it is given the play of a level and nothing else (no brief, no spec, no rating wanted: `node tests/ratejudge.js` checks the source). The builder is corrected by it, never the other way.
-- **What it compares with:** 229 rated levels cut into 2,829 parts of 6 s (knowledge/judge_ref.json): the drawn ones, about 130 we cleared, and RobTop's 22 (`ratedscore.js mains`, on the
+- **What it compares with:** 230 rated levels cut into 2,840 parts of 6 s (knowledge/judge_ref.json): the drawn ones, about 130 we cleared, and RobTop's 22 (`ratedscore.js mains`, on the
   PC; their steps are the faces the game gives them, MAIN_STEP). A part's hardness is learned from the parts of levels of every rating; its name ("plays like a part of 8 stars") comes from lining
   up all parts and all ratings from easiest to hardest. The level is the SHAPE of its parts (10, 30, 50, 70, 90 % and the hardest, and its length), so unevenness counts; its rating is that of the 12 levels
   nearest in shape, averaged with a straight-line fit.
-- **How good:** on levels it never saw 1.25 steps off, rank 0.87 (the whole-level model above: 1.47 and 0.78 on its own 164). It calls Stereo Madness 3 stars, Jumper 6, Theory of Everything 2 9 stars, Clubstep an easy demon. It
+- **How good:** on levels it never saw 1.28 steps off, rank 0.85 (the whole-level model above: 1.47 and 0.78 on its own 164). It calls Stereo Madness 3 stars, Jumper 6, Theory of Everything 2 9 stars, Clubstep an easy demon. It
   pulls to the middle: easy and medium demons come out a step low on average, 2 stars a step high.
-- **Read its number beside what real levels read**, not beside the scale: on levels it never saw, real easy demons read 6.9 on average, medium 7.2, hard 9.2, insane 9.5, extreme 12.1
+- **Read its number beside what real levels read**, not beside the scale: on levels it never saw, real easy demons read 6.9 on average, medium 7.1, hard 8.7, insane 9.5, extreme 12.0
   (judge_ref.json `test.at`; easy demon = 8, medium = 9). So a build for a medium demon is there at about 8.4, and pushing it to 9 makes a hard one.
 - **It measures the route a level was built on** (`tools/planned.js builtRoute`: the plan, else the spec's seedPresses). GDLM 141 on a solver's own route read 9.0 and on its real one 8.2: the solver wobbles 9.7
   clicks/s through a wave its plan flies at 4.2, and counted one 8 ms click at a join as skill.
+- **Spam is not difficulty (2027-01-02).** Evgeni on GDLM 141 v2: "a lot of spam ... fake CPS and not real difficulty ... The path is much more defined" in Deadlocked and Theory of Everything. Measured: how much of the time between
+  the inputs before and after it a click may move (`told` in lib/rating.js). Over about 60% free = the player's own rhythm, tapped to stay in the air: 53% of our swing's inputs and 23% of our waves', against 2% of Deadlocked's wave, 0% of Theory of
+  Everything 2's, 9-23% of the mains' ships; a whole level: 28% against 5 to 16%. Fast tapping also made its own "tight" windows, since a click cannot pass its neighbours. Now: a flying click is priced by how far the level decides it;
+  clicks a second in ship / wave / swing no longer count in the judge; nor does the share upside down (a plain row of blocks on its head read as a demon). Held-out levels come out as near as before (1.28 steps against 1.25, 230 levels);
+  141 fell from 8.4 to 7.7. `ratejudge.js` prints the share and flags `SPAM` over 18%. Solver routes wobble in the air, so only routes that cleared in GD (the mains) are the yardstick for that share.
+- **Still wrong, known:** 141 (7.7) reads above Deadlocked (7.3 unseen), which Evgeni does not believe. Not seen by it: surprises, moving blocks, memory; and it pays an even level (141's parts span 1.2 steps, real ones near it 4.7). Easy
+  and medium demons read almost alike (6.9 and 7.1): say "easy or medium demon", and read the printed "real levels that read so".
+- **Next (open, 2027-01-02): make the builder fly defined paths.** (1) put `own` (lib/judge.js parts) into typebuild's seed score for smoothswing / smoothship / motifwave, so seeds whose clicks are the player's own rhythm lose; (2) swing first (53%): narrower
+  gates and corridors that turn where the click is, fewer clicks; wave: corners instead of long lines tapped level; (3) tools/ratesections.js recipes were measured with the old pricing and `felt` rewards clicks a second in the air: sweep again, drop that;
+  (4) the speed belongs in ground modes, UFO included; (5) rebuild GDLM 141: under 12% own rhythm, parts less even (an easy one, one hard spot), then GD, then the viewer.
 - **Against Evgeni's word:** GDLM 141 v1, asked as a medium demon: he says insane, only the wave near medium. The judge: easy demon, its waves medium to hard demon, 8 of the other parts 7 stars to easy demon,
   and 4 of 13 parts hanging on ONE tight click ("it's only timings"). So the builder (not the judge) counts a part that clicks slower than such levels do, or hangs on one click, as easier (`felt`, tools/ratesections.js).
 - **A cube does not get past about 2 clicks a second** (orb chains, gravity and pace 2.2 tried, 1.8-2.2), in real demons neither (1.5-2.3): a demon's speed comes from waves, balls, swings and spiders.

@@ -39,7 +39,7 @@ function fit() {
   console.log(`${n} rated levels, ${test.parts} parts. Judged without having seen it, a level comes out ${mae.toFixed(2)} steps off; ${(100 * test.within1).toFixed(0)}% within a step and a half; rank ${test.rank}`);
   for (const k in test.at) console.log(`  ${k.padEnd(8)} ${String(test.at[k][0]).padStart(3)} levels, judged ${R.stepName(test.at[k][1])} (${test.at[k][1].toFixed(1)}) on average`);
   const mains = off.filter(q => q[2].set === "main"); if (mains.length) console.log("main levels: " + mains.map(q => `${q[2].name} ${R.stepName(q[0])}`).join(", "));
-  if (process.argv.includes("--write")) fs.writeFileSync(FILE, JSON.stringify({ about: "tools/ratejudge.js fit --write: what the neutral judge compares with (lib/judge.js)", at: new Date().toISOString().slice(0, 10), test, ...M, levels: undefined }).replace(/}$/, "") + ",\"levels\":[\n" + M.levels.map(l => JSON.stringify(l)).join(",\n") + "\n]}\n");
+  if (process.argv.includes("--write")) fs.writeFileSync(FILE, JSON.stringify({ reads: off.map(([p, y]) => [y, Math.round(p * 10) / 10]), about: "tools/ratejudge.js fit --write: what the neutral judge compares with (lib/judge.js)", at: new Date().toISOString().slice(0, 10), test, ...M, levels: undefined }).replace(/}$/, "") + ",\"levels\":[\n" + M.levels.map(l => JSON.stringify(l)).join(",\n") + "\n]}\n");
   return { M, off };
 }
 let REF = null; const ref = () => REF = REF || JSON.parse(fs.readFileSync(FILE, "utf8"));
@@ -49,8 +49,13 @@ function say(name, d, full) {
   const M = ref(), j = J.judge(d, M), s = j.parts.map(p => p.step).sort((a, b) => a - b), lo = J.qn(s, 0.1), hi = J.qn(s, 0.9), same = M.levels.filter(l => Math.abs(l.y - j.step) <= 1), gap = mean(same.map(l => J.asStep(l.v[4], M.scale) - J.asStep(l.v[0], M.scale)));
   console.log(`${name}: ${j.name} (${j.step.toFixed(1)}), middle part ${R.stepName(J.qn(s, 0.5))}`); if (!full) return j;
   console.log(`  most like: ${j.like.slice(0, 5).map(l => `${l.name} (${R.stepName(l.step)})`).join(", ")}`);
+  // what the reading is worth: what the real levels that read the same, unseen, are
+  const same2 = (M.reads || []).filter(r => Math.abs(r[1] - j.step) <= 0.5), cnt = {}; for (const [y] of same2) { const k = R.stepName(y); cnt[k] = (cnt[k] || 0) + 1; }
+  console.log(`  real levels that read so: ${Object.entries(cnt).sort((a, b) => R.stepOf(a[0]) - R.stepOf(b[0])).map(([k, n]) => `${n} ${k}`).join(", ") || "none"}`);
   for (const p of runs(j.parts)) console.log(`  ${p.a.toFixed(0).padStart(4)}-${p.b.toFixed(0).padEnd(4)} s ${p.empty ? "nothing to do" : `${p.mode.padEnd(7)} plays like a part of ${R.stepName(p.step).padEnd(13)} ${p.cps.toFixed(1)} clicks/s (usual ${(p.usual || 0).toFixed(1)}), hand steady to ${p.ms.toFixed(0)} ms${p.lone > 0.5 ? ", ONE tight click decides it" : ""}`}`);
   console.log(`  balance: its easy parts to its hard parts span ${(hi - lo).toFixed(1)} steps; rated levels near it ${gap.toFixed(1)}${hi - lo > gap * 1.4 ? "  <- UNEVEN" : ""}`);
+  const air = j.parts.reduce((n, p) => n + (p.air || 0), 0), own = j.parts.reduce((n, p) => n + (p.own || 0), 0); j.own = air ? own / air : 0;
+  if (air) console.log(`  path: ${Math.round(100 * j.own)}% of the ship / wave / swing inputs are the player's own rhythm, not told by the path (Clubstep 5, Theory of Everything 2 10, Deadlocked 11)${j.own > 0.18 ? "  <- SPAM: the path is not defined" : ""}`);
   const B = j.parts.filter(p => !p.empty), slow = B.filter(p => p.cps < 0.85 * p.usual), one = B.filter(p => p.lone > 0.5); console.log(`  clicking: ${slow.length} of ${B.length} parts click slower than such levels do; ${one.length} hang on one tight click (in real demons about half do, below them four in ten)`); return j;
 }
 module.exports = { say, ref, learn, levels, FILE };
