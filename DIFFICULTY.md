@@ -79,9 +79,13 @@ judge learned from, guesses committed before the ratings were looked up. Numbers
 - **227 judged: 0.94 stars off, within one 61 %, within two 90 %, rank 0.81**; always saying the middle = 1.74 off. First 121: 0.91, the other 106: 0.97.
 - **253 of 480 dropped out**: no play within the solver's 20 s. Judged of 60, 2 to 9 stars: 39, 38, 44, 30, 32, 17, 12, 15. So the numbers for 7-9 stars rest on few levels, probably the easier ones to solve.
 - Average guess for 2 to 9 stars: 2.9, 3.3, 4.4, 5.0, 5.9, 6.3, 7.8, 8.8. Older levels (id under 60M) read 0.4 to 0.5 too hard, newer ones level.
-- Misses, read from our plays (likely, not proven): one or two short parts decide a whole level (Palermo, 2 stars, guessed 6.2: 24 clicks, two ship parts at the top of the scale); hidden and moving things hardly count
-  (WILL OF THE WISP, alesda: few clicks, 460-800 hiding triggers, guessed 3 stars too easy).
-- This set may be learned from now on; the next blind test needs a new draw (`--name b2`, another `--seed`).
+- Misses, read from our plays: Palermo (2 stars, guessed 6.2: 24 clicks, two ship parts at the top of the scale); WILL OF THE WISP, alesda (few clicks, 460-800 triggers that move or hide things, guessed 3 stars too easy).
+- **Three repairs tried on it the same evening, none helps** (`tools/judgelab.js`, held out ten ways, two to four shuffles):
+  - one hard part must not decide a level: without the hardest part 0.955 against 0.963 on the blind set, and the demons get worse (1.47 against 1.44). Palermo is one level, not a pattern;
+  - count what moves or hides: 0.957 against 0.963 on the blind set; the demons gain 0.06, but a level's id alone (its age) gains them 0.25 and hiding adds nothing on top: it tells old from new, not hard from easy;
+  - learn from the 227: the blind set itself comes out no nearer (0.96 against 0.94) and the demons worse (1.44 against 1.29). So **b1 stays OUT of the learning, a fixed yardstick** for later changes (after many tries on it, draw a new one).
+- **The solver's way is not the main error**: 76 of the levels solved again with the exact search (`GDLM_COARSE=0 GDLM_SCOREDIR=<dir>`), 20 cleared; the two guesses lie 0.28 apart, both about 0.9 off. (Both are our solver's ways; a player's may still differ.)
+- So what is missing is something the judge does not measure at all. Open: what is on screen before each click (reading), what has to be remembered. Star ratings also hold some chance of their own; how much is not measured.
 
 ### The neutral judge (2027-01-01) -- the last word on how hard a level is
 
