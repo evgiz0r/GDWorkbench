@@ -2450,4 +2450,20 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const m = new Map(GD.posedObjects(w, s).map(z => [z.o.id + "/" + (z.o.props[57] || ""), z.o])), a = m.get("187/1.2"), b = m.get("188/1.4"); assert(a && b && Math.hypot(a.x - 2100, a.y - 300) > 20, "it turns");
   near(Math.hypot(a.x - b.x, a.y - b.y), 60, 1e-6, "its distance: " + Math.hypot(a.x - b.x, a.y - b.y)); near(Math.hypot(a.x - 2000, a.y - 300), 100, 1e-6); }
 
+{ // a falling cube whose front has just reached the high end of a ceiling slope that falls ahead, his middle just under that end, dies as a rising one does (Leisure 149517742, 1352; GDLM_HIGHTIPFALL)
+  const go = y => { const w = GD.playWorld(GD.makeWorld([o(1746, 1800, 195, {}, { flipY: true }), end], {})), q = w.items.find(z => z.kind === "slope"); assert(q.ceil && q.down > 0 && q.rise === 0.5 && q.x0 === 1770 && q.y1 === 210);
+    const s = Object.assign(GD.startState(w), { mode: "cube", mode0: "cube", grav: 1, sp: 1, grounded: false, tick: 100, x: 1753.93, y, vy: -6.1 }); GD.step(w, s, { press: false, held: false }); return s.dead; };
+  assert(go(211.314), "0.1 under the end: dead"); assert(!go(213), "over it: alive"); }
+
+{ // an upside-down mini wave flying up past a little 2:1 floor slope, a D block on it: left alone with its middle under the slope's box, then set on its top + 3, its speed kept (Slaughterhouse 27690100, 9878; GDLM_UDWAVEUP)
+  const w = GD.playWorld(GD.makeWorld([o(1744, 14147.7, 104.77, { 128: "0.2", 129: "0.2" }, { rot: 90, flipY: true }), o(1755, 14147.7, 101.77, { 128: "0.2", 129: "0.2" }), o(1755, 14147.7, 107.77, { 128: "0.2", 129: "0.2" }), end], {})), q = w.items.find(z => z.kind === "slope"); assert(!q.ceil && q.up > 0 && q.rise === 2, "a rising floor slope");
+  const s = Object.assign(GD.startState(w), { mode: "wave", mode0: "wave", mini: true, mini0: true, grav: -1, sp: 4, grounded: false, tick: 100, x: q.x0 + 0.74, y: q.y0 - 5.37, vy: 9.6, dArm: 2 }), y = s.y; GD.step(w, s, { press: false, held: false }); assert(!s.dead, s.why);
+  near(s.y, y + 4.8, 1e-3, "left alone: " + s.y); GD.step(w, s, { press: false, held: false }); near(s.y, q.y1 + 3, 1e-3, "its top + 3: " + s.y); const y1 = s.y; GD.step(w, s, { press: false, held: false }); near(s.y, y1 + 4.8, 1e-3, "flies on: " + s.y); }
+
+{ // an upside-down UFO whose head is in the high end of a floor slope a trigger moves towards him is set level with it and sent off at 1, a still one leaves him (Crystal drops 152750722, 2758; neon 137210453, 8941; GDLM_PEAKPUSH)
+  const go = dy => { const w = GD.playWorld(GD.makeWorld([{ id: 901, x: 300, y: 900, props: { 51: "5", 28: "0", 29: String(dy), 10: "10", 30: "0" } }, o(1338, 415, 285, { 57: "5" }, { rot: 90 }), o(1338, 385, 285, { 57: "5" }), end], {})), q = w.items.find(z => z.kind === "slope" && z.up < 0); assert(q && !q.ceil);
+    const s = Object.assign(GD.startState(w), { mode: "ufo", mode0: "ufo", grav: -1, sp: 1, grounded: false, tick: 100, x: 299.5, y: 340, vy: 0 }); GD.step(w, s, { press: false, held: false }); GD.step(w, s, { press: false, held: false });
+    Object.assign(s, { x: 398, y: 314.8, vy: -2, grounded: false }); GD.step(w, s, { press: false, held: false }); const b = GD.posedObjects(w, s).map(z => z.o).find(z => z.id === 1338); return { s, top: b ? b.y + 15 : q.y1 }; };
+  const a = go(20), b = go(0); near(a.s.y, a.top + 15, 0.01, "level with it: " + a.s.y + " " + a.top); near(a.s.vy, 1, 1e-6); assert(a.top > 300.005, "it moves: " + a.top); assert(b.s.y < 314.8 && b.s.vy < 0, "a still one: " + b.s.y); }
+
 console.log("ok");

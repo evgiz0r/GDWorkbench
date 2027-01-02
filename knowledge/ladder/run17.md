@@ -897,6 +897,9 @@ No search and no GD play is left running on Home, and nothing is queued. 185 on 
 - **Plays 328-331, Digital Descent: 85.3 % in GD (run18cd, dig_o, a clear in the simulation), its best.** No parting to its death, 26446: a saw that circles a circling saw stood 370 units off in ours (CENTRETURN; run18cdw logs both saws every tick), and a saw reaches less from the side (SAWCORNER, measured in our sawlab, 900000188 and 900000189). SAWCORNER holds for every small saw: levels stuck at one are worth a new search. tools/probe.js cut a play off at 115 s: the limit now covers the whole route.
 - **DIGITAL DESCENT 37456092 CLEARED IN GD (play 332, run18ce, dig_p): 33047 ticks, 1428 inputs; the 18th logged play, at least 284 min of search.** Partings that healed by themselves and are open: 14981, 15374, 16477, 16555, 16748, 20365, 31094-31246 (cube, -2.52), 31265 (mini ball, 0.12).
 - **Recheck b272 (TPWALK, CENTRETURN, SAWCORNER; b271 before it: MINIPUSH, DOWNCELL, SIDECUT, TWOHEADS, FALLCUT):** 894 plays, none worse, 834 end as in GD, 543 never part; 32614529 (three plays) and Tidal Wave run18bu die on GD's tick with SAWCORNER, one early before. Main levels 44 of 44.
+- **Plays 333-337 (run18cf; `sm_<id>.json`, short floods from each level's saved route):** Slaughterhouse 27690100 51.7 % (9982; 12.8 before; UDWAVEUP, after it the same death a tick late in ours: a wave 0.2 into a slope's tip), keep it moving 152388952 31.5 % (7093, as in the simulation), Treasure #2 113352688 24.9 % (7148, as in the simulation), Crystal drops 152750722 14.6 % (2944; PEAKPUSH; 27.0 before on another route), Leisure 149517742 7.7 % (1352; HIGHTIPFALL; 14.7 before on another route).
+- **Recheck b273 (HIGHTIPFALL, UDWAVEUP, PEAKPUSH):** 900 plays, none worse, 840 end as in GD, 544 never part, main levels 44 of 44.
+- **Plays 338-340 (run18cg):** purple guy 152693010 52.3 % (7882) and TurnOmori 151247337 27 % (4284), both as in the simulation; Death #3 43537990 33.6 % (9208), parting at 1549 (a jump snap after a slope).
   Ours now dies on GD's tick.
 
 ## Hand-off 2027-01-02
@@ -911,7 +914,7 @@ No search and no GD play of this thread is left running on Home, nothing is queu
 4. **Spider #1 131860273** (a free-mode dual, sim 15.3 %, never far in GD).
 5. Gauntlets never solved (125 of 225 open): `tools/floodladder.js`.
 
-**Next free:** play 333, run name run18cf; recheck name b273, against b272 (`tools/ladderlab/reg2.sh`).
+**Next free:** play 338, run name run18cg; recheck name b274, against b273 (`tools/ladderlab/reg2.sh`).
 
 **Commands** (`local/ladder/run18/` is scratch on Home, not in git):
 - play: `sh local/ladder/run18/pl.sh <id> "<name>" <route in $K, no .json> <play n> <run name> [--attempts N]` (waits by itself for GD closed, the PC idle 3 min and no heavy job; prints the first parting). Society takes `--attempts 4`, Haunted #2 `GDLM_RSEED=5`.
