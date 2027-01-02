@@ -44,9 +44,9 @@ function asPlan(GD, w, ev) {
   const r = GD.run(w, ev, { asGame: true }); if (!r.done || r.dead) return null;
   return ev.map(e => (r.path[Math.min(e.tick, r.path.length - 1)] || {}).mode === "spider" && e.type === "press" ? { ...e, tick: e.tick - 1 } : e);
 }
-function one(id, cap, file, route) {
+function one(id, cap, file, route, o) {
   const { GD, readGdlvl } = require("./io.js"), DF = require("../lib/difficulty.js"), t0 = Date.now(), L = file && file.objects ? { level: file } : readGdlvl(file || path.join(COMM, id + ".gdlvl"));
-  const w = GD.playWorld(GD.makeWorld(L.level.objects, L.level.header));
+  const w = GD.playWorld(GD.makeWorld(L.level.objects, L.level.header)); if (o && o.endX) w.endX = o.endX;   // (a level cut off: tools/wallread.js)
   let sol = null, from = null, skip = null; 
   for (const ev of route ? [route] : ownRoutes(id)) { for (const e of [ev, asPlan(GD, w, ev)]) if (e && !sol) { const r = GD.run(w, e); if (r.done && !r.dead) { sol = { ok: true, events: e }; from = "ours"; } } if (sol) break; }
   if (!sol && route) return { id, ok: false, stop: { why: "its planned route dies" } };
@@ -61,6 +61,8 @@ function one(id, cap, file, route) {
   Object.assign(res, { secs: r2(d.seconds), v2: r2(d.logAttempts), parts: d.v2.parts, hidden: d.hiddenTriggers, quick: d.quickRecoveries, start: [P[0].mode, P[0].sp, P[0].mini ? 1 : 0, P[0].grav, P[0].p2 ? 1 : 0], turns: turn.slice(0, 4000),
     // tick, kind, window ms, mode, sp, upside, mini, dual, ms since a switch to the window's end, late open, bug, held, ms from landing, v2 cost
     acts: d.actions.map(a => { const s = at(a.tick); return [a.tick, a.type[0], r2(a.ms), a.mode, s.sp, s.grav < 0 ? 1 : 0, s.mini ? 1 : 0, s.p2 ? 1 : 0, r2(a.afterSwitchMs), a.lateOpen ? 1 : 0, a.routeBug || 0, a.held ? 1 : 0, r2(a.recoveryMs), r2(1000 * (a.v2 || 0))]; }),
+    room: 2,   // 2 = the room in the air sees what moves and leaves one-way blocks out (2027-01-02)
+    ev: d.events.map(e => [e.tick, e.type[0]].concat(e.p2 ? [1] : [])),   // the play itself: what is measured along it can be measured again in seconds
     fly: DF.flyRoom(w, P).map(f => [r2(f.t), f.mode, r2(f.slack), r2(f.clearSlack), f.sp, f.n, r2(f.minSlack)]), stray: strayOf(GD, w, d.events), prog: P.filter((_, i) => i % 240 === 0).map(s => r2(GD.progressX(s) / w.endX)), totalSecs: r2((Date.now() - t0) / 1000) });
   return res;
 }
