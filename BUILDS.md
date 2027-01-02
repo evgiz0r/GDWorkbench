@@ -411,3 +411,10 @@ full loop clears at 95.85 s, rules 0 FAIL (9 min, estimate 4-9).
 - made with tools/hell/ on tools/mixplan.js (HELLGATE.md "From nothing, 2027-01-02"); a plan of 231 s in 2-3 min, the dressed level in 8 s.
 - what slowed it: levels past x 60,000 hung the planner (lib/beatplan.js `FAR`), vet() played every try from the start (now from a snapshot), edgecentre.js stepped 168,000 objects of deco (15 min -> 88 s).
 - what the checks found after it looked finished: one long hold that played for him, and 29% spam in the air. Run `tools/gaps.js round` and `tools/ratejudge.js` on the bare plan, before the look.
+
+## GDLM 141 rated medium demon, third build (defined flying paths), 2027-01-02
+- times (cloud, 4 cores): whole level cold 129 min, one part again 10-12 min, make `--look` after a hand edit 49 s, flycalm about 1 min, the judge about 1 min.
+- result: 10% of the flying inputs are the player's own rhythm (v2: 28%; Deadlocked 11, Theory of Everything 2 10), judge 7.7 beside 11 real medium demons, easiest to hardest part 3.6 steps (v2: 1.2), hardest in the last wave.
+- what cost the time: every wave was made four times over (fixed in sectiongen `make`); two parts kept moving each other for five rounds of 10 min (fixed in typebuild: a part keeps its pick); fast ships were never rated because their run-up killed them (fixed: `onItsOwn`).
+- what broke: planned.json stayed the old version's after a rebuild (flycalm `--saved`); a rise of 6 rows into the last wave let nothing in (scenejoin: a portal every 4 rows); the way into the upside-down wave was GD's bare ground (hand edit, genissues "play on the bare ground").
+- next time: read `bandride --route` with the calm route, not the build's own; keep the good build aside before one part is made again.
