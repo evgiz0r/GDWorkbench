@@ -25,7 +25,7 @@ const SECTIONS = [
   { name: "climb", home: "cube", from: 392, d: 0.45, parts: [["cube", 12], ["rocket", 12], ["ship", 10], ["ball", 11, { speed: "2x" }], ["wave", 12], ["cube", 8]] },
   { name: "bang", home: "ship", from: 457, d: 0.55, parts: [["ship", 12, { speed: "3x" }], ["cube", 11], ["wave", 12, { speed: "2x" }], ["ball", 8]] },
   { name: "home", home: "cube", from: 500, d: 0.3, parts: [["cube", 21, { speed: "1x" }], ["ship", 12], ["cube", 17]] }];
-const END = 550, ROOM = { ms: { wave: 84, ship: 104, ufo: 100, swing: 170 }, slack: { swing: { reach: 60, slack: 32 }, wave: { reach: 34, slack: 10 }, ufo: { reach: 38, slack: 14 } }, decks: true }, SOLID = { thorns: { halls: true, stalk: 7, gap: 96, out: 26, deck: 200 }, guards: { past: 1 } };
+const END = 550, ROOM = { ms: { wave: 84, ship: 104, ufo: 100, swing: 170 }, slack: { swing: { reach: 60, slack: 32 }, wave: { reach: 26, slack: 3 }, ship: { reach: 36, slack: 6 }, ufo: { reach: 38, slack: 14 } }, decks: true }, SOLID = { thorns: { halls: true, stalk: 7, gap: 66, out: 12, clear: 4, deck: 200 }, guards: { past: 1 } };
 const halls = (P, parts) => { for (const q of parts) if (["ship", "swing", "ufo"].includes(q.what)) P.halls.push({ x0: q.x0 + 200, x1: q.x1 - 150, reach: 150 }); for (const p of P.pads) if (p.slide) P.halls.push({ x0: p.x0 - 90, x1: p.x1 + 50, reach: 95 }); };
 // the button held down for good from just before a click, on foot: where that plays five of the next clicks for him (the edges stand, the saws against it too)
 function held(w, P, from) {
@@ -57,7 +57,7 @@ function check(L) {
   const gates = require("../transitions.js").routeChecks(GD, w, L.events, r.path).filter(q => q.fail); console.log("unfair gates:", gates.map(q => { const t = q.t ?? q.tick, b = beat(typeof t === "number" && t < 400 ? t * 240 : t); return b.toFixed(1) + "/" + id(b) + " " + ["noinput", "held", "tap"].filter(k => q[k] && q[k].dies).join("+"); }).join(", ") || "none");
   return { v, gates };
 }
-module.exports = { layout, build, check, SECTIONS, ROOM, SOLID, SONG, PERIOD, T0, END, NAME, BASE };
+module.exports = { layout, build, check, held, SECTIONS, ROOM, SOLID, SONG, PERIOD, T0, END, NAME, BASE };
 if (require.main === module) {
   const a = process.argv, arg = k => { const i = a.indexOf(k); return i > 0 && a[i + 1] && !a[i + 1].startsWith("--") ? a[i + 1] : null; }, fresh = a.includes("--fresh") ? (arg("--fresh") ? arg("--fresh").split(",") : true) : false, t = Date.now();
   const L = build({ fresh, seed: +arg("--seed") || 0, only: +arg("--only") || 0, log: fresh ? (a.includes("--debug") ? 2 : 1) : 0 }); console.log("planned in", ((Date.now() - t) / 1000).toFixed(1), "s, presses", L.events.filter(e => e.type === "press").length, "ends", L.P.beatNow().toFixed(1), "x", Math.round(L.end.x), "objects", L.objects.length, "guards", L.guards.length, "thorns", L.thorns.length);
