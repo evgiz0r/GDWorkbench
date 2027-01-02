@@ -572,4 +572,5 @@ He liked the orbs that change the mode and the dashes in the flights. Against, a
 - **Tight pipes are fair:** `lib/beatplan.js` `saves`: a click 45 ms early or late, and the next one still has 67+ ms (mostly 150+) to put it right. `vet` with the rest of the plan as it stands says 17 ms there: no hand plays on
   like that, so pass `near` for narrow flights. Judge note "cannot be saved".
 - **What kills is the line one sees:** the drawing took the walls in pieces of 30 and cut off the thinnest tips, the hitbox did not. `BP.straight(E, WALL)` makes both the same line (never more rock than planned).
+- **Real GD, round two:** cleared on the first try (353 presses, 231.9 s), game and sim within 0.3 units to the end, median 60 fps. Four small picture notes fixed after it (look only).
 - **A new plan:** `--fresh`, 3-4 min when it goes through; a place that finds no way is usually a part with no gate after it that must end standing (two cubes in a row after hops): give the last one another mode.
