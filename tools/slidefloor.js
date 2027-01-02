@@ -58,7 +58,11 @@ if (require.main === module) {
   if (!a[0] || !rf) { console.log("usage: node tools/slidefloor.js <spec.json> --route r.json [--write]"); process.exit(1); }
   const L = require("./swapsection.js").load(a[0], rf), spec = JSON.parse(fs.readFileSync(a[0], "utf8")), HP = require("./handpolish.js"), R = JSON.parse(fs.readFileSync(rf, "utf8")), n0 = L.ev.length;
   const objs2 = rows => { const log = console.log; console.log = () => {}; try { return HP.playOf(M.build(JSON.parse(JSON.stringify({ ...spec, objects: rows })), a[0]).level); } finally { console.log = log; } };
-  const c = a.includes("--nocalm") ? { ok: false } : require("./flycalm.js").calmIn(L.w, L.ev); if (c.ok) L.ev = c.events;
+  let c = a.includes("--nocalm") ? { ok: false } : require("./flycalm.js").calmIn(L.w, L.ev);
+  // a calm flight that leaves a mode change without grace stays as it was there (the hand's round drops the whole step for one such change: GDLM 141, 2027-01-02)
+  if (c.ok) { const TR = require("./transitions.js"), bad = ev => { const P = GD.run(L.w, ev).path; return TR.routeChecks(GD, L.w, ev, P, { secs: 0.5 }).filter(q => q.fail).map(q => P.findIndex(p => p.x >= q.x * 30)); }, b0 = bad(L.ev), b1 = bad(c.events), near = (t, l) => l.some(u => Math.abs(u - t) < 60), worse = b1.filter(t => !near(t, b0));
+    if (b1.length > b0.length) { const c2 = require("./flycalm.js").calmIn(L.w, L.ev, { keep: worse }); c = c2.ok && bad(c2.events).length <= b0.length ? c2 : { ok: false }; console.log(`  ${worse.length} mode change(s) lost their grace flown calmly: ${c.ok ? "the flights there stay as they were" : "the route stays as it was"}`); } }
+  if (c.ok) L.ev = c.events;
   const r = fix(spec, L, { objsOf: objs2, min: +arg("--min") || 24 }); for (const l of r.lines) console.log("  " + l);
   console.log(`${r.found} stretch(es) on a bare floor, ${r.done} given a real one; flown calmly, ${n0} -> ${r.events.length} inputs; ${r.clears ? "the route clears" : "THE ROUTE DIES"}`);
   if (a.includes("--write") && r.clears) { if (r.done) require("./specjson.js").write(a[0], spec); fs.writeFileSync(rf, JSON.stringify(Array.isArray(R) ? r.events : { ...R, events: r.events })); }
