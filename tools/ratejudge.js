@@ -28,6 +28,7 @@ function learn(T) {
   for (let c = 0, i = 0, k = 1; k < 40; k++) { while (i < H.length - 1 && c + H[i][1] < k / 40 * all) c += H[i++][1]; at.push([r3(H[i][0]), r3(Math.max(0, smooth(k / 40)))]); }
   // clicks a second of each mode at each rating: the middle one of the parts of levels up to two steps away, never falling as the rating rises
   const usual = {}; for (const m of J.MODES) { const q = T.flatMap(l => l.W.filter(w => w.mode === m).map(w => [l.y, w.x.cps])); let last = 0; usual[m] = R.STEPS.map((_, s) => { const c = q.filter(x => Math.abs(x[0] - s) <= 2).map(x => x[1]).sort((a, b) => a - b); if (c.length >= 8) last = Math.max(last, J.qn(c, 0.5)); return r3(last); }); }
+  for (let i = 1; i < at.length; i++) at[i][1] = Math.max(at[i][1], at[i - 1][1]);   // (a few hundred levels leave a dip of a hundredth of a step: a harder part never reads lower)
   return { part, sd, usual, scale: at, whole: ridge(V, T.map(l => l.y), 10), levels: T.map((l, i) => ({ id: l.id, name: l.name, y: l.y, v: V[i].map(r3) })) };
 }
 const mean = a => a.reduce((s, x) => s + x, 0) / Math.max(1, a.length);
