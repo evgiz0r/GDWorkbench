@@ -2552,4 +2552,16 @@ const tap = (t, len = 2) => [{ tick: t, type: "press" }, { tick: t + len, type: 
   const w = GD.playWorld(GD.makeWorld([o(3022, 400, 50, { 51: "7", 36: "1" }), o(1764, 400, 1500, { 57: "7" }), o(13, 400, 1520), o(1, 400, 1900), end], {})), s = Object.assign(GD.startState(w), { mode: "wave", mode0: "wave", sp: 1, tick: 100, x: 396, y: 100, vy: 0, floorY: 0, ceilY: 300 });
   for (let n = 0; n < 6; n++) GD.step(w, s, { press: false, held: false }); assert(!s.dead && s.mode === "ship" && s.y > 1400, "a ship up there: " + s.mode + " " + s.y + " " + s.why); }
 
+{ // ...and a cube on the ground jumps, let go in the very tick the controls come back (Swaggy 152702190, 9831; GDLM_CTLLATECUBE)
+  const objs = [o(2899, 100, 300, { 165: "1" }), o(2899, 200, 300, { 165: "-1" }), end], w = GD.makeWorld(objs, {}), go = up => GD.run(w, [{ tick: 90, type: "press" }, { tick: up, type: "release" }], { maxTicks: 260 }).path, on = go(400).findIndex((s, i) => i > 100 && !s.noCtl),
+    jumped = up => go(up).slice(on - 2, on + 12).some(s => s.y > 20), a = [2, 1, 0].map(d => jumped(on - d));
+  assert(on > 0 && a[1] && !a[0], "let go in the very tick: a jump; one before: none: " + a); }
+
+{ // a ball reaching a block's front edge with a 1:2 slope's foot on that corner falls on to the slope's line, drawn on before its foot (Happy Land 151163186, 1881; GDLM_BALLFOOTLOW)
+  const w = GD.playWorld(GD.makeWorld([o(1, 235, 75), o(1339, 250, 105), end], {})), s = Object.assign(GD.startState(w), { mode: "ball", mode0: "ball", sp: 1, tick: 100, x: 205.4, y: 105.249, vy: -6.567, grounded: false, floorY: 0, ceilY: 300 });
+  const Y = []; for (let n = 0; n < 4; n++) { GD.step(w, s, { press: false, held: false }); Y.push(s.y - (90 + (s.x - 220) * 0.5 + 15 * Math.hypot(1, 0.5))); } assert(!s.dead && Math.abs(Y[3]) < 0.02, "on the line: " + Y.map(v => v.toFixed(2))); }
+{ // a falling swing by a steep slope's foot: not set on the thin block's top at the foot, but on the slope's line, 0 and then 2 up (Happy Land 151163186, 5333-5335; GDLM_SWINGTOFOOT)
+  const w = GD.playWorld(GD.makeWorld([o(1, 235, 75), o(1220, 235, 87, { 129: "1" }), o(1339, 235, 120, {}, { rot: 90, flipY: true }), end], {})), s = Object.assign(GD.startState(w), { mode: "swing", mode0: "swing", sp: 1, grav: -1, tick: 100, x: 204.0, y: 97.112, vy: -6.4, grounded: false, floorY: 0, ceilY: 600 });
+  const V = [], D = []; for (let n = 0; n < 4; n++) { GD.step(w, s, { press: false, held: false }); V.push(+s.vy.toFixed(2)); D.push(+(s.y - (90 + (s.x - 220) * 2 + 15 * Math.hypot(1, 2))).toFixed(2)); } assert(!s.dead && V.includes(0) && V[V.indexOf(0) + 1] === 2 && Math.abs(D[V.indexOf(0)]) < 0.02, "on the line: " + V + " / " + D); }
+
 console.log("ok");

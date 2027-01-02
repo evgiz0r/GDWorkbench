@@ -939,8 +939,16 @@ No search and no GD play of this thread is left running on Home, nothing is queu
 - Swaggy 152702190 searched on with AREASTILL and DUALSTILL: 85.6 % in the simulation (`sw1_152702190.json`), 2000 ways still going.
 - **b278 (14 rules) against b276: 915 plays, none worse**, 854 the same ending, 557 never part, mains 44 of 44. TRIGBAND after it: only the 107 plays of levels with a 3022 again (b279, the others copied from b278): first wrong for two levels with a spider and no band (133405788, 145226559), so only with a band; then 917 plays, none worse.
 - SWINGUNDER ended our own GDLM design themes at block 489.9 (a swing rising under a ceiling slope: what the rule is about); its route mended with `tools/routefix.js`.
+- **Play 355 (run18ck): Swaggy 152702190, a complete route in the simulation, died at 9841.** The button was let go in the very tick an options trigger gave player 1 his controls back: GD's cube on the ground still jumps (CTLLATECUBE; known from a ball). Searched again from 9650.
+- keep it moving 152388952 searched on from 70 %: 97.0 % (`li_152388952.json`; it falls out of the bottom on purpose between the teleports at x 20985 and 27525, so `--inside 5000`). Happy Land 151163186: 73.1 % (`lg_151163186.json`).
+- Happy Land's play 348 (run18ch) now has no parting (BALLFOOTLOW, SWINGTOFOOT) but its end: GD kills the swing at 6059 by object 8 (#18005, -90 degrees, 6.654 times as long) 2.98 over its upright box; the turned box is 0.35 short of it with GD's last logged turn and 0.1 in on the tick before. Open.
+- **Play 356 (run18cl): keep it moving 152388952 CLEARED in GD** (22611, 4th play, 70 min of logged search).
+- Swaggy: a complete route again (`swd_152702190.json`, 23 min of search), play 358.
+- **Play 357 (run18cl): Happy Land 151163186 73.1 %** (10464, on the simulation's tick; 37.7 before).
+- **Play 358 (run18cm): Swaggy 152702190 46.5 %** (9952): player 2 jumps too when the button is let go in the tick his controls come back (key 199); in the simulation in the next batch (CTLLATE2).
+- b280 (CTLLATECUBE, BALLFOOTLOW, SWINGTOFOOT) against b279: 918 plays, none worse, mains 44 of 44.
 
-**Next free:** play 355, run name run18ck; recheck name b280, against b279 (`tools/ladderlab/reg2.sh`).
+**Next free:** play 359, run name run18cn; recheck name b281, against b280 (`tools/ladderlab/reg2.sh`).
 
 **Commands** (`local/ladder/run18/` is scratch on Home, not in git):
 - play: `sh local/ladder/run18/pl.sh <id> "<name>" <route in $K, no .json> <play n> <run name> [--attempts N]` (waits by itself for GD closed, the PC idle 3 min and no heavy job; prints the first parting). Society takes `--attempts 4`, Haunted #2 `GDLM_RSEED=5`.
