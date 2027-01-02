@@ -7,6 +7,6 @@ const T = c => Math.round(c * 30 / (311.58 / 240)), up = [[9, "press"], [14, "re
 const L0 = () => { const o = rows.flatMap(e => [].concat(M.toObj(e))), w = GD.makeWorld(o, header); return { objs: o, header, w, ev: up, run: GD.run(w, up) }; };
 const L = L0(), R = BR.rides(L.w, L.run.path); assert(R.some(r => r.e === "ground" && r.mode === "wave" && r.i1 - r.i0 > 100), "a wave on the bare ground is seen");
 if (L.run.done) { const spec = { objects: JSON.parse(JSON.stringify(rows)) }, r = SF.fix(spec, L); assert(r.done >= 1 && r.clears, r.lines.join("; ")); assert(spec.objects.some(e => e[0] === "block" && e[2] === 0 && e[1] < 36), "a floor is there"); assert(!SF.stretches(L.w, GD.run(L.w, r.events).path, 24).some(q => q.x0 > 450 && q.x0 < 1080), "the slide has its floor: " + r.lines.join("; ")); } else throw new Error("the test flight dies: " + L.run.why);
-// how tight a part may be: Deadlocked's 20 ms passes at its step, a 5 ms wave in a medium demon does not, and a tighter one costs more
-assert(RS.tightest(9) < 20 && RS.tightPen(20, 9) === 0 && RS.tightPen(5, 9) > RS.tightPen(10, 9) && RS.tightPen(10, 9) > 0);
+// how tight a part may be: Deadlocked's 20 ms passes at its step, a 5 ms wave in a medium demon does not, a tighter one costs more, and the line never rises with the rating
+assert(RS.tightPen(20, 9) === 0 && RS.tightPen(5, 9) > RS.tightPen(6, 9) && RS.tightPen(6, 9) > 0); for (let s = 0.5; s < 12; s += 0.5) assert(RS.tightest(s) <= RS.tightest(s - 0.5) + 1e-9);
 console.log("slidefloor ok");

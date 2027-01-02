@@ -48,7 +48,7 @@ function make(o, X) {
   // cube before it left at rows 6-10, and a held press died 0.17 s in); unasked, 0-4 as before
   const e = entry(1, o.entry != null ? 10 : 4), bandLo = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)), H = bandLo + Math.ceil(BAND / z) + 1;
   // ---- the gates (as tools/smoothfly.js): kinds by tier, the last one putting gravity / speed back
-  const DASHES = +(o.dashes ?? (d >= 0.5 ? 2.2 : 0)), FP = require("./flyphrases.js"), PH = phr ? FP.cut(R, W, [{ k: "roll", w: [16, 24], odds: 1.1 }, { k: "spires", w: [16, 24], odds: 1.4 }, { k: "windows", w: [15, 23], odds: 1.1, first: false }, { k: "tunnel", w: [9, 13], odds: 0.9, first: false }, ...(DASHES ? [{ k: "dash", w: [10, 13], odds: DASHES, first: false }] : [])], { again: o.repeat ?? 0.7 }) : null;
+  const DASHES = +(o.dashes ?? (d >= 0.5 ? 1.2 : 0)), FP = require("./flyphrases.js"), PH = phr ? FP.cut(R, W, [{ k: "roll", w: [16, 24], odds: 1.1 }, { k: "spires", w: [16, 24], odds: 1.4 }, { k: "windows", w: [15, 23], odds: 1.1, first: false }, { k: "tunnel", w: [9, 13], odds: 0.9, first: false }, ...(DASHES ? [{ k: "dash", w: [10, 13], odds: DASHES, first: false }] : [])], { again: o.repeat ?? 0.7 }) : null;
   // "dash" (2027-01-02, Evgeni on the new Hellgate: "you basically just fly in the middle and click a bit"; "I like those transitioning orbs ... dashes, inside the flying,
   // jumping into them"): a dash orb hangs on the flight, the button held on it carries the ship straight, mostly aslant to the other side of the band, down a narrow straight shaft
   const orbs = [];
@@ -257,7 +257,7 @@ function make(o, X) {
   // the phrases' corridor, drawn wider till an imperfect hand flies it often enough for the tier (lib/flyhand.js), as the swing's
   if (PH) { const slackP = slackOf(SLK > 0 ? 3 : 1, SLK > 0 ? Math.round(1.2 * GD.PHYS.TPS) : 0), seed0 = R.int(1, 1e6), row = (o.air ?? 0) * 15, half0 = roomRows(d) * 30 / 2 - m, want = mix(0.04, 0.16), FH = require("../lib/flyhand.js");   // (3 ticks of slack at every tier, tools/genedge.js: the moved input's flight is never corrected, a hand's is)
     const walls = (add, both) => { const RS = X.rng ? X.rng(seed0) : R, q = require("./smoothfly.js").curvedWalls({ W, H, bandLo, e, path: path.concat(graceP, slackP), bulge: gateP, graceTo, graceTop: H * 30, gates, fast, m, gm, mix, clamp, grid, portals, GD, lo0, hi0, consistent: true, exitSnug: true, ...exits, centreWin: 1, minHalf: 0, halfAdd: row + add + mix(13, 10) + (o.roomAdd || 0) * 15, yLo: bLo + 8, yHi: Math.min(bHi - 8, H * 30 - 8),
-        phases: PH.map(p => ({ a: p.a, b: p.b, win: p.win, min: p.k === "tunnel" || p.k === "dash" ? half0 * 0.75 : half0, add: { roll: 4, spires: mix(115, 105), windows: mix(70, 60), tunnel: 0, dash: 0 }[p.k] })) }); if (!q) return null; q.free.push(...zoomObjs(), ...orbs.map(b => ({ ...b })));
+        phases: PH.map(p => ({ a: p.a, b: p.b, win: p.win, min: p.k === "tunnel" || p.k === "dash" ? half0 * 0.75 : half0, add: { roll: 4, spires: mix(84, 70), windows: mix(44, 34), tunnel: 0, dash: 0 }[p.k] })) }); if (!q) return null; q.free.push(...zoomObjs(), ...orbs.map(b => ({ ...b })));
       const G = q.map.map(l => l.split("")), K = 6, env = path.concat(graceP, slackP, gateP), wall = (v, f) => c => { let u = v[Math.max(0, Math.min(v.length - 1, Math.round(c * K)))]; for (let i = Math.max(0, Math.round(c * K)); i <= Math.min(v.length - 1, Math.round((c + 1) * K)); i++) u = f(u, v[i]); return u / 30; };
       const spots = FP.spotsOf(RS, PH, FP.turnsOf(path, dx0), p => p.k === "spires" || p.k === "windows" || (p.k === "roll" && RS() < 0.85) ? { shape: p.k === "roll" ? "tower" : p.shape, both: p.k === "windows" || (p.k === "spires" ? RS() < Math.max(0.45, both) : both > 0 && RS() < both) } : null);
       spots.sort((u, v) => u.c - v.c); q.isles = (o.islands ?? 1) > 0 ? FP.structures({ R: RS, G, W, H, floor: wall(q.curves.floor, Math.max), roof: wall(q.curves.roof, Math.min), env, air: Math.max(8, mix(18, 12) + add * 0.8) / 30, fast, from: Math.ceil(graceTo) - 2, to: W - 4, spots, gapC: 3, fill: 14, avoid: gates.map(g => g.c) }) : [];
@@ -305,7 +305,7 @@ function make(o, X) {
     presses.push([+(t * dx0 / 30).toFixed(4), +((u + 1) * dx0 / 30).toFixed(4)]); t = u; }
   const pth = []; for (let i = 0; i < path.length; i += 8) pth.push([+path[i][0].toFixed(2), +(path[i][1] / 30 - 0.5).toFixed(2)]);
   const holdC = presses.map(p => p[1] - p[0]);
-  return Object.assign(cw, { mode: "ship", presses, path: pth, isles, zoom: z, gates: gates.map(g => ({ c: g.c, r: g.r, k: g.k, speed: g.speed })), clock: "base-speed",
+  return Object.assign(cw, { mode: "ship", dashOdds: DASHES, presses, path: pth, isles, zoom: z, gates: gates.map(g => ({ c: g.c, r: g.r, k: g.k, speed: g.speed })), clock: "base-speed",
     flight: { holds: presses.length, longest: holdC.length ? +Math.max(...holdC).toFixed(2) : 0, span: +((Math.max(...path.map(p => p[1])) - Math.min(...path.map(p => p[1]))) / 30).toFixed(1) } });
 }
 module.exports = { make };

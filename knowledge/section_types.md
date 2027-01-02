@@ -812,6 +812,7 @@ Evgeni: "(not for generation - lets mark those somehow, just explanation for now
 `knowledge/layout_sections_added.json` is an explanation of an idea, not a section type: the board shows it with 📖 and the note
 "explanation only, not generated", it gets no 🎲 generator and typebuild never picks it (typebuild builds only from
 tools/sectiongen.js GEN keys). `tools/designs.js layout --apply` keeps the flag and keeps sections only the repo has. Marked so
+- **A dash only where the flight to it is told** (2027-01-02): a swing or ship that has to hang in the air to meet its dash orb gets a third to half of its clicks as the player's own rhythm. `dashOr` (tools/sectiongen.js) flies such a part again without one and keeps the better. Hard, seeds 1-8: 6 of 8 without a fault each, dashes in 2 of 8 swings and none of the ships (open: a ship phrase that leads INTO the orb, off a pillar). `dashes: n` in a brief = the odds, kept as asked.
 far: `dash` (the four cube dash patterns above) and `my-mx0r2s2c` "wave dashes".
 **Wave dashes** (50 x 15, after dual): two places the wave cannot fly (it would need very high cps) and must dash through a hole.
 The first is taken from a release (easier). The second is harder: you hold into a hold, then must release and hold again after

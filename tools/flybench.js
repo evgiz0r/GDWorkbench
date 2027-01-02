@@ -25,8 +25,9 @@ function judge(z, L) { L = L || level(z); const { run, ev, w, a, b } = L, P = ru
   r.ips = +((z.mode === "swing" ? pr.length : inp.length) / secs).toFixed(2); r.presses = pr.length;
   r.span = +((qn(0.98) - qn(0.02)) / 30).toFixed(1);
   // how far it moves up and down: rows a second, and each move between two turns (rows)
-  let sw = 0; const turns = []; let dir = 0, y0 = ys[0]; for (let i = 1; i < ys.length; i++) { const d = ys[i] - ys[i - 1]; sw += Math.abs(d); const s = Math.abs(d) < 0.02 ? 0 : Math.sign(d); if (s && s !== dir) { if (dir) turns.push(Math.abs(ys[i - 1] - y0) / 30); y0 = ys[i - 1]; dir = s; } }
-  r.sweep = +(sw / 30 / secs).toFixed(2); const mv = turns.filter(t => t > 0.25).sort((x, y) => x - y); r.move = mv.length ? +mv[mv.length >> 1].toFixed(1) : 0; r.bigMove = mv.length ? +mv[Math.floor(0.9 * (mv.length - 1))].toFixed(1) : 0;
+  // (the time on a dash orb, held straight, is not counted: it is its own move)
+  const flown = Math.max(1, secs - P.filter(p => p.dashing).length / TPS); let sw = 0; const turns = []; let dir = 0, y0 = ys[0]; for (let i = 1; i < ys.length; i++) { const d = ys[i] - ys[i - 1]; if (!P[i].dashing) sw += Math.abs(d); const s = Math.abs(d) < 0.02 ? 0 : Math.sign(d); if (s && s !== dir) { if (dir) turns.push(Math.abs(ys[i - 1] - y0) / 30); y0 = ys[i - 1]; dir = s; } }
+  r.sweep = +(sw / 30 / flown).toFixed(2); const mv = turns.filter(t => t > 0.25).sort((x, y) => x - y); r.move = mv.length ? +mv[mv.length >> 1].toFixed(1) : 0; r.bigMove = mv.length ? +mv[Math.floor(0.9 * (mv.length - 1))].toFixed(1) : 0;
   // level time: flat along something it could ride (a wave slides, a ship rides)
   let flat = 0, fl = 0, flMax = 0; for (let i = 4; i < ys.length; i++) { if (Math.abs(ys[i] - ys[i - 4]) < 0.3 && !P[i].dashing) { flat++; fl++; flMax = Math.max(flMax, fl); } else fl = 0; } r.flat = +(flat / P.length).toFixed(2); r.flatS = +(flMax / TPS).toFixed(2);
   // the longest stretch with no input

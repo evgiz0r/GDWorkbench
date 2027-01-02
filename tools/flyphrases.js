@@ -129,9 +129,9 @@ function targetCost(d) { const T = require("./sectiongen.js").TIERS, k = Object.
 const OWN_W = +(typeof process !== "undefined" && process.env && process.env.GDLM_OWNW || 3);
 function ownShare(GD, D, w, run, ev, a, b, mode) { const R = typeof require !== "undefined" ? require("../lib/rating.js") : GD.rating; if (!R || !D || !D.measureWindows) return null;
   const A = D.measureWindows(w, ev, { range: [a, b] }).filter(x => !x.routeBug || x.routeBug !== "double").map(x => [x.tick, x.type[0], x.ms, (run.path[Math.min(x.tick, run.path.length - 1)] || {}).mode]);
-  // (a press on a dash orb is told by the orb, however long it may be taken)
+  // (a press on a dash orb is told by the orb, however long it may be taken; so is the release right before it, which the orb's press needs)
   const dashAt = t => { const p = run.path; for (let k = 0; k < 3; k++) if (p[t + k] && p[t + k].dashing) return true; return false; };
-  const q = A.map((x, i) => [x[3], x[1] === "p" && dashAt(x[0]) ? 1 : R.told(A, i)]).filter(x => x[0] === mode), own = q.filter(x => x[1] < 0.55).length; return { n: q.length, own, share: q.length ? own / q.length : 0 }; }
+  const q = A.map((x, i) => [x[3], x[1] === "p" && dashAt(x[0]) || x[1] === "r" && A[i + 1] && A[i + 1][1] === "p" && A[i + 1][0] - x[0] < 40 && dashAt(A[i + 1][0]) ? 1 : R.told(A, i)]).filter(x => x[0] === mode), own = q.filter(x => x[1] < 0.55).length; return { n: q.length, own, share: q.length ? own / q.length : 0 }; }
 function priced(q) { let D = q.GD.scoreV2 ? q.GD : null; if (!D) try { D = require("../lib/difficulty.js"); } catch (e) { D = null; }
   const pr = D && q.byCost !== false && !q.d0, goal = targetCost(q.d), made = pr ? [] : (q.d0 ? [[0, 0]] : q.walk).map(o => ({ o })); let best = null;
   const acts = P => (q.taps || []).map(t => ({ tick: t, x: (P[t] || {}).x || 0, ms: 999, mode: "swing", type: "press", afterSwitchMs: null }));   // (each click of a swing costs its slip)

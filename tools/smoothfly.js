@@ -103,7 +103,7 @@ function make(o, X) {
   const lo0 = bnd ? Math.max(bandLo * 30, bnd.floorY) + m + 29 : (bandLo + 1) * 30 + m + 15, hi0 = bnd ? Math.min(H * 30, bnd.ceilY) - m - 29 : (H - 1) * 30 - m - 15, mid0 = (lo0 + hi0) / 2, room = (hi0 - lo0) / 2;
   if (room < 30) return fail(23);
   const A = Math.min(room, (o.swingAmp ?? mix(2.7, 1.7)) * 30), mAmp = Math.max(0, room - A), P1 = o.drift ? o.drift * (0.85 + 0.3 * R()) : R.int(25, 36), ph = R() * 6.283;
-  const DASHES = +(o.dashes ?? (d >= 0.5 ? 2.2 : 0));   // (a dash orb in the flight, held straight down a narrow shaft: tools/smoothship.js "dash")
+  const DASHES = +(o.dashes ?? (d >= 0.5 ? 1.2 : 0));   // (a dash orb in the flight, held straight down a narrow shaft: tools/smoothship.js "dash")
   const PH = phr ? require("./flyphrases.js").cut(R, W, [{ k: "sweep", w: [18, 26], odds: 1.2 }, { k: "hall", w: [18, 26], odds: 1.2 }, { k: "flutter", w: [10, 14], odds: mix(0.4, 1.1), first: false }, ...(DASHES ? [{ k: "dash", w: [10, 13], odds: DASHES, first: false }] : [])], { again: o.repeat ?? (o.defined !== 0 ? 0.95 : 0.7) }) : null;
   { let side = R() < 0.5 ? 1 : -1; for (const p of PH || []) { p.A = Math.min(room, p.k === "sweep" ? (o.swingAmp ?? 3.3 + 0.9 * R()) * 30 : p.k === "hall" ? 1e9 : (o.defined !== 0 ? mix(2.2, 1.7) : mix(1.7, 1.2)) * 30); p.sd = side; if (p.k === "flutter") side = -side;
       if (p.same != null) { const q = PH[p.same]; p.A = q.A; p.sd = q.sd; p.off = q.a - p.a; }   // a phrase that comes back: as wide, on the same line
@@ -223,7 +223,7 @@ function make(o, X) {
         rate: u => FH.rate(GD, u.w, u.r, { mode: "swing", events: ev, a: T0, b: Math.min(u.r.path.length - 1, T0 + n), trials: 10, every: 60 }) }); }
     if (!cw) return null; if (PH) cw.phrases = PH.map(p => p.k + ":" + p.a + "-" + p.b + (p.off != null ? "=" + p.same + "~" + p.off : "")).join(" ");
     const pth = []; for (let i = 0; i < path.length; i += 8) pth.push([+path[i][0].toFixed(2), +(path[i][1] / 30 - 0.5).toFixed(2)]);
-    return Object.assign(cw, { mode: "swing", presses, path: pth, ...(zm < 1 ? { zoom: zm } : {}), gates: gates.map(g => ({ c: g.c, r: g.r, k: g.k, speed: g.speed })), clock: "base-speed" }); }
+    return Object.assign(cw, { mode: "swing", dashOdds: DASHES, presses, path: pth, ...(zm < 1 ? { zoom: zm } : {}), gates: gates.map(g => ({ c: g.c, r: g.r, k: g.k, speed: g.speed })), clock: "base-speed" }); }
   // ---- the walls round the path (the grid way: o.smooth false)
   const yb = Array(W).fill(1e9), yt = Array(W).fill(-1e9);
   for (const [x, y] of path) for (let cc = Math.floor(x - 0.5 - 0.3); cc <= Math.floor(x + 0.5 + 0.3); cc++) if (cc >= 0 && cc < W) { yb[cc] = Math.min(yb[cc], y - 15); yt[cc] = Math.max(yt[cc], y + 15); }

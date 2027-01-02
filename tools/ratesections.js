@@ -19,10 +19,11 @@ let JR = null; function judged(d) { const J = require("../lib/judge.js"), M = JR
   const q = { ...d, acts: d.acts.map(a => [a[0] - t0 * 240, ...a.slice(1)]), fly: (d.fly || []).map(f => [f[0] - t0, ...f.slice(1)]), turns: [], stray: [] }, P = J.judge(q, M).parts.filter(p => !p.empty); if (!P.length) return null;
   const mean = f => P.reduce((a, p) => a + f(p), 0) / P.length, step = mean(p => p.step); return { step, ms: Math.min(...P.map(p => p.ms)), cps: mean(p => p.cps), lone: mean(p => p.lone), own: P.reduce((a, p) => a + (p.own || 0), 0) / Math.max(1, P.reduce((a, p) => a + (p.air || 0), 0)),
     felt: step - mean(p => (/^(ship|wave|swing)$/.test(p.mode) ? 4 * Math.max(0, (p.own || 0) / Math.max(1, p.air) - 0.15) : 4 * Math.max(0, 1 - p.cps / Math.max(0.1, p.usual || 0.1))) + (p.lone > 0.5 && step > 5 ? 0.7 : 0)) }; }
-// TIGHTER THAN REAL LEVELS: the hand spread (ms) under which no part of a level of this step should go. The main levels' tightest six seconds are 42 ms (Stereo Madness)
-// to 20 (Deadlocked), halving every 8.5 steps; this is six tenths of that line, for the one hard spot a level may have (Blast Processing, 18 at 5.5 steps, still passes). GDLM 141's last
-// wave was 5 ms in a medium demon (2027-01-02). knowledge/levels/rated_mains.json.gz; DIFFICULTY.md "Tighter than real levels"
-const tightest = step => 25 * Math.pow(2, -Math.max(0, step) / 8.5);
+// TIGHTER THAN REAL LEVELS: the hand spread (ms) under which no part of a level of this step should go: the 25% column of the tightest six seconds of 508 rated community
+// levels (knowledge/levels/rated_tightest.json, tools/ratejudge.js tightest: 30 ms at 4 stars, 13 at 8, 7 at medium demon), never rising with the rating. (The 5 and 10% columns
+// are 3-4 ms from 6 stars on, more likely a tight way the solver took than what the level asks.) GDLM 141's last wave was 5 in a medium demon (2027-01-02). DIFFICULTY.md "Tighter than real levels"
+let TIGHT = null; const tightest = step => { if (!TIGHT) { const by = JSON.parse(fs.readFileSync(path.join(ROOT, "knowledge", "levels", "rated_tightest.json"), "utf8")).by; let low = Infinity; TIGHT = R.STEPS.map(k => low = Math.min(low, by[k] ? by[k].p25 : low)); }
+  const s = Math.max(0, Math.min(TIGHT.length - 1, step)), i = Math.floor(s), a = TIGHT[i], b = TIGHT[Math.min(TIGHT.length - 1, i + 1)]; return a + (b - a) * (s - i); };
 const tightPen = (ms, ask) => { const f = tightest(ask); return ms >= f ? 0 : Math.round(60 + 150 * Math.log2(f / Math.max(1, ms))); };
 // the parts of a whole level under its line: [{a, b, mode, ms, floor}]
 function tightParts(d, step) { const J = require("../lib/judge.js"), M = JR = JR || JSON.parse(fs.readFileSync(path.join(ROOT, "knowledge", "judge_ref.json"), "utf8")), f = tightest(step); return J.judge(d, M).parts.filter(p => !p.empty && p.ms < f).map(p => ({ a: p.a, b: p.b, mode: p.mode, ms: +p.ms.toFixed(1), floor: +f.toFixed(1) })); }

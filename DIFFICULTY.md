@@ -191,9 +191,9 @@ Evgeni's own word on the three test levels (GDLM 142, 140, 141) is the first hum
 
 ### Tighter than real levels (2027-01-02)
 The tightest six seconds of each main level, as the spread of a hand that still gets through: Stereo Madness 33 ms, Cycles 25, Clubstep 21, Deadlocked 20. GDLM 141, asked medium demon,
-ended on a wave of 5. `tightest(step)` in tools/ratesections.js is the line no part of ours may go under: 25 ms at 1 star, halved every 8.5 steps (12 at medium demon), six tenths of the
-main levels' own, so that one hard spot stays possible. Seeds under it lose 60 points and up; ratebuild names such a part and builds it again. Drawn from 22 main levels only: community
-demons may go tighter, tell this line when they are measured. The wave had got in because all its seeds failed the check's own run-up and none was judged (tools/typebuild.js "DEAD BEFORE IT BEGINS").
+ended on a wave of 5. `tightest(step)` in tools/ratesections.js is the line no part of ours may go under: the 25% column of 508 rated community levels
+(knowledge/levels/rated_tightest.json, `node tools/ratejudge.js tightest`): 30 ms at 4 stars, 21 at 6, 13 at 8, 12 at easy demon, 7 at medium demon; the lower columns are likely a tight way
+our solver took. Seeds under it lose 60 points and up; ratebuild names such a part and builds it again. The wave had got in because all its seeds failed the check's own run-up and none was judged (tools/typebuild.js "DEAD BEFORE IT BEGINS").
 
 ## The measure
 
