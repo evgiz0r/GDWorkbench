@@ -14,7 +14,7 @@ function rides(world, P) {
   for (const s of world.solids || []) { const h = s.d.hit || {}, w = h.w || 30, hh = (h.h || 30) / 2, y = s.o.y + (h.dy || 0);
     for (let c = Math.floor((s.o.x - w / 2 - 14) / 30); c <= Math.floor((s.o.x + w / 2 + 14) / 30); c++) { if (!cols.has(c)) cols.set(c, []); cols.get(c).push({ x: s.o.x, w: w / 2 + 14, t: y + hh, b: y - hh }); } }
   const face = (x, y, floor) => (cols.get(Math.floor(x / 30)) || []).some(q => Math.abs(q.x - x) < q.w && Math.abs((floor ? q.t : q.b) - y) < 1.5);
-  const edge = st => { const h = st.mode === "wave" ? (st.mini ? 3 : 5) : st.mini ? 9 : 15, on = !!BANDED[st.mode];   // (the wave's own box is 10 units)
+  const edge = st => { const h = st.mode === "wave" ? (st.mini ? 6 : 10) : st.mini ? 9 : 15, on = !!BANDED[st.mode];   // (a wave glides 10 off a band's edge, a mini one 6, not its box's half: with 5 here no wave on bare ground was ever seen, GDLM 141, 2027-01-02)
     let e = null, y = 0;
     if (st.y - h <= 0.5) e = "ground";
     else if (on && isFinite(st.floorY) && st.floorY > 0 && st.y - h <= st.floorY + 0.5) { e = "band floor"; y = st.floorY; }
