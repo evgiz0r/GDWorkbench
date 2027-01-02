@@ -1,0 +1,15 @@
+// tools/wordclash.js: drawn words are read back out of a level, two that slide over each other are reported, and a word's shadow, a plate between two words
+// and words apart are not. Also tools/gdmini.js into(): a small playing level goes into a finished level and nothing he can touch changes.
+//   node tests/wordclash.js
+const assert = require("assert"), fs = require("fs"), os = require("os"), path = require("path"), io = require("../tools/io.js"), GL = require("../tools/glyphs.js"), K = require("../tools/scenekit.js"), SV = require("../tools/sceneview.js"), WC = require("../tools/wordclash.js"), GM = require("../tools/gdmini.js"), { GD } = io;
+const dir = path.join(__dirname, "..", "levels"), base = path.join(dir, "gdlm_auto_ending_quiet.gdlvl"), P = SV.prepare(base), at = P.path[3 * 240], v = P.view(3, P.state(3)), X = at.x + 150, Y = v.y1 - 70, ev = { events: P.route.events };
+const made = (n, add) => { const R = io.readGdlvl(base), f = path.join(os.tmpdir(), `wordclash_${process.pid}_${n}.gdlvl`); add(R.level.objects); io.writeGdlvl(f, R.rec, R.level); const r = WC.check(f, ev); fs.unlinkSync(f); return r; };
+const say = (str, x, y, z, o = {}) => GL.text(x, y, str, { h: 14, ch: 1, layer: 5, z, ...o }), n0 = WC.check(base, ev).issues.length;
+let r = made("slide", O => O.push(...say("BEHIND", X, Y, 2), ...say("FRONT ROW", X + 20, Y + 4, 9, { ch: 2 }))); assert.strictEqual(r.issues.length, n0 + 1, "two words over each other: " + r.issues); assert(r.list.some(w => w.text === "BEHIND") && r.list.some(w => w.text === "FRONT ROW"), "read: " + r.list.map(w => w.text)); assert(/BEHIND.*FRONT ROW/.test(r.issues.join()));
+r = made("print", O => O.push(...say("SMALL PRINT", X, Y, 2, { h: 10 }), ...say("TWO LINES HERE", X + 300, Y, 2, { h: 20, style: "block", wrap: 10 }))); assert(r.list.some(w => w.text === "SMALL PRINT") && r.list.some(w => w.text === "TWO LINES HERE"), "small print, two lines: " + r.list.map(w => w.text)); assert.strictEqual(r.issues.length, n0);
+r = made("shadow", O => O.push(...say("SHADOW", X, Y, 9, { shadow: 3, outline: 4 }))); assert.strictEqual(r.issues.length, n0, "a shadow is no second word: " + r.issues);
+r = made("plate", O => O.push(...say("BEHIND", X, Y, 2), K.obj(211, X, Y, { z: 5, zo: 5, ch: 3, sx: 8, sy: 2 }), ...say("FRONT ROW", X, Y, 9, { ch: 2 }))); assert.strictEqual(r.issues.length, n0, "a plate between hides the lower word: " + r.issues);
+r = made("apart", O => O.push(...say("LEFT", X, Y, 2), ...say("RIGHT", X + 140, Y, 9))); assert.strictEqual(r.issues.length, n0, "words apart: " + r.issues);
+// a small level into a finished one
+{ const R = io.readGdlvl(base), n = R.level.objects.length, q = GM.into(base, R, [{ name: "spider", box: [X, Y - 40, X + 120, Y + 30] }])[0]; assert(R.level.objects.length > n + 40 && q.to > q.from + 0.5, "the small level plays"); assert.strictEqual(R.level.objects.slice(n).filter(o => ![211, 693, 1764, 1293].includes(+o.id) && (GD.objInfo(o.id) || {}).kind !== "trigger").length, 0, "drawing and triggers only"); }
+console.log("ok wordclash");

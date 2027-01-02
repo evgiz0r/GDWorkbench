@@ -14,7 +14,9 @@ on it or a bit before"; and ideas for "thematic places where we in a way explore
 - Errors complain when he lands on them (OUCH, MY TITLE BAR, WHO ASKED). In the bin, ideas nobody wanted fall past (SOUP BOSS, NO JUMPING). In the chat five stars fill, one for every second bubble he reaches.
 - The pointer comes 0.6 s before its click (was 0.95), so it does not stand on the small player.
 - Learned: a group that rides with the camera and is scaled at the same time ended up a whole star beside its place in the viewer; use a flash there.
-- Real GD: not played yet in this version.
+- Real GD (2027-01-02, home PC): cleared on the first try, 121 presses, within 1.3 units of the sim, median 60 fps. The small players were on their dotted routes
+  in the stills. One fix after it, drawing only: an old chat line slid through the word under the stars, so none is at that height now. The picture in a
+  window at 79 s passes behind GD's own progress number for a moment: left.
 - Ideas said to him, not built: a poll in the chat on what comes next; the note draws something in PAINT and it becomes the thing he rides on; a letter that complains about the jump he just made; SEND REPORT /
   SEND ANGRY REPORT in the crash; SKIP AD 3 2 1 in the UFO.
 
