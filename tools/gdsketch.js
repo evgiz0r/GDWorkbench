@@ -6,6 +6,7 @@
 //   S.scene(b, x0, y0, x1, y1, z, zo, g, o)   the unused idea that fits the box best, drawn into it; o.sky / o.tone: colours, else a palette of its own
 //   S.level({kinds, aspect, fits})            an unused level with its title: {title, draw(b, x0, y0, x1, y1, z, zo, g)}; the title says what the picture shows
 //   S.word(list, fits)                        the first unused string of `list` for which fits(string) is true, else null
+//   (levels that play, with a little player who runs them: tools/gdmini.js)
 //   glyph(b, kind, x, y, r, z, zo, g, o)      one thing, r = half its size; o.c its colour, o.mono + o.opacity: one quiet colour, for a background
 // b = the brush: { rect(x0, y0, x1, y1, col, z, zo, g, q), bar(xa, ya, xb, yb, w, col, ...), disk(x, y, w, h, col, ...), poly([[x, y] ...], col, ...) }
 // In a scene nothing is drawn in a level's killing colour unless the caller's palette does so. Test: node tests/gdsketch.js
@@ -38,6 +39,8 @@ const GLYPHS = {
 };
 function glyph(b, kind, x, y, r, z, zo, g, o = {}) {
   const G = GLYPHS[kind]; if (!G) throw new Error("gdsketch: no glyph " + kind); const col = { f: o.c || "#7ea6ff", d: o.dark || INK, l: o.light || LIT }, q = o.opacity != null ? { opacity: o.opacity } : o.q;
+  // o.rim: a dark edge that wide round every part, so a small player stands out from any picture
+  if (o.rim) for (const s of G) { if (s[s.length - 1] === "d") continue; const n = s.slice(1, -1), e = o.rim; if (s[0] === "r") b.rect(x + n[0] * r - e, y + n[1] * r - e, x + n[2] * r + e, y + n[3] * r + e, col.d, z, zo - 1, g); else if (s[0] === "b") { const l = Math.hypot(n[2] - n[0], n[3] - n[1]) || 1, u = (n[2] - n[0]) / l * e, v = (n[3] - n[1]) / l * e; b.bar(x + n[0] * r - u, y + n[1] * r - v, x + n[2] * r + u, y + n[3] * r + v, n[4] * r + 2 * e, col.d, z, zo - 1, g); } else if (s[0] === "o") b.disk(x + n[0] * r, y + n[1] * r, n[2] * r * 2 + 2 * e, n[2] * r * 2 + 2 * e, col.d, z, zo - 1, g); else { const cx = n.reduce((a, p) => a + p[0], 0) / n.length, cy = n.reduce((a, p) => a + p[1], 0) / n.length, f = 1 + 2.4 * e / r; b.poly(n.map(p => [x + (cx + (p[0] - cx) * f) * r, y + (cy + (p[1] - cy) * f) * r]), col.d, z, zo - 1, g); } }
   G.forEach((s, i) => { const role = s[s.length - 1]; if (o.mono && role !== "f") return; const c = col[role], n = s.slice(1, -1), Z = zo + (role === "f" ? 1 : role === "l" ? 3 : i ? 2 : 0);   // (dark first = its rim, dark later = a hole in it)
     if (s[0] === "r") b.rect(x + n[0] * r, y + n[1] * r, x + n[2] * r, y + n[3] * r, c, z, Z, g, q); else if (s[0] === "b") b.bar(x + n[0] * r, y + n[1] * r, x + n[2] * r, y + n[3] * r, n[4] * r, c, z, Z, g, q); else if (s[0] === "o") b.disk(x + n[0] * r, y + n[1] * r, n[2] * r * 2, n[2] * r * 2, c, z, Z, g, null, q); else b.poly(n.map(p => [x + p[0] * r, y + p[1] * r]), c, z, Z, g, q); });
 }
@@ -75,8 +78,8 @@ const SAID = [
 ];
 const LEVELS = IDEAS.map(q => ({ name: q[0], rows: q[1], titles: TITLES[q[0]], kind: "any" })).concat(SAID.map(q => ({ name: q[0].toLowerCase(), rows: q[1], titles: [q[0]], kind: q[2], pal: q[3] })));
 const PALS = [["#8fd0ff", "#1f3f7a", "#2f6fd0"], ["#ffd9a0", "#6b3a1a", "#c0702c"], ["#c9f0d0", "#1c5a40", "#2f9d6b"], ["#e2cffa", "#43246e", "#7d4fc4"], ["#ffe9a8", "#5b4a12", "#b58f1f"], ["#bff3f0", "#114d55", "#1f94a0"], ["#d6dcec", "#2b3350", "#5b6a94"], ["#1d2440", "#0c0f1e", "#5f7be0"], ["#f6d5e6", "#4d2a52", "#9a5aa8"], ["#203a34", "#0a1714", "#49c08a"], ["#dfe8b8", "#38501c", "#7ba23a"], ["#33234f", "#160d26", "#b48cff"]];
-const KIND = { "#": "block", "=": "slab", "^": "spike", "/": "slope", o: "orb", O: "orb", "|": "portal", "*": "saw", $: "coin", _: "pad", "@": "ball", C: "cube", S: "ship", U: "ufo", R: "robot", X: "spider", W: "wave", N: "note", K: "crown", k: "skull", B: "bubble", P: "play", T: "trophy", "?": "block" };
-const HUE = { o: "#ffd23f", O: "#4fb4ff", "|": "#46e07f", $: "#ffcf4a", _: "#ffd23f", K: "#ffcf4a", T: "#ffcf4a", k: "#c9cfe0", B: "#4fb4ff", P: "#7b5cff", N: "#ffffff", C: "#a5ff3d", S: "#a5ff3d", U: "#a5ff3d", R: "#a5ff3d", X: "#a5ff3d", W: "#a5ff3d", "@": "#a5ff3d" };
+const KIND = { "#": "block", "=": "slab", "^": "spike", "/": "slope", o: "orb", O: "orb", "|": "portal", "*": "saw", $: "coin", _: "pad", "@": "ball", C: "cube", S: "ship", U: "ufo", R: "robot", X: "spider", W: "wave", N: "note", K: "crown", k: "skull", B: "bubble", P: "play", T: "trophy", "?": "block", I: "portal" };
+const HUE = { o: "#ffd23f", O: "#4fb4ff", "|": "#46e07f", I: "#46e07f", $: "#ffcf4a", _: "#ffd23f", K: "#ffcf4a", T: "#ffcf4a", k: "#c9cfe0", B: "#4fb4ff", P: "#7b5cff", N: "#ffffff", C: "#a5ff3d", S: "#a5ff3d", U: "#a5ff3d", R: "#a5ff3d", X: "#a5ff3d", W: "#a5ff3d", "@": "#a5ff3d" };
 function draw(b, map, x0, y0, x1, y1, z, zo, g, o = {}) {
   const [sky, ink, mid] = o.pal, rows = map.length, cols = Math.max(...map.map(r => r.length)), c = Math.min((x1 - x0) / cols, (y1 - y0) / rows), w = c * cols, ox = (x0 + x1 - w) / 2, top = y0 + c * rows; b.rect(x0, y0, x1, y1, sky, z, zo, g);
   // the ground row runs on to both sides; blocks of one row that touch are one piece with its own light edge
@@ -86,7 +89,8 @@ function draw(b, map, x0, y0, x1, y1, z, zo, g, o = {}) {
     if (ch === ":") { b.rect(x - c * 0.14, y - c * 0.14, x + c * 0.14, y + c * 0.14, o.trail || LIT, z, zo + 2, g); continue; }
     if (ch === "^" || ch === "v") { const d = ch === "^" ? 1 : -1; b.poly([[x - c * 0.46, y - d * c / 2], [x, y + d * c * 0.42], [x + c * 0.46, y - d * c / 2]], mid, z, zo + 2, g); continue; }
     if (ch === "/" || ch === "\\") { const s = ch === "/" ? 1 : -1; b.poly([[x - s * c / 2, y - c / 2], [x + s * c / 2, y + c / 2], [x + s * c / 2, y - c / 2]], ink, z, zo + 1, g); continue; }
-    glyph(b, KIND[ch], x, y, c * (ch === "|" ? 0.6 : ch === "=" ? 0.5 : 0.44), z, zo + 3, g, { c: HUE[ch] || mid, dark: ink }); } });
+    glyph(b, KIND[ch], x, y, c * (ch === "I" ? 1.3 : ch === "|" ? 0.6 : ch === "=" ? 0.5 : 0.44), z, zo + 3, g, { c: HUE[ch] || mid, dark: ink }); } });
+  return { c, ox, top };
 }
 function book() {
   const used = new Set(), words = new Set(); let turn = 0;
