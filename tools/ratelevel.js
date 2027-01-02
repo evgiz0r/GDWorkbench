@@ -13,7 +13,9 @@ const SAY = { steady: v => `${(10 ** -v).toFixed(0)} ms of hand spread allowed`,
   choke: v => `${Math.round(v * 100)} % of its difficulty in one 5 s place` };
 const pc = n => v => `${Math.round(v * 100)} % ${n}`; Object.assign(SAY, { flown: pc("flown"), wave: pc("wave clicks"), upside: pc("upside down"), dual: pc("two players"), mini: pc("mini"), stray: pc("of stray clicks kill"), fastAfter: pc("of clicks right after a change") });
 function data(f, again) { const n = path.basename(f).replace(/\.(gdlvl|json)$/, ""), out = path.join(DIR, n + ".json"), src = /\.gdlvl$/.test(f) && fs.existsSync(f) ? f : null;
-  if (!fs.existsSync(out) || again || src && fs.statSync(src).mtimeMs > fs.statSync(out).mtimeMs) { if (!src) throw new Error("no such level: " + f); const { one } = require("./ratedscore.js"), ev = require("./planned.js").builtRoute(f); fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(out, JSON.stringify(one(n, 60, f, ev))); }
+  // (measured before clicks that can be buffered, or moving pieces in the air, were: measure again)
+  const old = () => { const d = JSON.parse(fs.readFileSync(out, "utf8")); return d.ok && (!d.buf || d.room !== 2); };
+  if (!fs.existsSync(out) || again || src && old() || src && fs.statSync(src).mtimeMs > fs.statSync(out).mtimeMs) { if (!src) throw new Error("no such level: " + f); const { one } = require("./ratedscore.js"), ev = require("./planned.js").builtRoute(f); fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(out, JSON.stringify(one(n, 60, f, ev))); }
   return { name: n, d: JSON.parse(fs.readFileSync(out, "utf8")) }; }
 // what is outside the middle 60 % of levels of a rating, most telling first (by the model's weight and how far out)
 function gaps(f, step, M) { const T = M.typical[R.STEPS[Math.round(step)]], o = []; M.keys.forEach((k, j) => { if (!SAY[k] || !T) return; const [lo, mid, hi] = T[k], v = f[k], out = v > hi ? v - hi : v < lo ? v - lo : 0; if (!out) return; o.push({ k, more: out > 0, far: Math.abs(out) / (M.sd[j] || 1), steps: M.w[j] * (v - mid) / M.sd[j], say: `${SAY[k](v)}, levels of this rating: ${SAY[k](mid)}` }); }); return o.sort((a, b) => b.far - a.far); }

@@ -406,3 +406,8 @@ full loop clears at 95.85 s, rules 0 FAIL (9 min, estimate 4-9).
   whatever the rating (now 90 ms for 7-9 stars, 45 easy demon, 35 medium and up). The join before a wave put roof spikes right over the ball's last flip: an 8 ms click (by hand; open in the generator). The end ran in a
   2-row wave corridor with teeth on both walls and the floor off the screen (D blocks on the floor and a camera offset by hand; open).
 - what did not help: a UFO (6 stars at its hardest), a second ball, and tighter wave corridors (gapRows 0.65: fewer turns, only harder timing, which is what Evgeni did not like).
+
+## GDLM 143 Hellgate, the whole song from nothing, 2027-01-02
+- made with tools/hell/ on tools/mixplan.js (HELLGATE.md "From nothing, 2027-01-02"); a plan of 231 s in 2-3 min, the dressed level in 8 s.
+- what slowed it: levels past x 60,000 hung the planner (lib/beatplan.js `FAR`), vet() played every try from the start (now from a snapshot), edgecentre.js stepped 168,000 objects of deco (15 min -> 88 s).
+- what the checks found after it looked finished: one long hold that played for him, and 29% spam in the air. Run `tools/gaps.js round` and `tools/ratejudge.js` on the bare plan, before the look.
