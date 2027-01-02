@@ -532,7 +532,7 @@ Confirmed:
   practice run (2026-11-24_00-33-07.mkv, 196.33 s) shows the ship leave the exit ~10 units further right than a centred
   box gives; with it Deadlocked is beaten in the sim (2026-11-25).
 - Saws by the level's "Fix Radius Collision" (header kA39, on in every level we write, off in the mains but Dash): on = centre
-  distance < half the player + radius, off = the player's rect against the circle. Evgeni's room-mover lab clear
+  distance < half the player + radius, off = the player's rect against the circle, but only to the rect's corner from the side (GDLM_SAWCORNER, PHYSICS.md: a small saw beside him kills only when its middle reaches his edge; measured 2027-01-02). Evgeni's room-mover lab clear
   (2026-11-27) passes a saw the rect test kills; with it all 3 attempts end on the game's step. The same runs confirm a
   portal of your own mode re-sets the flying band. PHYSICS.md "Fix Radius Collision"; `node tests/fix_radius.js`.
 - GD 2.2's jump snap, a 10-unit foot margin on block tops (not 15), x as a 32-bit float, and turned hazards against the
