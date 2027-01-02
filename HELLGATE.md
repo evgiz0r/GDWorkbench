@@ -550,5 +550,8 @@ through hell, deco-wise. I don't want to reuse the things we had." So nothing of
 - **How it was planned:** tools/mixplan.js with `deep: true` (made for it): a place's later part is asked when an earlier one fails, parts like an earlier one cost, moments fit the tempo, `told` (below).
 - **Numbers:** tightest press 100 ms; none can be left out; no gate unfair; flying inputs that are only his own rhythm 29% -> 1% (half-beat wave legs never twice in a row, a ship waits a beat between two changes); a button
   held down plays at most five clicks for him (2.4 s, at 94 s). 168,000 objects, 18,000 triggers.
-- **Open:** real GD on the PC (asked 2027-01-02: cleared or where it dies, and the frame rate); Evgeni's verdict.
+- **Real GD, 2027-01-02:** cleared on the first try and again in the picture run; median 60 fps with its 170,000 objects, load 0.75 s. Two hitches in run 1 only (19.26 s 149 ms, 19.46 s 117 ms), none there in run 2.
+- **From the game's pictures (same day, look only):** the gates open left and right, not top and bottom (the cut across his way looked like a missing strip); the bang's flash is gold, not white; the sign at the end
+  stands where he has already passed (it covered him and ran off the screen); the forge's hammers sink into the sky (they looked like platforms); the dark's spikes have a brighter edge.
+- **Open:** Evgeni's verdict.
 - **tools/report.js says "off-screen gameplay" here:** it does not follow this level's camera; tools/gdframe.js and the pictures do.
