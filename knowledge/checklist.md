@@ -1269,6 +1269,7 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
   pad on a half beat that throws the player and puts it back on the same path. `tools/handpolish.js <spec> --autos`.
 - **No gravity portals in a swing**, wide easy routes over the screen's height; a wave is made of different phrases, not one wobble.
 - [ ] **A flying piece is never the same idea twice running** (Evgeni 2026-12-23: ship "lacking some variety", wave "unwavy"): phrases, with something in the middle to go over or under that grows out of a wall. `node tools/flybench.js` (inputs a second, sweep, slide, idle, open, vary).
+- [ ] **In the air the path says when to click** (Evgeni 2027-01-02: "spamming in the ship, wave, swing ... doesn't make it difficult"): at most 16% of the flying inputs are the player's own rhythm. flybench `own`; a whole level: `tools/ratejudge.js` (SPAM over 18%).
 - [ ] **A wave slides only where a block forces it**, 0.45 s at most: every other floor has no D tile. flybench `flatS`.
 - [ ] **No two swing portals in a row, no two swing clicks within 0.1 s** (Evgeni 2026-12-23: "super awkward and hard"). flybench `ownPortals`, `hand`.
 - [ ] **An imperfect player gets through every flying spot** (late, off by some ms): flybench `handMax` 0.7 at most; a wide window alone does not show it.

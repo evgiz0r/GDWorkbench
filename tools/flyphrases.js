@@ -131,8 +131,11 @@ function priced(q) { let D = q.GD.scoreV2 ? q.GD : null; if (!D) try { D = requi
   const acts = P => (q.taps || []).map(t => ({ tick: t, x: (P[t] || {}).x || 0, ms: 999, mode: "swing", type: "press", afterSwitchMs: null }));   // (each click of a swing costs its slip)
   if (pr) for (const o of q.opts) { const u = q.make(o); if (!u) continue; const P = u.r.path.slice(0, q.to); u.off = Math.abs(Math.log((D.scoreV2(u.w, P, acts(P), D.flyRoom(u.w, P)).score / q.secs + 1e-4) / goal)) + (u.pen || 0); made.push(u); }
   if (pr) made.sort((a, b) => a.off - b.off);
-  const ownW = q.own ?? OWN_W; if (pr && ownW) { const top = q.ownTop || 4; for (const u of made.slice(0, top)) { const e = ownShare(q.GD, D, u.w, u.run || u.r, u.ev || q.ev, u.a ?? q.from ?? 0, Math.min(u.b ?? q.to, q.to), q.mode); if (e) { u.q.own = +e.share.toFixed(2); u.off += ownW * e.share; } } made.length = Math.min(made.length, top); made.sort((a, b) => a.off - b.off); }
-  for (const k of made) { const u = "o" in k ? q.make(k.o) : k; if (!u) { if (best) break; continue; } const h = q.rate(u); u.q.hand = { mean: +h.mean.toFixed(3), worst: +h.worst.toFixed(2), air: u.air };
+  // (measured only when its turn comes: the next one in line is the cheapest, and its share can only add; the same order as measuring all of them first, in about half the time)
+  const ownW = q.own ?? OWN_W, top = q.ownTop || 4, lazy = pr && ownW; if (lazy) made.length = Math.min(made.length, top);
+  const next = function* () { if (!lazy) { yield* made; return; } const L = made.slice();
+    while (L.length) { let u; for (;;) { u = L.reduce((a, b) => b.off < a.off ? b : a); if (u.seen) break; u.seen = true; const e = ownShare(q.GD, D, u.w, u.run || u.r, u.ev || q.ev, u.a ?? q.from ?? 0, Math.min(u.b ?? q.to, q.to), q.mode); if (e) { u.q.own = +e.share.toFixed(2); u.off += ownW * e.share; } } L.splice(L.indexOf(u), 1); yield u; } };
+  for (const k of next()) { const u = "o" in k ? q.make(k.o) : k; if (!u) { if (best) break; continue; } const h = q.rate(u); u.q.hand = { mean: +h.mean.toFixed(3), worst: +h.worst.toFixed(2), air: u.air };
     if (h.mean <= q.want.mean && h.worst <= q.want.worst) return u.q; const sc = h.mean + 0.25 * Math.max(0, h.worst - q.want.free); if (!best || sc < best.sc - 0.004) best = { sc, q: u.q }; }
   return best && best.q; }
 module.exports = { cut, at, turnsOf, echo, spotsOf, structures, shapeFor, SHAPES, targetCost, priced, ownShare };

@@ -116,7 +116,7 @@
  "sections": [
   {
    "mode": "cube",
-   "ratingShift": -1.5
+   "ratingShift": -2.5
   },
   {
    "mode": "ship",
@@ -132,7 +132,7 @@
   },
   {
    "mode": "robot",
-   "ratingShift": -3
+   "ratingShift": -4.5
   },
   {
    "mode": "cube",
@@ -157,5 +157,6 @@
    "ratingShift": 1.5
   }
  ],
- "judgeAim": 8.6
+ "judgeAim": 8.6,
+ "ratingShift": -0.4
 }

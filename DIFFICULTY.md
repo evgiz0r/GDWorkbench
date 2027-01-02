@@ -38,37 +38,38 @@ flown second its room. Then the question is turned round: not "how many tries at
 in 100 tries**. That one number, the STEADINESS, says most about the rating; it falls from about 65 ms at 2 stars to 25 at a medium demon and 11 at an insane one.
 
 <!-- ratings tables: tools/ratingdoc.js -->
-How good it is: on levels it never saw (164 measured so far, ten folds) it is **1.47 steps off** on average, rank 0.779; the difficulty v2 score alone 1.46 steps, rank 0.761. What carries the rating (weights, steps a spread): clicks a second 0.58; how steady the hand must be for a clear in a hundred tries 0.58; how long it is 0.50; share upside down (but ball, spider, swing, whose play is flipping) 0.47; its tightest tenth of clicks and flying 0.46; clicks forced right after a change 0.42; changes of mode, speed, gravity, size a minute 0.41; how often a stray click kills 0.24; pauses a minute -0.10; share mini 0.09.
+How good it is: on levels it never saw (208 measured so far, ten folds) it is **1.5 steps off** on average, rank 0.848; the difficulty v2 score alone 1.51 steps, rank 0.83. What carries the rating (weights, steps a spread): clicks a second 1.33; how long it is 0.60; share upside down (but ball, spider, swing, whose play is flipping) 0.52; changes of mode, speed, gravity, size a minute 0.40; how steady the hand must be for a clear in a hundred tries 0.39; its tightest tenth of clicks and flying 0.38; clicks a second in the busiest 3 seconds 0.15; how narrow the flying is 0.14; how often a stray click kills 0.10; clicks forced right after a change 0.10; pauses a minute -0.09; share with two players 0.08.
 
 What a level of each rating is like (the middle one; measured = levels of it with a full reading):
 
 | rating | measured | steadiness | tightest tenth | clicks a second | busiest 3 s | speed (1x = 1) | changes a minute | pauses a minute |
 |---|---|---|---|---|---|---|---|---|
-| 2 stars | 22 | 62 ms | 187 ms | 1.1 | 2.7 | 1.00 | 24 | 6.6 |
-| 3 stars | 23 | 62 ms | 176 ms | 1.1 | 2.7 | 1.00 | 26 | 6.8 |
-| 4 stars | 15 | 57 ms | 171 ms | 1.2 | 2.7 | 0.99 | 35 | 6.8 |
-| 5 stars | 26 | 50 ms | 146 ms | 1.3 | 3.0 | 1.05 | 57 | 6.3 |
-| 6 stars | 29 | 44 ms | 142 ms | 1.4 | 3.0 | 1.09 | 70 | 4.9 |
-| 7 stars | 14 | 40 ms | 131 ms | 1.5 | 3.3 | 1.12 | 70 | 4.7 |
-| 8 stars | 6 | 37 ms | 108 ms | 1.7 | 3.3 | 1.08 | 57 | 4.2 |
-| 9 stars | 5 | 32 ms | 96 ms | 1.7 | 3.7 | 1.12 | 68 | 3.9 |
-| easy demon | 7 | 26 ms | 87 ms | 1.7 | 3.7 | 1.23 | 66 | 4.2 |
-| medium demon | 7 | 24 ms | 78 ms | 1.9 | 4.3 | 1.00 | 66 | 4.5 |
-| hard demon | 2 | 20 ms | 67 ms | 1.9 | 5.0 | 1.00 | 93 | 4.0 |
-| insane demon | 4 | 12 ms | 50 ms | 2.4 | 6.3 | 1.00 | 93 | 0.8 |
-| extreme demon | 4 | 7 ms | 27 ms | 3.5 | 7.7 | 1.00 | 63 | 0.7 |
+| 2 stars | 22 | 63 ms | 191 ms | 0.8 | 1.9 | 1.00 | 24 | 6.6 |
+| 3 stars | 24 | 62 ms | 178 ms | 0.8 | 2.0 | 1.00 | 26 | 6.9 |
+| 4 stars | 15 | 59 ms | 176 ms | 0.9 | 2.0 | 0.99 | 35 | 6.9 |
+| 5 stars | 27 | 52 ms | 150 ms | 1.0 | 2.3 | 1.05 | 57 | 6.4 |
+| 6 stars | 29 | 45 ms | 146 ms | 1.2 | 2.6 | 1.09 | 70 | 4.9 |
+| 7 stars | 15 | 41 ms | 140 ms | 1.3 | 2.7 | 1.12 | 70 | 4.4 |
+| 8 stars | 6 | 38 ms | 115 ms | 1.3 | 3.1 | 1.08 | 57 | 4.2 |
+| 9 stars | 5 | 31 ms | 96 ms | 1.5 | 3.2 | 1.02 | 68 | 4.0 |
+| easy demon | 32 | 30 ms | 96 ms | 1.5 | 3.3 | 1.00 | 67 | 4.0 |
+| medium demon | 12 | 26 ms | 87 ms | 1.5 | 3.3 | 1.09 | 67 | 3.8 |
+| hard demon | 6 | 19 ms | 76 ms | 1.7 | 4.0 | 1.14 | 67 | 2.7 |
+| insane demon | 4 | 11 ms | 50 ms | 2.2 | 4.7 | 1.09 | 95 | 1.7 |
+| extreme demon | 11 | 7 ms | 27 ms | 2.5 | 5.5 | 1.16 | 125 | 1.7 |
 
 How each of our section generators plays, easiest and hardest way measured, and how many ways there are between (all of them: `node tools/ratesections.js table`):
 
 | generator | easiest | hardest | ways |
 |---|---|---|---|
-| motifwave | 4 stars (easy, 1x) | medium demon (extreme, 3x, pace x1.6) | 23 |
-| smoothship | 5 stars (easy, 1x) | 9 stars (extreme, 3x, pace x1.6) | 20 |
-| stepball | 4 stars (easy, 1x) | 9 stars (extreme, 2x, pace x1.6) | 20 |
-| stepspider | 4 stars (easy, 1x) | easy demon (extreme, 3x, pace x1.6) | 20 |
-| smoothswing | 8 stars (easy, 1x) | extreme demon (extreme, 3x, pace x1.6) | 20 |
-| stepcube | 6 stars (easy, 1x) | easy demon (extreme, 3x) | 12 |
-| steprobot | 4 stars (easy, 1x) | 9 stars (extreme, 3x) | 12 |
+| motifwave | 4 stars (easy, 1x) | hard demon (extreme, 3x, pace x1.6) | 18 |
+| smoothship | 6 stars (easy, 1x) | easy demon (extreme, 3x) | 16 |
+| stepball | 4 stars (easy, 1x) | medium demon (extreme, 1x) | 20 |
+| stepspider | 2 stars (easy, 1x) | 8 stars (extreme, 3x, pace x1.6) | 20 |
+| smoothswing | 4 stars (easy, 1x) | easy demon (insane, 1x) | 16 |
+| stepcube | 8 stars (easy, 1x) | hard demon (extreme, 3x, pace x1.6) | 12 |
+| steprobot | 3 stars (easy, 1x, pace x1.6) | easy demon (insane, 2x) | 12 |
+| stepufo | 4 stars (normal, 1x) | easy demon (insane, 1x, pace x2.2) | 15 |
 
 Our own levels on their planned routes: 121 hellgate full 8 stars, 123 turning tower 7 stars, 138 rainbow road 6 stars, 140 claude slop 6 stars, 133 friends 5 stars, 132 castle 5 stars, 89 tower of faces 5 stars, 122 canvas run 5 stars, 131 flow lab 5 stars, 137 breakout 5 stars, 139 shapeshift 5 stars, 134 cube run 5 stars, 126 desktop chaos 5 stars, rainbow road 5 stars, 136 house of cards 4 stars, snow games 4 stars, 121 night slalom 3 stars, 90 cat and tv 2 stars.
 <!-- /ratings tables -->
@@ -101,9 +102,10 @@ node tools/ratejudge.js fit --write        # learn it again after new levels are
   141 fell from 8.4 to 7.7. `ratejudge.js` prints the share and flags `SPAM` over 18%. Solver routes wobble in the air, so only routes that cleared in GD (the mains) are the yardstick for that share.
 - **Still wrong, known:** 141 (7.7) reads above Deadlocked (7.3 unseen), which Evgeni does not believe. Not seen by it: surprises, moving blocks, memory; and it pays an even level (141's parts span 1.2 steps, real ones near it 4.7). Easy
   and medium demons read almost alike (6.9 and 7.1): say "easy or medium demon", and read the printed "real levels that read so".
-- **Next (open, 2027-01-02): make the builder fly defined paths.** (1) put `own` (lib/judge.js parts) into typebuild's seed score for smoothswing / smoothship / motifwave, so seeds whose clicks are the player's own rhythm lose; (2) swing first (53%): narrower
-  gates and corridors that turn where the click is, fewer clicks; wave: corners instead of long lines tapped level; (3) tools/ratesections.js recipes were measured with the old pricing and `felt` rewards clicks a second in the air: sweep again, drop that;
-  (4) the speed belongs in ground modes, UFO included; (5) rebuild GDLM 141: under 12% own rhythm, parts less even (an easy one, one hard spot), then GD, then the viewer.
+- **Defined paths in the generators (done 2027-01-02).** Own rhythm = the share of a piece's flying inputs that are the player's own. `tools/flyphrases.js` `ownShare` measures it on the full windows (planOnly windows read far too tight), the
+  phrase choice pays for it, `tools/flybench.js` fails a piece over 16%, and typebuild marks down a seed over 8%. Before / after, by tier: swing easy 41 -> 0%, hard 8 -> 0, extreme 13 -> 0; wave 19 / 15 / 8 -> 8 / 5 / 4; ship 23 / 24 / 37 ->
+  3 / 13 / 5. What did it: fewer inputs (a swing flip every 64-90 ticks, a ship switch every 36-60, but for what keeps it in the band), tighter walls right where the input is, and a wave's corner close to the line it turns from
+  (knowledge/section_types.md "The path says when to click"). The recipes are measured again and `felt` no longer pays clicks a second in the air.
 - **Against Evgeni's word:** GDLM 141 v1, asked as a medium demon: he says insane, only the wave near medium. The judge: easy demon, its waves medium to hard demon, 8 of the other parts 7 stars to easy demon,
   and 4 of 13 parts hanging on ONE tight click ("it's only timings"). So the builder (not the judge) counts a part that clicks slower than such levels do, or hangs on one click, as easier (`felt`, tools/ratesections.js).
 - **A cube does not get past about 2 clicks a second** (orb chains, gravity and pace 2.2 tried, 1.8-2.2), in real demons neither (1.5-2.3): a demon's speed comes from waves, balls, swings and spiders.

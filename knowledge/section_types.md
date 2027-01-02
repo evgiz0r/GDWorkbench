@@ -1877,6 +1877,12 @@ gameplays reappears".
   start, so a phrase keeps one speed. **No gravity portals** in either unless asked (`gravGates`).
 - A ship that keeps to one height (under 3.8 rows) is drawn again. Test: `node tests/flyphrases.js`.
 
+**The path says when to click (2027-01-02).** Evgeni on GDLM 141: "a lot of spam ... just some forced way to make a path", while in Deadlocked and Theory of Everything "the path is much more defined". An input is the player's own rhythm
+when over ~60% of the time between its neighbours is free; 41% of an easy swing's were.
+- **Swing:** a flip every 64-90 ticks (was 20-38); sooner only where waiting would leave the band. **Ship:** 36-60 ticks between a hold and a release. Taps that only keep the player in the air decide nothing.
+- **Wave:** each wall keeps close to the corner it makes (`legAir`: the wall's air as a share of the two legs that meet there, 0.3-0.39). Corridors under 0.62 rows fell back to the old wave.
+- Harder = tighter walls at the input, not more inputs. Measured by `flybench` `own` (16% at most). `o.defined: 0` = the old pieces.
+
 **Portals inside a flying part (2026-12-23).** A speed, size or gravity portal in a wide room could be flown past (g261). `tools/gatecatch.js`
 puts hidden copies (key 135) above and below it up to the walls, and keeps them only while the route clears; tools/handround.js runs it on
 every built level. Test `node tests/gatecatch.js`.

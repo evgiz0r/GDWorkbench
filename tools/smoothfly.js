@@ -103,7 +103,7 @@ function make(o, X) {
   const lo0 = bnd ? Math.max(bandLo * 30, bnd.floorY) + m + 29 : (bandLo + 1) * 30 + m + 15, hi0 = bnd ? Math.min(H * 30, bnd.ceilY) - m - 29 : (H - 1) * 30 - m - 15, mid0 = (lo0 + hi0) / 2, room = (hi0 - lo0) / 2;
   if (room < 30) return fail(23);
   const A = Math.min(room, (o.swingAmp ?? mix(2.7, 1.7)) * 30), mAmp = Math.max(0, room - A), P1 = o.drift ? o.drift * (0.85 + 0.3 * R()) : R.int(25, 36), ph = R() * 6.283;
-  const PH = phr ? require("./flyphrases.js").cut(R, W, [{ k: "sweep", w: [18, 26], odds: 1.2 }, { k: "hall", w: [18, 26], odds: 1.2 }, { k: "flutter", w: [10, 14], odds: mix(0.4, 1.1), first: false }], { again: o.repeat ?? 0.7 }) : null;
+  const PH = phr ? require("./flyphrases.js").cut(R, W, [{ k: "sweep", w: [18, 26], odds: 1.2 }, { k: "hall", w: [18, 26], odds: 1.2 }, { k: "flutter", w: [10, 14], odds: mix(0.4, 1.1), first: false }], { again: o.repeat ?? (o.defined !== 0 ? 0.95 : 0.7) }) : null;
   { let side = R() < 0.5 ? 1 : -1; for (const p of PH || []) { p.A = Math.min(room, p.k === "sweep" ? (o.swingAmp ?? 3.3 + 0.9 * R()) * 30 : p.k === "hall" ? 1e9 : (o.defined !== 0 ? mix(2.2, 1.7) : mix(1.7, 1.2)) * 30); p.sd = side; if (p.k === "flutter") side = -side;
       if (p.same != null) { const q = PH[p.same]; p.A = q.A; p.sd = q.sd; p.off = q.a - p.a; }   // a phrase that comes back: as wide, on the same line
       p.win = p.k === "sweep" ? +(o.snake ?? 0.9) || 2 : p.k === "hall" ? 4 : o.defined !== 0 ? 1.1 : 2.2; } }
@@ -138,8 +138,8 @@ function make(o, X) {
   const Y = []; let plan = null; const beatT = C.beats && C.beats.length ? C.beats.map(b => Math.round(b.c * 30 / dx0)) : Array.from({ length: 400 }, (_, i) => i * 24);
   const echo = (p, c) => { const src = PH[p.same], g = gates.find(q => !gateDone.has(q)); if (g && g.c - AIM < c + 1) return; p.tried = true; if (src.t0 == null || src.t1 == null) return; const to = Math.min(p.b - 0.5, W - 1, g ? g.c - AIM - 0.3 : 1e9); if (to - c < 0.45 * (p.b - p.a)) return;
     const mk = (q, t) => ({ t, s: clone(q), get y() { return this.s.y; }, get vy() { return this.s.vy; }, get grav() { return this.s.grav; } });
-    const e = require("./flyphrases.js").echo({ st: mk(s, s.tick - T0), copy: q => mk(q.s, q.t), step: (q, sw) => { GD.step(Wd.w, q.s, { press: !!sw, held: !!sw }); q.t++; return !q.s.dead && q.s.y > lo0 - 6 && q.s.y < hi0 + 6; }, over: q => colOf(q.s) >= to, beats: beatT, Y, ta: src.t0, tb: src.t1, last: last - T0, gap: DEF ? Math.round(0.65 * quick) : quick });
-    if (e && e.off < 1.2) { plan = { set: new Set(e.ticks), end: e.end }; p.off = +e.off.toFixed(2); } };
+    const e = require("./flyphrases.js").echo({ st: mk(s, s.tick - T0), copy: q => mk(q.s, q.t), step: (q, sw) => { GD.step(Wd.w, q.s, { press: !!sw, held: !!sw }); q.t++; return !q.s.dead && q.s.y > lo0 - 6 && q.s.y < hi0 + 6; }, over: q => colOf(q.s) >= to, beats: beatT, Y, ta: src.t0, tb: src.t1, last: last - T0, gap: DEF ? Math.round(0.5 * quick) : quick });
+    if (e && e.off < (DEF ? 1 : 1.2)) { plan = { set: new Set(e.ticks), end: e.end }; p.off = +e.off.toFixed(2); } };
   while (!s.dead && !s.done && s.tick < endT) {
     const c = colOf(s); if (c > W + 0.5) break;
     // a GRAVITY gate is a click the level makes for you (Evgeni 2026-12-09: a portal is a no-click path element): within 3

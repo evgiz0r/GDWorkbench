@@ -46,6 +46,7 @@ const menu = [{ k: "a", w: [18, 26] }, { k: "b", w: [18, 26] }, { k: "c", w: [10
     for (let seed = 1; seed <= 10; seed++) { const z = SG.make(type, { cols: 100, seed, tier: "normal", bpm: 145, verify: false }), q = [...String(z.phrases).matchAll(/~([\d.]+)/g)].map(m => +m[1]); if (q.length) back++; for (const v of q) { off += v; n++; }
       if (/[GN]/.test(z.map.join(""))) grav++;
       for (let i = 0; i + 1 < z.gates.length; i += 2) { const a = z.gates[i], b = z.gates[i + 1], rate = X[a.speed] || 1; if ((b.c - a.c) / (rate * 311.58 / 30) < 2.1) short.push(`${seed}: ${((b.c - a.c) / (rate * 311.58 / 30)).toFixed(1)} s`); } }
-    ok(back >= 6, `${type}: a phrase comes back in ${back} of 10 pieces`); ok(off / n < 0.75, `${type}: flown ${(off / n).toFixed(2)} rows away from its first one`);
+    ok(back >= 6, `${type}: a phrase comes back in ${back} of 10 pieces`); ok(off / n < (type === "smoothswing" ? 0.85 : 0.75), // (a swing flips half as often since 2027-01-02, so it follows its first line less finely)
+       `${type}: flown ${(off / n).toFixed(2)} rows away from its first one`);
     ok(!short.length, `${type}: a mini or faster stretch lasts 2.1 s at least` + (short.length ? `, not in ${short}` : "")); ok(!grav, `${type}: no gravity portal inside`); } }
 console.log(bad ? `${bad} FAILED` : "all ok"); process.exit(bad ? 1 : 0);
