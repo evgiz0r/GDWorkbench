@@ -4,7 +4,8 @@
   "later": [
     {"name": "Snow Games", "online_id": 153471009, "shared": "2026-12-04", "base": "gdlm_snow_games", "doc": "DEPTH3D.md"},
     {"name": "Rainbow Road", "online_id": 154040748, "shared": "2026-12-16", "base": "gdlm_rainbow_road", "doc": "LOOP.md"},
-    {"name": "Singularity Race", "online_id": 154695147, "shared": "2026-12-27", "base": "gdlm_123_turning_tower", "commit": "d7218a29", "song": "Time Shaper (DJ-Zyzyx, NG 743197, CC BY-NC-SA)", "doc": "TOWERS.md"}
+    {"name": "Singularity Race", "online_id": 154695147, "shared": "2026-12-27", "base": "gdlm_123_turning_tower", "commit": "d7218a29", "song": "Time Shaper (DJ-Zyzyx, NG 743197, CC BY-NC-SA)", "doc": "TOWERS.md"},
+    {"name": "Claude Slop", "online_id": 155018239, "shared": "2027-01-02", "base": "gdlm_140_claude_slop", "commit": "277f4112", "song": "Promises (KabukiTunes, NG 678497, CC BY-NC)", "doc": "SLOP.md"}
   ],
   "page": "link:release",
   "phone": "link:phone",

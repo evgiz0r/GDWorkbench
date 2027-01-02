@@ -1,5 +1,7 @@
 # SLOP.md -- GDLM 140 "Claude Slop", the level in which Claude explains how it makes a level
 
+**PUBLISHED 2027-01-02, online ID 155018239** (he shared it himself; the version of commit 277f4112, PR 1154, round eight). Install a new version with GD closed and his Share updates the same level.
+
 Evgeni, 2027-01-01 (voice): "This is Claude explaining in the level the workbench, and that I am helping him ... This is how I do timing, this is how I do difficulty. Pretty verbose
 ... I want it to be pretty, in a way like a video in quotes. It's still a gameplay where the user plays ... let me draw you the beats ... in the end you can present the geometry dash
 workbench ... tell your Claude ... a lot of cool effects that you really explain ... add some humor and your own jokes." His name for it: "Maybe Claude Slop? I like the script overall."
@@ -124,6 +126,7 @@ at 41 s (it is away there now) and the error window was behind a saw's rod (now 
   bar and percentage cover the top row from -140 to +200 units** (EDITOR, VIEW, TRIED were under it). Nothing to read stands there now, and boxes keep off gates and signs too.
 - Real GD, round eight, newest version (PR 1154, 146,573 objects, 29 saws): cleared first try twice, the same path as the simulation; without pictures 10 frames over 20 ms, lowest full second 59 fps. GD's percentage covers no word any more.
   Left: at 128 and 132 s a chat box lies over the top of a portal he has just gone through.
+- His verdict, 2027-01-02, after beating it twice on the laptop: "looks good"; the insane part is a difficulty spike, above all its blue orbs, which cannot be pressed early, "but its cool". Left as it is. If the level is made again: one blue orb less in a row there, or a longer way between landing and orb.
 
 ## Files
 - `tools/slop/play.js` = the run on the beats (lib/beatplan.js). `--parts 3`, `--vet`; `--windows` measures every press and writes windows.json (chapter 2 draws them), 15 s.

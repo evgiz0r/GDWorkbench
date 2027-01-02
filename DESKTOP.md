@@ -2,6 +2,22 @@
 
 **Name in GD: `Clean Slate`** (his pick, 2026-12-27); the files keep gdlm_126_desktop_chaos.
 
+## Round 5: the windows play (Evgeni 2027-01-02, 10:18 UTC)
+"i want the gameplay on those untitled snapshots to actually play, maybe even to mark the route that is supposed to be there, and even not to have only the cube, and it maybe starts playing when we land
+on it or a bit before"; and ideas for "thematic places where we in a way explore ideas, get ideas, play with users, ask for rate, complain". Drawing only: same presses, same solids and hazards (tools/playsame.js SAME).
+69k objects (64k before), nothing added in the crash, where GD dipped last time.
+- **`tools/gdmini.js`: 38 small levels that run.** Each has a route written as text ("C0,3 >2 j5,3 x"); a green player runs it in all eight modes, changes mode at portals, takes coins, dies where the level is
+  unfair and tries again. The route is dotted, each click is a yellow dot. `node tests/gdmini.js` walks every route: none goes through a block or spike, every death has a cause. Any level can use it.
+- Every window big enough plays (25 of them), and all twelve videos of the wave, and the one file left at the end. It starts a moment before he lands, earlier where he is soon gone, so at least ~1.2 s are seen.
+  `MINI=1` on the build prints when each runs, how fast, and how big a cell is. Names are given out in order in `MADE`, `WRONG`, `TWICE`, `BIN`, `TUNE` (desktoplook.js), neighbours in different modes.
+- **The sticky note** (`T.note`, lines in `notes()`): NEED AN IDEA? / DO NOT LAND ON THE NEXT ONE / I SAID DO NOT / MY IDEA: MORE WINDOWS (the pop-ups come) / OK TOO MANY / NEW IDEA: COPY THE COPY.
+- Errors complain when he lands on them (OUCH, MY TITLE BAR, WHO ASKED). In the bin, ideas nobody wanted fall past (SOUP BOSS, NO JUMPING). In the chat five stars fill, one for every second bubble he reaches.
+- The pointer comes 0.6 s before its click (was 0.95), so it does not stand on the small player.
+- Learned: a group that rides with the camera and is scaled at the same time ended up a whole star beside its place in the viewer; use a flash there.
+- Real GD: not played yet in this version.
+- Ideas said to him, not built: a poll in the chat on what comes next; the note draws something in PAINT and it becomes the thing he rides on; a letter that complains about the jump he just made; SEND REPORT /
+  SEND ANGRY REPORT in the crash; SKIP AD 3 2 1 in the UFO.
+
 ## Round 4: more in it (Evgeni 2026-12-29, 16:03 UTC, by voice: "it's still not, I guess, enough meat in the level itself, but it is cooler")
 Drawing only: the same presses, the same solids and hazards (tools/playsame.js on the plan and 12 random runs; only the draw order, key 25, of 4 hidden orbs / pads differs). 64k objects (51k before).
 - **The mouse pointer closes windows and does nothing else** ("it just stays and moves awkwardly behind ... I liked it more when it used to close them"): it goes to the cross of the window he is on, waits,
